@@ -1,14 +1,23 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import {
+  type AlarmState,
+  cloudWatch,
   engine,
   eventBridge,
   type KeySpec,
   type KeyUsage,
   kms,
   logs,
+  type MetricDataQuery,
+  type NewAlarm,
+  type NewDatapoint,
   type ParameterType,
+  type RecordInput,
+  type RecordType,
+  type ResourceRecord,
   type Rule,
+  route53,
   type SecretDeletion,
   s3,
   secretsManager,
@@ -17,6 +26,7 @@ import {
   sqs,
   ssm,
   targetId,
+  xray,
 } from "./client"
 import type { InstanceStatus } from "./types"
 
@@ -880,4 +890,276 @@ export function useWriteLogEvent(instance: string, group: string) {
     (event: { stream: string; newStream: boolean; message: string }) =>
       logs.writeLogEvent(instance, group, event),
   )
+}
+
+// --- Route 53 ---
+
+const route53Keys = {
+  all: (instance: string) => ["route53", instance] as const,
+  zones: (instance: string) => ["route53", instance, "zones"] as const,
+  zone: (instance: string, zone: string) => ["route53", instance, "zone", zone] as const,
+  records: (instance: string, zone: string) =>
+    ["route53", instance, "zone", zone, "records"] as const,
+}
+
+/** Every hosted zone on an instance. */
+export function useHostedZones(instance: string) {
+  return useQuery({
+    queryKey: route53Keys.zones(instance),
+    queryFn: () => route53.listHostedZones(instance),
+  })
+}
+
+/** One hosted zone, by its bare ID. */
+export function useHostedZone(instance: string, zone: string) {
+  return useQuery({
+    queryKey: route53Keys.zone(instance, zone),
+    queryFn: () => route53.getHostedZone(instance, zone),
+  })
+}
+
+/** Every record in a hosted zone. */
+export function useResourceRecords(instance: string, zone: string) {
+  return useQuery({
+    queryKey: route53Keys.records(instance, zone),
+    queryFn: () => route53.listRecords(instance, zone),
+  })
+}
+
+/** Creates a public hosted zone; resolves to its bare ID. */
+export function useCreateHostedZone(instance: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (zone: { name: string; comment?: string }) =>
+      route53.createHostedZone(instance, zone),
+    onSettled: () => qc.invalidateQueries({ queryKey: route53Keys.zones(instance) }),
+  })
+}
+
+/**
+ * Deletes a hosted zone, and with deleteRecords its records first. Only the
+ * list is refetched: the deleted zone's own views would only fail.
+ */
+export function useDeleteHostedZone(instance: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ zone, deleteRecords }: { zone: string; deleteRecords: boolean }) =>
+      route53.deleteHostedZone(instance, zone, deleteRecords),
+    onSettled: () => qc.invalidateQueries({ queryKey: route53Keys.zones(instance) }),
+  })
+}
+
+/** Creates or replaces a record; the zone's record count changes too, so all of Route 53 refetches. */
+export function useUpsertRecord(instance: string, zone: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (record: RecordInput) => route53.upsertRecord(instance, zone, record),
+    onSettled: () => qc.invalidateQueries({ queryKey: route53Keys.all(instance) }),
+  })
+}
+
+/** Deletes one record exactly as listed. */
+export function useDeleteRecord(instance: string, zone: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (record: ResourceRecord) => route53.deleteRecord(instance, zone, record),
+    onSettled: () => qc.invalidateQueries({ queryKey: route53Keys.all(instance) }),
+  })
+}
+
+/** Asks Route 53's DNS for a name and type in a zone; changes nothing. */
+export function useTestDnsAnswer(instance: string, zone: string) {
+  return useMutation({
+    mutationFn: (query: { name: string; type: RecordType }) =>
+      route53.testDnsAnswer(instance, zone, query),
+  })
+}
+
+// --- CloudWatch ---
+
+const cloudWatchKeys = {
+  all: (instance: string) => ["cloudwatch", instance] as const,
+  alarms: (instance: string) => ["cloudwatch", instance, "alarms"] as const,
+  alarm: (instance: string, name: string) => ["cloudwatch", instance, "alarm", name] as const,
+  history: (instance: string, name: string) =>
+    ["cloudwatch", instance, "alarm", name, "history"] as const,
+  metrics: (instance: string, namespace: string) =>
+    ["cloudwatch", instance, "metrics", namespace] as const,
+  data: (instance: string, query: Omit<MetricDataQuery, "start" | "end">, rangeMs: number) =>
+    ["cloudwatch", instance, "data", query, rangeMs] as const,
+}
+
+/** Every alarm, polled every few seconds while the window is visible, since states change. */
+export function useAlarms(instance: string) {
+  return useQuery({
+    queryKey: cloudWatchKeys.alarms(instance),
+    queryFn: () => cloudWatch.listAlarms(instance),
+    refetchInterval: 5_000,
+  })
+}
+
+/** One alarm, by name, polled like the list. */
+export function useAlarm(instance: string, name: string) {
+  return useQuery({
+    queryKey: cloudWatchKeys.alarm(instance, name),
+    queryFn: () => cloudWatch.getAlarm(instance, name),
+    refetchInterval: 5_000,
+  })
+}
+
+/** An alarm's history, newest first, polled like the alarm. */
+export function useAlarmHistory(instance: string, name: string) {
+  return useQuery({
+    queryKey: cloudWatchKeys.history(instance, name),
+    queryFn: () => cloudWatch.alarmHistory(instance, name),
+    refetchInterval: 5_000,
+  })
+}
+
+/** The metrics in a namespace ("" for all); the last list stays shown while the next loads. */
+export function useMetrics(instance: string, namespace: string) {
+  return useQuery({
+    queryKey: cloudWatchKeys.metrics(instance, namespace),
+    queryFn: () => cloudWatch.listMetrics(instance, namespace),
+    placeholderData: (previous) => previous,
+    refetchInterval: 10_000,
+  })
+}
+
+/**
+ * A metric's datapoints over the last rangeMs milliseconds. The range ends at
+ * each fetch, so the polled chart moves with the clock; the result holds the
+ * range it covers (milliseconds). Nothing is read while query is undefined.
+ */
+export function useMetricData(
+  instance: string,
+  query: Omit<MetricDataQuery, "start" | "end"> | undefined,
+  rangeMs: number,
+) {
+  return useQuery({
+    queryKey: query
+      ? cloudWatchKeys.data(instance, query, rangeMs)
+      : ["cloudwatch", instance, "data", "none"],
+    queryFn: async () => {
+      const end = Date.now()
+      const start = end - rangeMs
+      if (!query) {
+        return { start, end, points: [] } // never runs: the query is disabled without one
+      }
+      const points = await cloudWatch.getMetricData(instance, { ...query, start, end })
+      return { start, end, points }
+    },
+    enabled: query !== undefined,
+    placeholderData: (previous) => previous,
+    refetchInterval: 15_000,
+  })
+}
+
+/** Any change in CloudWatch refreshes every view of it for the instance. */
+function useCloudWatchMutation<T, R>(instance: string, mutationFn: (variables: T) => Promise<R>) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn,
+    onSettled: () => qc.invalidateQueries({ queryKey: cloudWatchKeys.all(instance) }),
+  })
+}
+
+export function useCreateAlarm(instance: string) {
+  return useCloudWatchMutation(instance, (alarm: NewAlarm) =>
+    cloudWatch.putMetricAlarm(instance, alarm),
+  )
+}
+
+/**
+ * Deletes an alarm. Only the list is refetched: the deleted alarm's own views
+ * close, and refetching them would only fail.
+ */
+export function useDeleteAlarm(instance: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (name: string) => cloudWatch.deleteAlarm(instance, name),
+    onSettled: () => qc.invalidateQueries({ queryKey: cloudWatchKeys.alarms(instance) }),
+  })
+}
+
+/**
+ * Sets an alarm's state. Its actions can notify SNS topics and so reach
+ * subscribed queues, so their views are refreshed too.
+ */
+export function useSetAlarmState(instance: string, name: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ state, reason }: { state: AlarmState; reason: string }) =>
+      cloudWatch.setAlarmState(instance, name, state, reason),
+    onSettled: async () => {
+      await qc.invalidateQueries({ queryKey: cloudWatchKeys.all(instance) })
+      await qc.invalidateQueries({ queryKey: ["sqs", instance] })
+    },
+  })
+}
+
+export function useSetAlarmActionsEnabled(instance: string, name: string) {
+  return useCloudWatchMutation(instance, (enabled: boolean) =>
+    cloudWatch.setActionsEnabled(instance, name, enabled),
+  )
+}
+
+export function usePutMetricData(instance: string) {
+  return useCloudWatchMutation(instance, (datapoint: NewDatapoint) =>
+    cloudWatch.putMetricData(instance, datapoint),
+  )
+}
+
+// --- X-Ray ---
+
+const xrayKeys = {
+  all: (instance: string) => ["xray", instance] as const,
+  traces: (instance: string, rangeMs: number, filter: string) =>
+    ["xray", instance, "traces", rangeMs, filter] as const,
+  trace: (instance: string, id: string) => ["xray", instance, "trace", id] as const,
+  graph: (instance: string, id: string) => ["xray", instance, "graph", id] as const,
+  destination: (instance: string) => ["xray", instance, "destination"] as const,
+}
+
+/**
+ * The traces of the last rangeMs milliseconds that match filter; polled, since
+ * traces keep arriving. The last list stays shown while the next loads.
+ */
+export function useTraceSummaries(instance: string, rangeMs: number, filter: string) {
+  return useQuery({
+    queryKey: xrayKeys.traces(instance, rangeMs, filter),
+    queryFn: () => xray.listTraceSummaries(instance, rangeMs, filter),
+    placeholderData: (previous) => previous,
+    refetchInterval: 5_000,
+  })
+}
+
+export function useTrace(instance: string, id: string) {
+  return useQuery({
+    queryKey: xrayKeys.trace(instance, id),
+    queryFn: () => xray.getTrace(instance, id),
+  })
+}
+
+export function useTraceGraph(instance: string, id: string) {
+  return useQuery({
+    queryKey: xrayKeys.graph(instance, id),
+    queryFn: () => xray.getTraceGraph(instance, id),
+  })
+}
+
+export function useTraceDestination(instance: string) {
+  return useQuery({
+    queryKey: xrayKeys.destination(instance),
+    queryFn: () => xray.getDestination(instance),
+  })
+}
+
+/** Sends segment documents; every X-Ray view of the instance refreshes after. */
+export function usePutTraceSegments(instance: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (documents: string[]) => xray.putTraceSegments(instance, documents),
+    onSettled: () => qc.invalidateQueries({ queryKey: xrayKeys.all(instance) }),
+  })
 }

@@ -4,10 +4,11 @@ Slipwork runs local AWS emulators and shows what they can do. It ships as a deve
 (`slipwork`: `instances`, `start`, `services`, `describe`, `call`, `cdk check`, `cdk strip`) and an
 Electron desktop app, both built on
 one Go engine; the app runs it as `slipwork-engine` and talks JSON-RPC over stdio. The services it
-knows: S3, SQS, SNS, Secrets Manager, SSM (Parameter Store in the app), KMS, EventBridge and
-CloudWatch Logs. Adding one is a line in `extract.Folders`, a line in the invoker's `clients` (plus
-its SDK module, asked for first, and the `vendorHash` bump), any new unions in `unions.go` (a test
-names them), `just catalog`, the service list in `catalogs_test.go`, and its own UI under
+knows: S3, SQS, SNS, Secrets Manager, SSM (Parameter Store in the app), KMS, EventBridge,
+CloudWatch Logs, X-Ray, CloudWatch (alarms and metrics) and Route 53. Adding one is a line in
+`extract.Folders`, a line in the invoker's `clients` (plus its SDK module, asked for first, and the
+`vendorHash` bump), any new unions in `unions.go` (a test names them), `just catalog`, the service
+list in `catalogs_test.go`, and its own UI under
 `src/frontend/src/features/<service>/` (routes in `router.tsx`, an entry in `service-views.ts`, a
 step in the desktop smoke test); the engine's methods, the CLI and the app's catalog pages need no
 change. Lambda can't be added yet: its model's operation names are versioned

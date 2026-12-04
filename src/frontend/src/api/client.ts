@@ -1711,3 +1711,943 @@ export const logs = {
     })
   },
 }
+
+// --- Route 53 ---
+
+/** The prefix Route 53 puts before a hosted zone's ID; the app's routes use the bare ID. */
+const hostedZonePrefix = "/hostedzone/"
+
+/** The record types the record form offers. */
+export const recordTypes = ["A", "AAAA", "CNAME", "TXT", "MX", "NS", "SRV", "CAA", "PTR"] as const
+
+export type RecordType = (typeof recordTypes)[number]
+
+/** A hosted zone as the list shows it. Its name ends with a dot, as Route 53 writes it. */
+export type HostedZone = {
+  id: string
+  name: string
+  comment: string
+  private: boolean
+  recordCount: number
+}
+
+/** One hosted zone, with the name servers of its delegation set. */
+export type HostedZoneDetails = HostedZone & {
+  nameServers: string[]
+}
+
+/** An alias record's target: another AWS resource, or a record in the same zone. */
+export type AliasTarget = {
+  dnsName: string
+  hostedZoneId: string
+  evaluateTargetHealth: boolean
+}
+
+/**
+ * One record (a resource record set). raw is the record as Route 53 returned
+ * it, without its empty members, since a DELETE has to repeat it exactly.
+ */
+export type ResourceRecord = {
+  name: string
+  type: string
+  ttl?: number
+  values: string[]
+  alias?: AliasTarget
+  /** Set on records with a routing policy (weighted, failover, …). */
+  setIdentifier?: string
+  raw: Record<string, unknown>
+}
+
+/** What the record form writes. */
+export type RecordInput = {
+  name: string
+  type: RecordType
+  ttl: number
+  values: string[]
+}
+
+/** What Route 53's DNS answered for a name and type. */
+export type DnsAnswer = {
+  nameserver: string
+  protocol: string
+  recordData: string[]
+  responseCode: string
+}
+
+// The parts of Route 53's outputs the UI reads, as the engine encodes them.
+type HostedZoneJson = {
+  Id: string
+  Name: string
+  Config: { Comment: string | null; PrivateZone: boolean } | null
+  ResourceRecordSetCount: number | null
+}
+type ListHostedZonesOutput = {
+  HostedZones: HostedZoneJson[] | null
+  IsTruncated: boolean
+  NextMarker: string | null
+}
+type GetHostedZoneOutput = {
+  HostedZone: HostedZoneJson
+  DelegationSet: { NameServers: string[] | null } | null
+}
+type ResourceRecordSetJson = {
+  Name: string
+  Type: string
+  TTL: number | null
+  ResourceRecords: { Value: string }[] | null
+  AliasTarget: { DNSName: string; HostedZoneId: string; EvaluateTargetHealth: boolean } | null
+  SetIdentifier: string | null
+}
+type ListResourceRecordSetsOutput = {
+  ResourceRecordSets: ResourceRecordSetJson[] | null
+  IsTruncated: boolean
+  NextRecordName: string | null
+  NextRecordType: string | null
+  NextRecordIdentifier: string | null
+}
+type TestDnsAnswerOutput = {
+  Nameserver: string
+  Protocol: string
+  RecordData: string[] | null
+  ResponseCode: string
+}
+
+/** A hosted zone's ID without the /hostedzone/ prefix, as the app's routes use it. */
+export function bareZoneId(id: string): string {
+  return id.startsWith(hostedZonePrefix) ? id.slice(hostedZonePrefix.length) : id
+}
+
+/** A DNS name as people write it: Route 53 escapes some characters, such as * as \052. */
+export function decodeDnsName(name: string): string {
+  return name.replace(/\\(\d{3})/g, (_, octal: string) =>
+    String.fromCharCode(Number.parseInt(octal, 8)),
+  )
+}
+
+/** A name with its trailing dot, as Route 53 writes names. */
+function withDot(name: string): string {
+  return name.endsWith(".") ? name : `${name}.`
+}
+
+/**
+ * The full name for what someone typed in a zone: "www" is www.<zone>, an empty
+ * name or "@" is the zone's apex, and a name already ending in the zone stays as it is.
+ */
+export function absoluteRecordName(typed: string, zoneName: string): string {
+  const zone = withDot(zoneName)
+  const name = withDot(typed.trim())
+  if (name === "." || name === "@.") return zone
+  if (name === zone || name.endsWith(`.${zone}`)) return name
+  return `${name}${zone}`
+}
+
+/** A TXT value in quotes, as Route 53 requires; a value already quoted is left alone. */
+export function quoteTxtValue(value: string): string {
+  if (value.startsWith('"')) return value
+  const escaped = value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')
+  return `"${escaped}"`
+}
+
+/** Whether a record is the zone's own SOA or NS at its apex, which Route 53 keeps. */
+export function isApexDefault(record: ResourceRecord, zoneName: string): boolean {
+  const apex = record.name === withDot(zoneName)
+  return apex && (record.type === "SOA" || record.type === "NS")
+}
+
+/** The members of an object that hold a value: no nulls and no empty strings. */
+function withoutEmpty(json: object): Record<string, unknown> {
+  const kept: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(json)) {
+    if (value === null || value === "") continue
+    kept[key] = value
+  }
+  return kept
+}
+
+function toHostedZone(z: HostedZoneJson): HostedZone {
+  return {
+    id: bareZoneId(z.Id),
+    name: z.Name,
+    comment: z.Config?.Comment ?? "",
+    private: z.Config?.PrivateZone ?? false,
+    recordCount: z.ResourceRecordSetCount ?? 0,
+  }
+}
+
+function toResourceRecord(r: ResourceRecordSetJson): ResourceRecord {
+  const alias = r.AliasTarget
+  return {
+    name: r.Name,
+    type: r.Type,
+    ttl: r.TTL ?? undefined,
+    values: (r.ResourceRecords ?? []).map((v) => v.Value),
+    alias: alias
+      ? {
+          dnsName: alias.DNSName,
+          hostedZoneId: alias.HostedZoneId,
+          evaluateTargetHealth: alias.EvaluateTargetHealth,
+        }
+      : undefined,
+    setIdentifier: r.SetIdentifier ?? undefined,
+    raw: withoutEmpty(r),
+  }
+}
+
+/** Applies one batch of changes to a zone's records; all of them apply, or none. */
+function changeRecords(
+  instance: string,
+  zone: string,
+  changes: { Action: "UPSERT" | "DELETE"; ResourceRecordSet: object }[],
+) {
+  return call(instance, "route53", "ChangeResourceRecordSets", {
+    HostedZoneId: zone,
+    ChangeBatch: { Changes: changes },
+  })
+}
+
+/** Every record in a zone, in Route 53's order. */
+async function listAllRecords(instance: string, zone: string): Promise<ResourceRecord[]> {
+  const records: ResourceRecord[] = []
+  let next: { name: string; type: string; identifier: string | null } | undefined
+  do {
+    const output: ListResourceRecordSetsOutput = await call(
+      instance,
+      "route53",
+      "ListResourceRecordSets",
+      {
+        HostedZoneId: zone,
+        ...(next ? { StartRecordName: next.name, StartRecordType: next.type } : {}),
+        ...(next?.identifier ? { StartRecordIdentifier: next.identifier } : {}),
+      },
+    )
+    for (const r of output.ResourceRecordSets ?? []) {
+      records.push(toResourceRecord(r))
+    }
+    next = undefined
+    if (output.IsTruncated && output.NextRecordName && output.NextRecordType) {
+      next = {
+        name: output.NextRecordName,
+        type: output.NextRecordType,
+        identifier: output.NextRecordIdentifier,
+      }
+    }
+  } while (next)
+  return records
+}
+
+export const route53 = {
+  /** Every hosted zone, sorted by name. */
+  listHostedZones: async (instance: string): Promise<HostedZone[]> => {
+    const zones: HostedZone[] = []
+    let marker: string | undefined
+    do {
+      const output: ListHostedZonesOutput = await call(instance, "route53", "ListHostedZones", {
+        ...(marker ? { Marker: marker } : {}),
+      })
+      for (const z of output.HostedZones ?? []) {
+        zones.push(toHostedZone(z))
+      }
+      marker = output.IsTruncated ? (output.NextMarker ?? undefined) : undefined
+    } while (marker)
+    return zones.sort((a, b) => a.name.localeCompare(b.name))
+  },
+
+  /** One hosted zone, by its bare ID, with its name servers. */
+  getHostedZone: async (instance: string, zone: string): Promise<HostedZoneDetails> => {
+    const output = await call<GetHostedZoneOutput>(instance, "route53", "GetHostedZone", {
+      Id: zone,
+    })
+    return {
+      ...toHostedZone(output.HostedZone),
+      nameServers: output.DelegationSet?.NameServers ?? [],
+    }
+  },
+
+  /** Creates a public hosted zone and returns its bare ID. */
+  createHostedZone: async (
+    instance: string,
+    zone: { name: string; comment?: string },
+  ): Promise<string> => {
+    const output = await call<{ HostedZone: HostedZoneJson }>(
+      instance,
+      "route53",
+      "CreateHostedZone",
+      {
+        Name: zone.name,
+        // Route 53 uses it to refuse a repeated request; each create here is a new one.
+        CallerReference: crypto.randomUUID(),
+        HostedZoneConfig: {
+          PrivateZone: false,
+          ...(zone.comment ? { Comment: zone.comment } : {}),
+        },
+      },
+    )
+    return bareZoneId(output.HostedZone.Id)
+  },
+
+  /**
+   * Deletes a hosted zone. Route 53 refuses while it holds records other than
+   * its apex SOA and NS; with deleteRecords, those are deleted first, in one batch.
+   */
+  deleteHostedZone: async (instance: string, zone: string, deleteRecords: boolean) => {
+    if (deleteRecords) {
+      const details = await route53.getHostedZone(instance, zone)
+      const records = await listAllRecords(instance, zone)
+      const removable = records.filter((r) => !isApexDefault(r, details.name))
+      if (removable.length > 0) {
+        const changes = removable.map((r) => ({
+          Action: "DELETE" as const,
+          ResourceRecordSet: r.raw,
+        }))
+        await changeRecords(instance, zone, changes)
+      }
+    }
+    await call(instance, "route53", "DeleteHostedZone", { Id: zone })
+  },
+
+  /** Every record in a zone. */
+  listRecords: (instance: string, zone: string) => listAllRecords(instance, zone),
+
+  /** Creates a record, or replaces the one with the same name and type. */
+  upsertRecord: (instance: string, zone: string, record: RecordInput) =>
+    changeRecords(instance, zone, [
+      {
+        Action: "UPSERT",
+        ResourceRecordSet: {
+          Name: record.name,
+          Type: record.type,
+          TTL: record.ttl,
+          ResourceRecords: record.values.map((value) => ({ Value: value })),
+        },
+      },
+    ]),
+
+  /** Deletes a record; Route 53 needs it exactly as it is, values and TTL included. */
+  deleteRecord: (instance: string, zone: string, record: ResourceRecord) =>
+    changeRecords(instance, zone, [{ Action: "DELETE", ResourceRecordSet: record.raw }]),
+
+  /** Asks Route 53's DNS for a name and type in a zone, as a resolver would. */
+  testDnsAnswer: async (
+    instance: string,
+    zone: string,
+    query: { name: string; type: RecordType },
+  ): Promise<DnsAnswer> => {
+    const output = await call<TestDnsAnswerOutput>(instance, "route53", "TestDNSAnswer", {
+      HostedZoneId: zone,
+      RecordName: query.name,
+      RecordType: query.type,
+    })
+    return {
+      nameserver: output.Nameserver,
+      protocol: output.Protocol,
+      recordData: output.RecordData ?? [],
+      responseCode: output.ResponseCode,
+    }
+  },
+}
+
+// --- CloudWatch ---
+
+/** The states an alarm can be in. */
+export const alarmStates = ["OK", "ALARM", "INSUFFICIENT_DATA"] as const
+
+export type AlarmState = (typeof alarmStates)[number]
+
+/** One dimension of a metric: a name and a value, such as Host = web-1. */
+export type Dimension = { name: string; value: string }
+
+/** A metric: its namespace, its name and its dimensions together identify it. */
+export type Metric = { namespace: string; name: string; dimensions: Dimension[] }
+
+/** An alarm. Times are ISO dates. A metric alarm watches one metric; a composite alarm a rule. */
+export type Alarm = {
+  name: string
+  arn: string
+  type: "metric" | "composite"
+  description: string
+  state: string
+  reason: string
+  /** When its state last changed. */
+  stateUpdated: string
+  actionsEnabled: boolean
+  alarmActions: string[]
+  okActions: string[]
+  insufficientDataActions: string[]
+  /** The metric a metric alarm watches; undefined for metric math and composite alarms. */
+  metric?: Metric
+  statistic?: string
+  period?: number
+  comparison?: string
+  threshold?: number
+  evaluationPeriods?: number
+  datapointsToAlarm?: number
+  treatMissingData?: string
+  /** Whether a metric alarm watches a metric math expression instead of one metric. */
+  metricMath: boolean
+  /** A composite alarm's rule, such as ALARM("a") OR ALARM("b"). */
+  rule?: string
+}
+
+/** What a new metric alarm watches, and when it fires. */
+export type NewAlarm = {
+  name: string
+  metric: Metric
+  statistic: string
+  period: number
+  comparison: string
+  threshold: number
+  evaluationPeriods: number
+  treatMissingData: string
+  /** Where its notifications go when it enters ALARM, e.g. an SNS topic's ARN. */
+  alarmActions: string[]
+}
+
+/** One entry of an alarm's history. */
+export type AlarmHistoryItem = {
+  timestamp: string
+  type: string
+  summary: string
+}
+
+/** One datapoint of a metric, its time in milliseconds since the epoch. */
+export type Datapoint = { timestamp: number; value: number }
+
+/** Which datapoints of a metric to read, and how to aggregate them. */
+export type MetricDataQuery = {
+  metric: Metric
+  statistic: string
+  /** Seconds per datapoint. */
+  period: number
+  /** Milliseconds since the epoch. */
+  start: number
+  end: number
+}
+
+/** A datapoint to add to a metric. */
+export type NewDatapoint = { metric: Metric; value: number; unit: string }
+
+// The parts of CloudWatch's outputs the UI reads, as the engine encodes them.
+type DimensionOutput = { Name: string; Value: string }
+type MetricOutput = {
+  Namespace: string | null
+  MetricName: string | null
+  Dimensions: DimensionOutput[] | null
+}
+type MetricAlarmOutput = {
+  AlarmName: string
+  AlarmArn: string
+  AlarmDescription: string | null
+  StateValue: string
+  StateReason: string | null
+  StateUpdatedTimestamp: string | null
+  ActionsEnabled: boolean | null
+  AlarmActions: string[] | null
+  OKActions: string[] | null
+  InsufficientDataActions: string[] | null
+  Namespace: string | null
+  MetricName: string | null
+  Dimensions: DimensionOutput[] | null
+  Statistic: string | null
+  ExtendedStatistic: string | null
+  Period: number | null
+  ComparisonOperator: string | null
+  Threshold: number | null
+  EvaluationPeriods: number | null
+  DatapointsToAlarm: number | null
+  TreatMissingData: string | null
+  Metrics: unknown[] | null
+}
+type CompositeAlarmOutput = {
+  AlarmName: string
+  AlarmArn: string
+  AlarmDescription: string | null
+  StateValue: string
+  StateReason: string | null
+  StateUpdatedTimestamp: string | null
+  ActionsEnabled: boolean | null
+  AlarmActions: string[] | null
+  OKActions: string[] | null
+  InsufficientDataActions: string[] | null
+  AlarmRule: string | null
+}
+type DescribeAlarmsOutput = {
+  MetricAlarms: MetricAlarmOutput[] | null
+  CompositeAlarms: CompositeAlarmOutput[] | null
+  NextToken: string | null
+}
+type DescribeAlarmHistoryOutput = {
+  AlarmHistoryItems: { Timestamp: string; HistoryItemType: string; HistorySummary: string }[] | null
+  NextToken: string | null
+}
+type ListMetricsOutput = { Metrics: MetricOutput[] | null; NextToken: string | null }
+type GetMetricDataOutput = {
+  MetricDataResults: { Id: string; Timestamps: string[] | null; Values: number[] | null }[] | null
+  NextToken: string | null
+}
+
+function toDimensions(dimensions: DimensionOutput[] | null): Dimension[] {
+  return (dimensions ?? []).map((d) => ({ name: d.Name, value: d.Value }))
+}
+
+function fromDimensions(dimensions: Dimension[]): DimensionOutput[] {
+  return dimensions.map((d) => ({ Name: d.name, Value: d.value }))
+}
+
+/** A metric as CloudWatch's inputs take it. */
+function fromMetric(metric: Metric) {
+  return {
+    Namespace: metric.namespace,
+    MetricName: metric.name,
+    Dimensions: fromDimensions(metric.dimensions),
+  }
+}
+
+function toMetricAlarm(a: MetricAlarmOutput): Alarm {
+  const metric =
+    a.Namespace && a.MetricName
+      ? { namespace: a.Namespace, name: a.MetricName, dimensions: toDimensions(a.Dimensions) }
+      : undefined
+  return {
+    name: a.AlarmName,
+    arn: a.AlarmArn,
+    type: "metric",
+    description: a.AlarmDescription ?? "",
+    state: a.StateValue,
+    reason: a.StateReason ?? "",
+    stateUpdated: a.StateUpdatedTimestamp ?? "",
+    actionsEnabled: a.ActionsEnabled ?? false,
+    alarmActions: a.AlarmActions ?? [],
+    okActions: a.OKActions ?? [],
+    insufficientDataActions: a.InsufficientDataActions ?? [],
+    metric,
+    statistic: a.Statistic ?? a.ExtendedStatistic ?? undefined,
+    period: a.Period ?? undefined,
+    comparison: a.ComparisonOperator ?? undefined,
+    threshold: a.Threshold ?? undefined,
+    evaluationPeriods: a.EvaluationPeriods ?? undefined,
+    datapointsToAlarm: a.DatapointsToAlarm ?? undefined,
+    treatMissingData: a.TreatMissingData ?? undefined,
+    metricMath: (a.Metrics ?? []).length > 0,
+  }
+}
+
+function toCompositeAlarm(a: CompositeAlarmOutput): Alarm {
+  return {
+    name: a.AlarmName,
+    arn: a.AlarmArn,
+    type: "composite",
+    description: a.AlarmDescription ?? "",
+    state: a.StateValue,
+    reason: a.StateReason ?? "",
+    stateUpdated: a.StateUpdatedTimestamp ?? "",
+    actionsEnabled: a.ActionsEnabled ?? false,
+    alarmActions: a.AlarmActions ?? [],
+    okActions: a.OKActions ?? [],
+    insufficientDataActions: a.InsufficientDataActions ?? [],
+    metricMath: false,
+    rule: a.AlarmRule ?? undefined,
+  }
+}
+
+/** A metric's identity as one string, for keys and comparisons. */
+export function metricKey(metric: Metric): string {
+  const dimensions = metric.dimensions.map((d) => `${d.name}=${d.value}`).join(",")
+  return `${metric.namespace}/${metric.name}/${dimensions}`
+}
+
+/** Every alarm named in names (all alarms when undefined), metric and composite, sorted by name. */
+async function describeAlarms(instance: string, names?: string[]): Promise<Alarm[]> {
+  const alarms: Alarm[] = []
+  let token: string | undefined
+  do {
+    const output: DescribeAlarmsOutput = await call(instance, "cloudwatch", "DescribeAlarms", {
+      AlarmTypes: ["MetricAlarm", "CompositeAlarm"],
+      ...(names ? { AlarmNames: names } : {}),
+      ...(token ? { NextToken: token } : {}),
+    })
+    for (const a of output.MetricAlarms ?? []) alarms.push(toMetricAlarm(a))
+    for (const a of output.CompositeAlarms ?? []) alarms.push(toCompositeAlarm(a))
+    token = output.NextToken ?? undefined
+  } while (token)
+  return alarms.sort((a, b) => a.name.localeCompare(b.name))
+}
+
+export const cloudWatch = {
+  /** Every alarm, metric and composite, sorted by name. */
+  listAlarms: (instance: string): Promise<Alarm[]> => describeAlarms(instance),
+
+  /** One alarm, by name. */
+  getAlarm: async (instance: string, name: string): Promise<Alarm> => {
+    const alarms = await describeAlarms(instance, [name])
+    const alarm = alarms.find((a) => a.name === name)
+    if (!alarm) {
+      throw new Error(`Alarm ${name} doesn't exist`)
+    }
+    return alarm
+  },
+
+  /** Creates (or replaces) a metric alarm on one metric. */
+  putMetricAlarm: (instance: string, alarm: NewAlarm) =>
+    call(instance, "cloudwatch", "PutMetricAlarm", {
+      AlarmName: alarm.name,
+      ...fromMetric(alarm.metric),
+      Statistic: alarm.statistic,
+      Period: alarm.period,
+      ComparisonOperator: alarm.comparison,
+      Threshold: alarm.threshold,
+      EvaluationPeriods: alarm.evaluationPeriods,
+      TreatMissingData: alarm.treatMissingData,
+      AlarmActions: alarm.alarmActions,
+    }),
+
+  deleteAlarm: (instance: string, name: string) =>
+    call(instance, "cloudwatch", "DeleteAlarms", { AlarmNames: [name] }),
+
+  /** Sets an alarm's state until its next evaluation; its actions run as for a real change. */
+  setAlarmState: (instance: string, name: string, state: AlarmState, reason: string) =>
+    call(instance, "cloudwatch", "SetAlarmState", {
+      AlarmName: name,
+      StateValue: state,
+      StateReason: reason,
+    }),
+
+  /** Turns an alarm's actions on or off; it keeps changing state either way. */
+  setActionsEnabled: (instance: string, name: string, enabled: boolean) =>
+    call(instance, "cloudwatch", enabled ? "EnableAlarmActions" : "DisableAlarmActions", {
+      AlarmNames: [name],
+    }),
+
+  /** An alarm's history, newest first. */
+  alarmHistory: async (instance: string, name: string): Promise<AlarmHistoryItem[]> => {
+    const items: AlarmHistoryItem[] = []
+    let token: string | undefined
+    do {
+      const output: DescribeAlarmHistoryOutput = await call(
+        instance,
+        "cloudwatch",
+        "DescribeAlarmHistory",
+        {
+          AlarmName: name,
+          ScanBy: "TimestampDescending",
+          ...(token ? { NextToken: token } : {}),
+        },
+      )
+      for (const item of output.AlarmHistoryItems ?? []) {
+        items.push({
+          timestamp: item.Timestamp,
+          type: item.HistoryItemType,
+          summary: item.HistorySummary,
+        })
+      }
+      token = output.NextToken ?? undefined
+    } while (token)
+    return items.sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))
+  },
+
+  /** Every metric in a namespace ("" for all), sorted by namespace, name and dimensions. */
+  listMetrics: async (instance: string, namespace: string): Promise<Metric[]> => {
+    const metrics: Metric[] = []
+    let token: string | undefined
+    do {
+      const output: ListMetricsOutput = await call(instance, "cloudwatch", "ListMetrics", {
+        ...(namespace ? { Namespace: namespace } : {}),
+        ...(token ? { NextToken: token } : {}),
+      })
+      for (const m of output.Metrics ?? []) {
+        metrics.push({
+          namespace: m.Namespace ?? "",
+          name: m.MetricName ?? "",
+          dimensions: toDimensions(m.Dimensions),
+        })
+      }
+      token = output.NextToken ?? undefined
+    } while (token)
+    return metrics.sort((a, b) => metricKey(a).localeCompare(metricKey(b)))
+  },
+
+  /** A metric's datapoints over a time range, oldest first. */
+  getMetricData: async (instance: string, query: MetricDataQuery): Promise<Datapoint[]> => {
+    const points: Datapoint[] = []
+    let token: string | undefined
+    do {
+      const output: GetMetricDataOutput = await call(instance, "cloudwatch", "GetMetricData", {
+        StartTime: new Date(query.start).toISOString(),
+        EndTime: new Date(query.end).toISOString(),
+        ScanBy: "TimestampAscending",
+        MetricDataQueries: [
+          {
+            Id: "m0",
+            MetricStat: {
+              Metric: fromMetric(query.metric),
+              Period: query.period,
+              Stat: query.statistic,
+            },
+          },
+        ],
+        ...(token ? { NextToken: token } : {}),
+      })
+      for (const result of output.MetricDataResults ?? []) {
+        const timestamps = result.Timestamps ?? []
+        const values = result.Values ?? []
+        timestamps.forEach((t, i) => {
+          points.push({ timestamp: Date.parse(t), value: values[i] })
+        })
+      }
+      token = output.NextToken ?? undefined
+    } while (token)
+    return points.sort((a, b) => a.timestamp - b.timestamp)
+  },
+
+  /** Adds one datapoint to a metric, timestamped now; a new metric is created by it. */
+  putMetricData: (instance: string, datapoint: NewDatapoint) =>
+    call(instance, "cloudwatch", "PutMetricData", {
+      Namespace: datapoint.metric.namespace,
+      MetricData: [
+        {
+          MetricName: datapoint.metric.name,
+          Dimensions: fromDimensions(datapoint.metric.dimensions),
+          Value: datapoint.value,
+          Unit: datapoint.unit,
+          Timestamp: new Date().toISOString(),
+        },
+      ],
+    }),
+}
+
+// --- X-Ray ---
+
+/** One trace in a list of traces. Times are ISO strings; durations are in seconds. */
+export type TraceSummary = {
+  id: string
+  start?: string
+  duration?: number
+  responseTime?: number
+  method?: string
+  url?: string
+  status?: number
+  hasError: boolean
+  hasFault: boolean
+  hasThrottle: boolean
+}
+
+/** One segment document of a trace, as X-Ray stores it: JSON text. */
+export type TraceSegment = { id: string; document: string }
+
+/** A whole trace: every segment X-Ray has for it. */
+export type Trace = { id: string; duration?: number; segments: TraceSegment[] }
+
+/** A call from one service of a trace's service map to another. */
+export type TraceServiceEdge = {
+  /** The called service's reference ID. */
+  to: number
+  calls: number
+  /** The average response time in seconds; undefined with no calls. */
+  averageSeconds?: number
+}
+
+/** One service of a trace's service map. */
+export type TraceService = {
+  referenceId: number
+  name: string
+  type?: string
+  root: boolean
+  requests: number
+  errors: number
+  faults: number
+  edges: TraceServiceEdge[]
+}
+
+/** Where X-Ray sends the segments it receives, and whether that's in effect yet. */
+export type TraceDestination = { destination: string; status: string }
+
+// The parts of X-Ray's outputs the UI reads, as the engine encodes them.
+type GetTraceSummariesOutput = {
+  TraceSummaries:
+    | {
+        Id: string | null
+        StartTime: string | null
+        Duration: number | null
+        ResponseTime: number | null
+        HasError: boolean | null
+        HasFault: boolean | null
+        HasThrottle: boolean | null
+        Http: {
+          HttpMethod: string | null
+          HttpURL: string | null
+          HttpStatus: number | null
+        } | null
+      }[]
+    | null
+  NextToken: string | null
+}
+type BatchGetTracesOutput = {
+  Traces:
+    | {
+        Id: string | null
+        Duration: number | null
+        Segments: { Id: string | null; Document: string | null }[] | null
+      }[]
+    | null
+  NextToken: string | null
+}
+type EdgeStatistics = {
+  TotalCount: number | null
+  TotalResponseTime: number | null
+  ErrorStatistics: { TotalCount: number | null } | null
+  FaultStatistics: { TotalCount: number | null } | null
+}
+type GetTraceGraphOutput = {
+  Services:
+    | {
+        ReferenceId: number | null
+        Name: string | null
+        Type: string | null
+        Root: boolean | null
+        SummaryStatistics: EdgeStatistics | null
+        Edges: { ReferenceId: number | null; SummaryStatistics: EdgeStatistics | null }[] | null
+      }[]
+    | null
+  NextToken: string | null
+}
+type PutTraceSegmentsOutput = {
+  UnprocessedTraceSegments:
+    | { Id: string | null; ErrorCode: string | null; Message: string | null }[]
+    | null
+}
+
+export const xray = {
+  /**
+   * Every trace that started in the last rangeMs milliseconds and matches the
+   * filter expression ("" for all), newest first.
+   */
+  listTraceSummaries: async (
+    instance: string,
+    rangeMs: number,
+    filter: string,
+  ): Promise<TraceSummary[]> => {
+    const now = Date.now()
+    const summaries: TraceSummary[] = []
+    let token: string | undefined
+    do {
+      const output = await call<GetTraceSummariesOutput>(instance, "xray", "GetTraceSummaries", {
+        StartTime: new Date(now - rangeMs).toISOString(),
+        EndTime: new Date(now).toISOString(),
+        ...(filter ? { FilterExpression: filter } : {}),
+        ...(token ? { NextToken: token } : {}),
+      })
+      for (const t of output.TraceSummaries ?? []) {
+        summaries.push({
+          id: t.Id ?? "",
+          start: t.StartTime ?? undefined,
+          duration: t.Duration ?? undefined,
+          responseTime: t.ResponseTime ?? undefined,
+          method: t.Http?.HttpMethod ?? undefined,
+          url: t.Http?.HttpURL ?? undefined,
+          status: t.Http?.HttpStatus ?? undefined,
+          hasError: t.HasError ?? false,
+          hasFault: t.HasFault ?? false,
+          hasThrottle: t.HasThrottle ?? false,
+        })
+      }
+      token = output.NextToken ?? undefined
+    } while (token)
+    // Compare as dates: X-Ray writes fractions of a second only when there are some.
+    return summaries.sort((a, b) => startMillis(b) - startMillis(a))
+  },
+
+  /** One trace with all its segments, by ID. */
+  getTrace: async (instance: string, id: string): Promise<Trace> => {
+    const segments: TraceSegment[] = []
+    let duration: number | undefined
+    let found = false
+    let token: string | undefined
+    do {
+      const output = await call<BatchGetTracesOutput>(instance, "xray", "BatchGetTraces", {
+        TraceIds: [id],
+        ...(token ? { NextToken: token } : {}),
+      })
+      for (const t of output.Traces ?? []) {
+        found = true
+        duration = t.Duration ?? duration
+        for (const s of t.Segments ?? []) {
+          segments.push({ id: s.Id ?? "", document: s.Document ?? "{}" })
+        }
+      }
+      token = output.NextToken ?? undefined
+    } while (token)
+    if (!found) {
+      throw new Error(`Trace ${id} doesn't exist, or is older than X-Ray keeps traces`)
+    }
+    return { id, duration, segments }
+  },
+
+  /** The services one trace passed through, and the calls between them. */
+  getTraceGraph: async (instance: string, id: string): Promise<TraceService[]> => {
+    const services: TraceService[] = []
+    let token: string | undefined
+    do {
+      const output = await call<GetTraceGraphOutput>(instance, "xray", "GetTraceGraph", {
+        TraceIds: [id],
+        ...(token ? { NextToken: token } : {}),
+      })
+      for (const s of output.Services ?? []) {
+        services.push({
+          referenceId: s.ReferenceId ?? -1,
+          name: s.Name ?? "",
+          type: s.Type ?? undefined,
+          root: s.Root ?? false,
+          requests: s.SummaryStatistics?.TotalCount ?? 0,
+          errors: s.SummaryStatistics?.ErrorStatistics?.TotalCount ?? 0,
+          faults: s.SummaryStatistics?.FaultStatistics?.TotalCount ?? 0,
+          edges: (s.Edges ?? []).map(toTraceServiceEdge),
+        })
+      }
+      token = output.NextToken ?? undefined
+    } while (token)
+    return services
+  },
+
+  /**
+   * Sends segment documents (JSON text). X-Ray accepts the call even when it
+   * rejects a segment, so a rejected one is thrown as an error here.
+   */
+  putTraceSegments: async (instance: string, documents: string[]) => {
+    const output = await call<PutTraceSegmentsOutput>(instance, "xray", "PutTraceSegments", {
+      TraceSegmentDocuments: documents,
+    })
+    const rejected = output.UnprocessedTraceSegments ?? []
+    if (rejected.length > 0) {
+      const reasons = rejected.map((r) => `${r.ErrorCode ?? "Rejected"}: ${r.Message ?? ""}`)
+      throw new Error(`X-Ray rejected the segment. ${reasons.join("; ")}`)
+    }
+  },
+
+  /** Where X-Ray sends the segments it receives. */
+  getDestination: async (instance: string): Promise<TraceDestination> => {
+    const output = await call<{ Destination: string | null; Status: string | null }>(
+      instance,
+      "xray",
+      "GetTraceSegmentDestination",
+      {},
+    )
+    return { destination: output.Destination ?? "", status: output.Status ?? "" }
+  },
+}
+
+/** When a trace started, in milliseconds since the epoch; 0 when unknown. */
+function startMillis(trace: TraceSummary): number {
+  return trace.start ? Date.parse(trace.start) : 0
+}
+
+function toTraceServiceEdge(edge: {
+  ReferenceId: number | null
+  SummaryStatistics: EdgeStatistics | null
+}): TraceServiceEdge {
+  const calls = edge.SummaryStatistics?.TotalCount ?? 0
+  const totalSeconds = edge.SummaryStatistics?.TotalResponseTime ?? 0
+  return {
+    to: edge.ReferenceId ?? -1,
+    calls,
+    averageSeconds: calls > 0 ? totalSeconds / calls : undefined,
+  }
+}

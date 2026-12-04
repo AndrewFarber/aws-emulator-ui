@@ -1,6 +1,9 @@
 import {
+  ActivityIcon,
+  AlarmClockIcon,
   BellIcon,
   DatabaseIcon,
+  GlobeIcon,
   InboxIcon,
   KeyRoundIcon,
   LockIcon,
@@ -23,6 +26,10 @@ export interface ServicePage {
     | "/kms"
     | "/eventbridge"
     | "/cloudwatchlogs"
+    | "/xray"
+    | "/cloudwatch/alarms"
+    | "/cloudwatch/metrics"
+    | "/route53"
 }
 
 /**
@@ -86,5 +93,26 @@ export const serviceViews: ServiceView[] = [
     label: "CloudWatch Logs",
     icon: ScrollTextIcon,
     pages: [{ label: "Log groups", path: "/cloudwatchlogs" }],
+  },
+  {
+    service: "xray",
+    label: "X-Ray",
+    icon: ActivityIcon,
+    pages: [{ label: "Traces", path: "/xray" }],
+  },
+  {
+    service: "cloudwatch",
+    label: "CloudWatch",
+    icon: AlarmClockIcon,
+    pages: [
+      { label: "Alarms", path: "/cloudwatch/alarms" },
+      { label: "Metrics", path: "/cloudwatch/metrics" },
+    ],
+  },
+  {
+    service: "route53",
+    label: "Route 53",
+    icon: GlobeIcon,
+    pages: [{ label: "Hosted zones", path: "/route53" }],
   },
 ]

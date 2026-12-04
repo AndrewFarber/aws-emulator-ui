@@ -9,9 +9,11 @@ import (
 	"strings"
 	"sync"
 
+	cwtypes "github.com/aws/aws-sdk-go-v2/service/cloudwatch/types"
 	logstypes "github.com/aws/aws-sdk-go-v2/service/cloudwatchlogs/types"
 	s3types "github.com/aws/aws-sdk-go-v2/service/s3/types"
 	ssmtypes "github.com/aws/aws-sdk-go-v2/service/ssm/types"
+	xraytypes "github.com/aws/aws-sdk-go-v2/service/xray/types"
 
 	"github.com/AndrewFarber/slipwork/src/engine/invoke"
 )
@@ -57,15 +59,35 @@ var unions = newUnionTable(
 	unionOf[ssmtypes.NodeType](
 		&ssmtypes.NodeTypeMemberInstance{},
 	),
+	unionOf[xraytypes.IndexingRuleValue](
+		&xraytypes.IndexingRuleValueMemberProbabilistic{},
+	),
+	unionOf[xraytypes.AnnotationValue](
+		&xraytypes.AnnotationValueMemberBooleanValue{},
+		&xraytypes.AnnotationValueMemberNumberValue{},
+		&xraytypes.AnnotationValueMemberStringValue{},
+	),
+	unionOf[xraytypes.IndexingRuleValueUpdate](
+		&xraytypes.IndexingRuleValueUpdateMemberProbabilistic{},
+	),
+	unionOf[cwtypes.EvaluationCriteria](
+		&cwtypes.EvaluationCriteriaMemberPromQLCriteria{},
+	),
+	unionOf[cwtypes.EvaluationWindow](
+		&cwtypes.EvaluationWindowMemberSlidingWindow{},
+		&cwtypes.EvaluationWindowMemberWallClockWindow{},
+	),
 )
 
 // unknownUnionMemberTypes are the SDK's variants for a member it doesn't
 // know, which only arrive in output: one per service package with unions.
 // Each has a Tag (the member's name) and a Value (its raw JSON).
 var unknownUnionMemberTypes = map[reflect.Type]bool{
+	reflect.TypeFor[*cwtypes.UnknownUnionMember]():   true,
 	reflect.TypeFor[*logstypes.UnknownUnionMember](): true,
 	reflect.TypeFor[*s3types.UnknownUnionMember]():   true,
 	reflect.TypeFor[*ssmtypes.UnknownUnionMember]():  true,
+	reflect.TypeFor[*xraytypes.UnknownUnionMember](): true,
 }
 
 // union is one union: its interface type and its variants by member name.

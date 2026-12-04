@@ -1,0 +1,5061 @@
+{
+ "id": "xray",
+ "cloud": "aws",
+ "name": "AWS X-Ray",
+ "protocol": "restJson1",
+ "apiVersion": "2016-04-12",
+ "docs": "Amazon Web Services X-Ray provides APIs for managing debug traces and retrieving service maps and other data created by processing those traces.",
+ "operations": [
+  {
+   "name": "BatchGetTraces",
+   "input": "com.amazonaws.xray#BatchGetTracesRequest",
+   "output": "com.amazonaws.xray#BatchGetTracesResult",
+   "errors": [
+    "com.amazonaws.xray#InvalidRequestException",
+    "com.amazonaws.xray#ThrottledException"
+   ],
+   "pagination": {
+    "inputToken": "NextToken",
+    "outputToken": "NextToken",
+    "items": "Traces"
+   },
+   "docs": "You cannot find traces through this API if Transaction Search is enabled since trace is not indexed in X-Ray.\n\nRetrieves a list of traces specified by ID. Each trace is a collection of segment documents that originates from a single request. Use GetTraceSummaries to get a list of trace IDs."
+  },
+  {
+   "name": "CancelTraceRetrieval",
+   "input": "com.amazonaws.xray#CancelTraceRetrievalRequest",
+   "output": "com.amazonaws.xray#CancelTraceRetrievalResult",
+   "errors": [
+    "com.amazonaws.xray#InvalidRequestException",
+    "com.amazonaws.xray#ResourceNotFoundException",
+    "com.amazonaws.xray#ThrottledException"
+   ],
+   "docs": "Cancels an ongoing trace retrieval job initiated by StartTraceRetrieval using the provided RetrievalToken. A successful cancellation will return an HTTP 200 response."
+  },
+  {
+   "name": "CreateGroup",
+   "input": "com.amazonaws.xray#CreateGroupRequest",
+   "output": "com.amazonaws.xray#CreateGroupResult",
+   "errors": [
+    "com.amazonaws.xray#InvalidRequestException",
+    "com.amazonaws.xray#ThrottledException"
+   ],
+   "docs": "Creates a group resource with a name and a filter expression."
+  },
+  {
+   "name": "CreateSamplingRule",
+   "input": "com.amazonaws.xray#CreateSamplingRuleRequest",
+   "output": "com.amazonaws.xray#CreateSamplingRuleResult",
+   "errors": [
+    "com.amazonaws.xray#InvalidRequestException",
+    "com.amazonaws.xray#RuleLimitExceededException",
+    "com.amazonaws.xray#ThrottledException"
+   ],
+   "docs": "Creates a rule to control sampling behavior for instrumented applications. Services retrieve rules with GetSamplingRules, and evaluate each rule in ascending order of priority for each request. If a rule matches, the service records a trace, borrowing it from the reservoir size. After 10 seconds, the service reports back to X-Ray with GetSamplingTargets to get updated versions of each in-use rule. The updated rule contains a trace quota that the service can use instead of borrowing from the reservoir."
+  },
+  {
+   "name": "DeleteGroup",
+   "input": "com.amazonaws.xray#DeleteGroupRequest",
+   "output": "com.amazonaws.xray#DeleteGroupResult",
+   "errors": [
+    "com.amazonaws.xray#InvalidRequestException",
+    "com.amazonaws.xray#ThrottledException"
+   ],
+   "docs": "Deletes a group resource."
+  },
+  {
+   "name": "DeleteResourcePolicy",
+   "input": "com.amazonaws.xray#DeleteResourcePolicyRequest",
+   "output": "com.amazonaws.xray#DeleteResourcePolicyResult",
+   "errors": [
+    "com.amazonaws.xray#InvalidPolicyRevisionIdException",
+    "com.amazonaws.xray#InvalidRequestException",
+    "com.amazonaws.xray#ThrottledException"
+   ],
+   "docs": "Deletes a resource policy from the target Amazon Web Services account."
+  },
+  {
+   "name": "DeleteSamplingRule",
+   "input": "com.amazonaws.xray#DeleteSamplingRuleRequest",
+   "output": "com.amazonaws.xray#DeleteSamplingRuleResult",
+   "errors": [
+    "com.amazonaws.xray#InvalidRequestException",
+    "com.amazonaws.xray#ThrottledException"
+   ],
+   "docs": "Deletes a sampling rule."
+  },
+  {
+   "name": "GetEncryptionConfig",
+   "input": "com.amazonaws.xray#GetEncryptionConfigRequest",
+   "output": "com.amazonaws.xray#GetEncryptionConfigResult",
+   "errors": [
+    "com.amazonaws.xray#InvalidRequestException",
+    "com.amazonaws.xray#ThrottledException"
+   ],
+   "docs": "Retrieves the current encryption configuration for X-Ray data."
+  },
+  {
+   "name": "GetGroup",
+   "input": "com.amazonaws.xray#GetGroupRequest",
+   "output": "com.amazonaws.xray#GetGroupResult",
+   "errors": [
+    "com.amazonaws.xray#InvalidRequestException",
+    "com.amazonaws.xray#ThrottledException"
+   ],
+   "docs": "Retrieves group resource details."
+  },
+  {
+   "name": "GetGroups",
+   "input": "com.amazonaws.xray#GetGroupsRequest",
+   "output": "com.amazonaws.xray#GetGroupsResult",
+   "errors": [
+    "com.amazonaws.xray#InvalidRequestException",
+    "com.amazonaws.xray#ThrottledException"
+   ],
+   "pagination": {
+    "inputToken": "NextToken",
+    "outputToken": "NextToken",
+    "items": "Groups"
+   },
+   "docs": "Retrieves all active group details."
+  },
+  {
+   "name": "GetIndexingRules",
+   "input": "com.amazonaws.xray#GetIndexingRulesRequest",
+   "output": "com.amazonaws.xray#GetIndexingRulesResult",
+   "errors": [
+    "com.amazonaws.xray#InvalidRequestException",
+    "com.amazonaws.xray#ThrottledException"
+   ],
+   "docs": "Retrieves all indexing rules.\n\nIndexing rules are used to determine the server-side sampling rate for spans ingested through the CloudWatchLogs destination and indexed by X-Ray. For more information, see Transaction Search."
+  },
+  {
+   "name": "GetInsight",
+   "input": "com.amazonaws.xray#GetInsightRequest",
+   "output": "com.amazonaws.xray#GetInsightResult",
+   "errors": [
+    "com.amazonaws.xray#InvalidRequestException",
+    "com.amazonaws.xray#ThrottledException"
+   ],
+   "docs": "Retrieves the summary information of an insight. This includes impact to clients and root cause services, the top anomalous services, the category, the state of the insight, and the start and end time of the insight."
+  },
+  {
+   "name": "GetInsightEvents",
+   "input": "com.amazonaws.xray#GetInsightEventsRequest",
+   "output": "com.amazonaws.xray#GetInsightEventsResult",
+   "errors": [
+    "com.amazonaws.xray#InvalidRequestException",
+    "com.amazonaws.xray#ThrottledException"
+   ],
+   "pagination": {
+    "inputToken": "NextToken",
+    "outputToken": "NextToken",
+    "pageSize": "MaxResults"
+   },
+   "docs": "X-Ray reevaluates insights periodically until they're resolved, and records each intermediate state as an event. You can review an insight's events in the Impact Timeline on the Inspect page in the X-Ray console."
+  },
+  {
+   "name": "GetInsightImpactGraph",
+   "input": "com.amazonaws.xray#GetInsightImpactGraphRequest",
+   "output": "com.amazonaws.xray#GetInsightImpactGraphResult",
+   "errors": [
+    "com.amazonaws.xray#InvalidRequestException",
+    "com.amazonaws.xray#ThrottledException"
+   ],
+   "docs": "Retrieves a service graph structure filtered by the specified insight. The service graph is limited to only structural information. For a complete service graph, use this API with the GetServiceGraph API."
+  },
+  {
+   "name": "GetInsightSummaries",
+   "input": "com.amazonaws.xray#GetInsightSummariesRequest",
+   "output": "com.amazonaws.xray#GetInsightSummariesResult",
+   "errors": [
+    "com.amazonaws.xray#InvalidRequestException",
+    "com.amazonaws.xray#ThrottledException"
+   ],
+   "pagination": {
+    "inputToken": "NextToken",
+    "outputToken": "NextToken",
+    "pageSize": "MaxResults"
+   },
+   "docs": "Retrieves the summaries of all insights in the specified group matching the provided filter values."
+  },
+  {
+   "name": "GetRetrievedTracesGraph",
+   "input": "com.amazonaws.xray#GetRetrievedTracesGraphRequest",
+   "output": "com.amazonaws.xray#GetRetrievedTracesGraphResult",
+   "errors": [
+    "com.amazonaws.xray#InvalidRequestException",
+    "com.amazonaws.xray#ResourceNotFoundException",
+    "com.amazonaws.xray#ThrottledException"
+   ],
+   "docs": "Retrieves a service graph for traces based on the specified RetrievalToken from the CloudWatch log group generated by Transaction Search. This API does not initiate a retrieval job. You must first execute StartTraceRetrieval to obtain the required RetrievalToken.\n\nThe trace graph describes services that process incoming requests and any downstream services they call, which may include Amazon Web Services resources, external APIs, or databases.\n\nThe response is empty until the RetrievalStatus is COMPLETE. Retry the request after the status changes from RUNNING or SCHEDULED to COMPLETE to access the full service graph.\n\nWhen CloudWatch log is the destination, this API can support cross-account observability and service graph retrieval across linked accounts.\n\nFor retrieving graphs from X-Ray directly as opposed to the Transaction-Search Log group, see GetTraceGraph."
+  },
+  {
+   "name": "GetSamplingRules",
+   "input": "com.amazonaws.xray#GetSamplingRulesRequest",
+   "output": "com.amazonaws.xray#GetSamplingRulesResult",
+   "errors": [
+    "com.amazonaws.xray#InvalidRequestException",
+    "com.amazonaws.xray#ThrottledException"
+   ],
+   "pagination": {
+    "inputToken": "NextToken",
+    "outputToken": "NextToken",
+    "items": "SamplingRuleRecords"
+   },
+   "docs": "Retrieves all sampling rules."
+  },
+  {
+   "name": "GetSamplingStatisticSummaries",
+   "input": "com.amazonaws.xray#GetSamplingStatisticSummariesRequest",
+   "output": "com.amazonaws.xray#GetSamplingStatisticSummariesResult",
+   "errors": [
+    "com.amazonaws.xray#InvalidRequestException",
+    "com.amazonaws.xray#ThrottledException"
+   ],
+   "pagination": {
+    "inputToken": "NextToken",
+    "outputToken": "NextToken",
+    "items": "SamplingStatisticSummaries"
+   },
+   "docs": "Retrieves information about recent sampling results for all sampling rules."
+  },
+  {
+   "name": "GetSamplingTargets",
+   "input": "com.amazonaws.xray#GetSamplingTargetsRequest",
+   "output": "com.amazonaws.xray#GetSamplingTargetsResult",
+   "errors": [
+    "com.amazonaws.xray#InvalidRequestException",
+    "com.amazonaws.xray#ThrottledException"
+   ],
+   "docs": "Requests a sampling quota for rules that the service is using to sample requests."
+  },
+  {
+   "name": "GetServiceGraph",
+   "input": "com.amazonaws.xray#GetServiceGraphRequest",
+   "output": "com.amazonaws.xray#GetServiceGraphResult",
+   "errors": [
+    "com.amazonaws.xray#InvalidRequestException",
+    "com.amazonaws.xray#ThrottledException"
+   ],
+   "pagination": {
+    "inputToken": "NextToken",
+    "outputToken": "NextToken",
+    "items": "Services"
+   },
+   "docs": "Retrieves a document that describes services that process incoming requests, and downstream services that they call as a result. Root services process incoming requests and make calls to downstream services. Root services are applications that use the Amazon Web Services X-Ray SDK. Downstream services can be other applications, Amazon Web Services resources, HTTP web APIs, or SQL databases."
+  },
+  {
+   "name": "GetTimeSeriesServiceStatistics",
+   "input": "com.amazonaws.xray#GetTimeSeriesServiceStatisticsRequest",
+   "output": "com.amazonaws.xray#GetTimeSeriesServiceStatisticsResult",
+   "errors": [
+    "com.amazonaws.xray#InvalidRequestException",
+    "com.amazonaws.xray#ThrottledException"
+   ],
+   "pagination": {
+    "inputToken": "NextToken",
+    "outputToken": "NextToken",
+    "items": "TimeSeriesServiceStatistics"
+   },
+   "docs": "Get an aggregation of service statistics defined by a specific time range."
+  },
+  {
+   "name": "GetTraceGraph",
+   "input": "com.amazonaws.xray#GetTraceGraphRequest",
+   "output": "com.amazonaws.xray#GetTraceGraphResult",
+   "errors": [
+    "com.amazonaws.xray#InvalidRequestException",
+    "com.amazonaws.xray#ThrottledException"
+   ],
+   "pagination": {
+    "inputToken": "NextToken",
+    "outputToken": "NextToken",
+    "items": "Services"
+   },
+   "docs": "Retrieves a service graph for one or more specific trace IDs."
+  },
+  {
+   "name": "GetTraceSegmentDestination",
+   "input": "com.amazonaws.xray#GetTraceSegmentDestinationRequest",
+   "output": "com.amazonaws.xray#GetTraceSegmentDestinationResult",
+   "errors": [
+    "com.amazonaws.xray#InvalidRequestException",
+    "com.amazonaws.xray#ThrottledException"
+   ],
+   "docs": "Retrieves the current destination of data sent to PutTraceSegments and OpenTelemetry protocol (OTLP) endpoint. The Transaction Search feature requires a CloudWatchLogs destination. For more information, see Transaction Search and OpenTelemetry."
+  },
+  {
+   "name": "GetTraceSummaries",
+   "input": "com.amazonaws.xray#GetTraceSummariesRequest",
+   "output": "com.amazonaws.xray#GetTraceSummariesResult",
+   "errors": [
+    "com.amazonaws.xray#InvalidRequestException",
+    "com.amazonaws.xray#ThrottledException"
+   ],
+   "pagination": {
+    "inputToken": "NextToken",
+    "outputToken": "NextToken",
+    "items": "TraceSummaries"
+   },
+   "docs": "Retrieves IDs and annotations for traces available for a specified time frame using an optional filter. To get the full traces, pass the trace IDs to BatchGetTraces.\n\nA filter expression can target traced requests that hit specific service nodes or edges, have errors, or come from a known user. For example, the following filter expression targets traces that pass through api.example.com:\n\nservice(\"api.example.com\")\n\nThis filter expression finds traces that have an annotation named account with the value 12345:\n\nannotation.account = \"12345\"\n\nFor a full list of indexed fields and keywords that you can use in filter expressions, see Use filter expressions in the Amazon Web Services X-Ray Developer Guide."
+  },
+  {
+   "name": "ListResourcePolicies",
+   "input": "com.amazonaws.xray#ListResourcePoliciesRequest",
+   "output": "com.amazonaws.xray#ListResourcePoliciesResult",
+   "errors": [
+    "com.amazonaws.xray#InvalidRequestException",
+    "com.amazonaws.xray#ThrottledException"
+   ],
+   "pagination": {
+    "inputToken": "NextToken",
+    "outputToken": "NextToken",
+    "items": "ResourcePolicies"
+   },
+   "docs": "Returns the list of resource policies in the target Amazon Web Services account."
+  },
+  {
+   "name": "ListRetrievedTraces",
+   "input": "com.amazonaws.xray#ListRetrievedTracesRequest",
+   "output": "com.amazonaws.xray#ListRetrievedTracesResult",
+   "errors": [
+    "com.amazonaws.xray#InvalidRequestException",
+    "com.amazonaws.xray#ResourceNotFoundException",
+    "com.amazonaws.xray#ThrottledException"
+   ],
+   "docs": "Retrieves a list of traces for a given RetrievalToken from the CloudWatch log group generated by Transaction Search. For information on what each trace returns, see BatchGetTraces.\n\nThis API does not initiate a retrieval process. To start a trace retrieval, use StartTraceRetrieval, which generates the required RetrievalToken.\n\nWhen the RetrievalStatus is not COMPLETE, the API will return an empty response. Retry the request once the retrieval has completed to access the full list of traces.\n\nFor cross-account observability, this API can retrieve traces from linked accounts when CloudWatch log is set as the destination across relevant accounts. For more details, see CloudWatch cross-account observability.\n\nFor retrieving data from X-Ray directly as opposed to the Transaction Search generated log group, see BatchGetTraces."
+  },
+  {
+   "name": "ListTagsForResource",
+   "input": "com.amazonaws.xray#ListTagsForResourceRequest",
+   "output": "com.amazonaws.xray#ListTagsForResourceResponse",
+   "errors": [
+    "com.amazonaws.xray#InvalidRequestException",
+    "com.amazonaws.xray#ResourceNotFoundException",
+    "com.amazonaws.xray#ThrottledException"
+   ],
+   "pagination": {
+    "inputToken": "NextToken",
+    "outputToken": "NextToken",
+    "items": "Tags"
+   },
+   "docs": "Returns a list of tags that are applied to the specified Amazon Web Services X-Ray group or sampling rule."
+  },
+  {
+   "name": "PutEncryptionConfig",
+   "input": "com.amazonaws.xray#PutEncryptionConfigRequest",
+   "output": "com.amazonaws.xray#PutEncryptionConfigResult",
+   "errors": [
+    "com.amazonaws.xray#InvalidRequestException",
+    "com.amazonaws.xray#ThrottledException"
+   ],
+   "docs": "Updates the encryption configuration for X-Ray data."
+  },
+  {
+   "name": "PutResourcePolicy",
+   "input": "com.amazonaws.xray#PutResourcePolicyRequest",
+   "output": "com.amazonaws.xray#PutResourcePolicyResult",
+   "errors": [
+    "com.amazonaws.xray#InvalidPolicyRevisionIdException",
+    "com.amazonaws.xray#LockoutPreventionException",
+    "com.amazonaws.xray#MalformedPolicyDocumentException",
+    "com.amazonaws.xray#PolicyCountLimitExceededException",
+    "com.amazonaws.xray#PolicySizeLimitExceededException",
+    "com.amazonaws.xray#ThrottledException"
+   ],
+   "docs": "Sets the resource policy to grant one or more Amazon Web Services services and accounts permissions to access X-Ray. Each resource policy will be associated with a specific Amazon Web Services account. Each Amazon Web Services account can have a maximum of 5 resource policies, and each policy name must be unique within that account. The maximum size of each resource policy is 5KB."
+  },
+  {
+   "name": "PutTelemetryRecords",
+   "input": "com.amazonaws.xray#PutTelemetryRecordsRequest",
+   "output": "com.amazonaws.xray#PutTelemetryRecordsResult",
+   "errors": [
+    "com.amazonaws.xray#InvalidRequestException",
+    "com.amazonaws.xray#ThrottledException"
+   ],
+   "docs": "Used by the Amazon Web Services X-Ray daemon to upload telemetry."
+  },
+  {
+   "name": "PutTraceSegments",
+   "input": "com.amazonaws.xray#PutTraceSegmentsRequest",
+   "output": "com.amazonaws.xray#PutTraceSegmentsResult",
+   "errors": [
+    "com.amazonaws.xray#InvalidRequestException",
+    "com.amazonaws.xray#ThrottledException"
+   ],
+   "docs": "Uploads segment documents to Amazon Web Services X-Ray. A segment document can be a completed segment, an in-progress segment, or an array of subsegments.\n\nSegments must include the following fields. For the full segment document schema, see Amazon Web Services X-Ray Segment Documents in the Amazon Web Services X-Ray Developer Guide.\n\nRequired segment document fields\n- name - The name of the service that handled the request.\n- id - A 64-bit identifier for the segment, unique among segments in the same trace, in 16 hexadecimal digits.\n- trace_id - A unique identifier that connects all segments and subsegments originating from a single client request.\n- start_time - Time the segment or subsegment was created, in floating point seconds in epoch time, accurate to milliseconds. For example, 1480615200.010 or 1.480615200010E9.\n- end_time - Time the segment or subsegment was closed. For example, 1480615200.090 or 1.480615200090E9. Specify either an end_time or in_progress.\n- in_progress - Set to true instead of specifying an end_time to record that a segment has been started, but is not complete. Send an in-progress segment when your application receives a request that will take a long time to serve, to trace that the request was received. When the response is sent, send the complete segment to overwrite the in-progress segment.\n\nA trace_id consists of three numbers separated by hyphens. For example, 1-58406520-a006649127e371903a2de979. For trace IDs created by an X-Ray SDK, or by Amazon Web Services services integrated with X-Ray, a trace ID includes:\n\nTrace ID Format\n- The version number, for instance, 1.\n- The time of the original request, in Unix epoch time, in 8 hexadecimal digits. For example, 10:00AM December 2nd, 2016 PST in epoch time is 1480615200 seconds, or 58406520 in hexadecimal.\n- A 96-bit identifier for the trace, globally unique, in 24 hexadecimal digits.\n\nTrace IDs created via OpenTelemetry have a different format based on the W3C Trace Context specification. A W3C trace ID must be formatted in the X-Ray trace ID format when sending to X-Ray. For example, a W3C trace ID 4efaaf4d1e8720b39541901950019ee5 should be formatted as 1-4efaaf4d-1e8720b39541901950019ee5 when sending to X-Ray. While X-Ray trace IDs include the original request timestamp in Unix epoch time, this is not required or validated."
+  },
+  {
+   "name": "StartTraceRetrieval",
+   "input": "com.amazonaws.xray#StartTraceRetrievalRequest",
+   "output": "com.amazonaws.xray#StartTraceRetrievalResult",
+   "errors": [
+    "com.amazonaws.xray#InvalidRequestException",
+    "com.amazonaws.xray#ResourceNotFoundException",
+    "com.amazonaws.xray#ThrottledException"
+   ],
+   "docs": "Initiates a trace retrieval process using the specified time range and for the given trace IDs in the Transaction Search generated CloudWatch log group. For more information, see Transaction Search.\n\nAPI returns a RetrievalToken, which can be used with ListRetrievedTraces or GetRetrievedTracesGraph to fetch results. Retrievals will time out after 60 minutes. To execute long time ranges, consider segmenting into multiple retrievals.\n\nIf you are using CloudWatch cross-account observability, you can use this operation in a monitoring account to retrieve data from a linked source account, as long as both accounts have transaction search enabled.\n\nFor retrieving data from X-Ray directly as opposed to the Transaction-Search Log group, see BatchGetTraces."
+  },
+  {
+   "name": "TagResource",
+   "input": "com.amazonaws.xray#TagResourceRequest",
+   "output": "com.amazonaws.xray#TagResourceResponse",
+   "errors": [
+    "com.amazonaws.xray#InvalidRequestException",
+    "com.amazonaws.xray#ResourceNotFoundException",
+    "com.amazonaws.xray#ThrottledException",
+    "com.amazonaws.xray#TooManyTagsException"
+   ],
+   "docs": "Applies tags to an existing Amazon Web Services X-Ray group or sampling rule."
+  },
+  {
+   "name": "UntagResource",
+   "input": "com.amazonaws.xray#UntagResourceRequest",
+   "output": "com.amazonaws.xray#UntagResourceResponse",
+   "errors": [
+    "com.amazonaws.xray#InvalidRequestException",
+    "com.amazonaws.xray#ResourceNotFoundException",
+    "com.amazonaws.xray#ThrottledException"
+   ],
+   "docs": "Removes tags from an Amazon Web Services X-Ray group or sampling rule. You cannot edit or delete system tags (those with an aws: prefix)."
+  },
+  {
+   "name": "UpdateGroup",
+   "input": "com.amazonaws.xray#UpdateGroupRequest",
+   "output": "com.amazonaws.xray#UpdateGroupResult",
+   "errors": [
+    "com.amazonaws.xray#InvalidRequestException",
+    "com.amazonaws.xray#ThrottledException"
+   ],
+   "docs": "Updates a group resource."
+  },
+  {
+   "name": "UpdateIndexingRule",
+   "input": "com.amazonaws.xray#UpdateIndexingRuleRequest",
+   "output": "com.amazonaws.xray#UpdateIndexingRuleResult",
+   "errors": [
+    "com.amazonaws.xray#InvalidRequestException",
+    "com.amazonaws.xray#ResourceNotFoundException",
+    "com.amazonaws.xray#ThrottledException"
+   ],
+   "docs": "Modifies an indexing rule’s configuration.\n\nIndexing rules are used for determining the sampling rate for spans indexed from CloudWatch Logs. For more information, see Transaction Search."
+  },
+  {
+   "name": "UpdateSamplingRule",
+   "input": "com.amazonaws.xray#UpdateSamplingRuleRequest",
+   "output": "com.amazonaws.xray#UpdateSamplingRuleResult",
+   "errors": [
+    "com.amazonaws.xray#InvalidRequestException",
+    "com.amazonaws.xray#ThrottledException"
+   ],
+   "docs": "Modifies a sampling rule's configuration."
+  },
+  {
+   "name": "UpdateTraceSegmentDestination",
+   "input": "com.amazonaws.xray#UpdateTraceSegmentDestinationRequest",
+   "output": "com.amazonaws.xray#UpdateTraceSegmentDestinationResult",
+   "errors": [
+    "com.amazonaws.xray#InvalidRequestException",
+    "com.amazonaws.xray#ThrottledException"
+   ],
+   "docs": "Modifies the destination of data sent to PutTraceSegments. The Transaction Search feature requires the CloudWatchLogs destination. For more information, see Transaction Search."
+  }
+ ],
+ "schemas": {
+  "com.amazonaws.xray#Alias": {
+   "id": "com.amazonaws.xray#Alias",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Name",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The canonical name of the alias."
+    },
+    {
+     "name": "Names",
+     "schema": "com.amazonaws.xray#AliasNames",
+     "location": "body",
+     "docs": "A list of names for the alias, including the canonical name."
+    },
+    {
+     "name": "Type",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The type of the alias."
+    }
+   ],
+   "docs": "An alias for an edge."
+  },
+  "com.amazonaws.xray#AliasList": {
+   "id": "com.amazonaws.xray#AliasList",
+   "type": "list",
+   "element": "com.amazonaws.xray#Alias"
+  },
+  "com.amazonaws.xray#AliasNames": {
+   "id": "com.amazonaws.xray#AliasNames",
+   "type": "list",
+   "element": "com.amazonaws.xray#String"
+  },
+  "com.amazonaws.xray#AmazonResourceName": {
+   "id": "com.amazonaws.xray#AmazonResourceName",
+   "type": "string",
+   "constraints": {
+    "minLength": 1,
+    "maxLength": 1011
+   }
+  },
+  "com.amazonaws.xray#AnnotationKey": {
+   "id": "com.amazonaws.xray#AnnotationKey",
+   "type": "string"
+  },
+  "com.amazonaws.xray#AnnotationValue": {
+   "id": "com.amazonaws.xray#AnnotationValue",
+   "type": "union",
+   "members": [
+    {
+     "name": "NumberValue",
+     "schema": "com.amazonaws.xray#NullableDouble",
+     "location": "body",
+     "docs": "Value for a Number annotation."
+    },
+    {
+     "name": "BooleanValue",
+     "schema": "com.amazonaws.xray#NullableBoolean",
+     "location": "body",
+     "docs": "Value for a Boolean annotation."
+    },
+    {
+     "name": "StringValue",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "Value for a String annotation."
+    }
+   ],
+   "docs": "Value of a segment annotation. Has one of three value types: Number, Boolean, or String."
+  },
+  "com.amazonaws.xray#Annotations": {
+   "id": "com.amazonaws.xray#Annotations",
+   "type": "map",
+   "element": "com.amazonaws.xray#ValuesWithServiceIds",
+   "key": "com.amazonaws.xray#AnnotationKey"
+  },
+  "com.amazonaws.xray#AnomalousService": {
+   "id": "com.amazonaws.xray#AnomalousService",
+   "type": "structure",
+   "members": [
+    {
+     "name": "ServiceId",
+     "schema": "com.amazonaws.xray#ServiceId",
+     "location": "body"
+    }
+   ],
+   "docs": "The service within the service graph that has anomalously high fault rates."
+  },
+  "com.amazonaws.xray#AnomalousServiceList": {
+   "id": "com.amazonaws.xray#AnomalousServiceList",
+   "type": "list",
+   "element": "com.amazonaws.xray#AnomalousService"
+  },
+  "com.amazonaws.xray#AnomalyCount": {
+   "id": "com.amazonaws.xray#AnomalyCount",
+   "type": "integer",
+   "constraints": {
+    "min": 0
+   }
+  },
+  "com.amazonaws.xray#AttributeKey": {
+   "id": "com.amazonaws.xray#AttributeKey",
+   "type": "string",
+   "constraints": {
+    "minLength": 1,
+    "maxLength": 32
+   }
+  },
+  "com.amazonaws.xray#AttributeMap": {
+   "id": "com.amazonaws.xray#AttributeMap",
+   "type": "map",
+   "element": "com.amazonaws.xray#AttributeValue",
+   "key": "com.amazonaws.xray#AttributeKey",
+   "constraints": {
+    "minLength": 0,
+    "maxLength": 5
+   }
+  },
+  "com.amazonaws.xray#AttributeValue": {
+   "id": "com.amazonaws.xray#AttributeValue",
+   "type": "string",
+   "constraints": {
+    "minLength": 1,
+    "maxLength": 32
+   }
+  },
+  "com.amazonaws.xray#AvailabilityZoneDetail": {
+   "id": "com.amazonaws.xray#AvailabilityZoneDetail",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Name",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The name of a corresponding Availability Zone."
+    }
+   ],
+   "docs": "A list of Availability Zones corresponding to the segments in a trace."
+  },
+  "com.amazonaws.xray#BackendConnectionErrors": {
+   "id": "com.amazonaws.xray#BackendConnectionErrors",
+   "type": "structure",
+   "members": [
+    {
+     "name": "TimeoutCount",
+     "schema": "com.amazonaws.xray#NullableInteger",
+     "location": "body"
+    },
+    {
+     "name": "ConnectionRefusedCount",
+     "schema": "com.amazonaws.xray#NullableInteger",
+     "location": "body"
+    },
+    {
+     "name": "HTTPCode4XXCount",
+     "schema": "com.amazonaws.xray#NullableInteger",
+     "location": "body"
+    },
+    {
+     "name": "HTTPCode5XXCount",
+     "schema": "com.amazonaws.xray#NullableInteger",
+     "location": "body"
+    },
+    {
+     "name": "UnknownHostCount",
+     "schema": "com.amazonaws.xray#NullableInteger",
+     "location": "body"
+    },
+    {
+     "name": "OtherCount",
+     "schema": "com.amazonaws.xray#NullableInteger",
+     "location": "body"
+    }
+   ]
+  },
+  "com.amazonaws.xray#BatchGetTracesRequest": {
+   "id": "com.amazonaws.xray#BatchGetTracesRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "TraceIds",
+     "schema": "com.amazonaws.xray#TraceIdList",
+     "required": true,
+     "location": "body",
+     "docs": "Specify the trace IDs of requests for which to retrieve segments."
+    },
+    {
+     "name": "NextToken",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "Pagination token."
+    }
+   ]
+  },
+  "com.amazonaws.xray#BatchGetTracesResult": {
+   "id": "com.amazonaws.xray#BatchGetTracesResult",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Traces",
+     "schema": "com.amazonaws.xray#TraceList",
+     "location": "body",
+     "docs": "Full traces for the specified requests."
+    },
+    {
+     "name": "UnprocessedTraceIds",
+     "schema": "com.amazonaws.xray#UnprocessedTraceIdList",
+     "location": "body",
+     "docs": "Trace IDs of requests that haven't been processed."
+    },
+    {
+     "name": "NextToken",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "Pagination token."
+    }
+   ]
+  },
+  "com.amazonaws.xray#Boolean": {
+   "id": "com.amazonaws.xray#Boolean",
+   "type": "boolean"
+  },
+  "com.amazonaws.xray#BorrowCount": {
+   "id": "com.amazonaws.xray#BorrowCount",
+   "type": "integer",
+   "constraints": {
+    "min": 0
+   }
+  },
+  "com.amazonaws.xray#CancelTraceRetrievalRequest": {
+   "id": "com.amazonaws.xray#CancelTraceRetrievalRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "RetrievalToken",
+     "schema": "com.amazonaws.xray#RetrievalToken",
+     "required": true,
+     "location": "body",
+     "docs": "Retrieval token."
+    }
+   ]
+  },
+  "com.amazonaws.xray#CancelTraceRetrievalResult": {
+   "id": "com.amazonaws.xray#CancelTraceRetrievalResult",
+   "type": "structure"
+  },
+  "com.amazonaws.xray#ClientID": {
+   "id": "com.amazonaws.xray#ClientID",
+   "type": "string",
+   "constraints": {
+    "minLength": 24,
+    "maxLength": 24
+   }
+  },
+  "com.amazonaws.xray#CloudWatchLogsConfiguration": {
+   "id": "com.amazonaws.xray#CloudWatchLogsConfiguration",
+   "type": "structure",
+   "members": [
+    {
+     "name": "SpansLogGroupKmsKeyId",
+     "schema": "com.amazonaws.xray#KmsKeyId",
+     "location": "body"
+    }
+   ]
+  },
+  "com.amazonaws.xray#CooldownWindowMinutes": {
+   "id": "com.amazonaws.xray#CooldownWindowMinutes",
+   "type": "integer",
+   "constraints": {
+    "min": 0
+   }
+  },
+  "com.amazonaws.xray#CreateGroupRequest": {
+   "id": "com.amazonaws.xray#CreateGroupRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "GroupName",
+     "schema": "com.amazonaws.xray#GroupName",
+     "required": true,
+     "location": "body",
+     "docs": "The case-sensitive name of the new group. Default is a reserved name and names must be unique."
+    },
+    {
+     "name": "FilterExpression",
+     "schema": "com.amazonaws.xray#FilterExpression",
+     "location": "body",
+     "docs": "The filter expression defining criteria by which to group traces."
+    },
+    {
+     "name": "InsightsConfiguration",
+     "schema": "com.amazonaws.xray#InsightsConfiguration",
+     "location": "body",
+     "docs": "The structure containing configurations related to insights.\n- The InsightsEnabled boolean can be set to true to enable insights for the new group or false to disable insights for the new group.\n- The NotificationsEnabled boolean can be set to true to enable insights notifications for the new group. Notifications may only be enabled on a group with InsightsEnabled set to true."
+    },
+    {
+     "name": "Tags",
+     "schema": "com.amazonaws.xray#TagList",
+     "location": "body",
+     "docs": "A map that contains one or more tag keys and tag values to attach to an X-Ray group. For more information about ways to use tags, see Tagging Amazon Web Services resources in the Amazon Web Services General Reference.\n\nThe following restrictions apply to tags:\n- Maximum number of user-applied tags per resource: 50\n- Maximum tag key length: 128 Unicode characters\n- Maximum tag value length: 256 Unicode characters\n- Valid values for key and value: a-z, A-Z, 0-9, space, and the following characters: _ . : / = + - and @\n- Tag keys and values are case sensitive.\n- Don't use aws: as a prefix for keys; it's reserved for Amazon Web Services use."
+    }
+   ]
+  },
+  "com.amazonaws.xray#CreateGroupResult": {
+   "id": "com.amazonaws.xray#CreateGroupResult",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Group",
+     "schema": "com.amazonaws.xray#Group",
+     "location": "body",
+     "docs": "The group that was created. Contains the name of the group that was created, the Amazon Resource Name (ARN) of the group that was generated based on the group name, the filter expression, and the insight configuration that was assigned to the group."
+    }
+   ]
+  },
+  "com.amazonaws.xray#CreateSamplingRuleRequest": {
+   "id": "com.amazonaws.xray#CreateSamplingRuleRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "SamplingRule",
+     "schema": "com.amazonaws.xray#SamplingRule",
+     "required": true,
+     "location": "body",
+     "docs": "The rule definition."
+    },
+    {
+     "name": "Tags",
+     "schema": "com.amazonaws.xray#TagList",
+     "location": "body",
+     "docs": "A map that contains one or more tag keys and tag values to attach to an X-Ray sampling rule. For more information about ways to use tags, see Tagging Amazon Web Services resources in the Amazon Web Services General Reference.\n\nThe following restrictions apply to tags:\n- Maximum number of user-applied tags per resource: 50\n- Maximum tag key length: 128 Unicode characters\n- Maximum tag value length: 256 Unicode characters\n- Valid values for key and value: a-z, A-Z, 0-9, space, and the following characters: _ . : / = + - and @\n- Tag keys and values are case sensitive.\n- Don't use aws: as a prefix for keys; it's reserved for Amazon Web Services use."
+    }
+   ]
+  },
+  "com.amazonaws.xray#CreateSamplingRuleResult": {
+   "id": "com.amazonaws.xray#CreateSamplingRuleResult",
+   "type": "structure",
+   "members": [
+    {
+     "name": "SamplingRuleRecord",
+     "schema": "com.amazonaws.xray#SamplingRuleRecord",
+     "location": "body",
+     "docs": "The saved rule definition and metadata."
+    }
+   ]
+  },
+  "com.amazonaws.xray#DeleteGroupRequest": {
+   "id": "com.amazonaws.xray#DeleteGroupRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "GroupName",
+     "schema": "com.amazonaws.xray#GroupName",
+     "location": "body",
+     "docs": "The case-sensitive name of the group."
+    },
+    {
+     "name": "GroupARN",
+     "schema": "com.amazonaws.xray#GroupARN",
+     "location": "body",
+     "docs": "The ARN of the group that was generated on creation."
+    }
+   ]
+  },
+  "com.amazonaws.xray#DeleteGroupResult": {
+   "id": "com.amazonaws.xray#DeleteGroupResult",
+   "type": "structure"
+  },
+  "com.amazonaws.xray#DeleteResourcePolicyRequest": {
+   "id": "com.amazonaws.xray#DeleteResourcePolicyRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "PolicyName",
+     "schema": "com.amazonaws.xray#PolicyName",
+     "required": true,
+     "location": "body",
+     "docs": "The name of the resource policy to delete."
+    },
+    {
+     "name": "PolicyRevisionId",
+     "schema": "com.amazonaws.xray#PolicyRevisionId",
+     "location": "body",
+     "docs": "Specifies a specific policy revision to delete. Provide a PolicyRevisionId to ensure an atomic delete operation. If the provided revision id does not match the latest policy revision id, an InvalidPolicyRevisionIdException exception is returned."
+    }
+   ]
+  },
+  "com.amazonaws.xray#DeleteResourcePolicyResult": {
+   "id": "com.amazonaws.xray#DeleteResourcePolicyResult",
+   "type": "structure"
+  },
+  "com.amazonaws.xray#DeleteSamplingRuleRequest": {
+   "id": "com.amazonaws.xray#DeleteSamplingRuleRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "RuleName",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The name of the sampling rule. Specify a rule by either name or ARN, but not both."
+    },
+    {
+     "name": "RuleARN",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The ARN of the sampling rule. Specify a rule by either name or ARN, but not both."
+    }
+   ]
+  },
+  "com.amazonaws.xray#DeleteSamplingRuleResult": {
+   "id": "com.amazonaws.xray#DeleteSamplingRuleResult",
+   "type": "structure",
+   "members": [
+    {
+     "name": "SamplingRuleRecord",
+     "schema": "com.amazonaws.xray#SamplingRuleRecord",
+     "location": "body",
+     "docs": "The deleted rule definition and metadata."
+    }
+   ]
+  },
+  "com.amazonaws.xray#Double": {
+   "id": "com.amazonaws.xray#Double",
+   "type": "double"
+  },
+  "com.amazonaws.xray#EC2InstanceId": {
+   "id": "com.amazonaws.xray#EC2InstanceId",
+   "type": "string",
+   "constraints": {
+    "minLength": 0,
+    "maxLength": 20
+   }
+  },
+  "com.amazonaws.xray#Edge": {
+   "id": "com.amazonaws.xray#Edge",
+   "type": "structure",
+   "members": [
+    {
+     "name": "ReferenceId",
+     "schema": "com.amazonaws.xray#NullableInteger",
+     "location": "body",
+     "docs": "Identifier of the edge. Unique within a service map."
+    },
+    {
+     "name": "StartTime",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "location": "body",
+     "docs": "The start time of the first segment on the edge."
+    },
+    {
+     "name": "EndTime",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "location": "body",
+     "docs": "The end time of the last segment on the edge."
+    },
+    {
+     "name": "SummaryStatistics",
+     "schema": "com.amazonaws.xray#EdgeStatistics",
+     "location": "body",
+     "docs": "Response statistics for segments on the edge."
+    },
+    {
+     "name": "ResponseTimeHistogram",
+     "schema": "com.amazonaws.xray#Histogram",
+     "location": "body",
+     "docs": "A histogram that maps the spread of client response times on an edge. Only populated for synchronous edges."
+    },
+    {
+     "name": "Aliases",
+     "schema": "com.amazonaws.xray#AliasList",
+     "location": "body",
+     "docs": "Aliases for the edge."
+    },
+    {
+     "name": "EdgeType",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "Describes an asynchronous connection, with a value of link."
+    },
+    {
+     "name": "ReceivedEventAgeHistogram",
+     "schema": "com.amazonaws.xray#Histogram",
+     "location": "body",
+     "docs": "A histogram that maps the spread of event age when received by consumers. Age is calculated each time an event is received. Only populated when EdgeType is link."
+    }
+   ],
+   "docs": "Information about a connection between two services. An edge can be a synchronous connection, such as typical call between client and service, or an asynchronous link, such as a Lambda function which retrieves an event from an SNS queue."
+  },
+  "com.amazonaws.xray#EdgeList": {
+   "id": "com.amazonaws.xray#EdgeList",
+   "type": "list",
+   "element": "com.amazonaws.xray#Edge"
+  },
+  "com.amazonaws.xray#EdgeStatistics": {
+   "id": "com.amazonaws.xray#EdgeStatistics",
+   "type": "structure",
+   "members": [
+    {
+     "name": "OkCount",
+     "schema": "com.amazonaws.xray#NullableLong",
+     "location": "body",
+     "docs": "The number of requests that completed with a 2xx Success status code."
+    },
+    {
+     "name": "ErrorStatistics",
+     "schema": "com.amazonaws.xray#ErrorStatistics",
+     "location": "body",
+     "docs": "Information about requests that failed with a 4xx Client Error status code."
+    },
+    {
+     "name": "FaultStatistics",
+     "schema": "com.amazonaws.xray#FaultStatistics",
+     "location": "body",
+     "docs": "Information about requests that failed with a 5xx Server Error status code."
+    },
+    {
+     "name": "TotalCount",
+     "schema": "com.amazonaws.xray#NullableLong",
+     "location": "body",
+     "docs": "The total number of completed requests."
+    },
+    {
+     "name": "TotalResponseTime",
+     "schema": "com.amazonaws.xray#NullableDouble",
+     "location": "body",
+     "docs": "The aggregate response time of completed requests."
+    }
+   ],
+   "docs": "Response statistics for an edge."
+  },
+  "com.amazonaws.xray#EncryptionConfig": {
+   "id": "com.amazonaws.xray#EncryptionConfig",
+   "type": "structure",
+   "members": [
+    {
+     "name": "KeyId",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The ID of the KMS key used for encryption, if applicable."
+    },
+    {
+     "name": "Status",
+     "schema": "com.amazonaws.xray#EncryptionStatus",
+     "location": "body",
+     "docs": "The encryption status. While the status is UPDATING, X-Ray may encrypt data with a combination of the new and old settings."
+    },
+    {
+     "name": "Type",
+     "schema": "com.amazonaws.xray#EncryptionType",
+     "location": "body",
+     "docs": "The type of encryption. Set to KMS for encryption with KMS keys. Set to NONE for default encryption."
+    }
+   ],
+   "docs": "A configuration document that specifies encryption configuration settings."
+  },
+  "com.amazonaws.xray#EncryptionKeyId": {
+   "id": "com.amazonaws.xray#EncryptionKeyId",
+   "type": "string",
+   "constraints": {
+    "minLength": 1,
+    "maxLength": 3000
+   }
+  },
+  "com.amazonaws.xray#EncryptionStatus": {
+   "id": "com.amazonaws.xray#EncryptionStatus",
+   "type": "enum",
+   "enum": [
+    "UPDATING",
+    "ACTIVE"
+   ]
+  },
+  "com.amazonaws.xray#EncryptionType": {
+   "id": "com.amazonaws.xray#EncryptionType",
+   "type": "enum",
+   "enum": [
+    "NONE",
+    "KMS"
+   ]
+  },
+  "com.amazonaws.xray#EntitySelectorExpression": {
+   "id": "com.amazonaws.xray#EntitySelectorExpression",
+   "type": "string",
+   "constraints": {
+    "minLength": 1,
+    "maxLength": 500
+   }
+  },
+  "com.amazonaws.xray#ErrorMessage": {
+   "id": "com.amazonaws.xray#ErrorMessage",
+   "type": "string"
+  },
+  "com.amazonaws.xray#ErrorRootCause": {
+   "id": "com.amazonaws.xray#ErrorRootCause",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Services",
+     "schema": "com.amazonaws.xray#ErrorRootCauseServices",
+     "location": "body",
+     "docs": "A list of services corresponding to an error. A service identifies a segment and it contains a name, account ID, type, and inferred flag."
+    },
+    {
+     "name": "ClientImpacting",
+     "schema": "com.amazonaws.xray#NullableBoolean",
+     "location": "body",
+     "docs": "A flag that denotes that the root cause impacts the trace client."
+    }
+   ],
+   "docs": "The root cause of a trace summary error."
+  },
+  "com.amazonaws.xray#ErrorRootCauseEntity": {
+   "id": "com.amazonaws.xray#ErrorRootCauseEntity",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Name",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The name of the entity."
+    },
+    {
+     "name": "Exceptions",
+     "schema": "com.amazonaws.xray#RootCauseExceptions",
+     "location": "body",
+     "docs": "The types and messages of the exceptions."
+    },
+    {
+     "name": "Remote",
+     "schema": "com.amazonaws.xray#NullableBoolean",
+     "location": "body",
+     "docs": "A flag that denotes a remote subsegment."
+    }
+   ],
+   "docs": "A collection of segments and corresponding subsegments associated to a trace summary error."
+  },
+  "com.amazonaws.xray#ErrorRootCauseEntityPath": {
+   "id": "com.amazonaws.xray#ErrorRootCauseEntityPath",
+   "type": "list",
+   "element": "com.amazonaws.xray#ErrorRootCauseEntity"
+  },
+  "com.amazonaws.xray#ErrorRootCauseService": {
+   "id": "com.amazonaws.xray#ErrorRootCauseService",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Name",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The service name."
+    },
+    {
+     "name": "Names",
+     "schema": "com.amazonaws.xray#ServiceNames",
+     "location": "body",
+     "docs": "A collection of associated service names."
+    },
+    {
+     "name": "Type",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The type associated to the service."
+    },
+    {
+     "name": "AccountId",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The account ID associated to the service."
+    },
+    {
+     "name": "EntityPath",
+     "schema": "com.amazonaws.xray#ErrorRootCauseEntityPath",
+     "location": "body",
+     "docs": "The path of root cause entities found on the service."
+    },
+    {
+     "name": "Inferred",
+     "schema": "com.amazonaws.xray#NullableBoolean",
+     "location": "body",
+     "docs": "A Boolean value indicating if the service is inferred from the trace."
+    }
+   ],
+   "docs": "A collection of fields identifying the services in a trace summary error."
+  },
+  "com.amazonaws.xray#ErrorRootCauseServices": {
+   "id": "com.amazonaws.xray#ErrorRootCauseServices",
+   "type": "list",
+   "element": "com.amazonaws.xray#ErrorRootCauseService"
+  },
+  "com.amazonaws.xray#ErrorRootCauses": {
+   "id": "com.amazonaws.xray#ErrorRootCauses",
+   "type": "list",
+   "element": "com.amazonaws.xray#ErrorRootCause"
+  },
+  "com.amazonaws.xray#ErrorStatistics": {
+   "id": "com.amazonaws.xray#ErrorStatistics",
+   "type": "structure",
+   "members": [
+    {
+     "name": "ThrottleCount",
+     "schema": "com.amazonaws.xray#NullableLong",
+     "location": "body",
+     "docs": "The number of requests that failed with a 429 throttling status code."
+    },
+    {
+     "name": "OtherCount",
+     "schema": "com.amazonaws.xray#NullableLong",
+     "location": "body",
+     "docs": "The number of requests that failed with untracked 4xx Client Error status codes."
+    },
+    {
+     "name": "TotalCount",
+     "schema": "com.amazonaws.xray#NullableLong",
+     "location": "body",
+     "docs": "The total number of requests that failed with a 4xx Client Error status code."
+    }
+   ],
+   "docs": "Information about requests that failed with a 4xx Client Error status code."
+  },
+  "com.amazonaws.xray#EventSummaryText": {
+   "id": "com.amazonaws.xray#EventSummaryText",
+   "type": "string"
+  },
+  "com.amazonaws.xray#FaultRootCause": {
+   "id": "com.amazonaws.xray#FaultRootCause",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Services",
+     "schema": "com.amazonaws.xray#FaultRootCauseServices",
+     "location": "body",
+     "docs": "A list of corresponding services. A service identifies a segment and it contains a name, account ID, type, and inferred flag."
+    },
+    {
+     "name": "ClientImpacting",
+     "schema": "com.amazonaws.xray#NullableBoolean",
+     "location": "body",
+     "docs": "A flag that denotes that the root cause impacts the trace client."
+    }
+   ],
+   "docs": "The root cause information for a trace summary fault."
+  },
+  "com.amazonaws.xray#FaultRootCauseEntity": {
+   "id": "com.amazonaws.xray#FaultRootCauseEntity",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Name",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The name of the entity."
+    },
+    {
+     "name": "Exceptions",
+     "schema": "com.amazonaws.xray#RootCauseExceptions",
+     "location": "body",
+     "docs": "The types and messages of the exceptions."
+    },
+    {
+     "name": "Remote",
+     "schema": "com.amazonaws.xray#NullableBoolean",
+     "location": "body",
+     "docs": "A flag that denotes a remote subsegment."
+    }
+   ],
+   "docs": "A collection of segments and corresponding subsegments associated to a trace summary fault error."
+  },
+  "com.amazonaws.xray#FaultRootCauseEntityPath": {
+   "id": "com.amazonaws.xray#FaultRootCauseEntityPath",
+   "type": "list",
+   "element": "com.amazonaws.xray#FaultRootCauseEntity"
+  },
+  "com.amazonaws.xray#FaultRootCauseService": {
+   "id": "com.amazonaws.xray#FaultRootCauseService",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Name",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The service name."
+    },
+    {
+     "name": "Names",
+     "schema": "com.amazonaws.xray#ServiceNames",
+     "location": "body",
+     "docs": "A collection of associated service names."
+    },
+    {
+     "name": "Type",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The type associated to the service."
+    },
+    {
+     "name": "AccountId",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The account ID associated to the service."
+    },
+    {
+     "name": "EntityPath",
+     "schema": "com.amazonaws.xray#FaultRootCauseEntityPath",
+     "location": "body",
+     "docs": "The path of root cause entities found on the service."
+    },
+    {
+     "name": "Inferred",
+     "schema": "com.amazonaws.xray#NullableBoolean",
+     "location": "body",
+     "docs": "A Boolean value indicating if the service is inferred from the trace."
+    }
+   ],
+   "docs": "A collection of fields identifying the services in a trace summary fault."
+  },
+  "com.amazonaws.xray#FaultRootCauseServices": {
+   "id": "com.amazonaws.xray#FaultRootCauseServices",
+   "type": "list",
+   "element": "com.amazonaws.xray#FaultRootCauseService"
+  },
+  "com.amazonaws.xray#FaultRootCauses": {
+   "id": "com.amazonaws.xray#FaultRootCauses",
+   "type": "list",
+   "element": "com.amazonaws.xray#FaultRootCause"
+  },
+  "com.amazonaws.xray#FaultStatistics": {
+   "id": "com.amazonaws.xray#FaultStatistics",
+   "type": "structure",
+   "members": [
+    {
+     "name": "OtherCount",
+     "schema": "com.amazonaws.xray#NullableLong",
+     "location": "body",
+     "docs": "The number of requests that failed with untracked 5xx Server Error status codes."
+    },
+    {
+     "name": "TotalCount",
+     "schema": "com.amazonaws.xray#NullableLong",
+     "location": "body",
+     "docs": "The total number of requests that failed with a 5xx Server Error status code."
+    }
+   ],
+   "docs": "Information about requests that failed with a 5xx Server Error status code."
+  },
+  "com.amazonaws.xray#FilterExpression": {
+   "id": "com.amazonaws.xray#FilterExpression",
+   "type": "string"
+  },
+  "com.amazonaws.xray#FixedRate": {
+   "id": "com.amazonaws.xray#FixedRate",
+   "type": "double",
+   "constraints": {
+    "min": 0,
+    "max": 1
+   }
+  },
+  "com.amazonaws.xray#ForecastStatistics": {
+   "id": "com.amazonaws.xray#ForecastStatistics",
+   "type": "structure",
+   "members": [
+    {
+     "name": "FaultCountHigh",
+     "schema": "com.amazonaws.xray#NullableLong",
+     "location": "body",
+     "docs": "The upper limit of fault counts for a service."
+    },
+    {
+     "name": "FaultCountLow",
+     "schema": "com.amazonaws.xray#NullableLong",
+     "location": "body",
+     "docs": "The lower limit of fault counts for a service."
+    }
+   ],
+   "docs": "The predicted high and low fault count. This is used to determine if a service has become anomalous and if an insight should be created."
+  },
+  "com.amazonaws.xray#GetEncryptionConfigRequest": {
+   "id": "com.amazonaws.xray#GetEncryptionConfigRequest",
+   "type": "structure"
+  },
+  "com.amazonaws.xray#GetEncryptionConfigResult": {
+   "id": "com.amazonaws.xray#GetEncryptionConfigResult",
+   "type": "structure",
+   "members": [
+    {
+     "name": "EncryptionConfig",
+     "schema": "com.amazonaws.xray#EncryptionConfig",
+     "location": "body",
+     "docs": "The encryption configuration document."
+    }
+   ]
+  },
+  "com.amazonaws.xray#GetGroupRequest": {
+   "id": "com.amazonaws.xray#GetGroupRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "GroupName",
+     "schema": "com.amazonaws.xray#GroupName",
+     "location": "body",
+     "docs": "The case-sensitive name of the group."
+    },
+    {
+     "name": "GroupARN",
+     "schema": "com.amazonaws.xray#GroupARN",
+     "location": "body",
+     "docs": "The ARN of the group that was generated on creation."
+    }
+   ]
+  },
+  "com.amazonaws.xray#GetGroupResult": {
+   "id": "com.amazonaws.xray#GetGroupResult",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Group",
+     "schema": "com.amazonaws.xray#Group",
+     "location": "body",
+     "docs": "The group that was requested. Contains the name of the group, the ARN of the group, the filter expression, and the insight configuration assigned to the group."
+    }
+   ]
+  },
+  "com.amazonaws.xray#GetGroupsNextToken": {
+   "id": "com.amazonaws.xray#GetGroupsNextToken",
+   "type": "string",
+   "constraints": {
+    "minLength": 1,
+    "maxLength": 100
+   }
+  },
+  "com.amazonaws.xray#GetGroupsRequest": {
+   "id": "com.amazonaws.xray#GetGroupsRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "NextToken",
+     "schema": "com.amazonaws.xray#GetGroupsNextToken",
+     "location": "body",
+     "docs": "Pagination token."
+    }
+   ]
+  },
+  "com.amazonaws.xray#GetGroupsResult": {
+   "id": "com.amazonaws.xray#GetGroupsResult",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Groups",
+     "schema": "com.amazonaws.xray#GroupSummaryList",
+     "location": "body",
+     "docs": "The collection of all active groups."
+    },
+    {
+     "name": "NextToken",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "Pagination token."
+    }
+   ]
+  },
+  "com.amazonaws.xray#GetIndexingRulesRequest": {
+   "id": "com.amazonaws.xray#GetIndexingRulesRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "NextToken",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "Specify the pagination token returned by a previous request to retrieve the next page of indexes."
+    }
+   ]
+  },
+  "com.amazonaws.xray#GetIndexingRulesResult": {
+   "id": "com.amazonaws.xray#GetIndexingRulesResult",
+   "type": "structure",
+   "members": [
+    {
+     "name": "IndexingRules",
+     "schema": "com.amazonaws.xray#IndexingRuleList",
+     "location": "body",
+     "docs": "Retrieves all indexing rules."
+    },
+    {
+     "name": "NextToken",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "Specify the pagination token returned by a previous request to retrieve the next page of indexes."
+    }
+   ]
+  },
+  "com.amazonaws.xray#GetInsightEventsMaxResults": {
+   "id": "com.amazonaws.xray#GetInsightEventsMaxResults",
+   "type": "integer",
+   "constraints": {
+    "min": 1,
+    "max": 50
+   }
+  },
+  "com.amazonaws.xray#GetInsightEventsRequest": {
+   "id": "com.amazonaws.xray#GetInsightEventsRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "InsightId",
+     "schema": "com.amazonaws.xray#InsightId",
+     "required": true,
+     "location": "body",
+     "docs": "The insight's unique identifier. Use the GetInsightSummaries action to retrieve an InsightId."
+    },
+    {
+     "name": "MaxResults",
+     "schema": "com.amazonaws.xray#GetInsightEventsMaxResults",
+     "location": "body",
+     "docs": "Used to retrieve at most the specified value of events."
+    },
+    {
+     "name": "NextToken",
+     "schema": "com.amazonaws.xray#Token",
+     "location": "body",
+     "docs": "Specify the pagination token returned by a previous request to retrieve the next page of events."
+    }
+   ]
+  },
+  "com.amazonaws.xray#GetInsightEventsResult": {
+   "id": "com.amazonaws.xray#GetInsightEventsResult",
+   "type": "structure",
+   "members": [
+    {
+     "name": "InsightEvents",
+     "schema": "com.amazonaws.xray#InsightEventList",
+     "location": "body",
+     "docs": "A detailed description of the event. This includes the time of the event, client and root cause impact statistics, and the top anomalous service at the time of the event."
+    },
+    {
+     "name": "NextToken",
+     "schema": "com.amazonaws.xray#Token",
+     "location": "body",
+     "docs": "Use this token to retrieve the next page of insight events."
+    }
+   ]
+  },
+  "com.amazonaws.xray#GetInsightImpactGraphRequest": {
+   "id": "com.amazonaws.xray#GetInsightImpactGraphRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "InsightId",
+     "schema": "com.amazonaws.xray#InsightId",
+     "required": true,
+     "location": "body",
+     "docs": "The insight's unique identifier. Use the GetInsightSummaries action to retrieve an InsightId."
+    },
+    {
+     "name": "StartTime",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "required": true,
+     "location": "body",
+     "docs": "The estimated start time of the insight, in Unix time seconds. The StartTime is inclusive of the value provided and can't be more than 30 days old."
+    },
+    {
+     "name": "EndTime",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "required": true,
+     "location": "body",
+     "docs": "The estimated end time of the insight, in Unix time seconds. The EndTime is exclusive of the value provided. The time range between the start time and end time can't be more than six hours."
+    },
+    {
+     "name": "NextToken",
+     "schema": "com.amazonaws.xray#Token",
+     "location": "body",
+     "docs": "Specify the pagination token returned by a previous request to retrieve the next page of results."
+    }
+   ]
+  },
+  "com.amazonaws.xray#GetInsightImpactGraphResult": {
+   "id": "com.amazonaws.xray#GetInsightImpactGraphResult",
+   "type": "structure",
+   "members": [
+    {
+     "name": "InsightId",
+     "schema": "com.amazonaws.xray#InsightId",
+     "location": "body",
+     "docs": "The insight's unique identifier."
+    },
+    {
+     "name": "StartTime",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "location": "body",
+     "docs": "The provided start time."
+    },
+    {
+     "name": "EndTime",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "location": "body",
+     "docs": "The provided end time."
+    },
+    {
+     "name": "ServiceGraphStartTime",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "location": "body",
+     "docs": "The time, in Unix seconds, at which the service graph started."
+    },
+    {
+     "name": "ServiceGraphEndTime",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "location": "body",
+     "docs": "The time, in Unix seconds, at which the service graph ended."
+    },
+    {
+     "name": "Services",
+     "schema": "com.amazonaws.xray#InsightImpactGraphServiceList",
+     "location": "body",
+     "docs": "The Amazon Web Services instrumented services related to the insight."
+    },
+    {
+     "name": "NextToken",
+     "schema": "com.amazonaws.xray#Token",
+     "location": "body",
+     "docs": "Pagination token."
+    }
+   ]
+  },
+  "com.amazonaws.xray#GetInsightRequest": {
+   "id": "com.amazonaws.xray#GetInsightRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "InsightId",
+     "schema": "com.amazonaws.xray#InsightId",
+     "required": true,
+     "location": "body",
+     "docs": "The insight's unique identifier. Use the GetInsightSummaries action to retrieve an InsightId."
+    }
+   ]
+  },
+  "com.amazonaws.xray#GetInsightResult": {
+   "id": "com.amazonaws.xray#GetInsightResult",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Insight",
+     "schema": "com.amazonaws.xray#Insight",
+     "location": "body",
+     "docs": "The summary information of an insight."
+    }
+   ]
+  },
+  "com.amazonaws.xray#GetInsightSummariesMaxResults": {
+   "id": "com.amazonaws.xray#GetInsightSummariesMaxResults",
+   "type": "integer",
+   "constraints": {
+    "min": 1,
+    "max": 100
+   }
+  },
+  "com.amazonaws.xray#GetInsightSummariesRequest": {
+   "id": "com.amazonaws.xray#GetInsightSummariesRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "States",
+     "schema": "com.amazonaws.xray#InsightStateList",
+     "location": "body",
+     "docs": "The list of insight states."
+    },
+    {
+     "name": "GroupARN",
+     "schema": "com.amazonaws.xray#GroupARN",
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the group. Required if the GroupName isn't provided."
+    },
+    {
+     "name": "GroupName",
+     "schema": "com.amazonaws.xray#GroupName",
+     "location": "body",
+     "docs": "The name of the group. Required if the GroupARN isn't provided."
+    },
+    {
+     "name": "StartTime",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "required": true,
+     "location": "body",
+     "docs": "The beginning of the time frame in which the insights started. The start time can't be more than 30 days old."
+    },
+    {
+     "name": "EndTime",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "required": true,
+     "location": "body",
+     "docs": "The end of the time frame in which the insights ended. The end time can't be more than 30 days old."
+    },
+    {
+     "name": "MaxResults",
+     "schema": "com.amazonaws.xray#GetInsightSummariesMaxResults",
+     "location": "body",
+     "docs": "The maximum number of results to display."
+    },
+    {
+     "name": "NextToken",
+     "schema": "com.amazonaws.xray#Token",
+     "location": "body",
+     "docs": "Pagination token."
+    }
+   ]
+  },
+  "com.amazonaws.xray#GetInsightSummariesResult": {
+   "id": "com.amazonaws.xray#GetInsightSummariesResult",
+   "type": "structure",
+   "members": [
+    {
+     "name": "InsightSummaries",
+     "schema": "com.amazonaws.xray#InsightSummaryList",
+     "location": "body",
+     "docs": "The summary of each insight within the group matching the provided filters. The summary contains the InsightID, start and end time, the root cause service, the root cause and client impact statistics, the top anomalous services, and the status of the insight."
+    },
+    {
+     "name": "NextToken",
+     "schema": "com.amazonaws.xray#Token",
+     "location": "body",
+     "docs": "Pagination token."
+    }
+   ]
+  },
+  "com.amazonaws.xray#GetRetrievedTracesGraphRequest": {
+   "id": "com.amazonaws.xray#GetRetrievedTracesGraphRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "RetrievalToken",
+     "schema": "com.amazonaws.xray#RetrievalToken",
+     "required": true,
+     "location": "body",
+     "docs": "Retrieval token."
+    },
+    {
+     "name": "NextToken",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "Specify the pagination token returned by a previous request to retrieve the next page of indexes."
+    }
+   ]
+  },
+  "com.amazonaws.xray#GetRetrievedTracesGraphResult": {
+   "id": "com.amazonaws.xray#GetRetrievedTracesGraphResult",
+   "type": "structure",
+   "members": [
+    {
+     "name": "RetrievalStatus",
+     "schema": "com.amazonaws.xray#RetrievalStatus",
+     "location": "body",
+     "docs": "Status of the retrieval."
+    },
+    {
+     "name": "Services",
+     "schema": "com.amazonaws.xray#RetrievedServicesList",
+     "location": "body",
+     "docs": "Retrieved services."
+    },
+    {
+     "name": "NextToken",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "Specify the pagination token returned by a previous request to retrieve the next page of indexes."
+    }
+   ]
+  },
+  "com.amazonaws.xray#GetSamplingRulesRequest": {
+   "id": "com.amazonaws.xray#GetSamplingRulesRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "NextToken",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "Pagination token."
+    }
+   ]
+  },
+  "com.amazonaws.xray#GetSamplingRulesResult": {
+   "id": "com.amazonaws.xray#GetSamplingRulesResult",
+   "type": "structure",
+   "members": [
+    {
+     "name": "SamplingRuleRecords",
+     "schema": "com.amazonaws.xray#SamplingRuleRecordList",
+     "location": "body",
+     "docs": "Rule definitions and metadata."
+    },
+    {
+     "name": "NextToken",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "Pagination token."
+    }
+   ]
+  },
+  "com.amazonaws.xray#GetSamplingStatisticSummariesRequest": {
+   "id": "com.amazonaws.xray#GetSamplingStatisticSummariesRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "NextToken",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "Pagination token."
+    }
+   ]
+  },
+  "com.amazonaws.xray#GetSamplingStatisticSummariesResult": {
+   "id": "com.amazonaws.xray#GetSamplingStatisticSummariesResult",
+   "type": "structure",
+   "members": [
+    {
+     "name": "SamplingStatisticSummaries",
+     "schema": "com.amazonaws.xray#SamplingStatisticSummaryList",
+     "location": "body",
+     "docs": "Information about the number of requests instrumented for each sampling rule."
+    },
+    {
+     "name": "NextToken",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "Pagination token."
+    }
+   ]
+  },
+  "com.amazonaws.xray#GetSamplingTargetsRequest": {
+   "id": "com.amazonaws.xray#GetSamplingTargetsRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "SamplingStatisticsDocuments",
+     "schema": "com.amazonaws.xray#SamplingStatisticsDocumentList",
+     "required": true,
+     "location": "body",
+     "docs": "Information about rules that the service is using to sample requests."
+    },
+    {
+     "name": "SamplingBoostStatisticsDocuments",
+     "schema": "com.amazonaws.xray#SamplingBoostStatisticsDocumentList",
+     "location": "body",
+     "docs": "Information about rules that the service is using to boost sampling rate."
+    }
+   ]
+  },
+  "com.amazonaws.xray#GetSamplingTargetsResult": {
+   "id": "com.amazonaws.xray#GetSamplingTargetsResult",
+   "type": "structure",
+   "members": [
+    {
+     "name": "SamplingTargetDocuments",
+     "schema": "com.amazonaws.xray#SamplingTargetDocumentList",
+     "location": "body",
+     "docs": "Updated rules that the service should use to sample requests."
+    },
+    {
+     "name": "LastRuleModification",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "location": "body",
+     "docs": "The last time a user changed the sampling rule configuration. If the sampling rule configuration changed since the service last retrieved it, the service should call GetSamplingRules to get the latest version."
+    },
+    {
+     "name": "UnprocessedStatistics",
+     "schema": "com.amazonaws.xray#UnprocessedStatisticsList",
+     "location": "body",
+     "docs": "Information about SamplingStatisticsDocument that X-Ray could not process."
+    },
+    {
+     "name": "UnprocessedBoostStatistics",
+     "schema": "com.amazonaws.xray#UnprocessedStatisticsList",
+     "location": "body",
+     "docs": "Information about SamplingBoostStatisticsDocument that X-Ray could not process."
+    }
+   ]
+  },
+  "com.amazonaws.xray#GetServiceGraphRequest": {
+   "id": "com.amazonaws.xray#GetServiceGraphRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "StartTime",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "required": true,
+     "location": "body",
+     "docs": "The start of the time frame for which to generate a graph."
+    },
+    {
+     "name": "EndTime",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "required": true,
+     "location": "body",
+     "docs": "The end of the timeframe for which to generate a graph."
+    },
+    {
+     "name": "GroupName",
+     "schema": "com.amazonaws.xray#GroupName",
+     "location": "body",
+     "docs": "The name of a group based on which you want to generate a graph."
+    },
+    {
+     "name": "GroupARN",
+     "schema": "com.amazonaws.xray#GroupARN",
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of a group based on which you want to generate a graph."
+    },
+    {
+     "name": "NextToken",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "Pagination token."
+    }
+   ]
+  },
+  "com.amazonaws.xray#GetServiceGraphResult": {
+   "id": "com.amazonaws.xray#GetServiceGraphResult",
+   "type": "structure",
+   "members": [
+    {
+     "name": "StartTime",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "location": "body",
+     "docs": "The start of the time frame for which the graph was generated."
+    },
+    {
+     "name": "EndTime",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "location": "body",
+     "docs": "The end of the time frame for which the graph was generated."
+    },
+    {
+     "name": "Services",
+     "schema": "com.amazonaws.xray#ServiceList",
+     "location": "body",
+     "docs": "The services that have processed a traced request during the specified time frame."
+    },
+    {
+     "name": "ContainsOldGroupVersions",
+     "schema": "com.amazonaws.xray#Boolean",
+     "location": "body",
+     "docs": "A flag indicating whether the group's filter expression has been consistent, or if the returned service graph may show traces from an older version of the group's filter expression."
+    },
+    {
+     "name": "NextToken",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "Pagination token."
+    }
+   ]
+  },
+  "com.amazonaws.xray#GetTimeSeriesServiceStatisticsRequest": {
+   "id": "com.amazonaws.xray#GetTimeSeriesServiceStatisticsRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "StartTime",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "required": true,
+     "location": "body",
+     "docs": "The start of the time frame for which to aggregate statistics."
+    },
+    {
+     "name": "EndTime",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "required": true,
+     "location": "body",
+     "docs": "The end of the time frame for which to aggregate statistics."
+    },
+    {
+     "name": "GroupName",
+     "schema": "com.amazonaws.xray#GroupName",
+     "location": "body",
+     "docs": "The case-sensitive name of the group for which to pull statistics from."
+    },
+    {
+     "name": "GroupARN",
+     "schema": "com.amazonaws.xray#GroupARN",
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the group for which to pull statistics from."
+    },
+    {
+     "name": "EntitySelectorExpression",
+     "schema": "com.amazonaws.xray#EntitySelectorExpression",
+     "location": "body",
+     "docs": "A filter expression defining entities that will be aggregated for statistics. Supports ID, service, and edge functions. If no selector expression is specified, edge statistics are returned."
+    },
+    {
+     "name": "Period",
+     "schema": "com.amazonaws.xray#NullableInteger",
+     "location": "body",
+     "docs": "Aggregation period in seconds."
+    },
+    {
+     "name": "ForecastStatistics",
+     "schema": "com.amazonaws.xray#NullableBoolean",
+     "location": "body",
+     "docs": "The forecasted high and low fault count values. Forecast enabled requests require the EntitySelectorExpression ID be provided."
+    },
+    {
+     "name": "NextToken",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "Pagination token."
+    }
+   ]
+  },
+  "com.amazonaws.xray#GetTimeSeriesServiceStatisticsResult": {
+   "id": "com.amazonaws.xray#GetTimeSeriesServiceStatisticsResult",
+   "type": "structure",
+   "members": [
+    {
+     "name": "TimeSeriesServiceStatistics",
+     "schema": "com.amazonaws.xray#TimeSeriesServiceStatisticsList",
+     "location": "body",
+     "docs": "The collection of statistics."
+    },
+    {
+     "name": "ContainsOldGroupVersions",
+     "schema": "com.amazonaws.xray#Boolean",
+     "location": "body",
+     "docs": "A flag indicating whether or not a group's filter expression has been consistent, or if a returned aggregation might show statistics from an older version of the group's filter expression."
+    },
+    {
+     "name": "NextToken",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "Pagination token."
+    }
+   ]
+  },
+  "com.amazonaws.xray#GetTraceGraphRequest": {
+   "id": "com.amazonaws.xray#GetTraceGraphRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "TraceIds",
+     "schema": "com.amazonaws.xray#TraceIdList",
+     "required": true,
+     "location": "body",
+     "docs": "Trace IDs of requests for which to generate a service graph."
+    },
+    {
+     "name": "NextToken",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "Pagination token."
+    }
+   ]
+  },
+  "com.amazonaws.xray#GetTraceGraphResult": {
+   "id": "com.amazonaws.xray#GetTraceGraphResult",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Services",
+     "schema": "com.amazonaws.xray#ServiceList",
+     "location": "body",
+     "docs": "The services that have processed one of the specified requests."
+    },
+    {
+     "name": "NextToken",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "Pagination token."
+    }
+   ]
+  },
+  "com.amazonaws.xray#GetTraceSegmentDestinationRequest": {
+   "id": "com.amazonaws.xray#GetTraceSegmentDestinationRequest",
+   "type": "structure"
+  },
+  "com.amazonaws.xray#GetTraceSegmentDestinationResult": {
+   "id": "com.amazonaws.xray#GetTraceSegmentDestinationResult",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Destination",
+     "schema": "com.amazonaws.xray#TraceSegmentDestination",
+     "location": "body"
+    },
+    {
+     "name": "Status",
+     "schema": "com.amazonaws.xray#TraceSegmentDestinationStatus",
+     "location": "body"
+    }
+   ]
+  },
+  "com.amazonaws.xray#GetTraceSummariesRequest": {
+   "id": "com.amazonaws.xray#GetTraceSummariesRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "StartTime",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "required": true,
+     "location": "body",
+     "docs": "The start of the time frame for which to retrieve traces."
+    },
+    {
+     "name": "EndTime",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "required": true,
+     "location": "body",
+     "docs": "The end of the time frame for which to retrieve traces."
+    },
+    {
+     "name": "TimeRangeType",
+     "schema": "com.amazonaws.xray#TimeRangeType",
+     "location": "body",
+     "docs": "Query trace summaries by TraceId (trace start time), Event (trace update time), or Service (trace segment end time)."
+    },
+    {
+     "name": "Sampling",
+     "schema": "com.amazonaws.xray#NullableBoolean",
+     "location": "body",
+     "docs": "Set to true to get summaries for only a subset of available traces."
+    },
+    {
+     "name": "SamplingStrategy",
+     "schema": "com.amazonaws.xray#SamplingStrategy",
+     "location": "body",
+     "docs": "A parameter to indicate whether to enable sampling on trace summaries. Input parameters are Name and Value."
+    },
+    {
+     "name": "FilterExpression",
+     "schema": "com.amazonaws.xray#FilterExpression",
+     "location": "body",
+     "docs": "Specify a filter expression to retrieve trace summaries for services or requests that meet certain requirements."
+    },
+    {
+     "name": "NextToken",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "Specify the pagination token returned by a previous request to retrieve the next page of results."
+    }
+   ]
+  },
+  "com.amazonaws.xray#GetTraceSummariesResult": {
+   "id": "com.amazonaws.xray#GetTraceSummariesResult",
+   "type": "structure",
+   "members": [
+    {
+     "name": "TraceSummaries",
+     "schema": "com.amazonaws.xray#TraceSummaryList",
+     "location": "body",
+     "docs": "Trace IDs and annotations for traces that were found in the specified time frame."
+    },
+    {
+     "name": "ApproximateTime",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "location": "body",
+     "docs": "The start time of this page of results."
+    },
+    {
+     "name": "TracesProcessedCount",
+     "schema": "com.amazonaws.xray#NullableLong",
+     "location": "body",
+     "docs": "The total number of traces processed, including traces that did not match the specified filter expression."
+    },
+    {
+     "name": "NextToken",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "If the requested time frame contained more than one page of results, you can use this token to retrieve the next page. The first page contains the most recent results, closest to the end of the time frame."
+    }
+   ]
+  },
+  "com.amazonaws.xray#GraphLink": {
+   "id": "com.amazonaws.xray#GraphLink",
+   "type": "structure",
+   "members": [
+    {
+     "name": "ReferenceType",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "Relationship of a trace to the corresponding service."
+    },
+    {
+     "name": "SourceTraceId",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "Source trace of a link relationship."
+    },
+    {
+     "name": "DestinationTraceIds",
+     "schema": "com.amazonaws.xray#TraceIdList",
+     "location": "body",
+     "docs": "Destination traces of a link relationship."
+    }
+   ],
+   "docs": "The relation between two services."
+  },
+  "com.amazonaws.xray#Group": {
+   "id": "com.amazonaws.xray#Group",
+   "type": "structure",
+   "members": [
+    {
+     "name": "GroupName",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The unique case-sensitive name of the group."
+    },
+    {
+     "name": "GroupARN",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the group generated based on the GroupName."
+    },
+    {
+     "name": "FilterExpression",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The filter expression defining the parameters to include traces."
+    },
+    {
+     "name": "InsightsConfiguration",
+     "schema": "com.amazonaws.xray#InsightsConfiguration",
+     "location": "body",
+     "docs": "The structure containing configurations related to insights.\n- The InsightsEnabled boolean can be set to true to enable insights for the group or false to disable insights for the group.\n- The NotificationsEnabled boolean can be set to true to enable insights notifications through Amazon EventBridge for the group."
+    }
+   ],
+   "docs": "Details and metadata for a group."
+  },
+  "com.amazonaws.xray#GroupARN": {
+   "id": "com.amazonaws.xray#GroupARN",
+   "type": "string",
+   "constraints": {
+    "minLength": 1,
+    "maxLength": 400
+   }
+  },
+  "com.amazonaws.xray#GroupName": {
+   "id": "com.amazonaws.xray#GroupName",
+   "type": "string",
+   "constraints": {
+    "minLength": 1,
+    "maxLength": 32
+   }
+  },
+  "com.amazonaws.xray#GroupSummary": {
+   "id": "com.amazonaws.xray#GroupSummary",
+   "type": "structure",
+   "members": [
+    {
+     "name": "GroupName",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The unique case-sensitive name of the group."
+    },
+    {
+     "name": "GroupARN",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The ARN of the group generated based on the GroupName."
+    },
+    {
+     "name": "FilterExpression",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The filter expression defining the parameters to include traces."
+    },
+    {
+     "name": "InsightsConfiguration",
+     "schema": "com.amazonaws.xray#InsightsConfiguration",
+     "location": "body",
+     "docs": "The structure containing configurations related to insights.\n- The InsightsEnabled boolean can be set to true to enable insights for the group or false to disable insights for the group.\n- The NotificationsEnabled boolean can be set to true to enable insights notifications. Notifications can only be enabled on a group with InsightsEnabled set to true."
+    }
+   ],
+   "docs": "Details for a group without metadata."
+  },
+  "com.amazonaws.xray#GroupSummaryList": {
+   "id": "com.amazonaws.xray#GroupSummaryList",
+   "type": "list",
+   "element": "com.amazonaws.xray#GroupSummary"
+  },
+  "com.amazonaws.xray#HTTPMethod": {
+   "id": "com.amazonaws.xray#HTTPMethod",
+   "type": "string",
+   "constraints": {
+    "minLength": 0,
+    "maxLength": 10
+   }
+  },
+  "com.amazonaws.xray#Histogram": {
+   "id": "com.amazonaws.xray#Histogram",
+   "type": "list",
+   "element": "com.amazonaws.xray#HistogramEntry"
+  },
+  "com.amazonaws.xray#HistogramEntry": {
+   "id": "com.amazonaws.xray#HistogramEntry",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Value",
+     "schema": "com.amazonaws.xray#Double",
+     "location": "body",
+     "docs": "The value of the entry."
+    },
+    {
+     "name": "Count",
+     "schema": "com.amazonaws.xray#Integer",
+     "location": "body",
+     "docs": "The prevalence of the entry."
+    }
+   ],
+   "docs": "An entry in a histogram for a statistic. A histogram maps the range of observed values on the X axis, and the prevalence of each value on the Y axis."
+  },
+  "com.amazonaws.xray#Host": {
+   "id": "com.amazonaws.xray#Host",
+   "type": "string",
+   "constraints": {
+    "minLength": 0,
+    "maxLength": 64
+   }
+  },
+  "com.amazonaws.xray#Hostname": {
+   "id": "com.amazonaws.xray#Hostname",
+   "type": "string",
+   "constraints": {
+    "minLength": 0,
+    "maxLength": 255
+   }
+  },
+  "com.amazonaws.xray#Http": {
+   "id": "com.amazonaws.xray#Http",
+   "type": "structure",
+   "members": [
+    {
+     "name": "HttpURL",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The request URL."
+    },
+    {
+     "name": "HttpStatus",
+     "schema": "com.amazonaws.xray#NullableInteger",
+     "location": "body",
+     "docs": "The response status."
+    },
+    {
+     "name": "HttpMethod",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The request method."
+    },
+    {
+     "name": "UserAgent",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The request's user agent string."
+    },
+    {
+     "name": "ClientIp",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The IP address of the requestor."
+    }
+   ],
+   "docs": "Information about an HTTP request."
+  },
+  "com.amazonaws.xray#IndexingRule": {
+   "id": "com.amazonaws.xray#IndexingRule",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Name",
+     "schema": "com.amazonaws.xray#RuleName",
+     "location": "body",
+     "docs": "The name of the indexing rule."
+    },
+    {
+     "name": "ModifiedAt",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "location": "body",
+     "docs": "Displays when the rule was last modified, in Unix time seconds."
+    },
+    {
+     "name": "Rule",
+     "schema": "com.amazonaws.xray#IndexingRuleValue",
+     "location": "body",
+     "docs": "The indexing rule."
+    }
+   ],
+   "docs": "Rule used to determine the server-side sampling rate for spans ingested through the CloudWatchLogs destination and indexed by X-Ray."
+  },
+  "com.amazonaws.xray#IndexingRuleList": {
+   "id": "com.amazonaws.xray#IndexingRuleList",
+   "type": "list",
+   "element": "com.amazonaws.xray#IndexingRule",
+   "constraints": {
+    "minLength": 1,
+    "maxLength": 10
+   }
+  },
+  "com.amazonaws.xray#IndexingRuleValue": {
+   "id": "com.amazonaws.xray#IndexingRuleValue",
+   "type": "union",
+   "members": [
+    {
+     "name": "Probabilistic",
+     "schema": "com.amazonaws.xray#ProbabilisticRuleValue",
+     "location": "body",
+     "docs": "Indexing rule configuration that is used to probabilistically sample traceIds."
+    }
+   ],
+   "docs": "The indexing rule configuration."
+  },
+  "com.amazonaws.xray#IndexingRuleValueUpdate": {
+   "id": "com.amazonaws.xray#IndexingRuleValueUpdate",
+   "type": "union",
+   "members": [
+    {
+     "name": "Probabilistic",
+     "schema": "com.amazonaws.xray#ProbabilisticRuleValueUpdate",
+     "location": "body",
+     "docs": "Indexing rule configuration that is used to probabilistically sample traceIds."
+    }
+   ],
+   "docs": "Update to an indexing rule."
+  },
+  "com.amazonaws.xray#Insight": {
+   "id": "com.amazonaws.xray#Insight",
+   "type": "structure",
+   "members": [
+    {
+     "name": "InsightId",
+     "schema": "com.amazonaws.xray#InsightId",
+     "location": "body",
+     "docs": "The insights unique identifier."
+    },
+    {
+     "name": "GroupARN",
+     "schema": "com.amazonaws.xray#GroupARN",
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the group that the insight belongs to."
+    },
+    {
+     "name": "GroupName",
+     "schema": "com.amazonaws.xray#GroupName",
+     "location": "body",
+     "docs": "The name of the group that the insight belongs to."
+    },
+    {
+     "name": "RootCauseServiceId",
+     "schema": "com.amazonaws.xray#ServiceId",
+     "location": "body"
+    },
+    {
+     "name": "Categories",
+     "schema": "com.amazonaws.xray#InsightCategoryList",
+     "location": "body",
+     "docs": "The categories that label and describe the type of insight."
+    },
+    {
+     "name": "State",
+     "schema": "com.amazonaws.xray#InsightState",
+     "location": "body",
+     "docs": "The current state of the insight."
+    },
+    {
+     "name": "StartTime",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "location": "body",
+     "docs": "The time, in Unix seconds, at which the insight began."
+    },
+    {
+     "name": "EndTime",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "location": "body",
+     "docs": "The time, in Unix seconds, at which the insight ended."
+    },
+    {
+     "name": "Summary",
+     "schema": "com.amazonaws.xray#InsightSummaryText",
+     "location": "body",
+     "docs": "A brief description of the insight."
+    },
+    {
+     "name": "ClientRequestImpactStatistics",
+     "schema": "com.amazonaws.xray#RequestImpactStatistics",
+     "location": "body",
+     "docs": "The impact statistics of the client side service. This includes the number of requests to the client service and whether the requests were faults or okay."
+    },
+    {
+     "name": "RootCauseServiceRequestImpactStatistics",
+     "schema": "com.amazonaws.xray#RequestImpactStatistics",
+     "location": "body",
+     "docs": "The impact statistics of the root cause service. This includes the number of requests to the client service and whether the requests were faults or okay."
+    },
+    {
+     "name": "TopAnomalousServices",
+     "schema": "com.amazonaws.xray#AnomalousServiceList",
+     "location": "body",
+     "docs": "The service within the insight that is most impacted by the incident."
+    }
+   ],
+   "docs": "When fault rates go outside of the expected range, X-Ray creates an insight. Insights tracks emergent issues within your applications."
+  },
+  "com.amazonaws.xray#InsightCategory": {
+   "id": "com.amazonaws.xray#InsightCategory",
+   "type": "enum",
+   "enum": [
+    "FAULT"
+   ]
+  },
+  "com.amazonaws.xray#InsightCategoryList": {
+   "id": "com.amazonaws.xray#InsightCategoryList",
+   "type": "list",
+   "element": "com.amazonaws.xray#InsightCategory"
+  },
+  "com.amazonaws.xray#InsightEvent": {
+   "id": "com.amazonaws.xray#InsightEvent",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Summary",
+     "schema": "com.amazonaws.xray#EventSummaryText",
+     "location": "body",
+     "docs": "A brief description of the event."
+    },
+    {
+     "name": "EventTime",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "location": "body",
+     "docs": "The time, in Unix seconds, at which the event was recorded."
+    },
+    {
+     "name": "ClientRequestImpactStatistics",
+     "schema": "com.amazonaws.xray#RequestImpactStatistics",
+     "location": "body",
+     "docs": "The impact statistics of the client side service. This includes the number of requests to the client service and whether the requests were faults or okay."
+    },
+    {
+     "name": "RootCauseServiceRequestImpactStatistics",
+     "schema": "com.amazonaws.xray#RequestImpactStatistics",
+     "location": "body",
+     "docs": "The impact statistics of the root cause service. This includes the number of requests to the client service and whether the requests were faults or okay."
+    },
+    {
+     "name": "TopAnomalousServices",
+     "schema": "com.amazonaws.xray#AnomalousServiceList",
+     "location": "body",
+     "docs": "The service during the event that is most impacted by the incident."
+    }
+   ],
+   "docs": "X-Ray reevaluates insights periodically until they are resolved, and records each intermediate state in an event. You can review incident events in the Impact Timeline on the Inspect page in the X-Ray console."
+  },
+  "com.amazonaws.xray#InsightEventList": {
+   "id": "com.amazonaws.xray#InsightEventList",
+   "type": "list",
+   "element": "com.amazonaws.xray#InsightEvent"
+  },
+  "com.amazonaws.xray#InsightId": {
+   "id": "com.amazonaws.xray#InsightId",
+   "type": "string",
+   "constraints": {
+    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+   }
+  },
+  "com.amazonaws.xray#InsightImpactGraphEdge": {
+   "id": "com.amazonaws.xray#InsightImpactGraphEdge",
+   "type": "structure",
+   "members": [
+    {
+     "name": "ReferenceId",
+     "schema": "com.amazonaws.xray#NullableInteger",
+     "location": "body",
+     "docs": "Identifier of the edge. Unique within a service map."
+    }
+   ],
+   "docs": "The connection between two service in an insight impact graph."
+  },
+  "com.amazonaws.xray#InsightImpactGraphEdgeList": {
+   "id": "com.amazonaws.xray#InsightImpactGraphEdgeList",
+   "type": "list",
+   "element": "com.amazonaws.xray#InsightImpactGraphEdge"
+  },
+  "com.amazonaws.xray#InsightImpactGraphService": {
+   "id": "com.amazonaws.xray#InsightImpactGraphService",
+   "type": "structure",
+   "members": [
+    {
+     "name": "ReferenceId",
+     "schema": "com.amazonaws.xray#NullableInteger",
+     "location": "body",
+     "docs": "Identifier for the service. Unique within the service map."
+    },
+    {
+     "name": "Type",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "Identifier for the service. Unique within the service map.\n- Amazon Web Services Resource - The type of an Amazon Web Services resource. For example, AWS::EC2::Instance for an application running on Amazon EC2 or AWS::DynamoDB::Table for an Amazon DynamoDB table that the application used.\n- Amazon Web Services Service - The type of an Amazon Web Services service. For example, AWS::DynamoDB for downstream calls to Amazon DynamoDB that didn't target a specific table.\n- Amazon Web Services Service - The type of an Amazon Web Services service. For example, AWS::DynamoDB for downstream calls to Amazon DynamoDB that didn't target a specific table.\n- remote - A downstream service of indeterminate type."
+    },
+    {
+     "name": "Name",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The canonical name of the service."
+    },
+    {
+     "name": "Names",
+     "schema": "com.amazonaws.xray#ServiceNames",
+     "location": "body",
+     "docs": "A list of names for the service, including the canonical name."
+    },
+    {
+     "name": "AccountId",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "Identifier of the Amazon Web Services account in which the service runs."
+    },
+    {
+     "name": "Edges",
+     "schema": "com.amazonaws.xray#InsightImpactGraphEdgeList",
+     "location": "body",
+     "docs": "Connections to downstream services."
+    }
+   ],
+   "docs": "Information about an application that processed requests, users that made requests, or downstream services, resources, and applications that an application used."
+  },
+  "com.amazonaws.xray#InsightImpactGraphServiceList": {
+   "id": "com.amazonaws.xray#InsightImpactGraphServiceList",
+   "type": "list",
+   "element": "com.amazonaws.xray#InsightImpactGraphService"
+  },
+  "com.amazonaws.xray#InsightState": {
+   "id": "com.amazonaws.xray#InsightState",
+   "type": "enum",
+   "enum": [
+    "ACTIVE",
+    "CLOSED"
+   ]
+  },
+  "com.amazonaws.xray#InsightStateList": {
+   "id": "com.amazonaws.xray#InsightStateList",
+   "type": "list",
+   "element": "com.amazonaws.xray#InsightState",
+   "constraints": {
+    "minLength": 0,
+    "maxLength": 1
+   }
+  },
+  "com.amazonaws.xray#InsightSummary": {
+   "id": "com.amazonaws.xray#InsightSummary",
+   "type": "structure",
+   "members": [
+    {
+     "name": "InsightId",
+     "schema": "com.amazonaws.xray#InsightId",
+     "location": "body",
+     "docs": "The insights unique identifier."
+    },
+    {
+     "name": "GroupARN",
+     "schema": "com.amazonaws.xray#GroupARN",
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the group that the insight belongs to."
+    },
+    {
+     "name": "GroupName",
+     "schema": "com.amazonaws.xray#GroupName",
+     "location": "body",
+     "docs": "The name of the group that the insight belongs to."
+    },
+    {
+     "name": "RootCauseServiceId",
+     "schema": "com.amazonaws.xray#ServiceId",
+     "location": "body"
+    },
+    {
+     "name": "Categories",
+     "schema": "com.amazonaws.xray#InsightCategoryList",
+     "location": "body",
+     "docs": "Categories The categories that label and describe the type of insight."
+    },
+    {
+     "name": "State",
+     "schema": "com.amazonaws.xray#InsightState",
+     "location": "body",
+     "docs": "The current state of the insight."
+    },
+    {
+     "name": "StartTime",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "location": "body",
+     "docs": "The time, in Unix seconds, at which the insight began."
+    },
+    {
+     "name": "EndTime",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "location": "body",
+     "docs": "The time, in Unix seconds, at which the insight ended."
+    },
+    {
+     "name": "Summary",
+     "schema": "com.amazonaws.xray#InsightSummaryText",
+     "location": "body",
+     "docs": "A brief description of the insight."
+    },
+    {
+     "name": "ClientRequestImpactStatistics",
+     "schema": "com.amazonaws.xray#RequestImpactStatistics",
+     "location": "body",
+     "docs": "The impact statistics of the client side service. This includes the number of requests to the client service and whether the requests were faults or okay."
+    },
+    {
+     "name": "RootCauseServiceRequestImpactStatistics",
+     "schema": "com.amazonaws.xray#RequestImpactStatistics",
+     "location": "body",
+     "docs": "The impact statistics of the root cause service. This includes the number of requests to the client service and whether the requests were faults or okay."
+    },
+    {
+     "name": "TopAnomalousServices",
+     "schema": "com.amazonaws.xray#AnomalousServiceList",
+     "location": "body",
+     "docs": "The service within the insight that is most impacted by the incident."
+    },
+    {
+     "name": "LastUpdateTime",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "location": "body",
+     "docs": "The time, in Unix seconds, that the insight was last updated."
+    }
+   ],
+   "docs": "Information that describes an insight."
+  },
+  "com.amazonaws.xray#InsightSummaryList": {
+   "id": "com.amazonaws.xray#InsightSummaryList",
+   "type": "list",
+   "element": "com.amazonaws.xray#InsightSummary"
+  },
+  "com.amazonaws.xray#InsightSummaryText": {
+   "id": "com.amazonaws.xray#InsightSummaryText",
+   "type": "string"
+  },
+  "com.amazonaws.xray#InsightsConfiguration": {
+   "id": "com.amazonaws.xray#InsightsConfiguration",
+   "type": "structure",
+   "members": [
+    {
+     "name": "InsightsEnabled",
+     "schema": "com.amazonaws.xray#NullableBoolean",
+     "location": "body",
+     "docs": "Set the InsightsEnabled value to true to enable insights or false to disable insights."
+    },
+    {
+     "name": "NotificationsEnabled",
+     "schema": "com.amazonaws.xray#NullableBoolean",
+     "location": "body",
+     "docs": "Set the NotificationsEnabled value to true to enable insights notifications. Notifications can only be enabled on a group with InsightsEnabled set to true."
+    }
+   ],
+   "docs": "The structure containing configurations related to insights."
+  },
+  "com.amazonaws.xray#InstanceIdDetail": {
+   "id": "com.amazonaws.xray#InstanceIdDetail",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Id",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The ID of a corresponding EC2 instance."
+    }
+   ],
+   "docs": "A list of EC2 instance IDs corresponding to the segments in a trace."
+  },
+  "com.amazonaws.xray#Integer": {
+   "id": "com.amazonaws.xray#Integer",
+   "type": "integer"
+  },
+  "com.amazonaws.xray#InvalidPolicyRevisionIdException": {
+   "id": "com.amazonaws.xray#InvalidPolicyRevisionIdException",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Message",
+     "schema": "com.amazonaws.xray#ErrorMessage",
+     "location": "body"
+    }
+   ],
+   "docs": "A policy revision id was provided which does not match the latest policy revision. This exception is also if a policy revision id of 0 is provided via PutResourcePolicy and a policy with the same name already exists."
+  },
+  "com.amazonaws.xray#InvalidRequestException": {
+   "id": "com.amazonaws.xray#InvalidRequestException",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Message",
+     "schema": "com.amazonaws.xray#ErrorMessage",
+     "location": "body"
+    }
+   ],
+   "docs": "The request is missing required parameters or has invalid parameters."
+  },
+  "com.amazonaws.xray#KmsKeyId": {
+   "id": "com.amazonaws.xray#KmsKeyId",
+   "type": "string",
+   "constraints": {
+    "minLength": 1,
+    "maxLength": 256
+   }
+  },
+  "com.amazonaws.xray#LinksList": {
+   "id": "com.amazonaws.xray#LinksList",
+   "type": "list",
+   "element": "com.amazonaws.xray#GraphLink",
+   "constraints": {
+    "minLength": 0,
+    "maxLength": 100
+   }
+  },
+  "com.amazonaws.xray#ListResourcePoliciesRequest": {
+   "id": "com.amazonaws.xray#ListResourcePoliciesRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "NextToken",
+     "schema": "com.amazonaws.xray#ResourcePolicyNextToken",
+     "location": "body",
+     "docs": "Not currently supported."
+    }
+   ]
+  },
+  "com.amazonaws.xray#ListResourcePoliciesResult": {
+   "id": "com.amazonaws.xray#ListResourcePoliciesResult",
+   "type": "structure",
+   "members": [
+    {
+     "name": "ResourcePolicies",
+     "schema": "com.amazonaws.xray#ResourcePolicyList",
+     "location": "body",
+     "docs": "The list of resource policies in the target Amazon Web Services account."
+    },
+    {
+     "name": "NextToken",
+     "schema": "com.amazonaws.xray#ResourcePolicyNextToken",
+     "location": "body",
+     "docs": "Pagination token. Not currently supported."
+    }
+   ]
+  },
+  "com.amazonaws.xray#ListRetrievedTracesRequest": {
+   "id": "com.amazonaws.xray#ListRetrievedTracesRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "RetrievalToken",
+     "schema": "com.amazonaws.xray#RetrievalToken",
+     "required": true,
+     "location": "body",
+     "docs": "Retrieval token."
+    },
+    {
+     "name": "TraceFormat",
+     "schema": "com.amazonaws.xray#TraceFormatType",
+     "location": "body",
+     "docs": "Format of the requested traces."
+    },
+    {
+     "name": "NextToken",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "Specify the pagination token returned by a previous request to retrieve the next page of indexes."
+    }
+   ]
+  },
+  "com.amazonaws.xray#ListRetrievedTracesResult": {
+   "id": "com.amazonaws.xray#ListRetrievedTracesResult",
+   "type": "structure",
+   "members": [
+    {
+     "name": "RetrievalStatus",
+     "schema": "com.amazonaws.xray#RetrievalStatus",
+     "location": "body",
+     "docs": "Status of the retrieval."
+    },
+    {
+     "name": "TraceFormat",
+     "schema": "com.amazonaws.xray#TraceFormatType",
+     "location": "body",
+     "docs": "Format of the requested traces."
+    },
+    {
+     "name": "Traces",
+     "schema": "com.amazonaws.xray#TraceSpanList",
+     "location": "body",
+     "docs": "Full traces for the specified requests."
+    },
+    {
+     "name": "NextToken",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "Specify the pagination token returned by a previous request to retrieve the next page of indexes."
+    }
+   ]
+  },
+  "com.amazonaws.xray#ListTagsForResourceRequest": {
+   "id": "com.amazonaws.xray#ListTagsForResourceRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "ResourceARN",
+     "schema": "com.amazonaws.xray#AmazonResourceName",
+     "required": true,
+     "location": "body",
+     "docs": "The Amazon Resource Number (ARN) of an X-Ray group or sampling rule."
+    },
+    {
+     "name": "NextToken",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "A pagination token. If multiple pages of results are returned, use the NextToken value returned with the current page of results as the value of this parameter to get the next page of results."
+    }
+   ]
+  },
+  "com.amazonaws.xray#ListTagsForResourceResponse": {
+   "id": "com.amazonaws.xray#ListTagsForResourceResponse",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Tags",
+     "schema": "com.amazonaws.xray#TagList",
+     "location": "body",
+     "docs": "A list of tags, as key and value pairs, that is associated with the specified X-Ray group or sampling rule."
+    },
+    {
+     "name": "NextToken",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "A pagination token. If multiple pages of results are returned, use the NextToken value returned with the current page of results to get the next page of results."
+    }
+   ]
+  },
+  "com.amazonaws.xray#LockoutPreventionException": {
+   "id": "com.amazonaws.xray#LockoutPreventionException",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Message",
+     "schema": "com.amazonaws.xray#ErrorMessage",
+     "location": "body"
+    }
+   ],
+   "docs": "The provided resource policy would prevent the caller of this request from calling PutResourcePolicy in the future."
+  },
+  "com.amazonaws.xray#MalformedPolicyDocumentException": {
+   "id": "com.amazonaws.xray#MalformedPolicyDocumentException",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Message",
+     "schema": "com.amazonaws.xray#ErrorMessage",
+     "location": "body"
+    }
+   ],
+   "docs": "Invalid policy document provided in request."
+  },
+  "com.amazonaws.xray#MaxRate": {
+   "id": "com.amazonaws.xray#MaxRate",
+   "type": "double",
+   "constraints": {
+    "min": 0,
+    "max": 1
+   }
+  },
+  "com.amazonaws.xray#NullableBoolean": {
+   "id": "com.amazonaws.xray#NullableBoolean",
+   "type": "boolean"
+  },
+  "com.amazonaws.xray#NullableDouble": {
+   "id": "com.amazonaws.xray#NullableDouble",
+   "type": "double"
+  },
+  "com.amazonaws.xray#NullableInteger": {
+   "id": "com.amazonaws.xray#NullableInteger",
+   "type": "integer"
+  },
+  "com.amazonaws.xray#NullableLong": {
+   "id": "com.amazonaws.xray#NullableLong",
+   "type": "long"
+  },
+  "com.amazonaws.xray#PolicyCountLimitExceededException": {
+   "id": "com.amazonaws.xray#PolicyCountLimitExceededException",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Message",
+     "schema": "com.amazonaws.xray#ErrorMessage",
+     "location": "body"
+    }
+   ],
+   "docs": "Exceeded the maximum number of resource policies for a target Amazon Web Services account."
+  },
+  "com.amazonaws.xray#PolicyDocument": {
+   "id": "com.amazonaws.xray#PolicyDocument",
+   "type": "string"
+  },
+  "com.amazonaws.xray#PolicyName": {
+   "id": "com.amazonaws.xray#PolicyName",
+   "type": "string",
+   "constraints": {
+    "minLength": 1,
+    "maxLength": 128,
+    "pattern": "^[\\w+=,.@-]+$"
+   }
+  },
+  "com.amazonaws.xray#PolicyRevisionId": {
+   "id": "com.amazonaws.xray#PolicyRevisionId",
+   "type": "string"
+  },
+  "com.amazonaws.xray#PolicySizeLimitExceededException": {
+   "id": "com.amazonaws.xray#PolicySizeLimitExceededException",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Message",
+     "schema": "com.amazonaws.xray#ErrorMessage",
+     "location": "body"
+    }
+   ],
+   "docs": "Exceeded the maximum size for a resource policy."
+  },
+  "com.amazonaws.xray#Priority": {
+   "id": "com.amazonaws.xray#Priority",
+   "type": "integer",
+   "constraints": {
+    "min": 1,
+    "max": 9999
+   }
+  },
+  "com.amazonaws.xray#ProbabilisticRuleValue": {
+   "id": "com.amazonaws.xray#ProbabilisticRuleValue",
+   "type": "structure",
+   "members": [
+    {
+     "name": "DesiredSamplingPercentage",
+     "schema": "com.amazonaws.xray#NullableDouble",
+     "required": true,
+     "location": "body",
+     "docs": "Configured sampling percentage of traceIds. Note that sampling can be subject to limits to ensure completeness of data."
+    },
+    {
+     "name": "ActualSamplingPercentage",
+     "schema": "com.amazonaws.xray#NullableDouble",
+     "location": "body",
+     "docs": "Applied sampling percentage of traceIds."
+    }
+   ],
+   "docs": "The indexing rule configuration for probabilistic sampling."
+  },
+  "com.amazonaws.xray#ProbabilisticRuleValueUpdate": {
+   "id": "com.amazonaws.xray#ProbabilisticRuleValueUpdate",
+   "type": "structure",
+   "members": [
+    {
+     "name": "DesiredSamplingPercentage",
+     "schema": "com.amazonaws.xray#NullableDouble",
+     "required": true,
+     "location": "body",
+     "docs": "Configured sampling percentage of traceIds. Note that sampling can be subject to limits to ensure completeness of data."
+    }
+   ],
+   "docs": "Update to the indexing rule configuration for probabilistic sampling."
+  },
+  "com.amazonaws.xray#PutEncryptionConfigRequest": {
+   "id": "com.amazonaws.xray#PutEncryptionConfigRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "KeyId",
+     "schema": "com.amazonaws.xray#EncryptionKeyId",
+     "location": "body",
+     "docs": "An Amazon Web Services KMS key in one of the following formats:\n- Alias - The name of the key. For example, alias/MyKey.\n- Key ID - The KMS key ID of the key. For example, ae4aa6d49-a4d8-9df9-a475-4ff6d7898456. Amazon Web Services X-Ray does not support asymmetric KMS keys.\n- ARN - The full Amazon Resource Name of the key ID or alias. For example, arn:aws:kms:us-east-2:123456789012:key/ae4aa6d49-a4d8-9df9-a475-4ff6d7898456. Use this format to specify a key in a different account.\n\nOmit this key if you set Type to NONE."
+    },
+    {
+     "name": "Type",
+     "schema": "com.amazonaws.xray#EncryptionType",
+     "required": true,
+     "location": "body",
+     "docs": "The type of encryption. Set to KMS to use your own key for encryption. Set to NONE for default encryption."
+    }
+   ]
+  },
+  "com.amazonaws.xray#PutEncryptionConfigResult": {
+   "id": "com.amazonaws.xray#PutEncryptionConfigResult",
+   "type": "structure",
+   "members": [
+    {
+     "name": "EncryptionConfig",
+     "schema": "com.amazonaws.xray#EncryptionConfig",
+     "location": "body",
+     "docs": "The new encryption configuration."
+    }
+   ]
+  },
+  "com.amazonaws.xray#PutResourcePolicyRequest": {
+   "id": "com.amazonaws.xray#PutResourcePolicyRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "PolicyName",
+     "schema": "com.amazonaws.xray#PolicyName",
+     "required": true,
+     "location": "body",
+     "docs": "The name of the resource policy. Must be unique within a specific Amazon Web Services account."
+    },
+    {
+     "name": "PolicyDocument",
+     "schema": "com.amazonaws.xray#PolicyDocument",
+     "required": true,
+     "location": "body",
+     "docs": "The resource policy document, which can be up to 5kb in size."
+    },
+    {
+     "name": "PolicyRevisionId",
+     "schema": "com.amazonaws.xray#PolicyRevisionId",
+     "location": "body",
+     "docs": "Specifies a specific policy revision, to ensure an atomic create operation. By default the resource policy is created if it does not exist, or updated with an incremented revision id. The revision id is unique to each policy in the account.\n\nIf the policy revision id does not match the latest revision id, the operation will fail with an InvalidPolicyRevisionIdException exception. You can also provide a PolicyRevisionId of 0. In this case, the operation will fail with an InvalidPolicyRevisionIdException exception if a resource policy with the same name already exists."
+    },
+    {
+     "name": "BypassPolicyLockoutCheck",
+     "schema": "com.amazonaws.xray#Boolean",
+     "location": "body",
+     "docs": "A flag to indicate whether to bypass the resource policy lockout safety check.\n\nSetting this value to true increases the risk that the policy becomes unmanageable. Do not set this value to true indiscriminately.\n\nUse this parameter only when you include a policy in the request and you intend to prevent the principal that is making the request from making a subsequent PutResourcePolicy request.\n\nThe default value is false."
+    }
+   ]
+  },
+  "com.amazonaws.xray#PutResourcePolicyResult": {
+   "id": "com.amazonaws.xray#PutResourcePolicyResult",
+   "type": "structure",
+   "members": [
+    {
+     "name": "ResourcePolicy",
+     "schema": "com.amazonaws.xray#ResourcePolicy",
+     "location": "body",
+     "docs": "The resource policy document, as provided in the PutResourcePolicyRequest."
+    }
+   ]
+  },
+  "com.amazonaws.xray#PutTelemetryRecordsRequest": {
+   "id": "com.amazonaws.xray#PutTelemetryRecordsRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "TelemetryRecords",
+     "schema": "com.amazonaws.xray#TelemetryRecordList",
+     "required": true,
+     "location": "body"
+    },
+    {
+     "name": "EC2InstanceId",
+     "schema": "com.amazonaws.xray#EC2InstanceId",
+     "location": "body"
+    },
+    {
+     "name": "Hostname",
+     "schema": "com.amazonaws.xray#Hostname",
+     "location": "body"
+    },
+    {
+     "name": "ResourceARN",
+     "schema": "com.amazonaws.xray#ResourceARN",
+     "location": "body"
+    }
+   ]
+  },
+  "com.amazonaws.xray#PutTelemetryRecordsResult": {
+   "id": "com.amazonaws.xray#PutTelemetryRecordsResult",
+   "type": "structure"
+  },
+  "com.amazonaws.xray#PutTraceSegmentsRequest": {
+   "id": "com.amazonaws.xray#PutTraceSegmentsRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "TraceSegmentDocuments",
+     "schema": "com.amazonaws.xray#TraceSegmentDocumentList",
+     "required": true,
+     "location": "body",
+     "docs": "A string containing a JSON document defining one or more segments or subsegments."
+    }
+   ]
+  },
+  "com.amazonaws.xray#PutTraceSegmentsResult": {
+   "id": "com.amazonaws.xray#PutTraceSegmentsResult",
+   "type": "structure",
+   "members": [
+    {
+     "name": "UnprocessedTraceSegments",
+     "schema": "com.amazonaws.xray#UnprocessedTraceSegmentList",
+     "location": "body",
+     "docs": "Segments that failed processing."
+    }
+   ]
+  },
+  "com.amazonaws.xray#RequestCount": {
+   "id": "com.amazonaws.xray#RequestCount",
+   "type": "integer",
+   "constraints": {
+    "min": 0
+   }
+  },
+  "com.amazonaws.xray#RequestImpactStatistics": {
+   "id": "com.amazonaws.xray#RequestImpactStatistics",
+   "type": "structure",
+   "members": [
+    {
+     "name": "FaultCount",
+     "schema": "com.amazonaws.xray#NullableLong",
+     "location": "body",
+     "docs": "The number of requests that have resulted in a fault,"
+    },
+    {
+     "name": "OkCount",
+     "schema": "com.amazonaws.xray#NullableLong",
+     "location": "body",
+     "docs": "The number of successful requests."
+    },
+    {
+     "name": "TotalCount",
+     "schema": "com.amazonaws.xray#NullableLong",
+     "location": "body",
+     "docs": "The total number of requests to the service."
+    }
+   ],
+   "docs": "Statistics that describe how the incident has impacted a service."
+  },
+  "com.amazonaws.xray#ReservoirSize": {
+   "id": "com.amazonaws.xray#ReservoirSize",
+   "type": "integer",
+   "constraints": {
+    "min": 0
+   }
+  },
+  "com.amazonaws.xray#ResourceARN": {
+   "id": "com.amazonaws.xray#ResourceARN",
+   "type": "string",
+   "constraints": {
+    "minLength": 0,
+    "maxLength": 500
+   }
+  },
+  "com.amazonaws.xray#ResourceARNDetail": {
+   "id": "com.amazonaws.xray#ResourceARNDetail",
+   "type": "structure",
+   "members": [
+    {
+     "name": "ARN",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The ARN of a corresponding resource."
+    }
+   ],
+   "docs": "A list of resources ARNs corresponding to the segments in a trace."
+  },
+  "com.amazonaws.xray#ResourceNotFoundException": {
+   "id": "com.amazonaws.xray#ResourceNotFoundException",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Message",
+     "schema": "com.amazonaws.xray#ErrorMessage",
+     "location": "body"
+    },
+    {
+     "name": "ResourceName",
+     "schema": "com.amazonaws.xray#AmazonResourceName",
+     "location": "body"
+    }
+   ],
+   "docs": "The resource was not found. Verify that the name or Amazon Resource Name (ARN) of the resource is correct."
+  },
+  "com.amazonaws.xray#ResourcePolicy": {
+   "id": "com.amazonaws.xray#ResourcePolicy",
+   "type": "structure",
+   "members": [
+    {
+     "name": "PolicyName",
+     "schema": "com.amazonaws.xray#PolicyName",
+     "location": "body",
+     "docs": "The name of the resource policy. Must be unique within a specific Amazon Web Services account."
+    },
+    {
+     "name": "PolicyDocument",
+     "schema": "com.amazonaws.xray#PolicyDocument",
+     "location": "body",
+     "docs": "The resource policy document, which can be up to 5kb in size."
+    },
+    {
+     "name": "PolicyRevisionId",
+     "schema": "com.amazonaws.xray#PolicyRevisionId",
+     "location": "body",
+     "docs": "Returns the current policy revision id for this policy name."
+    },
+    {
+     "name": "LastUpdatedTime",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "location": "body",
+     "docs": "When the policy was last updated, in Unix time seconds."
+    }
+   ],
+   "docs": "A resource policy grants one or more Amazon Web Services services and accounts permissions to access X-Ray. Each resource policy is associated with a specific Amazon Web Services account."
+  },
+  "com.amazonaws.xray#ResourcePolicyList": {
+   "id": "com.amazonaws.xray#ResourcePolicyList",
+   "type": "list",
+   "element": "com.amazonaws.xray#ResourcePolicy"
+  },
+  "com.amazonaws.xray#ResourcePolicyNextToken": {
+   "id": "com.amazonaws.xray#ResourcePolicyNextToken",
+   "type": "string",
+   "constraints": {
+    "minLength": 1,
+    "maxLength": 100
+   }
+  },
+  "com.amazonaws.xray#ResponseTimeRootCause": {
+   "id": "com.amazonaws.xray#ResponseTimeRootCause",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Services",
+     "schema": "com.amazonaws.xray#ResponseTimeRootCauseServices",
+     "location": "body",
+     "docs": "A list of corresponding services. A service identifies a segment and contains a name, account ID, type, and inferred flag."
+    },
+    {
+     "name": "ClientImpacting",
+     "schema": "com.amazonaws.xray#NullableBoolean",
+     "location": "body",
+     "docs": "A flag that denotes that the root cause impacts the trace client."
+    }
+   ],
+   "docs": "The root cause information for a response time warning."
+  },
+  "com.amazonaws.xray#ResponseTimeRootCauseEntity": {
+   "id": "com.amazonaws.xray#ResponseTimeRootCauseEntity",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Name",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The name of the entity."
+    },
+    {
+     "name": "Coverage",
+     "schema": "com.amazonaws.xray#NullableDouble",
+     "location": "body",
+     "docs": "The type and messages of the exceptions."
+    },
+    {
+     "name": "Remote",
+     "schema": "com.amazonaws.xray#NullableBoolean",
+     "location": "body",
+     "docs": "A flag that denotes a remote subsegment."
+    }
+   ],
+   "docs": "A collection of segments and corresponding subsegments associated to a response time warning."
+  },
+  "com.amazonaws.xray#ResponseTimeRootCauseEntityPath": {
+   "id": "com.amazonaws.xray#ResponseTimeRootCauseEntityPath",
+   "type": "list",
+   "element": "com.amazonaws.xray#ResponseTimeRootCauseEntity"
+  },
+  "com.amazonaws.xray#ResponseTimeRootCauseService": {
+   "id": "com.amazonaws.xray#ResponseTimeRootCauseService",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Name",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The service name."
+    },
+    {
+     "name": "Names",
+     "schema": "com.amazonaws.xray#ServiceNames",
+     "location": "body",
+     "docs": "A collection of associated service names."
+    },
+    {
+     "name": "Type",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The type associated to the service."
+    },
+    {
+     "name": "AccountId",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The account ID associated to the service."
+    },
+    {
+     "name": "EntityPath",
+     "schema": "com.amazonaws.xray#ResponseTimeRootCauseEntityPath",
+     "location": "body",
+     "docs": "The path of root cause entities found on the service."
+    },
+    {
+     "name": "Inferred",
+     "schema": "com.amazonaws.xray#NullableBoolean",
+     "location": "body",
+     "docs": "A Boolean value indicating if the service is inferred from the trace."
+    }
+   ],
+   "docs": "A collection of fields identifying the service in a response time warning."
+  },
+  "com.amazonaws.xray#ResponseTimeRootCauseServices": {
+   "id": "com.amazonaws.xray#ResponseTimeRootCauseServices",
+   "type": "list",
+   "element": "com.amazonaws.xray#ResponseTimeRootCauseService"
+  },
+  "com.amazonaws.xray#ResponseTimeRootCauses": {
+   "id": "com.amazonaws.xray#ResponseTimeRootCauses",
+   "type": "list",
+   "element": "com.amazonaws.xray#ResponseTimeRootCause"
+  },
+  "com.amazonaws.xray#RetrievalStatus": {
+   "id": "com.amazonaws.xray#RetrievalStatus",
+   "type": "enum",
+   "enum": [
+    "SCHEDULED",
+    "RUNNING",
+    "COMPLETE",
+    "FAILED",
+    "CANCELLED",
+    "TIMEOUT"
+   ]
+  },
+  "com.amazonaws.xray#RetrievalToken": {
+   "id": "com.amazonaws.xray#RetrievalToken",
+   "type": "string",
+   "constraints": {
+    "minLength": 0,
+    "maxLength": 1020
+   }
+  },
+  "com.amazonaws.xray#RetrievedService": {
+   "id": "com.amazonaws.xray#RetrievedService",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Service",
+     "schema": "com.amazonaws.xray#Service",
+     "location": "body"
+    },
+    {
+     "name": "Links",
+     "schema": "com.amazonaws.xray#LinksList",
+     "location": "body",
+     "docs": "Relation between two 2 services."
+    }
+   ],
+   "docs": "Retrieved information about an application that processed requests, users that made requests, or downstream services, resources, and applications that an application used."
+  },
+  "com.amazonaws.xray#RetrievedServicesList": {
+   "id": "com.amazonaws.xray#RetrievedServicesList",
+   "type": "list",
+   "element": "com.amazonaws.xray#RetrievedService",
+   "constraints": {
+    "minLength": 0,
+    "maxLength": 1000
+   }
+  },
+  "com.amazonaws.xray#RetrievedTrace": {
+   "id": "com.amazonaws.xray#RetrievedTrace",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Id",
+     "schema": "com.amazonaws.xray#TraceId",
+     "location": "body",
+     "docs": "The unique identifier for the span."
+    },
+    {
+     "name": "Duration",
+     "schema": "com.amazonaws.xray#NullableDouble",
+     "location": "body",
+     "docs": "The length of time in seconds between the start time of the root span and the end time of the last span that completed."
+    },
+    {
+     "name": "Spans",
+     "schema": "com.amazonaws.xray#SpanList",
+     "location": "body",
+     "docs": "Spans that comprise the trace."
+    }
+   ],
+   "docs": "Retrieved collection of spans with matching trace IDs."
+  },
+  "com.amazonaws.xray#RootCauseException": {
+   "id": "com.amazonaws.xray#RootCauseException",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Name",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The name of the exception."
+    },
+    {
+     "name": "Message",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The message of the exception."
+    }
+   ],
+   "docs": "The exception associated with a root cause."
+  },
+  "com.amazonaws.xray#RootCauseExceptions": {
+   "id": "com.amazonaws.xray#RootCauseExceptions",
+   "type": "list",
+   "element": "com.amazonaws.xray#RootCauseException"
+  },
+  "com.amazonaws.xray#RuleLimitExceededException": {
+   "id": "com.amazonaws.xray#RuleLimitExceededException",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Message",
+     "schema": "com.amazonaws.xray#ErrorMessage",
+     "location": "body"
+    }
+   ],
+   "docs": "You have reached the maximum number of sampling rules."
+  },
+  "com.amazonaws.xray#RuleName": {
+   "id": "com.amazonaws.xray#RuleName",
+   "type": "string",
+   "constraints": {
+    "minLength": 1,
+    "maxLength": 32
+   }
+  },
+  "com.amazonaws.xray#SampledAnomalyCount": {
+   "id": "com.amazonaws.xray#SampledAnomalyCount",
+   "type": "integer",
+   "constraints": {
+    "min": 0
+   }
+  },
+  "com.amazonaws.xray#SampledCount": {
+   "id": "com.amazonaws.xray#SampledCount",
+   "type": "integer",
+   "constraints": {
+    "min": 0
+   }
+  },
+  "com.amazonaws.xray#SamplingBoost": {
+   "id": "com.amazonaws.xray#SamplingBoost",
+   "type": "structure",
+   "members": [
+    {
+     "name": "BoostRate",
+     "schema": "com.amazonaws.xray#Double",
+     "required": true,
+     "location": "body",
+     "docs": "The calculated sampling boost rate for this service"
+    },
+    {
+     "name": "BoostRateTTL",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "required": true,
+     "location": "body",
+     "docs": "When the sampling boost expires."
+    }
+   ],
+   "docs": "Temporary boost sampling rate. X-Ray calculates sampling boost for each service based on the recent sampling boost stats of all services that called GetSamplingTargets."
+  },
+  "com.amazonaws.xray#SamplingBoostStatisticsDocument": {
+   "id": "com.amazonaws.xray#SamplingBoostStatisticsDocument",
+   "type": "structure",
+   "members": [
+    {
+     "name": "RuleName",
+     "schema": "com.amazonaws.xray#RuleName",
+     "required": true,
+     "location": "body",
+     "docs": "The name of the sampling rule."
+    },
+    {
+     "name": "ServiceName",
+     "schema": "com.amazonaws.xray#ServiceName",
+     "required": true,
+     "location": "body",
+     "docs": "Matches the name that the service uses to identify itself in segments."
+    },
+    {
+     "name": "Timestamp",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "required": true,
+     "location": "body",
+     "docs": "The current time."
+    },
+    {
+     "name": "AnomalyCount",
+     "schema": "com.amazonaws.xray#AnomalyCount",
+     "required": true,
+     "location": "body",
+     "docs": "The number of requests with anomaly."
+    },
+    {
+     "name": "TotalCount",
+     "schema": "com.amazonaws.xray#TotalCount",
+     "required": true,
+     "location": "body",
+     "docs": "The number of requests that associated to the rule."
+    },
+    {
+     "name": "SampledAnomalyCount",
+     "schema": "com.amazonaws.xray#SampledAnomalyCount",
+     "required": true,
+     "location": "body",
+     "docs": "The number of requests with anomaly recorded."
+    }
+   ],
+   "docs": "Request anomaly stats for a single rule from a service. Results are for the last 10 seconds unless the service has been assigned a longer reporting interval after a previous call to GetSamplingTargets."
+  },
+  "com.amazonaws.xray#SamplingBoostStatisticsDocumentList": {
+   "id": "com.amazonaws.xray#SamplingBoostStatisticsDocumentList",
+   "type": "list",
+   "element": "com.amazonaws.xray#SamplingBoostStatisticsDocument",
+   "constraints": {
+    "minLength": 0,
+    "maxLength": 25
+   }
+  },
+  "com.amazonaws.xray#SamplingRateBoost": {
+   "id": "com.amazonaws.xray#SamplingRateBoost",
+   "type": "structure",
+   "members": [
+    {
+     "name": "MaxRate",
+     "schema": "com.amazonaws.xray#MaxRate",
+     "required": true,
+     "location": "body",
+     "docs": "Defines max temporary sampling rate to apply when a boost is triggered. Calculated boost rate by X-Ray will be less than or equal to this max rate."
+    },
+    {
+     "name": "CooldownWindowMinutes",
+     "schema": "com.amazonaws.xray#CooldownWindowMinutes",
+     "required": true,
+     "location": "body",
+     "docs": "Sets the time window (in minutes) in which only one sampling rate boost can be triggered. After a boost occurs, no further boosts are allowed until the next window."
+    }
+   ],
+   "docs": "Enable temporary sampling rate increases when you detect anomalies to improve visibility."
+  },
+  "com.amazonaws.xray#SamplingRule": {
+   "id": "com.amazonaws.xray#SamplingRule",
+   "type": "structure",
+   "members": [
+    {
+     "name": "RuleName",
+     "schema": "com.amazonaws.xray#RuleName",
+     "location": "body",
+     "docs": "The name of the sampling rule. Specify a rule by either name or ARN, but not both."
+    },
+    {
+     "name": "RuleARN",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The ARN of the sampling rule. Specify a rule by either name or ARN, but not both."
+    },
+    {
+     "name": "ResourceARN",
+     "schema": "com.amazonaws.xray#ResourceARN",
+     "required": true,
+     "location": "body",
+     "docs": "Matches the ARN of the Amazon Web Services resource on which the service runs."
+    },
+    {
+     "name": "Priority",
+     "schema": "com.amazonaws.xray#Priority",
+     "required": true,
+     "location": "body",
+     "docs": "The priority of the sampling rule."
+    },
+    {
+     "name": "FixedRate",
+     "schema": "com.amazonaws.xray#FixedRate",
+     "required": true,
+     "location": "body",
+     "docs": "The percentage of matching requests to instrument, after the reservoir is exhausted."
+    },
+    {
+     "name": "ReservoirSize",
+     "schema": "com.amazonaws.xray#ReservoirSize",
+     "required": true,
+     "location": "body",
+     "docs": "A fixed number of matching requests to instrument per second, prior to applying the fixed rate. The reservoir is not used directly by services, but applies to all services using the rule collectively."
+    },
+    {
+     "name": "ServiceName",
+     "schema": "com.amazonaws.xray#ServiceName",
+     "required": true,
+     "location": "body",
+     "docs": "Matches the name that the service uses to identify itself in segments."
+    },
+    {
+     "name": "ServiceType",
+     "schema": "com.amazonaws.xray#ServiceType",
+     "required": true,
+     "location": "body",
+     "docs": "Matches the origin that the service uses to identify its type in segments."
+    },
+    {
+     "name": "Host",
+     "schema": "com.amazonaws.xray#Host",
+     "required": true,
+     "location": "body",
+     "docs": "Matches the hostname from a request URL."
+    },
+    {
+     "name": "HTTPMethod",
+     "schema": "com.amazonaws.xray#HTTPMethod",
+     "required": true,
+     "location": "body",
+     "docs": "Matches the HTTP method of a request."
+    },
+    {
+     "name": "URLPath",
+     "schema": "com.amazonaws.xray#URLPath",
+     "required": true,
+     "location": "body",
+     "docs": "Matches the path from a request URL."
+    },
+    {
+     "name": "Version",
+     "schema": "com.amazonaws.xray#Version",
+     "required": true,
+     "location": "body",
+     "docs": "The version of the sampling rule format (1)."
+    },
+    {
+     "name": "Attributes",
+     "schema": "com.amazonaws.xray#AttributeMap",
+     "location": "body",
+     "docs": "Matches attributes derived from the request."
+    },
+    {
+     "name": "SamplingRateBoost",
+     "schema": "com.amazonaws.xray#SamplingRateBoost",
+     "location": "body",
+     "docs": "Specifies the multiplier applied to the base sampling rate. This boost allows you to temporarily increase sampling without changing the rule's configuration."
+    }
+   ],
+   "docs": "A sampling rule that services use to decide whether to instrument a request. Rule fields can match properties of the service, or properties of a request. The service can ignore rules that don't match its properties."
+  },
+  "com.amazonaws.xray#SamplingRuleRecord": {
+   "id": "com.amazonaws.xray#SamplingRuleRecord",
+   "type": "structure",
+   "members": [
+    {
+     "name": "SamplingRule",
+     "schema": "com.amazonaws.xray#SamplingRule",
+     "location": "body",
+     "docs": "The sampling rule."
+    },
+    {
+     "name": "CreatedAt",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "location": "body",
+     "docs": "When the rule was created."
+    },
+    {
+     "name": "ModifiedAt",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "location": "body",
+     "docs": "When the rule was last modified."
+    }
+   ],
+   "docs": "A SamplingRule and its metadata."
+  },
+  "com.amazonaws.xray#SamplingRuleRecordList": {
+   "id": "com.amazonaws.xray#SamplingRuleRecordList",
+   "type": "list",
+   "element": "com.amazonaws.xray#SamplingRuleRecord"
+  },
+  "com.amazonaws.xray#SamplingRuleUpdate": {
+   "id": "com.amazonaws.xray#SamplingRuleUpdate",
+   "type": "structure",
+   "members": [
+    {
+     "name": "RuleName",
+     "schema": "com.amazonaws.xray#RuleName",
+     "location": "body",
+     "docs": "The name of the sampling rule. Specify a rule by either name or ARN, but not both."
+    },
+    {
+     "name": "RuleARN",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The ARN of the sampling rule. Specify a rule by either name or ARN, but not both."
+    },
+    {
+     "name": "ResourceARN",
+     "schema": "com.amazonaws.xray#ResourceARN",
+     "location": "body",
+     "docs": "Matches the ARN of the Amazon Web Services resource on which the service runs."
+    },
+    {
+     "name": "Priority",
+     "schema": "com.amazonaws.xray#NullableInteger",
+     "location": "body",
+     "docs": "The priority of the sampling rule."
+    },
+    {
+     "name": "FixedRate",
+     "schema": "com.amazonaws.xray#NullableDouble",
+     "location": "body",
+     "docs": "The percentage of matching requests to instrument, after the reservoir is exhausted."
+    },
+    {
+     "name": "ReservoirSize",
+     "schema": "com.amazonaws.xray#NullableInteger",
+     "location": "body",
+     "docs": "A fixed number of matching requests to instrument per second, prior to applying the fixed rate. The reservoir is not used directly by services, but applies to all services using the rule collectively."
+    },
+    {
+     "name": "Host",
+     "schema": "com.amazonaws.xray#Host",
+     "location": "body",
+     "docs": "Matches the hostname from a request URL."
+    },
+    {
+     "name": "ServiceName",
+     "schema": "com.amazonaws.xray#ServiceName",
+     "location": "body",
+     "docs": "Matches the name that the service uses to identify itself in segments."
+    },
+    {
+     "name": "ServiceType",
+     "schema": "com.amazonaws.xray#ServiceType",
+     "location": "body",
+     "docs": "Matches the origin that the service uses to identify its type in segments."
+    },
+    {
+     "name": "HTTPMethod",
+     "schema": "com.amazonaws.xray#HTTPMethod",
+     "location": "body",
+     "docs": "Matches the HTTP method of a request."
+    },
+    {
+     "name": "URLPath",
+     "schema": "com.amazonaws.xray#URLPath",
+     "location": "body",
+     "docs": "Matches the path from a request URL."
+    },
+    {
+     "name": "Attributes",
+     "schema": "com.amazonaws.xray#AttributeMap",
+     "location": "body",
+     "docs": "Matches attributes derived from the request."
+    },
+    {
+     "name": "SamplingRateBoost",
+     "schema": "com.amazonaws.xray#SamplingRateBoost",
+     "location": "body",
+     "docs": "Specifies the multiplier applied to the base sampling rate. This boost allows you to temporarily increase sampling without changing the rule's configuration."
+    }
+   ],
+   "docs": "A document specifying changes to a sampling rule's configuration."
+  },
+  "com.amazonaws.xray#SamplingStatisticSummary": {
+   "id": "com.amazonaws.xray#SamplingStatisticSummary",
+   "type": "structure",
+   "members": [
+    {
+     "name": "RuleName",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The name of the sampling rule."
+    },
+    {
+     "name": "Timestamp",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "location": "body",
+     "docs": "The start time of the reporting window."
+    },
+    {
+     "name": "RequestCount",
+     "schema": "com.amazonaws.xray#Integer",
+     "location": "body",
+     "docs": "The number of requests that matched the rule."
+    },
+    {
+     "name": "BorrowCount",
+     "schema": "com.amazonaws.xray#Integer",
+     "location": "body",
+     "docs": "The number of requests recorded with borrowed reservoir quota."
+    },
+    {
+     "name": "SampledCount",
+     "schema": "com.amazonaws.xray#Integer",
+     "location": "body",
+     "docs": "The number of requests recorded."
+    }
+   ],
+   "docs": "Aggregated request sampling data for a sampling rule across all services for a 10-second window."
+  },
+  "com.amazonaws.xray#SamplingStatisticSummaryList": {
+   "id": "com.amazonaws.xray#SamplingStatisticSummaryList",
+   "type": "list",
+   "element": "com.amazonaws.xray#SamplingStatisticSummary"
+  },
+  "com.amazonaws.xray#SamplingStatisticsDocument": {
+   "id": "com.amazonaws.xray#SamplingStatisticsDocument",
+   "type": "structure",
+   "members": [
+    {
+     "name": "RuleName",
+     "schema": "com.amazonaws.xray#RuleName",
+     "required": true,
+     "location": "body",
+     "docs": "The name of the sampling rule."
+    },
+    {
+     "name": "ClientID",
+     "schema": "com.amazonaws.xray#ClientID",
+     "required": true,
+     "location": "body",
+     "docs": "A unique identifier for the service in hexadecimal."
+    },
+    {
+     "name": "Timestamp",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "required": true,
+     "location": "body",
+     "docs": "The current time."
+    },
+    {
+     "name": "RequestCount",
+     "schema": "com.amazonaws.xray#RequestCount",
+     "required": true,
+     "location": "body",
+     "docs": "The number of requests that matched the rule."
+    },
+    {
+     "name": "SampledCount",
+     "schema": "com.amazonaws.xray#SampledCount",
+     "required": true,
+     "location": "body",
+     "docs": "The number of requests recorded."
+    },
+    {
+     "name": "BorrowCount",
+     "schema": "com.amazonaws.xray#BorrowCount",
+     "location": "body",
+     "docs": "The number of requests recorded with borrowed reservoir quota."
+    }
+   ],
+   "docs": "Request sampling results for a single rule from a service. Results are for the last 10 seconds unless the service has been assigned a longer reporting interval after a previous call to GetSamplingTargets."
+  },
+  "com.amazonaws.xray#SamplingStatisticsDocumentList": {
+   "id": "com.amazonaws.xray#SamplingStatisticsDocumentList",
+   "type": "list",
+   "element": "com.amazonaws.xray#SamplingStatisticsDocument",
+   "constraints": {
+    "minLength": 0,
+    "maxLength": 25
+   }
+  },
+  "com.amazonaws.xray#SamplingStrategy": {
+   "id": "com.amazonaws.xray#SamplingStrategy",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Name",
+     "schema": "com.amazonaws.xray#SamplingStrategyName",
+     "location": "body",
+     "docs": "The name of a sampling rule."
+    },
+    {
+     "name": "Value",
+     "schema": "com.amazonaws.xray#NullableDouble",
+     "location": "body",
+     "docs": "The value of a sampling rule."
+    }
+   ],
+   "docs": "The name and value of a sampling rule to apply to a trace summary."
+  },
+  "com.amazonaws.xray#SamplingStrategyName": {
+   "id": "com.amazonaws.xray#SamplingStrategyName",
+   "type": "enum",
+   "enum": [
+    "PartialScan",
+    "FixedRate"
+   ]
+  },
+  "com.amazonaws.xray#SamplingTargetDocument": {
+   "id": "com.amazonaws.xray#SamplingTargetDocument",
+   "type": "structure",
+   "members": [
+    {
+     "name": "RuleName",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The name of the sampling rule."
+    },
+    {
+     "name": "FixedRate",
+     "schema": "com.amazonaws.xray#Double",
+     "location": "body",
+     "docs": "The percentage of matching requests to instrument, after the reservoir is exhausted."
+    },
+    {
+     "name": "ReservoirQuota",
+     "schema": "com.amazonaws.xray#NullableInteger",
+     "location": "body",
+     "docs": "The number of requests per second that X-Ray allocated for this service."
+    },
+    {
+     "name": "ReservoirQuotaTTL",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "location": "body",
+     "docs": "When the reservoir quota expires."
+    },
+    {
+     "name": "Interval",
+     "schema": "com.amazonaws.xray#NullableInteger",
+     "location": "body",
+     "docs": "The number of seconds for the service to wait before getting sampling targets again."
+    },
+    {
+     "name": "SamplingBoost",
+     "schema": "com.amazonaws.xray#SamplingBoost",
+     "location": "body",
+     "docs": "The sampling boost that X-Ray allocated for this service."
+    }
+   ],
+   "docs": "Temporary changes to a sampling rule configuration. To meet the global sampling target for a rule, X-Ray calculates a new reservoir for each service based on the recent sampling results of all services that called GetSamplingTargets."
+  },
+  "com.amazonaws.xray#SamplingTargetDocumentList": {
+   "id": "com.amazonaws.xray#SamplingTargetDocumentList",
+   "type": "list",
+   "element": "com.amazonaws.xray#SamplingTargetDocument"
+  },
+  "com.amazonaws.xray#Segment": {
+   "id": "com.amazonaws.xray#Segment",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Id",
+     "schema": "com.amazonaws.xray#SegmentId",
+     "location": "body",
+     "docs": "The segment's ID."
+    },
+    {
+     "name": "Document",
+     "schema": "com.amazonaws.xray#SegmentDocument",
+     "location": "body",
+     "docs": "The segment document."
+    }
+   ],
+   "docs": "A segment from a trace that has been ingested by the X-Ray service. The segment can be compiled from documents uploaded with PutTraceSegments, or an inferred segment for a downstream service, generated from a subsegment sent by the service that called it.\n\nFor the full segment document schema, see Amazon Web Services X-Ray segment documents in the Amazon Web Services X-Ray Developer Guide."
+  },
+  "com.amazonaws.xray#SegmentDocument": {
+   "id": "com.amazonaws.xray#SegmentDocument",
+   "type": "string",
+   "constraints": {
+    "minLength": 1
+   }
+  },
+  "com.amazonaws.xray#SegmentId": {
+   "id": "com.amazonaws.xray#SegmentId",
+   "type": "string"
+  },
+  "com.amazonaws.xray#SegmentList": {
+   "id": "com.amazonaws.xray#SegmentList",
+   "type": "list",
+   "element": "com.amazonaws.xray#Segment"
+  },
+  "com.amazonaws.xray#Service": {
+   "id": "com.amazonaws.xray#Service",
+   "type": "structure",
+   "members": [
+    {
+     "name": "ReferenceId",
+     "schema": "com.amazonaws.xray#NullableInteger",
+     "location": "body",
+     "docs": "Identifier for the service. Unique within the service map."
+    },
+    {
+     "name": "Name",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The canonical name of the service."
+    },
+    {
+     "name": "Names",
+     "schema": "com.amazonaws.xray#ServiceNames",
+     "location": "body",
+     "docs": "A list of names for the service, including the canonical name."
+    },
+    {
+     "name": "Root",
+     "schema": "com.amazonaws.xray#NullableBoolean",
+     "location": "body",
+     "docs": "Indicates that the service was the first service to process a request."
+    },
+    {
+     "name": "AccountId",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "Identifier of the Amazon Web Services account in which the service runs."
+    },
+    {
+     "name": "Type",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The type of service.\n- Amazon Web Services Resource - The type of an Amazon Web Services resource. For example, AWS::EC2::Instance for an application running on Amazon EC2 or AWS::DynamoDB::Table for an Amazon DynamoDB table that the application used.\n- Amazon Web Services Service - The type of an Amazon Web Services service. For example, AWS::DynamoDB for downstream calls to Amazon DynamoDB that didn't target a specific table.\n- client - Represents the clients that sent requests to a root service.\n- remote - A downstream service of indeterminate type."
+    },
+    {
+     "name": "State",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The service's state."
+    },
+    {
+     "name": "StartTime",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "location": "body",
+     "docs": "The start time of the first segment that the service generated."
+    },
+    {
+     "name": "EndTime",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "location": "body",
+     "docs": "The end time of the last segment that the service generated."
+    },
+    {
+     "name": "Edges",
+     "schema": "com.amazonaws.xray#EdgeList",
+     "location": "body",
+     "docs": "Connections to downstream services."
+    },
+    {
+     "name": "SummaryStatistics",
+     "schema": "com.amazonaws.xray#ServiceStatistics",
+     "location": "body",
+     "docs": "Aggregated statistics for the service."
+    },
+    {
+     "name": "DurationHistogram",
+     "schema": "com.amazonaws.xray#Histogram",
+     "location": "body",
+     "docs": "A histogram that maps the spread of service durations."
+    },
+    {
+     "name": "ResponseTimeHistogram",
+     "schema": "com.amazonaws.xray#Histogram",
+     "location": "body",
+     "docs": "A histogram that maps the spread of service response times."
+    }
+   ],
+   "docs": "Information about an application that processed requests, users that made requests, or downstream services, resources, and applications that an application used."
+  },
+  "com.amazonaws.xray#ServiceId": {
+   "id": "com.amazonaws.xray#ServiceId",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Name",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body"
+    },
+    {
+     "name": "Names",
+     "schema": "com.amazonaws.xray#ServiceNames",
+     "location": "body"
+    },
+    {
+     "name": "AccountId",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body"
+    },
+    {
+     "name": "Type",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body"
+    }
+   ]
+  },
+  "com.amazonaws.xray#ServiceIds": {
+   "id": "com.amazonaws.xray#ServiceIds",
+   "type": "list",
+   "element": "com.amazonaws.xray#ServiceId"
+  },
+  "com.amazonaws.xray#ServiceList": {
+   "id": "com.amazonaws.xray#ServiceList",
+   "type": "list",
+   "element": "com.amazonaws.xray#Service"
+  },
+  "com.amazonaws.xray#ServiceName": {
+   "id": "com.amazonaws.xray#ServiceName",
+   "type": "string",
+   "constraints": {
+    "minLength": 0,
+    "maxLength": 64
+   }
+  },
+  "com.amazonaws.xray#ServiceNames": {
+   "id": "com.amazonaws.xray#ServiceNames",
+   "type": "list",
+   "element": "com.amazonaws.xray#String"
+  },
+  "com.amazonaws.xray#ServiceStatistics": {
+   "id": "com.amazonaws.xray#ServiceStatistics",
+   "type": "structure",
+   "members": [
+    {
+     "name": "OkCount",
+     "schema": "com.amazonaws.xray#NullableLong",
+     "location": "body",
+     "docs": "The number of requests that completed with a 2xx Success status code."
+    },
+    {
+     "name": "ErrorStatistics",
+     "schema": "com.amazonaws.xray#ErrorStatistics",
+     "location": "body",
+     "docs": "Information about requests that failed with a 4xx Client Error status code."
+    },
+    {
+     "name": "FaultStatistics",
+     "schema": "com.amazonaws.xray#FaultStatistics",
+     "location": "body",
+     "docs": "Information about requests that failed with a 5xx Server Error status code."
+    },
+    {
+     "name": "TotalCount",
+     "schema": "com.amazonaws.xray#NullableLong",
+     "location": "body",
+     "docs": "The total number of completed requests."
+    },
+    {
+     "name": "TotalResponseTime",
+     "schema": "com.amazonaws.xray#NullableDouble",
+     "location": "body",
+     "docs": "The aggregate response time of completed requests."
+    }
+   ],
+   "docs": "Response statistics for a service."
+  },
+  "com.amazonaws.xray#ServiceType": {
+   "id": "com.amazonaws.xray#ServiceType",
+   "type": "string",
+   "constraints": {
+    "minLength": 0,
+    "maxLength": 64
+   }
+  },
+  "com.amazonaws.xray#Span": {
+   "id": "com.amazonaws.xray#Span",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Id",
+     "schema": "com.amazonaws.xray#SpanId",
+     "location": "body",
+     "docs": "The span ID."
+    },
+    {
+     "name": "Document",
+     "schema": "com.amazonaws.xray#SpanDocument",
+     "location": "body",
+     "docs": "The span document."
+    }
+   ],
+   "docs": "A span from a trace that has been ingested by the X-Ray service. A span represents a unit of work or an operation performed by a service."
+  },
+  "com.amazonaws.xray#SpanDocument": {
+   "id": "com.amazonaws.xray#SpanDocument",
+   "type": "string",
+   "constraints": {
+    "minLength": 0,
+    "maxLength": 204800
+   }
+  },
+  "com.amazonaws.xray#SpanId": {
+   "id": "com.amazonaws.xray#SpanId",
+   "type": "string",
+   "constraints": {
+    "minLength": 1,
+    "maxLength": 16
+   }
+  },
+  "com.amazonaws.xray#SpanList": {
+   "id": "com.amazonaws.xray#SpanList",
+   "type": "list",
+   "element": "com.amazonaws.xray#Span",
+   "constraints": {
+    "minLength": 0,
+    "maxLength": 100
+   }
+  },
+  "com.amazonaws.xray#StartTraceRetrievalRequest": {
+   "id": "com.amazonaws.xray#StartTraceRetrievalRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "TraceIds",
+     "schema": "com.amazonaws.xray#TraceIdListForRetrieval",
+     "required": true,
+     "location": "body",
+     "docs": "Specify the trace IDs of the traces to be retrieved."
+    },
+    {
+     "name": "StartTime",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "required": true,
+     "location": "body",
+     "docs": "The start of the time range to retrieve traces. The range is inclusive, so the specified start time is included in the query. Specified as epoch time, the number of seconds since January 1, 1970, 00:00:00 UTC."
+    },
+    {
+     "name": "EndTime",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "required": true,
+     "location": "body",
+     "docs": "The end of the time range to retrieve traces. The range is inclusive, so the specified end time is included in the query. Specified as epoch time, the number of seconds since January 1, 1970, 00:00:00 UTC."
+    }
+   ]
+  },
+  "com.amazonaws.xray#StartTraceRetrievalResult": {
+   "id": "com.amazonaws.xray#StartTraceRetrievalResult",
+   "type": "structure",
+   "members": [
+    {
+     "name": "RetrievalToken",
+     "schema": "com.amazonaws.xray#RetrievalToken",
+     "location": "body",
+     "docs": "Retrieval token."
+    }
+   ]
+  },
+  "com.amazonaws.xray#String": {
+   "id": "com.amazonaws.xray#String",
+   "type": "string"
+  },
+  "com.amazonaws.xray#Tag": {
+   "id": "com.amazonaws.xray#Tag",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Key",
+     "schema": "com.amazonaws.xray#TagKey",
+     "required": true,
+     "location": "body",
+     "docs": "A tag key, such as Stage or Name. A tag key cannot be empty. The key can be a maximum of 128 characters, and can contain only Unicode letters, numbers, or separators, or the following special characters: + - = . _ : /"
+    },
+    {
+     "name": "Value",
+     "schema": "com.amazonaws.xray#TagValue",
+     "required": true,
+     "location": "body",
+     "docs": "An optional tag value, such as Production or test-only. The value can be a maximum of 255 characters, and contain only Unicode letters, numbers, or separators, or the following special characters: + - = . _ : /"
+    }
+   ],
+   "docs": "A map that contains tag keys and tag values to attach to an Amazon Web Services X-Ray group or sampling rule. For more information about ways to use tags, see Tagging Amazon Web Services resources in the Amazon Web Services General Reference.\n\nThe following restrictions apply to tags:\n- Maximum number of user-applied tags per resource: 50\n- Tag keys and values are case sensitive.\n- Don't use aws: as a prefix for keys; it's reserved for Amazon Web Services use. You cannot edit or delete system tags."
+  },
+  "com.amazonaws.xray#TagKey": {
+   "id": "com.amazonaws.xray#TagKey",
+   "type": "string",
+   "constraints": {
+    "minLength": 1,
+    "maxLength": 128
+   }
+  },
+  "com.amazonaws.xray#TagKeyList": {
+   "id": "com.amazonaws.xray#TagKeyList",
+   "type": "list",
+   "element": "com.amazonaws.xray#TagKey",
+   "constraints": {
+    "minLength": 0,
+    "maxLength": 200
+   }
+  },
+  "com.amazonaws.xray#TagList": {
+   "id": "com.amazonaws.xray#TagList",
+   "type": "list",
+   "element": "com.amazonaws.xray#Tag",
+   "constraints": {
+    "minLength": 0,
+    "maxLength": 200
+   }
+  },
+  "com.amazonaws.xray#TagResourceRequest": {
+   "id": "com.amazonaws.xray#TagResourceRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "ResourceARN",
+     "schema": "com.amazonaws.xray#AmazonResourceName",
+     "required": true,
+     "location": "body",
+     "docs": "The Amazon Resource Number (ARN) of an X-Ray group or sampling rule."
+    },
+    {
+     "name": "Tags",
+     "schema": "com.amazonaws.xray#TagList",
+     "required": true,
+     "location": "body",
+     "docs": "A map that contains one or more tag keys and tag values to attach to an X-Ray group or sampling rule. For more information about ways to use tags, see Tagging Amazon Web Services resources in the Amazon Web Services General Reference.\n\nThe following restrictions apply to tags:\n- Maximum number of user-applied tags per resource: 50\n- Maximum tag key length: 128 Unicode characters\n- Maximum tag value length: 256 Unicode characters\n- Valid values for key and value: a-z, A-Z, 0-9, space, and the following characters: _ . : / = + - and @\n- Tag keys and values are case sensitive.\n- Don't use aws: as a prefix for keys; it's reserved for Amazon Web Services use. You cannot edit or delete system tags."
+    }
+   ]
+  },
+  "com.amazonaws.xray#TagResourceResponse": {
+   "id": "com.amazonaws.xray#TagResourceResponse",
+   "type": "structure"
+  },
+  "com.amazonaws.xray#TagValue": {
+   "id": "com.amazonaws.xray#TagValue",
+   "type": "string",
+   "constraints": {
+    "minLength": 0,
+    "maxLength": 256
+   }
+  },
+  "com.amazonaws.xray#TelemetryRecord": {
+   "id": "com.amazonaws.xray#TelemetryRecord",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Timestamp",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "required": true,
+     "location": "body"
+    },
+    {
+     "name": "SegmentsReceivedCount",
+     "schema": "com.amazonaws.xray#NullableInteger",
+     "location": "body"
+    },
+    {
+     "name": "SegmentsSentCount",
+     "schema": "com.amazonaws.xray#NullableInteger",
+     "location": "body"
+    },
+    {
+     "name": "SegmentsSpilloverCount",
+     "schema": "com.amazonaws.xray#NullableInteger",
+     "location": "body"
+    },
+    {
+     "name": "SegmentsRejectedCount",
+     "schema": "com.amazonaws.xray#NullableInteger",
+     "location": "body"
+    },
+    {
+     "name": "BackendConnectionErrors",
+     "schema": "com.amazonaws.xray#BackendConnectionErrors",
+     "location": "body"
+    }
+   ]
+  },
+  "com.amazonaws.xray#TelemetryRecordList": {
+   "id": "com.amazonaws.xray#TelemetryRecordList",
+   "type": "list",
+   "element": "com.amazonaws.xray#TelemetryRecord"
+  },
+  "com.amazonaws.xray#ThrottledException": {
+   "id": "com.amazonaws.xray#ThrottledException",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Message",
+     "schema": "com.amazonaws.xray#ErrorMessage",
+     "location": "body"
+    }
+   ],
+   "docs": "The request exceeds the maximum number of requests per second."
+  },
+  "com.amazonaws.xray#TimeRangeType": {
+   "id": "com.amazonaws.xray#TimeRangeType",
+   "type": "enum",
+   "enum": [
+    "TraceId",
+    "Event",
+    "Service"
+   ]
+  },
+  "com.amazonaws.xray#TimeSeriesServiceStatistics": {
+   "id": "com.amazonaws.xray#TimeSeriesServiceStatistics",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Timestamp",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "location": "body",
+     "docs": "Timestamp of the window for which statistics are aggregated."
+    },
+    {
+     "name": "EdgeSummaryStatistics",
+     "schema": "com.amazonaws.xray#EdgeStatistics",
+     "location": "body"
+    },
+    {
+     "name": "ServiceSummaryStatistics",
+     "schema": "com.amazonaws.xray#ServiceStatistics",
+     "location": "body"
+    },
+    {
+     "name": "ServiceForecastStatistics",
+     "schema": "com.amazonaws.xray#ForecastStatistics",
+     "location": "body",
+     "docs": "The forecasted high and low fault count values."
+    },
+    {
+     "name": "ResponseTimeHistogram",
+     "schema": "com.amazonaws.xray#Histogram",
+     "location": "body",
+     "docs": "The response time histogram for the selected entities."
+    }
+   ],
+   "docs": "A list of TimeSeriesStatistic structures."
+  },
+  "com.amazonaws.xray#TimeSeriesServiceStatisticsList": {
+   "id": "com.amazonaws.xray#TimeSeriesServiceStatisticsList",
+   "type": "list",
+   "element": "com.amazonaws.xray#TimeSeriesServiceStatistics"
+  },
+  "com.amazonaws.xray#Timestamp": {
+   "id": "com.amazonaws.xray#Timestamp",
+   "type": "timestamp"
+  },
+  "com.amazonaws.xray#Token": {
+   "id": "com.amazonaws.xray#Token",
+   "type": "string",
+   "constraints": {
+    "minLength": 1,
+    "maxLength": 2000
+   }
+  },
+  "com.amazonaws.xray#TooManyTagsException": {
+   "id": "com.amazonaws.xray#TooManyTagsException",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Message",
+     "schema": "com.amazonaws.xray#ErrorMessage",
+     "location": "body"
+    },
+    {
+     "name": "ResourceName",
+     "schema": "com.amazonaws.xray#AmazonResourceName",
+     "location": "body"
+    }
+   ],
+   "docs": "You have exceeded the maximum number of tags you can apply to this resource."
+  },
+  "com.amazonaws.xray#TotalCount": {
+   "id": "com.amazonaws.xray#TotalCount",
+   "type": "integer",
+   "constraints": {
+    "min": 0
+   }
+  },
+  "com.amazonaws.xray#Trace": {
+   "id": "com.amazonaws.xray#Trace",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Id",
+     "schema": "com.amazonaws.xray#TraceId",
+     "location": "body",
+     "docs": "The unique identifier for the request that generated the trace's segments and subsegments."
+    },
+    {
+     "name": "Duration",
+     "schema": "com.amazonaws.xray#NullableDouble",
+     "location": "body",
+     "docs": "The length of time in seconds between the start time of the earliest segment that started and the end time of the last segment that completed."
+    },
+    {
+     "name": "LimitExceeded",
+     "schema": "com.amazonaws.xray#NullableBoolean",
+     "location": "body",
+     "docs": "LimitExceeded is set to true when the trace has exceeded the Trace document size limit. For more information about this limit and other X-Ray limits and quotas, see Amazon Web Services X-Ray endpoints and quotas."
+    },
+    {
+     "name": "Segments",
+     "schema": "com.amazonaws.xray#SegmentList",
+     "location": "body",
+     "docs": "Segment documents for the segments and subsegments that comprise the trace."
+    }
+   ],
+   "docs": "A collection of segment documents with matching trace IDs."
+  },
+  "com.amazonaws.xray#TraceAvailabilityZones": {
+   "id": "com.amazonaws.xray#TraceAvailabilityZones",
+   "type": "list",
+   "element": "com.amazonaws.xray#AvailabilityZoneDetail"
+  },
+  "com.amazonaws.xray#TraceFormatType": {
+   "id": "com.amazonaws.xray#TraceFormatType",
+   "type": "enum",
+   "enum": [
+    "XRAY",
+    "OTEL"
+   ]
+  },
+  "com.amazonaws.xray#TraceId": {
+   "id": "com.amazonaws.xray#TraceId",
+   "type": "string",
+   "constraints": {
+    "minLength": 1,
+    "maxLength": 35
+   }
+  },
+  "com.amazonaws.xray#TraceIdList": {
+   "id": "com.amazonaws.xray#TraceIdList",
+   "type": "list",
+   "element": "com.amazonaws.xray#TraceId"
+  },
+  "com.amazonaws.xray#TraceIdListForRetrieval": {
+   "id": "com.amazonaws.xray#TraceIdListForRetrieval",
+   "type": "list",
+   "element": "com.amazonaws.xray#TraceId",
+   "constraints": {
+    "minLength": 0,
+    "maxLength": 100
+   }
+  },
+  "com.amazonaws.xray#TraceInstanceIds": {
+   "id": "com.amazonaws.xray#TraceInstanceIds",
+   "type": "list",
+   "element": "com.amazonaws.xray#InstanceIdDetail"
+  },
+  "com.amazonaws.xray#TraceList": {
+   "id": "com.amazonaws.xray#TraceList",
+   "type": "list",
+   "element": "com.amazonaws.xray#Trace"
+  },
+  "com.amazonaws.xray#TraceResourceARNs": {
+   "id": "com.amazonaws.xray#TraceResourceARNs",
+   "type": "list",
+   "element": "com.amazonaws.xray#ResourceARNDetail"
+  },
+  "com.amazonaws.xray#TraceSegmentDestination": {
+   "id": "com.amazonaws.xray#TraceSegmentDestination",
+   "type": "enum",
+   "enum": [
+    "XRay",
+    "CloudWatchLogs",
+    "Composite"
+   ]
+  },
+  "com.amazonaws.xray#TraceSegmentDestinationStatus": {
+   "id": "com.amazonaws.xray#TraceSegmentDestinationStatus",
+   "type": "enum",
+   "enum": [
+    "PENDING",
+    "ACTIVE"
+   ]
+  },
+  "com.amazonaws.xray#TraceSegmentDocument": {
+   "id": "com.amazonaws.xray#TraceSegmentDocument",
+   "type": "string"
+  },
+  "com.amazonaws.xray#TraceSegmentDocumentList": {
+   "id": "com.amazonaws.xray#TraceSegmentDocumentList",
+   "type": "list",
+   "element": "com.amazonaws.xray#TraceSegmentDocument"
+  },
+  "com.amazonaws.xray#TraceSpanList": {
+   "id": "com.amazonaws.xray#TraceSpanList",
+   "type": "list",
+   "element": "com.amazonaws.xray#RetrievedTrace",
+   "constraints": {
+    "minLength": 0,
+    "maxLength": 5
+   }
+  },
+  "com.amazonaws.xray#TraceSummary": {
+   "id": "com.amazonaws.xray#TraceSummary",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Id",
+     "schema": "com.amazonaws.xray#TraceId",
+     "location": "body",
+     "docs": "The unique identifier for the request that generated the trace's segments and subsegments."
+    },
+    {
+     "name": "StartTime",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "location": "body",
+     "docs": "The start time of a trace, based on the earliest trace segment start time."
+    },
+    {
+     "name": "Duration",
+     "schema": "com.amazonaws.xray#NullableDouble",
+     "location": "body",
+     "docs": "The length of time in seconds between the start time of the earliest segment that started and the end time of the last segment that completed."
+    },
+    {
+     "name": "ResponseTime",
+     "schema": "com.amazonaws.xray#NullableDouble",
+     "location": "body",
+     "docs": "The length of time in seconds between the start and end times of the root segment. If the service performs work asynchronously, the response time measures the time before the response is sent to the user, while the duration measures the amount of time before the last traced activity completes."
+    },
+    {
+     "name": "HasFault",
+     "schema": "com.amazonaws.xray#NullableBoolean",
+     "location": "body",
+     "docs": "The root segment document has a 500 series error."
+    },
+    {
+     "name": "HasError",
+     "schema": "com.amazonaws.xray#NullableBoolean",
+     "location": "body",
+     "docs": "The root segment document has a 400 series error."
+    },
+    {
+     "name": "HasThrottle",
+     "schema": "com.amazonaws.xray#NullableBoolean",
+     "location": "body",
+     "docs": "One or more of the segment documents has a 429 throttling error."
+    },
+    {
+     "name": "IsPartial",
+     "schema": "com.amazonaws.xray#NullableBoolean",
+     "location": "body",
+     "docs": "One or more of the segment documents is in progress."
+    },
+    {
+     "name": "Http",
+     "schema": "com.amazonaws.xray#Http",
+     "location": "body",
+     "docs": "Information about the HTTP request served by the trace."
+    },
+    {
+     "name": "Annotations",
+     "schema": "com.amazonaws.xray#Annotations",
+     "location": "body",
+     "docs": "Annotations from the trace's segment documents."
+    },
+    {
+     "name": "Users",
+     "schema": "com.amazonaws.xray#TraceUsers",
+     "location": "body",
+     "docs": "Users from the trace's segment documents."
+    },
+    {
+     "name": "ServiceIds",
+     "schema": "com.amazonaws.xray#ServiceIds",
+     "location": "body",
+     "docs": "Service IDs from the trace's segment documents."
+    },
+    {
+     "name": "ResourceARNs",
+     "schema": "com.amazonaws.xray#TraceResourceARNs",
+     "location": "body",
+     "docs": "A list of resource ARNs for any resource corresponding to the trace segments."
+    },
+    {
+     "name": "InstanceIds",
+     "schema": "com.amazonaws.xray#TraceInstanceIds",
+     "location": "body",
+     "docs": "A list of EC2 instance IDs for any instance corresponding to the trace segments."
+    },
+    {
+     "name": "AvailabilityZones",
+     "schema": "com.amazonaws.xray#TraceAvailabilityZones",
+     "location": "body",
+     "docs": "A list of Availability Zones for any zone corresponding to the trace segments."
+    },
+    {
+     "name": "EntryPoint",
+     "schema": "com.amazonaws.xray#ServiceId",
+     "location": "body",
+     "docs": "The root of a trace."
+    },
+    {
+     "name": "FaultRootCauses",
+     "schema": "com.amazonaws.xray#FaultRootCauses",
+     "location": "body",
+     "docs": "A collection of FaultRootCause structures corresponding to the trace segments."
+    },
+    {
+     "name": "ErrorRootCauses",
+     "schema": "com.amazonaws.xray#ErrorRootCauses",
+     "location": "body",
+     "docs": "A collection of ErrorRootCause structures corresponding to the trace segments."
+    },
+    {
+     "name": "ResponseTimeRootCauses",
+     "schema": "com.amazonaws.xray#ResponseTimeRootCauses",
+     "location": "body",
+     "docs": "A collection of ResponseTimeRootCause structures corresponding to the trace segments."
+    },
+    {
+     "name": "Revision",
+     "schema": "com.amazonaws.xray#Integer",
+     "location": "body",
+     "docs": "The revision number of a trace."
+    },
+    {
+     "name": "MatchedEventTime",
+     "schema": "com.amazonaws.xray#Timestamp",
+     "location": "body",
+     "docs": "The matched time stamp of a defined event."
+    }
+   ],
+   "docs": "Metadata generated from the segment documents in a trace."
+  },
+  "com.amazonaws.xray#TraceSummaryList": {
+   "id": "com.amazonaws.xray#TraceSummaryList",
+   "type": "list",
+   "element": "com.amazonaws.xray#TraceSummary"
+  },
+  "com.amazonaws.xray#TraceUser": {
+   "id": "com.amazonaws.xray#TraceUser",
+   "type": "structure",
+   "members": [
+    {
+     "name": "UserName",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The user's name."
+    },
+    {
+     "name": "ServiceIds",
+     "schema": "com.amazonaws.xray#ServiceIds",
+     "location": "body",
+     "docs": "Services that the user's request hit."
+    }
+   ],
+   "docs": "Information about a user recorded in segment documents."
+  },
+  "com.amazonaws.xray#TraceUsers": {
+   "id": "com.amazonaws.xray#TraceUsers",
+   "type": "list",
+   "element": "com.amazonaws.xray#TraceUser"
+  },
+  "com.amazonaws.xray#URLPath": {
+   "id": "com.amazonaws.xray#URLPath",
+   "type": "string",
+   "constraints": {
+    "minLength": 0,
+    "maxLength": 128
+   }
+  },
+  "com.amazonaws.xray#UnprocessedStatistics": {
+   "id": "com.amazonaws.xray#UnprocessedStatistics",
+   "type": "structure",
+   "members": [
+    {
+     "name": "RuleName",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The name of the sampling rule."
+    },
+    {
+     "name": "ErrorCode",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The error code."
+    },
+    {
+     "name": "Message",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The error message."
+    }
+   ],
+   "docs": "Sampling statistics from a call to GetSamplingTargets that X-Ray could not process."
+  },
+  "com.amazonaws.xray#UnprocessedStatisticsList": {
+   "id": "com.amazonaws.xray#UnprocessedStatisticsList",
+   "type": "list",
+   "element": "com.amazonaws.xray#UnprocessedStatistics"
+  },
+  "com.amazonaws.xray#UnprocessedTraceIdList": {
+   "id": "com.amazonaws.xray#UnprocessedTraceIdList",
+   "type": "list",
+   "element": "com.amazonaws.xray#TraceId"
+  },
+  "com.amazonaws.xray#UnprocessedTraceSegment": {
+   "id": "com.amazonaws.xray#UnprocessedTraceSegment",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Id",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The segment's ID."
+    },
+    {
+     "name": "ErrorCode",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The error that caused processing to fail."
+    },
+    {
+     "name": "Message",
+     "schema": "com.amazonaws.xray#String",
+     "location": "body",
+     "docs": "The error message."
+    }
+   ],
+   "docs": "Information about a segment that failed processing."
+  },
+  "com.amazonaws.xray#UnprocessedTraceSegmentList": {
+   "id": "com.amazonaws.xray#UnprocessedTraceSegmentList",
+   "type": "list",
+   "element": "com.amazonaws.xray#UnprocessedTraceSegment"
+  },
+  "com.amazonaws.xray#UntagResourceRequest": {
+   "id": "com.amazonaws.xray#UntagResourceRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "ResourceARN",
+     "schema": "com.amazonaws.xray#AmazonResourceName",
+     "required": true,
+     "location": "body",
+     "docs": "The Amazon Resource Number (ARN) of an X-Ray group or sampling rule."
+    },
+    {
+     "name": "TagKeys",
+     "schema": "com.amazonaws.xray#TagKeyList",
+     "required": true,
+     "location": "body",
+     "docs": "Keys for one or more tags that you want to remove from an X-Ray group or sampling rule."
+    }
+   ]
+  },
+  "com.amazonaws.xray#UntagResourceResponse": {
+   "id": "com.amazonaws.xray#UntagResourceResponse",
+   "type": "structure"
+  },
+  "com.amazonaws.xray#UpdateGroupRequest": {
+   "id": "com.amazonaws.xray#UpdateGroupRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "GroupName",
+     "schema": "com.amazonaws.xray#GroupName",
+     "location": "body",
+     "docs": "The case-sensitive name of the group."
+    },
+    {
+     "name": "GroupARN",
+     "schema": "com.amazonaws.xray#GroupARN",
+     "location": "body",
+     "docs": "The ARN that was generated upon creation."
+    },
+    {
+     "name": "FilterExpression",
+     "schema": "com.amazonaws.xray#FilterExpression",
+     "location": "body",
+     "docs": "The updated filter expression defining criteria by which to group traces."
+    },
+    {
+     "name": "InsightsConfiguration",
+     "schema": "com.amazonaws.xray#InsightsConfiguration",
+     "location": "body",
+     "docs": "The structure containing configurations related to insights.\n- The InsightsEnabled boolean can be set to true to enable insights for the group or false to disable insights for the group.\n- The NotificationsEnabled boolean can be set to true to enable insights notifications for the group. Notifications can only be enabled on a group with InsightsEnabled set to true."
+    }
+   ]
+  },
+  "com.amazonaws.xray#UpdateGroupResult": {
+   "id": "com.amazonaws.xray#UpdateGroupResult",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Group",
+     "schema": "com.amazonaws.xray#Group",
+     "location": "body",
+     "docs": "The group that was updated. Contains the name of the group that was updated, the ARN of the group that was updated, the updated filter expression, and the updated insight configuration assigned to the group."
+    }
+   ]
+  },
+  "com.amazonaws.xray#UpdateIndexingRuleRequest": {
+   "id": "com.amazonaws.xray#UpdateIndexingRuleRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Name",
+     "schema": "com.amazonaws.xray#String",
+     "required": true,
+     "location": "body",
+     "docs": "Name of the indexing rule to be updated."
+    },
+    {
+     "name": "Rule",
+     "schema": "com.amazonaws.xray#IndexingRuleValueUpdate",
+     "required": true,
+     "location": "body",
+     "docs": "Rule configuration to be updated."
+    }
+   ]
+  },
+  "com.amazonaws.xray#UpdateIndexingRuleResult": {
+   "id": "com.amazonaws.xray#UpdateIndexingRuleResult",
+   "type": "structure",
+   "members": [
+    {
+     "name": "IndexingRule",
+     "schema": "com.amazonaws.xray#IndexingRule",
+     "location": "body",
+     "docs": "Updated indexing rule."
+    }
+   ]
+  },
+  "com.amazonaws.xray#UpdateSamplingRuleRequest": {
+   "id": "com.amazonaws.xray#UpdateSamplingRuleRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "SamplingRuleUpdate",
+     "schema": "com.amazonaws.xray#SamplingRuleUpdate",
+     "required": true,
+     "location": "body",
+     "docs": "The rule and fields to change."
+    }
+   ]
+  },
+  "com.amazonaws.xray#UpdateSamplingRuleResult": {
+   "id": "com.amazonaws.xray#UpdateSamplingRuleResult",
+   "type": "structure",
+   "members": [
+    {
+     "name": "SamplingRuleRecord",
+     "schema": "com.amazonaws.xray#SamplingRuleRecord",
+     "location": "body",
+     "docs": "The updated rule definition and metadata."
+    }
+   ]
+  },
+  "com.amazonaws.xray#UpdateTraceSegmentDestinationRequest": {
+   "id": "com.amazonaws.xray#UpdateTraceSegmentDestinationRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Destination",
+     "schema": "com.amazonaws.xray#TraceSegmentDestination",
+     "location": "body"
+    },
+    {
+     "name": "CloudWatchLogsConfiguration",
+     "schema": "com.amazonaws.xray#CloudWatchLogsConfiguration",
+     "location": "body"
+    }
+   ]
+  },
+  "com.amazonaws.xray#UpdateTraceSegmentDestinationResult": {
+   "id": "com.amazonaws.xray#UpdateTraceSegmentDestinationResult",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Destination",
+     "schema": "com.amazonaws.xray#TraceSegmentDestination",
+     "location": "body"
+    },
+    {
+     "name": "Status",
+     "schema": "com.amazonaws.xray#TraceSegmentDestinationStatus",
+     "location": "body"
+    }
+   ]
+  },
+  "com.amazonaws.xray#ValueWithServiceIds": {
+   "id": "com.amazonaws.xray#ValueWithServiceIds",
+   "type": "structure",
+   "members": [
+    {
+     "name": "AnnotationValue",
+     "schema": "com.amazonaws.xray#AnnotationValue",
+     "location": "body",
+     "docs": "Values of the annotation."
+    },
+    {
+     "name": "ServiceIds",
+     "schema": "com.amazonaws.xray#ServiceIds",
+     "location": "body",
+     "docs": "Services to which the annotation applies."
+    }
+   ],
+   "docs": "Information about a segment annotation."
+  },
+  "com.amazonaws.xray#ValuesWithServiceIds": {
+   "id": "com.amazonaws.xray#ValuesWithServiceIds",
+   "type": "list",
+   "element": "com.amazonaws.xray#ValueWithServiceIds"
+  },
+  "com.amazonaws.xray#Version": {
+   "id": "com.amazonaws.xray#Version",
+   "type": "integer",
+   "constraints": {
+    "min": 1
+   }
+  }
+ }
+}

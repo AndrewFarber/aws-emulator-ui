@@ -3,6 +3,9 @@ import { createRootRoute, createRoute, createRouter, redirect } from "@tanstack/
 import { App } from "@/App"
 import { CatalogPage } from "@/features/catalog/catalog-page"
 import { ServicePage } from "@/features/catalog/service-page"
+import { AlarmPage } from "@/features/cloudwatch/alarm-page"
+import { AlarmsPage } from "@/features/cloudwatch/alarms-page"
+import { MetricsPage } from "@/features/cloudwatch/metrics-page"
 import { LogGroupPage } from "@/features/cloudwatchlogs/log-group-page"
 import { LogGroupsPage } from "@/features/cloudwatchlogs/log-groups-page"
 import { BusPage } from "@/features/eventbridge/bus-page"
@@ -10,6 +13,8 @@ import { BusesPage } from "@/features/eventbridge/buses-page"
 import { InstancesPage } from "@/features/instances/instances-page"
 import { KeyPage } from "@/features/kms/key-page"
 import { KeysPage } from "@/features/kms/keys-page"
+import { HostedZonePage } from "@/features/route53/hosted-zone-page"
+import { HostedZonesPage } from "@/features/route53/hosted-zones-page"
 import { BucketsPage } from "@/features/s3/buckets-page"
 import { ObjectsPage } from "@/features/s3/objects-page"
 import { SettingsPage } from "@/features/s3/settings/settings-page"
@@ -20,6 +25,8 @@ import { TopicsPage } from "@/features/sns/topics-page"
 import { QueuePage } from "@/features/sqs/queue-page"
 import { QueuesPage } from "@/features/sqs/queues-page"
 import { ParametersPage } from "@/features/ssm/parameters-page"
+import { TracePage } from "@/features/xray/trace-page"
+import { TracesPage } from "@/features/xray/traces-page"
 
 // Code-based routes: the instances, the catalog (what each service covers,
 // with a call to any operation), then each service's own UI. Add one here,
@@ -156,6 +163,48 @@ const logGroupRoute = createRoute({
   component: LogGroupPage,
 })
 
+const tracesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/xray",
+  component: TracesPage,
+})
+
+const traceRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/xray/$trace",
+  component: TracePage,
+})
+
+const alarmsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/cloudwatch/alarms",
+  component: AlarmsPage,
+})
+
+const alarmRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/cloudwatch/alarms/$alarm",
+  component: AlarmPage,
+})
+
+const metricsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/cloudwatch/metrics",
+  component: MetricsPage,
+})
+
+const hostedZonesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/route53",
+  component: HostedZonesPage,
+})
+
+const hostedZoneRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/route53/$zone",
+  component: HostedZonePage,
+})
+
 const catalogRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/catalog",
@@ -196,6 +245,13 @@ const routeTree = rootRoute.addChildren([
   busRoute,
   logGroupsRoute,
   logGroupRoute,
+  tracesRoute,
+  traceRoute,
+  alarmsRoute,
+  alarmRoute,
+  metricsRoute,
+  hostedZonesRoute,
+  hostedZoneRoute,
 ])
 
 export const router = createRouter({ routeTree })

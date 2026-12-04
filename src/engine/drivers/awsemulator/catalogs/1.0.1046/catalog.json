@@ -7,6 +7,430 @@
  "fidelity": "v1.0.2",
  "services": [
   {
+   "service": "cloudwatch",
+   "name": "Amazon CloudWatch",
+   "operations": [
+    {
+     "operation": "AssociateDatasetKmsKey",
+     "level": "works",
+     "notes": "Associates the customer managed KMS key a request names with the default dataset of the account and Region the request was signed for, which `GetDataset` then reports and `DisassociateDatasetKmsKey` removes.",
+     "tests": 23
+    },
+    {
+     "operation": "CreateResourceMetricsConfiguration",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 1
+    },
+    {
+     "operation": "DeleteAlarmMuteRule",
+     "level": "works",
+     "notes": "The DELETE half of the alarm mute rule store: it removes the rule `PutAlarmMuteRule` wrote and releases the alarm actions that rule was muting.",
+     "tests": 49
+    },
+    {
+     "operation": "DeleteAlarms",
+     "level": "works",
+     "notes": "Deletes stored alarms by name.",
+     "tests": 535
+    },
+    {
+     "operation": "DeleteAnomalyDetector",
+     "level": "works",
+     "notes": "Deletes one anomaly detection model from this service's store, named either by its identifier or by what it watches.",
+     "tests": 29
+    },
+    {
+     "operation": "DeleteDashboards",
+     "level": "works",
+     "notes": "Deletes the dashboards it names from this service's store.",
+     "tests": 68
+    },
+    {
+     "operation": "DeleteInsightRules",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 52
+    },
+    {
+     "operation": "DeleteMetricDataQueryDefinition",
+     "level": "works",
+     "notes": "The DELETE half of the metric data query definition store: it removes the definition an id names, and succeeds whether or not one was there to remove.",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteMetricStream",
+     "level": "works",
+     "notes": "Permanently deletes a metric stream from this service's store.",
+     "tests": 102
+    },
+    {
+     "operation": "DeleteResourceMetricsConfiguration",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 1
+    },
+    {
+     "operation": "DescribeAlarmContributors",
+     "level": "works",
+     "notes": "The read of what contributes to an alarm's state: the time series of the alarm a request names that are themselves in `ALARM`, derived from the alarm this store holds rather than recorded beside it.",
+     "tests": 15
+    },
+    {
+     "operation": "DescribeAlarmHistory",
+     "level": "works",
+     "notes": "Reports the alarm history that this service's alarm writers (`PutMetricAlarm`, `SetAlarmState`) recorded in `crate::state::ComAmazonawsCloudwatchGraniteserviceversion20100801State::alarm_history`: filtered by alarm name, alarm type, history item type, contributor and date range, ordered by time stamp in the direction `ScanBy` asks for, and paged with `MaxRecords` / `NextToken`.",
+     "tests": 169
+    },
+    {
+     "operation": "DescribeAlarms",
+     "level": "partial",
+     "notes": "Reports the alarms this service's store holds.",
+     "tests": 499,
+     "issues": [
+      {
+       "id": "20261201T180812Z-cloudwatch-describealarms-answers-an-unissued-garbage-nexttoken-with.md",
+       "title": "DescribeAlarms answers an unissued/garbage NextToken with an empty page instead of serving the first page, silently losing every matching alarm"
+      }
+     ]
+    },
+    {
+     "operation": "DescribeAlarmsForMetric",
+     "level": "works",
+     "notes": "Reports the metric alarms configured on ONE metric.",
+     "tests": 42
+    },
+    {
+     "operation": "DescribeAnomalyDetectors",
+     "level": "works",
+     "notes": "Lists the anomaly detection models this service's store holds, filtered the way the request asks and paged.",
+     "tests": 34
+    },
+    {
+     "operation": "DescribeInsightRules",
+     "level": "works",
+     "notes": "Reports the Contributor Insights rules this service's store holds, a page at a time.",
+     "tests": 39
+    },
+    {
+     "operation": "DisableAlarmActions",
+     "level": "works",
+     "notes": "Turns the actions of the named alarms OFF: each alarm still transitions, and the action ARNs configured for the state it moves to are not executed.",
+     "tests": 17
+    },
+    {
+     "operation": "DisableInsightRules",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 17
+    },
+    {
+     "operation": "DisassociateDatasetKmsKey",
+     "level": "works",
+     "notes": "Removes the customer managed KMS key association this service's store holds for the default dataset of the account and Region the request was signed for.",
+     "tests": 23
+    },
+    {
+     "operation": "EnableAlarmActions",
+     "level": "works",
+     "notes": "Turns the actions of the named alarms ON: from its next state change on, each alarm executes the action ARNs configured for the state it moves to.",
+     "tests": 20
+    },
+    {
+     "operation": "EnableInsightRules",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 18
+    },
+    {
+     "operation": "GetAlarmMuteRule",
+     "level": "works",
+     "notes": "The read half of the alarm mute rule store: it reports the rule `PutAlarmMuteRule` persisted, with the `Status` the clock makes of that rule's schedule.",
+     "tests": 45
+    },
+    {
+     "operation": "GetDashboard",
+     "level": "works",
+     "notes": "Reads one dashboard back out of this service's store.",
+     "tests": 59
+    },
+    {
+     "operation": "GetDataset",
+     "level": "works",
+     "notes": "Reports the default dataset of the account and Region this request was signed for, with the customer managed KMS key this service's store holds for it.",
+     "tests": 27
+    },
+    {
+     "operation": "GetInsightRuleReport",
+     "level": "works",
+     "notes": "Reports the time series data a Contributor Insights rule collected, from this service's store.",
+     "tests": 20
+    },
+    {
+     "operation": "GetMetricData",
+     "level": "partial",
+     "notes": "Implemented: answers each `MetricDataQuery` from the datapoints `PutMetricData` stored for the metric it names, aggregated into the query's `Period` windows by its `Stat`, inside the requested time range and ordered as `ScanBy` asks.",
+     "tests": 108,
+     "issues": [
+      {
+       "id": "20261127T225839Z-cloudwatch-7-net-new-metric-math-causes-in.md",
+       "title": "7 net-new metric-math causes in GetMetricData — missing points are not zero in array/IF aggregation, FILL(m1,m2) and 2-argument IF are refused, LAMBDA/MINUTE-class functions do not exist, METRICS(\"string\") matches nothing, and dynamic labels are returned verbatim"
+      }
+     ]
+    },
+    {
+     "operation": "GetMetricDataQueryDefinition",
+     "level": "works",
+     "notes": "The READ half of the metric data query definition store: it reports the definition `PutMetricDataQueryDefinition` persisted, expression included.",
+     "tests": 0
+    },
+    {
+     "operation": "GetMetricStatistics",
+     "level": "partial",
+     "notes": "Aggregates the stored datapoints of one metric into period windows.",
+     "tests": 478,
+     "issues": [
+      {
+       "id": "20261128T174230Z-cloudwatch-logs-cloudwatch-getmetricstatistics-at-a-sub-minute-period-returns.md",
+       "title": "GetMetricStatistics at a sub-minute Period returns NO datapoints for a regular-resolution series instead of its minute-stamped bucket"
+      },
+      {
+       "id": "20261128T231146Z-cloudwatch-a-sub-minute-period-makes-regular-resolution.md",
+       "title": "a sub-minute Period makes regular-resolution datapoints invisible to GetMetricStatistics and GetMetricData instead of returning their whole-minute bucket"
+      },
+      {
+       "id": "20261130T000018Z-cloudwatch-2-net-new-causes-a-standard-resolution.md",
+       "title": "2 net-new causes — a standard-resolution datum is served at a sub-minute Period again (recurrence of a closed fix), and a metric-math alarm never leaves ALARM once its series goes silent"
+      },
+      {
+       "id": "20261130T030319Z-cloudwatch-starttime-is-not-rounded-down-to-the.md",
+       "title": "StartTime is not rounded down to the whole minute before bucketing, so GetMetricData/GetMetricStatistics drop the datapoints between the rounded boundary and a sub-minute StartTime"
+      }
+     ]
+    },
+    {
+     "operation": "GetMetricStream",
+     "level": "partial",
+     "notes": "Reports one metric stream from this service's store.",
+     "tests": 96,
+     "issues": [
+      {
+       "id": "20261129T132236Z-cloudwatch-the-cloudformation-metric-stream-estate-lifecycle-listmetricstreams.md",
+       "title": "the CloudFormation metric-stream estate lifecycle (ListMetricStreams/GetMetricStream exclude-filter walk) reaches no verdict — the check is killed at its 60 s replay cap"
+      }
+     ]
+    },
+    {
+     "operation": "GetMetricWidgetImage",
+     "level": "works",
+     "notes": "Implemented: renders the widget definition the request carries into a PNG bitmap of the series this service's store holds.",
+     "tests": 24
+    },
+    {
+     "operation": "GetOTelEnrichment",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 33
+    },
+    {
+     "operation": "GetResourceMetricsConfiguration",
+     "level": "works",
+     "notes": "Reports the resource metrics configuration this service holds for one resource.",
+     "tests": 2
+    },
+    {
+     "operation": "ListAlarmMuteRules",
+     "level": "works",
+     "notes": "The listing half of the alarm mute rule store: it reports the rules `PutAlarmMuteRule` persisted in the Region the request was signed for, filtered as the request asks and paged.",
+     "tests": 22
+    },
+    {
+     "operation": "ListDashboards",
+     "level": "works",
+     "notes": "Lists the dashboards this service's store holds.",
+     "tests": 34
+    },
+    {
+     "operation": "ListManagedInsightRules",
+     "level": "works",
+     "notes": "Reports the managed Contributor Insights rules available for one Amazon Web Services resource — the templates the catalog publishes for that KIND of resource, each carrying the rule enabled from it when one is enabled — page by page.",
+     "tests": 30
+    },
+    {
+     "operation": "ListMetricDataQueryDefinitions",
+     "level": "works",
+     "notes": "The LISTING half of the metric data query definition store: it reports a page of the definitions of the account and Region, each as a summary without its expression.",
+     "tests": 0
+    },
+    {
+     "operation": "ListMetricStreams",
+     "level": "works",
+     "notes": "Reports every metric stream this service's store holds, a page at a time.",
+     "tests": 40
+    },
+    {
+     "operation": "ListMetrics",
+     "level": "partial",
+     "notes": "Lists the metrics this service's store holds.",
+     "tests": 115,
+     "issues": [
+      {
+       "id": "20261129T073933Z-cloudwatch-ecs-logs-cloudwatch-listmetrics-reports-a-full-ecs-containerinsights-metric.md",
+       "title": "ListMetrics reports a full ECS/ContainerInsights metric set for a brand-new cluster that has published no telemetry"
+      }
+     ]
+    },
+    {
+     "operation": "ListTagsForResource",
+     "level": "works",
+     "notes": "Reports the tags the CloudWatch resource `ResourceARN` names carries.",
+     "tests": 38
+    },
+    {
+     "operation": "PutAlarmMuteRule",
+     "level": "works",
+     "notes": "The write half of the alarm mute rule store: it creates the rule a request names, or updates the one that name already holds (\"If you specify a rule name that already exists, this operation updates the existing rule with the new configuration.\"), and `GetAlarmMuteRule` reads back what it persisted.",
+     "tests": 45
+    },
+    {
+     "operation": "PutAnomalyDetector",
+     "level": "works",
+     "notes": "Creates or updates an anomaly detection model for a CloudWatch metric in this service's store, and reports the unique identifier of the model it wrote.",
+     "tests": 28
+    },
+    {
+     "operation": "PutCompositeAlarm",
+     "level": "works",
+     "notes": "Creates or updates a composite alarm.",
+     "tests": 59
+    },
+    {
+     "operation": "PutDashboard",
+     "level": "works",
+     "notes": "Creates or replaces a dashboard in this service's store.",
+     "tests": 65
+    },
+    {
+     "operation": "PutInsightRule",
+     "level": "works",
+     "notes": "Creates or updates a Contributor Insights rule in this service's store.",
+     "tests": 45
+    },
+    {
+     "operation": "PutLogAlarm",
+     "level": "works",
+     "notes": "Creates or updates a log alarm.",
+     "tests": 21
+    },
+    {
+     "operation": "PutManagedInsightRules",
+     "level": "works",
+     "notes": "Enables managed Contributor Insights rules for Amazon Web Services resources, one rule per `ManagedRule` the request carries whose `ResourceARN` addresses a resource and whose `TemplateName` names a template the catalog publishes for that entry's KIND of resource; an entry naming no resource, or no published template, is reported back among the rules that could not be enabled.",
+     "tests": 25
+    },
+    {
+     "operation": "PutMetricAlarm",
+     "level": "partial",
+     "notes": "Creates or replaces a metric alarm in this service's store.",
+     "tests": 497,
+     "issues": [
+      {
+       "id": "20261029T055514Z-cloudwatch-a-slidingwindow-default-metric-alarm-never-transitions.md",
+       "title": "a SlidingWindow (default) metric alarm never transitions inside the open period — alarm evaluation grades only closed, period-anchored windows and still ignores EvaluationWindow"
+      },
+      {
+       "id": "20261130T042345Z-cloudwatch-the-four-treatmissingdata-policies-never-diverge-over.md",
+       "title": "the four TreatMissingData policies never diverge over a data hole — high-resolution alarms are not evaluated for periods with no datapoints, so breaching/notBreaching/missing arms never leave their last data-driven state"
+      }
+     ]
+    },
+    {
+     "operation": "PutMetricData",
+     "level": "partial",
+     "notes": "Publishes metric data into this service's store.",
+     "tests": 320,
+     "issues": [
+      {
+       "id": "20261201T043216Z-cloudwatch-over-rpc-v2-cbor-a-failed-sigv4.md",
+       "title": "over rpc-v2-cbor a failed SigV4 signature is answered with a bare __type 'SignatureDoesNotMatch' instead of the coral-namespaced com.amazon.coral.service#InvalidSignatureException"
+      }
+     ]
+    },
+    {
+     "operation": "PutMetricDataQueryDefinition",
+     "level": "works",
+     "notes": "The WRITE half of the metric data query definition store: it saves a metric query under a path, minting the definition's id when the request asks for one to be created and replacing the path, expression and type of the one it names when the request asks for an update.",
+     "tests": 0
+    },
+    {
+     "operation": "PutMetricStream",
+     "level": "works",
+     "notes": "Creates or updates a metric stream in this service's store.",
+     "tests": 99
+    },
+    {
+     "operation": "SetAlarmState",
+     "level": "partial",
+     "notes": "Sets a stored alarm's state.",
+     "tests": 166,
+     "issues": [
+      {
+       "id": "20261203T061009Z-cloudwatch-setalarmstate-alarm-on-an-alarm-with-alarmactions.md",
+       "title": "SetAlarmState('ALARM') on an alarm with AlarmActions invokes no action — no SNS notification is ever delivered, so the ActionsEnabled suppression contract reaches no verdict (check killed at its 60 s budget)"
+      }
+     ]
+    },
+    {
+     "operation": "StartMetricStreams",
+     "level": "works",
+     "notes": "Puts every metric stream this request names into the `running` state.",
+     "tests": 34
+    },
+    {
+     "operation": "StartOTelEnrichment",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 29
+    },
+    {
+     "operation": "StopMetricStreams",
+     "level": "works",
+     "notes": "Puts every metric stream this request names into the `stopped` state.",
+     "tests": 41
+    },
+    {
+     "operation": "StopOTelEnrichment",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 30
+    },
+    {
+     "operation": "TagResource",
+     "level": "works",
+     "notes": "Assigns tags to the CloudWatch resource `ResourceARN` names.",
+     "tests": 36
+    },
+    {
+     "operation": "UntagResource",
+     "level": "works",
+     "notes": "Removes the tags `TagKeys` names from the CloudWatch resource `ResourceARN` names.",
+     "tests": 14
+    },
+    {
+     "operation": "UpdateOTelEnrichment",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 5
+    },
+    {
+     "operation": "UpdateResourceMetricsConfiguration",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 1
+    }
+   ]
+  },
+  {
    "service": "cloudwatchlogs",
    "name": "Amazon CloudWatch Logs",
    "operations": [
@@ -1425,6 +1849,530 @@
      "level": "works",
      "notes": "Recomputes the HMAC of the caller's message under the key material of the HMAC KMS key a `KeyId` names, with the MAC algorithm the request asks for, and compares it with the HMAC the request carries.",
      "tests": 12
+    }
+   ]
+  },
+  {
+   "service": "route53",
+   "name": "Amazon Route 53",
+   "operations": [
+    {
+     "operation": "ActivateKeySigningKey",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 9
+    },
+    {
+     "operation": "AssociateVPCWithHostedZone",
+     "level": "works",
+     "notes": "Associates an Amazon VPC with a PRIVATE hosted zone: the association list this operation appends to is the one `GetHostedZone` reports, and the one a private zone's first association (made by `CreateHostedZone`) starts.",
+     "tests": 15
+    },
+    {
+     "operation": "ChangeCidrCollection",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 7
+    },
+    {
+     "operation": "ChangeResourceRecordSets",
+     "level": "partial",
+     "notes": "## Shape of an operation",
+     "tests": 154,
+     "issues": [
+      {
+       "id": "20261127T125033Z-route53-14-more-dns-data-plane-checks-fail.md",
+       "title": "14 more DNS data-plane checks fail because the hosts in DelegationSet.NameServers resolve nowhere — AAAA/MX/TXT/SRV/CAA/DNSKEY/NS, NXDOMAIN/NODATA, TTL, failover, geolocation and geoproximity answers are all unobservable"
+      },
+      {
+       "id": "20261129T052816Z-route53-2-net-new-causes-a-second-primary.md",
+       "title": "2 net-new causes — a second PRIMARY in an established failover group is accepted instead of refused with InvalidChangeBatch, and a traffic policy instance's materialized record set carries no ResourceRecords"
+      }
+     ]
+    },
+    {
+     "operation": "ChangeTagsForResource",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 62
+    },
+    {
+     "operation": "CreateCidrCollection",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 12
+    },
+    {
+     "operation": "CreateHealthCheck",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 43
+    },
+    {
+     "operation": "CreateHealthCheckSource",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 0
+    },
+    {
+     "operation": "CreateHostedZone",
+     "level": "partial",
+     "notes": "## Shape of an operation",
+     "tests": 200,
+     "issues": [
+      {
+       "id": "20261118T090000Z-route53-the-authoritative-dns-plane-is-unreachable-no-dns-wire-is-served.md",
+       "title": "the authoritative DNS plane is unreachable — the emulator serves no DNS wire at all, so the hosts `DelegationSet.NameServers` publishes resolve to nothing and no query following the delegation can ever be answered"
+      },
+      {
+       "id": "20261122T001500Z-route53-a-hosted-zone-s-delegated-nameservers-resolve-nowhere.md",
+       "title": "a hosted zone's delegated nameservers resolve nowhere, so no record the zone holds can be looked up"
+      }
+     ]
+    },
+    {
+     "operation": "CreateKeySigningKey",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 22
+    },
+    {
+     "operation": "CreateQueryLoggingConfig",
+     "level": "works",
+     "notes": "Ties one public hosted zone to one CloudWatch Logs log group and persists that pair as the account's query logging configuration, which `GetQueryLoggingConfig` reads back and `DeleteQueryLoggingConfig` removes.",
+     "tests": 3
+    },
+    {
+     "operation": "CreateResourceRecordSetProtections",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 0
+    },
+    {
+     "operation": "CreateReusableDelegationSet",
+     "level": "works",
+     "notes": "Creates a reusable delegation set — four name servers several hosted zones of the same account can be created in — and persists it in this service's store, where `GetReusableDelegationSet` reads it back and `CreateHostedZone` resolves a `DelegationSetId` through.",
+     "tests": 7
+    },
+    {
+     "operation": "CreateTrafficPolicy",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 14
+    },
+    {
+     "operation": "CreateTrafficPolicyInstance",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 5
+    },
+    {
+     "operation": "CreateTrafficPolicyVersion",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 6
+    },
+    {
+     "operation": "CreateVPCAssociationAuthorization",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 12
+    },
+    {
+     "operation": "DeactivateKeySigningKey",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 19
+    },
+    {
+     "operation": "DeleteCidrCollection",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 12
+    },
+    {
+     "operation": "DeleteHealthCheck",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 44
+    },
+    {
+     "operation": "DeleteHealthCheckSource",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteHostedZone",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 202
+    },
+    {
+     "operation": "DeleteKeySigningKey",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 22
+    },
+    {
+     "operation": "DeleteQueryLoggingConfig",
+     "level": "works",
+     "notes": "Drops the persisted query logging configuration the requested id names, so the hosted zone it logged queries for can be configured again, and refuses an id the account holds no configuration under.",
+     "tests": 3
+    },
+    {
+     "operation": "DeleteResourceRecordSetProtections",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteReusableDelegationSet",
+     "level": "works",
+     "notes": "Removes a reusable delegation set from this service's store, and refuses to remove one hosted zones were still created in.",
+     "tests": 7
+    },
+    {
+     "operation": "DeleteTrafficPolicy",
+     "level": "works",
+     "notes": "This operation flags one version of a traffic policy deleted.",
+     "tests": 14
+    },
+    {
+     "operation": "DeleteTrafficPolicyInstance",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 5
+    },
+    {
+     "operation": "DeleteVPCAssociationAuthorization",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 12
+    },
+    {
+     "operation": "DisableHostedZoneDNSSEC",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 14
+    },
+    {
+     "operation": "DisassociateVPCFromHostedZone",
+     "level": "works",
+     "notes": "Removes an Amazon VPC from a PRIVATE hosted zone's association list: the list this operation removes from is the one `AssociateVPCWithHostedZone` appends to, `GetHostedZone` reports and `ListHostedZonesByVPC` searches by VPC — and the one a private zone's first association (made by `CreateHostedZone`) starts.",
+     "tests": 12
+    },
+    {
+     "operation": "EnableHostedZoneDNSSEC",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 11
+    },
+    {
+     "operation": "GetAccountLimit",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 3
+    },
+    {
+     "operation": "GetChange",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 111
+    },
+    {
+     "operation": "GetCheckerIpRanges",
+     "level": "works",
+     "notes": "## What this operation reports",
+     "tests": 6
+    },
+    {
+     "operation": "GetDNSSEC",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 25
+    },
+    {
+     "operation": "GetGeoLocation",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 2
+    },
+    {
+     "operation": "GetHealthCheck",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 18
+    },
+    {
+     "operation": "GetHealthCheckCount",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 1
+    },
+    {
+     "operation": "GetHealthCheckLastFailureReason",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 6
+    },
+    {
+     "operation": "GetHealthCheckSource",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 0
+    },
+    {
+     "operation": "GetHealthCheckStatus",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 12
+    },
+    {
+     "operation": "GetHostedZone",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 103
+    },
+    {
+     "operation": "GetHostedZoneChangeBatch",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 0
+    },
+    {
+     "operation": "GetHostedZoneCount",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 2
+    },
+    {
+     "operation": "GetHostedZoneLimit",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 3
+    },
+    {
+     "operation": "GetQueryLoggingConfig",
+     "level": "works",
+     "notes": "Reports the persisted query logging configuration the requested id names — the hosted zone it logs queries for and the CloudWatch Logs log group it publishes them to — and refuses an id the account holds no configuration under.",
+     "tests": 2
+    },
+    {
+     "operation": "GetReusableDelegationSet",
+     "level": "works",
+     "notes": "Reports the reusable delegation set an id names, as `CreateReusableDelegationSet` persisted it: a pure read, which writes nothing.",
+     "tests": 5
+    },
+    {
+     "operation": "GetReusableDelegationSetLimit",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 2
+    },
+    {
+     "operation": "GetTrafficPolicy",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 8
+    },
+    {
+     "operation": "GetTrafficPolicyInstance",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 5
+    },
+    {
+     "operation": "GetTrafficPolicyInstanceCount",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 2
+    },
+    {
+     "operation": "ListCidrBlocks",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 8
+    },
+    {
+     "operation": "ListCidrCollections",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 6
+    },
+    {
+     "operation": "ListCidrLocations",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 5
+    },
+    {
+     "operation": "ListGeoLocations",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 3
+    },
+    {
+     "operation": "ListHealthCheckSources",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 0
+    },
+    {
+     "operation": "ListHealthChecks",
+     "level": "works",
+     "notes": "Reports the health checks the account holds, as one page of a stable listing: the store keys them by id, so the walk is a total order a `Marker` can always resume at, and a page stops after `MaxItems` records with `NextMarker` naming the first record the next page starts at.",
+     "tests": 4
+    },
+    {
+     "operation": "ListHealthChecksBySource",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 0
+    },
+    {
+     "operation": "ListHostedZoneChangeBatches",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 0
+    },
+    {
+     "operation": "ListHostedZones",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 65
+    },
+    {
+     "operation": "ListHostedZonesByName",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 10
+    },
+    {
+     "operation": "ListHostedZonesByVPC",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 12
+    },
+    {
+     "operation": "ListQueryLoggingConfigs",
+     "level": "works",
+     "notes": "Reports the account's persisted query logging configurations in configuration-id order, or just the one configuration a named hosted zone has, a page at a time.",
+     "tests": 2
+    },
+    {
+     "operation": "ListResourceRecordSetChanges",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 0
+    },
+    {
+     "operation": "ListResourceRecordSetProtections",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 0
+    },
+    {
+     "operation": "ListResourceRecordSets",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 129
+    },
+    {
+     "operation": "ListReusableDelegationSets",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 3
+    },
+    {
+     "operation": "ListTagsForResource",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 71
+    },
+    {
+     "operation": "ListTagsForResources",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 9
+    },
+    {
+     "operation": "ListTrafficPolicies",
+     "level": "works",
+     "notes": "Reports the LATEST version of every traffic policy the account holds, as one page of a listing ordered the way the policies were created: a minted policy id carries no order, so each create records its place in that sequence (`StoredTrafficPolicy::created_position`) and this walk sorts by it.",
+     "tests": 6
+    },
+    {
+     "operation": "ListTrafficPolicyInstances",
+     "level": "works",
+     "notes": "Reports the traffic policy instances the account holds, as one page of a listing ordered by the hosted zone each instance's record sets live in, then by the DNS name they answer for, then by their record type — the triple this listing's markers carry.",
+     "tests": 1
+    },
+    {
+     "operation": "ListTrafficPolicyInstancesByHostedZone",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 2
+    },
+    {
+     "operation": "ListTrafficPolicyInstancesByPolicy",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 3
+    },
+    {
+     "operation": "ListTrafficPolicyVersions",
+     "level": "works",
+     "notes": "Reports every version the traffic policy the request names holds, as one page of a listing ordered the way the versions are numbered (\"Traffic policy versions are listed in numerical order by VersionNumber\"), which is the order the versions are keyed by on the policy.",
+     "tests": 4
+    },
+    {
+     "operation": "ListVPCAssociationAuthorizations",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 11
+    },
+    {
+     "operation": "TestDNSAnswer",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 22
+    },
+    {
+     "operation": "UpdateHealthCheck",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 9
+    },
+    {
+     "operation": "UpdateHostedZoneComment",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 4
+    },
+    {
+     "operation": "UpdateHostedZoneFeatures",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 7
+    },
+    {
+     "operation": "UpdateHostedZoneTier",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 0
+    },
+    {
+     "operation": "UpdateTrafficPolicyComment",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 3
+    },
+    {
+     "operation": "UpdateTrafficPolicyInstance",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 3
     }
    ]
   },
@@ -3969,6 +4917,246 @@
      "level": "works",
      "notes": "\"Validates the configuration and connectivity of a cloud connector\": the findings a validation of the connector a `CloudConnectorId` names reports, read out of what the connector persisted and what IAM answers about the role it holds.",
      "tests": 6
+    }
+   ]
+  },
+  {
+   "service": "xray",
+   "name": "AWS X-Ray",
+   "operations": [
+    {
+     "operation": "BatchGetTraces",
+     "level": "works",
+     "notes": "Rebuilds each requested trace from the segment documents `PutTraceSegments` stored: a `Segment`'s document \"can be compiled from documents uploaded with PutTraceSegments\", so `Segment$Document` is this service's rendering of the entity it took in — every member the upload carried with the value it carried — beside the documents of the segments this service inferred from them.",
+     "tests": 44
+    },
+    {
+     "operation": "CancelTraceRetrieval",
+     "level": "works",
+     "notes": "Cancels the ongoing retrieval a `RetrievalToken` names, so every later read of that token reports `RetrievalStatus` `CANCELLED` and answers no traces.",
+     "tests": 20
+    },
+    {
+     "operation": "CreateGroup",
+     "level": "works",
+     "notes": "Inserts a group keyed by name and mints its `GroupARN`, then answers from the STORED record — `GetGroup` and `GetGroups` return the same ARN later.",
+     "tests": 34
+    },
+    {
+     "operation": "CreateSamplingRule",
+     "level": "works",
+     "notes": "Stores one sampling rule keyed by its `RuleName`, mints its `RuleARN` and stamps `CreatedAt` / `ModifiedAt`, then answers from the STORED record — `GetSamplingRules` returns the same record afterwards.",
+     "tests": 35
+    },
+    {
+     "operation": "DeleteGroup",
+     "level": "works",
+     "notes": "Removes the stored group record and its ARN index entry, so a later `GetGroup` fails and `GetGroups` no longer lists it.",
+     "tests": 34
+    },
+    {
+     "operation": "DeleteResourcePolicy",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 8
+    },
+    {
+     "operation": "DeleteSamplingRule",
+     "level": "works",
+     "notes": "Removes one STORED sampling rule, selected by `RuleName` or `RuleARN` — \"either name or ARN, but not both\" — and answers the record it removed, the one `CreateSamplingRule` stored.",
+     "tests": 34
+    },
+    {
+     "operation": "GetEncryptionConfig",
+     "level": "works",
+     "notes": "Reports the encryption configuration this service holds.",
+     "tests": 11
+    },
+    {
+     "operation": "GetGroup",
+     "level": "works",
+     "notes": "Answers from the stored group record.",
+     "tests": 22
+    },
+    {
+     "operation": "GetGroups",
+     "level": "works",
+     "notes": "Lists every group this caller sees — the reserved account-level `Default` group, which exists in every region without being created, plus the stored ones — honouring the `@paginated` contract: a `NextToken` only when the listing was truncated, and resuming from it returns the rest.",
+     "tests": 17
+    },
+    {
+     "operation": "GetIndexingRules",
+     "level": "works",
+     "notes": "Reports the indexing rules this service holds, recomputed from `crate::state::IndexingRuleStore` on every call: the account's `Default` rule until `UpdateIndexingRule` rewrites it, and the rewritten configuration afterwards.",
+     "tests": 3
+    },
+    {
+     "operation": "GetInsight",
+     "level": "works",
+     "notes": "Answers with the STORED insight the request's `InsightId` names, and refuses an id that names none with `InvalidRequestException` (400) — the refusal the model declares for a request that \"has invalid parameters\".",
+     "tests": 2
+    },
+    {
+     "operation": "GetInsightEvents",
+     "level": "works",
+     "notes": "Answers with the event timeline of the STORED insight the request's `InsightId` names, and refuses an id that names none with `InvalidRequestException` (400) — the refusal the model declares for a request that \"has invalid parameters\", and the same one `GetInsight` gives for the same id, so the two readers of an insight cannot disagree about whether it exists.",
+     "tests": 2
+    },
+    {
+     "operation": "GetInsightImpactGraph",
+     "level": "works",
+     "notes": "Answers the structural service graph of the STORED insight the request's `InsightId` names, and refuses an id that names no stored insight with `InvalidRequestException` (400) — the refusal the model declares for a request that \"has invalid parameters\" — worded with the service's one fixed \"the insight you named does not exist\" text, so the two insight readers cannot refuse the same id with two different sentences.",
+     "tests": 2
+    },
+    {
+     "operation": "GetInsightSummaries",
+     "level": "works",
+     "notes": "Lists the STORED insights — the map `GetInsight` answers from — that the request selects: the ones belonging to the group its selector names, whose own interval overlaps the requested window, and whose `State` it asked for.",
+     "tests": 5
+    },
+    {
+     "operation": "GetRetrievedTracesGraph",
+     "level": "works",
+     "notes": "Reports the service graph of the retrieval a `RetrievalToken` names: its `RetrievalStatus`, recomputed from the instants the retrieval was stored with, and — once that status is `COMPLETE` — the graph DERIVED from the stored segment documents of the requested trace ids inside the requested window, through the one derivation behind every graph this service answers.",
+     "tests": 7
+    },
+    {
+     "operation": "GetSamplingRules",
+     "level": "works",
+     "notes": "\"Retrieves all sampling rules\": lists the STORED rule records in rule-name order, so a rule `CreateSamplingRule` accepted is readable here with the ARN and the `CreatedAt` / `ModifiedAt` it was stored with, and a rule that was never stored is in no listing.",
+     "tests": 32
+    },
+    {
+     "operation": "GetSamplingStatisticSummaries",
+     "level": "works",
+     "notes": "\"Retrieves information about recent sampling results for all sampling rules\": the summaries are RECOMPUTED from the statistics services reported through `GetSamplingTargets`, accumulated per rule into the ten-second windows a `SamplingStatisticSummary` describes — so one summary carries the counters every service reported for that rule in that window, and a rule nothing has reported for has no summary.",
+     "tests": 6
+    },
+    {
+     "operation": "GetSamplingTargets",
+     "level": "works",
+     "notes": "\"Requests a sampling quota for rules that the service is using to sample requests\": each reported `SamplingStatisticsDocument` is RECORDED against the rule it names — accumulated into that rule's ten-second reporting window, which `GetSamplingStatisticSummaries` reports, and remembered as the reporting service's claim on the rule's reservoir — and the answer is recomputed from the stored rule and from what every service using it reported, never echoed from the request.",
+     "tests": 17
+    },
+    {
+     "operation": "GetServiceGraph",
+     "level": "partial",
+     "notes": "Derives the service graph of a `[StartTime, EndTime)` window from the STORED segment documents, through the one derivation in `crate::state::service_graph` that `GetTraceGraph` answers from too: a node per distinct segment `name`, an edge per stored `parent_id` link between two different services, and every count, time and histogram recomputed from the documents `PutTraceSegments` kept.",
+     "tests": 13,
+     "issues": [
+      {
+       "id": "20261025T043615Z-xray-3-net-new-behavioral-root-causes-getservicegraph.md",
+       "title": "3 net-new behavioral root causes — GetServiceGraph never reports a submitted segment's service, GetTraceSummaries never derives ResponseTimeRootCauses, and an explicit IAM Deny on xray:StartTraceRetrieval is not enforced"
+      }
+     ]
+    },
+    {
+     "operation": "GetTimeSeriesServiceStatistics",
+     "level": "works",
+     "notes": "Aggregates the stored segment documents into fixed-width periods across [`StartTime`, `EndTime`): every COMPLETED segment whose `start_time` falls in the window is one request, counted into the period that contains it, and the per-period counts, aggregate response time and response-time histogram are recomputed from those stored documents on every call — nothing is echoed from the request and nothing is persisted here.",
+     "tests": 6
+    },
+    {
+     "operation": "GetTraceGraph",
+     "level": "works",
+     "notes": "Derives the topology of the NAMED traces from their stored segment documents, through the same derivation `GetServiceGraph` answers from — with no time window, because the request names the traces rather than a timeframe.",
+     "tests": 8
+    },
+    {
+     "operation": "GetTraceSegmentDestination",
+     "level": "works",
+     "notes": "Reports the account's trace segment destination from this service's state: the destination `UpdateTraceSegmentDestination` last configured, or the account default until something configures one, plus the `PENDING`/`ACTIVE` status of that configuration.",
+     "tests": 45
+    },
+    {
+     "operation": "GetTraceSummaries",
+     "level": "works",
+     "notes": "Selects the stored traces whose earliest segment `start_time` falls in [`StartTime`, `EndTime`) and, when the request carries a `FilterExpression`, the ones that expression selects; each `TraceSummary` is then built from the persisted segment documents, so a trace just written by `PutTraceSegments` appears here.",
+     "tests": 50
+    },
+    {
+     "operation": "ListResourcePolicies",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 8
+    },
+    {
+     "operation": "ListRetrievedTraces",
+     "level": "works",
+     "notes": "Reports the traces of the retrieval a `RetrievalToken` names: its `RetrievalStatus`, recomputed from the instants the retrieval was stored with, and — once that status is `COMPLETE` — the stored segment documents of the requested trace ids that fall inside the requested window.",
+     "tests": 18
+    },
+    {
+     "operation": "ListTagsForResource",
+     "level": "works",
+     "notes": "Answers the tag set the resource an `AmazonResourceName` names holds, read from that resource's stored record — never from the request that wrote it.",
+     "tests": 4
+    },
+    {
+     "operation": "PutEncryptionConfig",
+     "level": "works",
+     "notes": "Stores the encryption configuration this service reports.",
+     "tests": 11
+    },
+    {
+     "operation": "PutResourcePolicy",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 8
+    },
+    {
+     "operation": "PutTelemetryRecords",
+     "level": "works",
+     "notes": "Stores every submitted `TelemetryRecord` VERBATIM under the reporting source the request identifies (`EC2InstanceId` / `Hostname` / `ResourceARN`), and accumulates that source's counter totals from the stored records.",
+     "tests": 6
+    },
+    {
+     "operation": "PutTraceSegments",
+     "level": "works",
+     "notes": "Stores each submitted segment document as it arrived, so a reader of the segment can render the entity it carries and `GetTraceSummaries` can recompute a summary from it, together with the segments the service infers from it for the downstream services it only called.",
+     "tests": 89
+    },
+    {
+     "operation": "StartTraceRetrieval",
+     "level": "works",
+     "notes": "Starts a retrieval of the named traces over a `[StartTime, EndTime]` window and answers with the `RetrievalToken` it MINTED and STORED for it, so a later reader has a retrieval to resume from and a token this service never issued resolves to nothing.",
+     "tests": 21
+    },
+    {
+     "operation": "TagResource",
+     "level": "works",
+     "notes": "Applies tags to the resource an `AmazonResourceName` names, as an upsert on the tag set that resource already holds: a key not yet present is added, a key already present has its value REPLACED, and every other tag is left alone.",
+     "tests": 5
+    },
+    {
+     "operation": "UntagResource",
+     "level": "works",
+     "notes": "Removes the named keys from the tag set of the resource an `AmazonResourceName` names.",
+     "tests": 2
+    },
+    {
+     "operation": "UpdateGroup",
+     "level": "works",
+     "notes": "Updates a stored group in place: the group is selected by EXACTLY ONE of `GroupName` or `GroupARN`, each member the request SUPPLIES replaces the stored one, each member it OMITS is left as it is, and the group's name, its ARN and its tags are untouched, so the response — and every later `GetGroup` / `GetGroups` — is read back out of `crate::state::GroupRecord` rather than echoed from this request.",
+     "tests": 5
+    },
+    {
+     "operation": "UpdateIndexingRule",
+     "level": "works",
+     "notes": "Rewrites the named indexing rule's configuration in the store and answers the stored record, so `GetIndexingRules` reports the new configuration on the next call.",
+     "tests": 3
+    },
+    {
+     "operation": "UpdateSamplingRule",
+     "level": "works",
+     "notes": "\"Modifies a sampling rule's configuration\": every member the submitted `SamplingRuleUpdate` carries is WRITTEN THROUGH to the stored rule and every member it omits is left alone, so each later read of that rule (`GetSamplingRules`, `DeleteSamplingRule`, another update) reports the updated values and a `ModifiedAt` moved to the time of the write, while `CreatedAt` stays as it was.",
+     "tests": 8
+    },
+    {
+     "operation": "UpdateTraceSegmentDestination",
+     "level": "works",
+     "notes": "Configures where `PutTraceSegments` and OTLP data go, persisting the choice in this service's state so `GetTraceSegmentDestination` reports it, and answers the stored destination with the status of the change: `PENDING` until the switch the clock owes becomes effective, then `ACTIVE`.",
+     "tests": 44
     }
    ]
   }
