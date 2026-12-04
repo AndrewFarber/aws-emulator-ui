@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"reflect"
+	"slices"
 	"testing"
 	"time"
 
@@ -114,7 +115,7 @@ func TestEncodeOutputKeepsMembersAndTheRequestID(t *testing.T) {
 
 func TestServicesListsTheClientsByName(t *testing.T) {
 	services := NewInvoker().Services()
-	if len(services) == 0 || services[0] != "s3" {
-		t.Errorf("Services = %v, want s3 first", services)
+	if len(services) != len(clients) || !slices.IsSorted(services) {
+		t.Errorf("Services = %v, want every client's service, sorted", services)
 	}
 }

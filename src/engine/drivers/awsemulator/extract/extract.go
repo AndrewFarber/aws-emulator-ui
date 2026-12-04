@@ -38,8 +38,14 @@ import (
 // Folders maps each service slipwork catalogs to its folder under the
 // source's services/. Only these folders need checking out.
 var Folders = map[model.ServiceID]string{
-	"s3":  "service-com-amazonaws-s3-amazons3",
-	"sqs": "service-com-amazonaws-sqs-amazonsqs",
+	"cloudwatchlogs": "service-com-amazonaws-cloudwatchlogs-logs-20140328",
+	"eventbridge":    "service-com-amazonaws-eventbridge-awsevents",
+	"kms":            "service-com-amazonaws-kms-trentservice",
+	"s3":             "service-com-amazonaws-s3-amazons3",
+	"secretsmanager": "service-com-amazonaws-secretsmanager-secretsmanager",
+	"sns":            "service-com-amazonaws-sns-amazonsimplenotificationservice",
+	"sqs":            "service-com-amazonaws-sqs-amazonsqs",
+	"ssm":            "service-com-amazonaws-ssm-amazonssm",
 }
 
 // Paths within the source and a service folder.

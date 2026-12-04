@@ -3,12 +3,23 @@ import { createRootRoute, createRoute, createRouter, redirect } from "@tanstack/
 import { App } from "@/App"
 import { CatalogPage } from "@/features/catalog/catalog-page"
 import { ServicePage } from "@/features/catalog/service-page"
+import { LogGroupPage } from "@/features/cloudwatchlogs/log-group-page"
+import { LogGroupsPage } from "@/features/cloudwatchlogs/log-groups-page"
+import { BusPage } from "@/features/eventbridge/bus-page"
+import { BusesPage } from "@/features/eventbridge/buses-page"
 import { InstancesPage } from "@/features/instances/instances-page"
+import { KeyPage } from "@/features/kms/key-page"
+import { KeysPage } from "@/features/kms/keys-page"
 import { BucketsPage } from "@/features/s3/buckets-page"
 import { ObjectsPage } from "@/features/s3/objects-page"
 import { SettingsPage } from "@/features/s3/settings/settings-page"
+import { SecretPage } from "@/features/secretsmanager/secret-page"
+import { SecretsPage } from "@/features/secretsmanager/secrets-page"
+import { TopicPage } from "@/features/sns/topic-page"
+import { TopicsPage } from "@/features/sns/topics-page"
 import { QueuePage } from "@/features/sqs/queue-page"
 import { QueuesPage } from "@/features/sqs/queues-page"
+import { ParametersPage } from "@/features/ssm/parameters-page"
 
 // Code-based routes: the instances, the catalog (what each service covers,
 // with a call to any operation), then each service's own UI. Add one here,
@@ -74,6 +85,77 @@ const queueRoute = createRoute({
   component: QueuePage,
 })
 
+const topicsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/sns",
+  component: TopicsPage,
+})
+
+const topicRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/sns/$topic",
+  component: TopicPage,
+})
+
+const secretsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/secretsmanager",
+  component: SecretsPage,
+})
+
+const secretRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/secretsmanager/$secret",
+  component: SecretPage,
+})
+
+/** The parameter open beside the list, by its full name, if one is. */
+export type ParametersSearch = { name?: string }
+
+const parametersRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/ssm",
+  validateSearch: (search: Record<string, unknown>): ParametersSearch =>
+    typeof search.name === "string" && search.name !== "" ? { name: search.name } : {},
+  component: ParametersPage,
+})
+
+const keysRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/kms",
+  component: KeysPage,
+})
+
+const keyRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/kms/$key",
+  component: KeyPage,
+})
+
+const busesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/eventbridge",
+  component: BusesPage,
+})
+
+const busRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/eventbridge/$bus",
+  component: BusPage,
+})
+
+const logGroupsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/cloudwatchlogs",
+  component: LogGroupsPage,
+})
+
+const logGroupRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/cloudwatchlogs/$group",
+  component: LogGroupPage,
+})
+
 const catalogRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/catalog",
@@ -103,6 +185,17 @@ const routeTree = rootRoute.addChildren([
   settingsRoute,
   queuesRoute,
   queueRoute,
+  topicsRoute,
+  topicRoute,
+  secretsRoute,
+  secretRoute,
+  parametersRoute,
+  keysRoute,
+  keyRoute,
+  busesRoute,
+  busRoute,
+  logGroupsRoute,
+  logGroupRoute,
 ])
 
 export const router = createRouter({ routeTree })

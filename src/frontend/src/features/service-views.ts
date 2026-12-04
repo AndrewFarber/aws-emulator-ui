@@ -1,10 +1,28 @@
-import { DatabaseIcon, InboxIcon, type LucideIcon } from "lucide-react"
+import {
+  BellIcon,
+  DatabaseIcon,
+  InboxIcon,
+  KeyRoundIcon,
+  LockIcon,
+  type LucideIcon,
+  ScrollTextIcon,
+  SlidersHorizontalIcon,
+  WorkflowIcon,
+} from "lucide-react"
 
 /** A page of a service's own UI, as the left panel lists it. */
 export interface ServicePage {
   label: string
   /** The route that opens it; routes under it count as this page too. */
-  path: "/s3" | "/sqs"
+  path:
+    | "/s3"
+    | "/sqs"
+    | "/sns"
+    | "/secretsmanager"
+    | "/ssm"
+    | "/kms"
+    | "/eventbridge"
+    | "/cloudwatchlogs"
 }
 
 /**
@@ -32,5 +50,41 @@ export const serviceViews: ServiceView[] = [
     label: "SQS",
     icon: InboxIcon,
     pages: [{ label: "Queues", path: "/sqs" }],
+  },
+  {
+    service: "sns",
+    label: "SNS",
+    icon: BellIcon,
+    pages: [{ label: "Topics", path: "/sns" }],
+  },
+  {
+    service: "secretsmanager",
+    label: "Secrets Manager",
+    icon: KeyRoundIcon,
+    pages: [{ label: "Secrets", path: "/secretsmanager" }],
+  },
+  {
+    service: "ssm",
+    label: "SSM",
+    icon: SlidersHorizontalIcon,
+    pages: [{ label: "Parameters", path: "/ssm" }],
+  },
+  {
+    service: "kms",
+    label: "KMS",
+    icon: LockIcon,
+    pages: [{ label: "Keys", path: "/kms" }],
+  },
+  {
+    service: "eventbridge",
+    label: "EventBridge",
+    icon: WorkflowIcon,
+    pages: [{ label: "Event buses", path: "/eventbridge" }],
+  },
+  {
+    service: "cloudwatchlogs",
+    label: "CloudWatch Logs",
+    icon: ScrollTextIcon,
+    pages: [{ label: "Log groups", path: "/cloudwatchlogs" }],
   },
 ]

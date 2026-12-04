@@ -3,11 +3,15 @@
 Slipwork runs local AWS emulators and shows what they can do. It ships as a developer CLI
 (`slipwork`: `instances`, `start`, `services`, `describe`, `call`, `cdk check`, `cdk strip`) and an
 Electron desktop app, both built on
-one Go engine; the app runs it as `slipwork-engine` and talks JSON-RPC over stdio. S3 and SQS are
-the services it knows. Adding one is a line in `extract.Folders`, a line in the invoker's
-`clients` (plus its SDK module, asked for first, and the `vendorHash` bump), and its own UI under
-`src/frontend/src/features/<service>/`; the engine's methods, the CLI and the app's catalog pages
-need no change.
+one Go engine; the app runs it as `slipwork-engine` and talks JSON-RPC over stdio. The services it
+knows: S3, SQS, SNS, Secrets Manager, SSM (Parameter Store in the app), KMS, EventBridge and
+CloudWatch Logs. Adding one is a line in `extract.Folders`, a line in the invoker's `clients` (plus
+its SDK module, asked for first, and the `vendorHash` bump), any new unions in `unions.go` (a test
+names them), `just catalog`, the service list in `catalogs_test.go`, and its own UI under
+`src/frontend/src/features/<service>/` (routes in `router.tsx`, an entry in `service-views.ts`, a
+step in the desktop smoke test); the engine's methods, the CLI and the app's catalog pages need no
+change. Lambda can't be added yet: its model's operation names are versioned
+(`CreateFunction20150331`), which the extractor rejects.
 
 `slipwork cdk strip` copies a synthesized `cdk.out` without its custom resources, which the
 emulator can't run yet, for deploying with the official CDK CLI (`cdk`) through the emulator's
@@ -178,6 +182,10 @@ When reporting, list which checks ran and their results. Never claim a check you
 - **Agent bridge** (`src/agent.ts`): agents see only UI SDK components, so make navigation a
   `Button`, not an `<a>`. Mark anything destructive `data-agent-confirm` (use `ConfirmButton`);
   with no `allow` callback the bridge then leaves it to a person.
+- **Dialogs render in place**, not in a portal, so they inherit CSS from where they're opened: a
+  dialog in a table cell got its `whitespace-nowrap` and overflowed. `DialogContent` and
+  `AlertDialogContent` in `components/ui/` add `whitespace-normal` for this; re-running
+  `just ui-add dialog` or `alert-dialog` drops it, so put it back.
 - **Bumping AWS Emulator**: use `just update-emulator [version]` only. It verifies AWS's GPG
   signature before writing the hash. Never hand-edit the version or hash in `nix/aws-emulator.nix`.
   Then run `just catalog` in a fresh dev shell (so `aws-emulator` is the new release: the script

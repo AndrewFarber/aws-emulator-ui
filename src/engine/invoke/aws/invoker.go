@@ -19,8 +19,14 @@ import (
 	awssdk "github.com/aws/aws-sdk-go-v2/aws"
 	awsmiddleware "github.com/aws/aws-sdk-go-v2/aws/middleware"
 	awshttp "github.com/aws/aws-sdk-go-v2/aws/transport/http"
+	"github.com/aws/aws-sdk-go-v2/service/cloudwatchlogs"
+	"github.com/aws/aws-sdk-go-v2/service/eventbridge"
+	"github.com/aws/aws-sdk-go-v2/service/kms"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/aws/aws-sdk-go-v2/service/secretsmanager"
+	"github.com/aws/aws-sdk-go-v2/service/sns"
 	"github.com/aws/aws-sdk-go-v2/service/sqs"
+	"github.com/aws/aws-sdk-go-v2/service/ssm"
 	"github.com/aws/smithy-go"
 	"github.com/aws/smithy-go/middleware"
 
@@ -34,8 +40,14 @@ import (
 // clients builds an SDK client per service. Adding a service is one line
 // here, plus its SDK module in go.mod (and a vendorHash bump).
 var clients = map[model.ServiceID]func(awssdk.Config) any{
-	"s3":  func(cfg awssdk.Config) any { return newS3Client(cfg) },
-	"sqs": func(cfg awssdk.Config) any { return sqs.NewFromConfig(cfg) },
+	"cloudwatchlogs": func(cfg awssdk.Config) any { return cloudwatchlogs.NewFromConfig(cfg) },
+	"eventbridge":    func(cfg awssdk.Config) any { return eventbridge.NewFromConfig(cfg) },
+	"kms":            func(cfg awssdk.Config) any { return kms.NewFromConfig(cfg) },
+	"s3":             func(cfg awssdk.Config) any { return newS3Client(cfg) },
+	"secretsmanager": func(cfg awssdk.Config) any { return secretsmanager.NewFromConfig(cfg) },
+	"sns":            func(cfg awssdk.Config) any { return sns.NewFromConfig(cfg) },
+	"sqs":            func(cfg awssdk.Config) any { return sqs.NewFromConfig(cfg) },
+	"ssm":            func(cfg awssdk.Config) any { return ssm.NewFromConfig(cfg) },
 }
 
 // newS3Client returns an S3 client for an instance. It uses path-style

@@ -7,6 +7,1428 @@
  "fidelity": "v1.0.2",
  "services": [
   {
+   "service": "cloudwatchlogs",
+   "name": "Amazon CloudWatch Logs",
+   "operations": [
+    {
+     "operation": "AssociateKmsKey",
+     "level": "works",
+     "notes": "Implemented: records the KMS key on the target the request names — one log group, or the account's query results — once the key itself is resolved in KMS and the KEY's own key policy lets CloudWatch Logs encrypt that resource's data with it; an identifier that is not a key's ARN, a key ARN naming another Region than this one, a key KMS reports no usable key for — absent, disabled, or performing other cryptography than symmetric encryption — and an association the key policy does not cover are each refused and nothing is recorded.",
+     "tests": 0
+    },
+    {
+     "operation": "AssociateSourceToS3TableIntegration",
+     "level": "works",
+     "notes": "Implemented: gives ONE data source query access through the S3 Table Integration the request's `integrationArn` names, stores that association ACTIVE and hands back the unique identifier it is stored under — the stored one when the pair already has access, because an association IS that pairing.",
+     "tests": 0
+    },
+    {
+     "operation": "CancelExportTask",
+     "level": "works",
+     "notes": "Implemented: cancels one stored export task that is still PENDING or RUNNING, and refuses a task that has already settled or an id the account holds no task under, leaving the stored task untouched in either refusal.",
+     "tests": 0
+    },
+    {
+     "operation": "CancelImportTask",
+     "level": "works",
+     "notes": "Cancels one import task of this account, held in `crate::state`: the task the request names stops moving data at the instant the cancel is accepted — it reaches `CANCELLED`, the completion the clock owed it is discarded, and the batches it is grouped into settle with it — and the response reports that task as it now stands, read off the record rather than echoed from the request.",
+     "tests": 0
+    },
+    {
+     "operation": "CreateDelivery",
+     "level": "works",
+     "notes": "Implemented: decides the caller's identity-based IAM policies for `logs:CreateDelivery` on the delivery source and the delivery destination the request pairs, refusing an unauthorized call with `AccessDeniedException` before anything is read or written; also decides `logs:PutResourcePolicy` on a destination RESOURCE of this service's own, the write that grants the log-delivery service access to it; then pairs one stored delivery source with one stored delivery destination, minting the delivery `DescribeDeliveries` and `GetDelivery` then report, and creating the delivery-validation log stream in a destination log group this account holds.",
+     "tests": 0
+    },
+    {
+     "operation": "CreateExportTask",
+     "level": "works",
+     "notes": "Implemented: starts an export of one stored log group's events to an S3 bucket — once the destination bucket is resolved against the object store that holds it and its own policy is shown to let this service make the calls the export makes on it — minting the task `DescribeExportTasks` then reports and handing the export itself to the task's worker, which writes the window's events to the destination bucket before the task reaches `COMPLETED`.",
+     "tests": 0
+    },
+    {
+     "operation": "CreateImportTask",
+     "level": "works",
+     "notes": "Starts an import from a CloudTrail Lake event data store and persists it in `crate::state`: the source is resolved where CloudTrail holds it, the managed destination log group is created in this service's own store, and the task is handed back `IN_PROGRESS` for the clock to complete.",
+     "tests": 0
+    },
+    {
+     "operation": "CreateLogAnomalyDetector",
+     "level": "works",
+     "notes": "Implemented: stores one anomaly detector over the single log group it was asked to watch and hands back the ARN it minted for it, or refuses a request that lists no log group at all (the missing required input, `ValidationException`), one that names more than one log group, something that is not a log group ARN, or a log group this account does not hold in this region — naming the identifier it could not find and the account that would own it.",
+     "tests": 0
+    },
+    {
+     "operation": "CreateLogGroup",
+     "level": "works",
+     "notes": "Implemented: inserts a log group into the shared store, or refuses a name that already exists, a name the guidelines reserve, an account at its log-group quota, a `kmsKeyId` KMS reports no usable key for — absent, disabled, or performing other cryptography than symmetric encryption — or one whose KEY POLICY does not let CloudWatch Logs encrypt this group's data — a refused create stores nothing.",
+     "tests": 0
+    },
+    {
+     "operation": "CreateLogStream",
+     "level": "works",
+     "notes": "Implemented: inserts a log stream into its log group in the shared store.",
+     "tests": 0
+    },
+    {
+     "operation": "CreateLookupTable",
+     "level": "works",
+     "notes": "Implemented: stores ONE lookup table under the name that identifies it, reads the CSV body it was handed to the header row and data rows it describes, and hands back the ARN it minted for the table and the instant it was created — refusing a request that names both content sources or neither, a CSV body it cannot read or whose header row declares the same column name twice, a `queryId` naming no completed or cancelled query, a `kmsKeyId` that is not a KMS key's or that names a key CloudWatch Logs may not use to encrypt THIS table (`crate::state::kms_key_reference`, `crate::state::kms_key_grant`), a name the account already holds a table under, or a create that would grow the account's table store past the emulator's own ceilings — on the number of tables it holds, and on the bytes of CSV content they hold between them.",
+     "tests": 0
+    },
+    {
+     "operation": "CreateScheduledQuery",
+     "level": "works",
+     "notes": "Stores one scheduled query under the name the request gives it — \"The name must be unique within your account and region\" — and refuses a name the account already holds one under rather than overwriting it.",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteAccountPolicy",
+     "level": "works",
+     "notes": "Implemented: removes the account-level policy the request's `(policyName, policyType)` pair names from the shared store, and refuses a pair the account does not hold.",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteDataProtectionPolicy",
+     "level": "works",
+     "notes": "Removes the data protection policy `PutDataProtectionPolicy` stored on the log group the request names, after which the group reports `dataProtectionStatus` `DELETED`.",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteDelivery",
+     "level": "works",
+     "notes": "Implemented: removes the one stored delivery the request's `id` names, leaving its delivery source and its delivery destination where they are.",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteDeliveryDestination",
+     "level": "works",
+     "notes": "Implemented: removes the one stored delivery destination the request's `name` names, unless a delivery is still associated with it.",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteDeliveryDestinationPolicy",
+     "level": "works",
+     "notes": "Removes the delivery destination policy from the delivery destination the request names, so the destination holds no policy afterwards and `GetDeliveryDestinationPolicy` reports none.",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteDeliverySource",
+     "level": "works",
+     "notes": "Implemented: removes the one stored delivery source the request's `name` names, unless a delivery is still associated with it.",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteDestination",
+     "level": "works",
+     "notes": "Implemented: removes the one logical destination the request's `destinationName` names, taking with it everything only that destination named — the access policy attached to it and the tag set assigned to the resource — and refusing a name this account holds no destination under.",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteIndexPolicy",
+     "level": "works",
+     "notes": "Removes the LOG-GROUP level field index policy `PutIndexPolicy` stored on the group the request names, after which `DescribeIndexPolicies` reports whichever account-level `FIELD_INDEX_POLICY` applies to that group instead, and nothing at all when none does.",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteIntegration",
+     "level": "works",
+     "notes": "Implemented: removes the integration the request names, together with the OpenSearch Service resources reported from it — or refuses a name no integration is stored under.",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteLogAnomalyDetector",
+     "level": "works",
+     "notes": "Implemented: removes the ONE log anomaly detector the account holds under the ARN the request names, together with the anomalies it had reported and the suppressions placed on those findings — refusing an ARN no stored detector answers under, so a detector deleted once is gone from every later read of it.",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteLogGroup",
+     "level": "works",
+     "notes": "Implemented: removes the log group and every stream and event stored under it.",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteLogStream",
+     "level": "works",
+     "notes": "Implemented: removes one log stream from its log group, together with every event stored under it.",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteLookupTable",
+     "level": "works",
+     "notes": "Implemented: removes, permanently, the ONE lookup table the account holds under the ARN the request names — refusing a value that is not an ARN, and an ARN no stored table answers under, so a table deleted once is gone from every later read of it.",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteMetricFilter",
+     "level": "works",
+     "notes": "Implemented: removes the metric filter `filterName` names from the log group it is associated with in the shared store, so `DescribeMetricFilters` no longer reports it and the group's `metricFilterCount` no longer counts it.",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteQueryDefinition",
+     "level": "works",
+     "notes": "Implemented: removes the saved query definition `queryDefinitionId` names from the shared store, so `DescribeQueryDefinitions` no longer reports it.",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteResourcePolicy",
+     "level": "works",
+     "notes": "Implemented: removes a resource policy from the shared store — the account-scoped one the request names, or the one attached to the resource it names.",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteRetentionPolicy",
+     "level": "works",
+     "notes": "Clears the retention of one existing log group: the group named by `logGroupName` holds no `retentionInDays` afterwards, so its log events do not expire and every later read of that group reports no retention.",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteScheduledQuery",
+     "level": "works",
+     "notes": "Removes the one scheduled query the account holds under the requested identifier — \"The ARN or name of the scheduled query to delete\", so either form reaches the same stored query — and refuses an identifier the account holds none under.",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteSubscriptionFilter",
+     "level": "works",
+     "notes": "Implemented: removes the subscription filter `filterName` names from the log group it is associated with in the shared store, so `DescribeSubscriptionFilters` no longer reports it.",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteSyslogConfiguration",
+     "level": "works",
+     "notes": "Implemented: removes the syslog configuration the request names — the one stored on the log group its `logGroupIdentifier` resolves to for the VPC endpoint it names.",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteTransformer",
+     "level": "works",
+     "notes": "Implemented: removes the log-group level transformer stored on the log group `logGroupIdentifier` names, so `GetTransformer` stops reporting one.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeAccountPolicies",
+     "level": "works",
+     "notes": "Implemented: reports the account-level policies of the requested `policyType` from the shared store, narrowed by the `policyName` and `accountIdentifiers` filters the request carries.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeConfigurationTemplates",
+     "level": "works",
+     "notes": "Reports the service-managed catalogue of vended-log delivery configuration templates: every template whose service, log type, resource type and delivery destination type the request's filters select (or all of them, when it names no filter), in the order the catalogue publishes them, one `limit`-sized page at a time.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeDeliveries",
+     "level": "works",
+     "notes": "Reports the account's deliveries from `crate::state`: every delivery associated with one of the delivery sources the request names (or all of them, when it names none), in delivery-id order, one `limit`-sized page at a time.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeDeliveryDestinations",
+     "level": "works",
+     "notes": "Reports the account's delivery destinations from `crate::state`: every destination whose name the request lists (or all of them, when it lists none), in destination-name order, one `limit`-sized page at a time.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeDeliverySources",
+     "level": "works",
+     "notes": "Reports the account's delivery sources from `crate::state`: every source representing one of the resources the request names (or all of them, when it names none), in source-name order, one `limit`-sized page at a time.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeDestinations",
+     "level": "works",
+     "notes": "Reports the logical destinations this account holds — \"Lists all your destinations.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeExportTasks",
+     "level": "works",
+     "notes": "Implemented: reports the stored export tasks, filtered by the `taskId` or the `statusCode` the request names and served one page at a time.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeFieldIndexes",
+     "level": "works",
+     "notes": "## What this operation reports",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeImportTaskBatches",
+     "level": "works",
+     "notes": "Reports the batches of one import task from `crate::state`: every batch of the task the request names whose status the request asked for, in the event-time order the import walks them in, one `limit`-sized page at a time.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeImportTasks",
+     "level": "works",
+     "notes": "Reports the account's import tasks from `crate::state`: every task matching every filter the request names, in import-id order, one `limit`-sized page at a time.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeIndexPolicies",
+     "level": "works",
+     "notes": "## What this operation reports",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeLogGroups",
+     "level": "works",
+     "notes": "Implemented: enumerates the log groups in the shared store, honouring the prefix, pattern, class and identifier filters and the page bounds.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeLogStreams",
+     "level": "works",
+     "notes": "Implemented: lists the streams created in a log group, with the live event-time and sequence-token values `PutLogEvents` maintains, honouring the prefix, the ordering and the page bounds.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeLookupTables",
+     "level": "works",
+     "notes": "Reports the metadata of the lookup tables this account holds — \"Retrieves metadata about lookup tables in your account\" — optionally narrowed to the tables whose names start with `lookupTableNamePrefix`, in the order this operation documents (\"Results are sorted by table name in ascending order\") and paged with the opaque `nextToken` it mints.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeMetricFilters",
+     "level": "works",
+     "notes": "Implemented: reports the metric filters stored on this account's log groups, filtered by log group, filter-name prefix and metric identity, ASCII-sorted by filter name.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeQueries",
+     "level": "works",
+     "notes": "Implemented: reports the stored CloudWatch Logs Insights queries, filtered by the log group, status or query language the request names and served one page at a time.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeQueryDefinitions",
+     "level": "works",
+     "notes": "Implemented: reports the saved query definitions `PutQueryDefinition` stored, filtered by name prefix and query language and returned one page at a time.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeResourcePolicies",
+     "level": "works",
+     "notes": "Implemented: enumerates the resource policies in this account from the shared store — the account-scoped ones, or the one attached to a named resource — one page at a time.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeSubscriptionFilters",
+     "level": "works",
+     "notes": "Implemented: lists the subscription filters stored on the named log group, ASCII-sorted by filter name, optionally narrowed to a filter-name prefix and paged.",
+     "tests": 0
+    },
+    {
+     "operation": "DisassociateKmsKey",
+     "level": "works",
+     "notes": "Implemented: clears the KMS key from the target the request names — one log group, or the account's stored query-insights results — in the shared store, so `DescribeLogGroups` stops reporting `LogGroup$kmsKeyId` for that group.",
+     "tests": 0
+    },
+    {
+     "operation": "DisassociateSourceFromS3TableIntegration",
+     "level": "works",
+     "notes": "Implemented: takes the query access of the association the request's `identifier` names away and leaves its data deletion running, so the association is reported `DATA_SOURCE_DELETE_IN_PROGRESS` until the CLOCK has finished it, and hands back that identifier — or refuses an identifier no association of this account is stored under.",
+     "tests": 0
+    },
+    {
+     "operation": "FilterLogEvents",
+     "level": "works",
+     "notes": "Implemented: answers the stored events of one log group that a `filterPattern`, a time range and a log-stream selector all admit, interleaved across the group's streams in the store's own event order, each one carrying the SAME `eventId` a subscription filter delivers it under, beside the `searchedLogStreams` the search reports and the `searchStatistics` counts of it (`SearchStatistics`), resumable from a `nextToken` while a page still carries events.",
+     "tests": 0
+    },
+    {
+     "operation": "GetDataProtectionPolicy",
+     "level": "works",
+     "notes": "Reports the data protection policy in force on the log group the request names — the one `PutDataProtectionPolicy` stored on it, else the account-level policy that selects it — a pure read.",
+     "tests": 0
+    },
+    {
+     "operation": "GetDelivery",
+     "level": "works",
+     "notes": "Implemented: reports the one stored delivery the request's `id` names.",
+     "tests": 0
+    },
+    {
+     "operation": "GetDeliveryDestination",
+     "level": "works",
+     "notes": "\"Retrieves complete information about one delivery destination.\" A read: it reports the stored record and changes nothing.",
+     "tests": 0
+    },
+    {
+     "operation": "GetDeliveryDestinationPolicy",
+     "level": "works",
+     "notes": "REPORTS the delivery destination policy assigned to the destination the request names.",
+     "tests": 0
+    },
+    {
+     "operation": "GetDeliverySource",
+     "level": "works",
+     "notes": "Reports the one delivery source the request's Region holds under the requested name — \"Retrieves complete information about one delivery source\" — and refuses a name it holds none under.",
+     "tests": 0
+    },
+    {
+     "operation": "GetIntegration",
+     "level": "works",
+     "notes": "Implemented: reports the one integration the account holds under the name the request names — its type, the status the CLOCK has made due, and the OpenSearch Service resources its setup created — or refuses a name no integration is stored under.",
+     "tests": 0
+    },
+    {
+     "operation": "GetLogAnomalyDetector",
+     "level": "works",
+     "notes": "Implemented: reports the stored anomaly detector the request's ARN names — every member of the model's `AnomalyDetector` shape this operation echoes — or refuses an ARN the account holds no detector under.",
+     "tests": 0
+    },
+    {
+     "operation": "GetLogEvents",
+     "level": "works",
+     "notes": "Implemented: reads the events persisted for the named stream, filters them to the requested time window, pages through them in either direction and hands back the tokens that resume the scan.",
+     "tests": 0
+    },
+    {
+     "operation": "GetLogFields",
+     "level": "works",
+     "notes": "Implemented: reports the fields available for one data source — the fields CloudWatch Logs generates on every log event, which any data source's logs carry, the dimension fields a data source AWS publishes no schema for is addressed by, plus the fields the events ingested through that data source name, each with the data type its stored values have, and the field modifications the owning log groups' transformer pipelines declare.",
+     "tests": 0
+    },
+    {
+     "operation": "GetLogGroupFields",
+     "level": "works",
+     "notes": "Implemented: counts the fields the log events persisted for the named log group carry inside the searched time window, and reports each one with the percentage of those events that carried it, highest percentage first.",
+     "tests": 0
+    },
+    {
+     "operation": "GetLogObject",
+     "level": "works",
+     "notes": "`POST / -> 200` (`X-Amz-Target: Logs_20140328.GetLogObject`).",
+     "tests": 0
+    },
+    {
+     "operation": "GetLogRecord",
+     "level": "works",
+     "notes": "Implemented: resolves the `@ptr` of one log event to the event this store holds and reports EVERY field of it — the fields CloudWatch Logs generates for an event and the fields its message names — as field name/field value pairs.",
+     "tests": 0
+    },
+    {
+     "operation": "GetLookupTable",
+     "level": "works",
+     "notes": "Implemented: reports the lookup table the account holds under the ARN the request names, with the CSV content it holds verbatim and the metadata derived from it — or refuses an ARN that is not a lookup table's and an ARN no table is stored under.",
+     "tests": 0
+    },
+    {
+     "operation": "GetQueryResults",
+     "level": "works",
+     "notes": "Implemented: runs the stored query over the log events of the log groups it reads and reports the rows it produced, the status the query has reached and the counts over the run.",
+     "tests": 0
+    },
+    {
+     "operation": "GetScheduledQuery",
+     "level": "works",
+     "notes": "Reports the one scheduled query the account holds under the requested identifier — \"Retrieves details about a specific scheduled query, including its configuration, execution status, and metadata\" — which is \"The ARN or name of the scheduled query\", so either form resolves to the same stored query, and refuses an identifier the account holds none under.",
+     "tests": 0
+    },
+    {
+     "operation": "GetScheduledQueryHistory",
+     "level": "works",
+     "notes": "Reports the executions of one scheduled query — the runs its own `scheduleExpression` has made due since it became eligible to run — over the window the request asks for, newest run first, filtered to the statuses it names and paginated by `maxResults`/`nextToken`.",
+     "tests": 0
+    },
+    {
+     "operation": "GetStorageTierPolicy",
+     "level": "works",
+     "notes": "Reports the account's storage tier policy: the `storageTier` the last `PutStorageTierPolicy` set and the instant it set it.",
+     "tests": 0
+    },
+    {
+     "operation": "GetTransformer",
+     "level": "works",
+     "notes": "Implemented: reports the log-group level transformer stored on the log group `logGroupIdentifier` names, as `PutTransformer` configured it — and an EMPTY `transformerConfig` for a group that has had none created.",
+     "tests": 0
+    },
+    {
+     "operation": "ListAggregateLogGroupSummaries",
+     "level": "works",
+     "notes": "Implemented: counts the log groups in the shared store that each data-source characteristic is shared by — a group no data source ingests into sharing the all-unknown grouping — honouring the name-pattern, class, data-source and account filters and the page bounds.",
+     "tests": 0
+    },
+    {
+     "operation": "ListAnomalies",
+     "level": "works",
+     "notes": "Implemented: enumerates the anomalies the account's log anomaly detectors have reported — optionally only one detector's, optionally only the suppressed or only the unsuppressed ones — a page at a time.",
+     "tests": 0
+    },
+    {
+     "operation": "ListIntegrations",
+     "level": "works",
+     "notes": "Implemented: reports the account's integrations in the order they were created, each in the status the CLOCK has made due, narrowed by the name prefix, type and status filters the request names.",
+     "tests": 0
+    },
+    {
+     "operation": "ListLogAnomalyDetectors",
+     "level": "works",
+     "notes": "Implemented: enumerates the log anomaly detectors the account holds — optionally only those watching one log group — a page at a time, each reported as the model's `AnomalyDetector` shape in the status the CLOCK has made due.",
+     "tests": 0
+    },
+    {
+     "operation": "ListLogGroups",
+     "level": "works",
+     "notes": "Implemented: enumerates the log groups in the shared store, honouring the name-pattern, class, tag, data-source and field-index filters and the page bounds.",
+     "tests": 0
+    },
+    {
+     "operation": "ListLogGroupsForQuery",
+     "level": "works",
+     "notes": "Implemented: resolves `queryId` against the queries this account holds and reports the log groups that query reads.",
+     "tests": 0
+    },
+    {
+     "operation": "ListScheduledQueries",
+     "level": "works",
+     "notes": "Enumerates the scheduled queries this account holds — \"Lists all scheduled queries in your account and region\" — narrowed to the `state` and the `scheduleType` the request names, ordered by the name that identifies one and paged with the opaque `nextToken` it mints.",
+     "tests": 0
+    },
+    {
+     "operation": "ListSourcesForS3TableIntegration",
+     "level": "works",
+     "notes": "Implemented: reports the data-source associations of the S3 Table Integration the request's `integrationArn` names — each with the data source the associate named, the status the clock has made due and the instant it was created — in the order they were associated, paged by `maxResults` through an opaque `nextToken`, and writes nothing.",
+     "tests": 0
+    },
+    {
+     "operation": "ListSyslogConfigurations",
+     "level": "works",
+     "notes": "Implemented: enumerates the syslog configurations stored on this account's log groups, honouring the log-group and VPC-endpoint filters and the page bounds.",
+     "tests": 0
+    },
+    {
+     "operation": "ListTagsForResource",
+     "level": "works",
+     "notes": "Reports the tag set the resource `resourceArn` names holds, read from that resource's own record — the same set `TagResource` writes.",
+     "tests": 0
+    },
+    {
+     "operation": "ListTagsLogGroup",
+     "level": "works",
+     "notes": "Reports the tags of the log group `logGroupName` names — the group's own tag set, the one `TagLogGroup`, `UntagLogGroup`, `TagResource` and `UntagResource` write and `ListTagsForResource` reports.",
+     "tests": 0
+    },
+    {
+     "operation": "PutAccountPolicy",
+     "level": "works",
+     "notes": "Implemented: creates or updates one account-level policy in the shared store, keyed by the `(policyType, policyName)` pair that identifies it, and reports it back.",
+     "tests": 0
+    },
+    {
+     "operation": "PutBearerTokenAuthentication",
+     "level": "works",
+     "notes": "Implemented: records the named log group's bearer-token authentication state in the shared store, where `DescribeLogGroups` projects it as `LogGroup$bearerTokenAuthenticationEnabled`.",
+     "tests": 0
+    },
+    {
+     "operation": "PutDataProtectionPolicy",
+     "level": "works",
+     "notes": "The data protection policy of ONE log group: `PutDataProtectionPolicy` stores it on the group its `logGroupIdentifier` names (the operation \"applies to only the specified log group\"), `GetDataProtectionPolicy` reports it back and `DeleteDataProtectionPolicy` removes it.",
+     "tests": 0
+    },
+    {
+     "operation": "PutDeliveryDestination",
+     "level": "works",
+     "notes": "Creates or REPLACES the named delivery destination in this account's state and reports the stored record: \"If you use this operation to update an existing delivery destination, all the current delivery destination parameters are overwritten with the new parameter values that you specify.\"",
+     "tests": 0
+    },
+    {
+     "operation": "PutDeliveryDestinationPolicy",
+     "level": "works",
+     "notes": "Assigns the IAM policy the request carries to the delivery destination it names, so the destination holds exactly that policy afterwards and a later assignment replaces it.",
+     "tests": 0
+    },
+    {
+     "operation": "PutDeliverySource",
+     "level": "works",
+     "notes": "Creates the named delivery source in this account's state, or UPDATES the one already stored under that name (\"If you use this operation to update an existing delivery source, all the current delivery source parameters are overwritten with the new parameter values that you specify\"), and reports the stored record.",
+     "tests": 0
+    },
+    {
+     "operation": "PutDestination",
+     "level": "works",
+     "notes": "Creates — or, under a `destinationName` the account already holds, UPDATES — one logical destination in this account's state from the `targetArn` and `roleArn` the request names, and reports the stored record.",
+     "tests": 0
+    },
+    {
+     "operation": "PutDestinationPolicy",
+     "level": "works",
+     "notes": "Creates — or, on a destination that already holds one, UPDATES — the access policy of one logical destination this account holds, storing the IAM policy document the request carries VERBATIM on that destination, which is what `DescribeDestinations` reports for it afterwards.",
+     "tests": 0
+    },
+    {
+     "operation": "PutIndexPolicy",
+     "level": "works",
+     "notes": "The field index policy of ONE log group: `PutIndexPolicy` stores it on the group its `logGroupIdentifier` names (a log-group level policy is named by nothing but that group, so a later put REPLACES it), `DescribeIndexPolicies` reports it back ahead of any account-wide `FIELD_INDEX_POLICY`, and `DeleteIndexPolicy` removes it.",
+     "tests": 0
+    },
+    {
+     "operation": "PutIntegration",
+     "level": "works",
+     "notes": "Implemented: creates ONE integration between CloudWatch Logs and OpenSearch Service from the `resourceConfig` the request names, stores it PROVISIONING with the instant the clock owes it ACTIVE, and hands back its name and that status — or refuses a request whose ARNs do not name the resources they must, a put onto an integration the account already holds (\"You can't modify an existing integration\"), or one past the account's single-integration limit.",
+     "tests": 0
+    },
+    {
+     "operation": "PutLogEvents",
+     "level": "works",
+     "notes": "Implemented: admits each event of the batch against the clock-relative ingestion window, appends only the admitted ones to the named stream in the shared store, stamping each with an ingestion time, reports the refused ones in `rejectedLogEventsInfo`, and mints the stream's next sequence token.",
+     "tests": 0
+    },
+    {
+     "operation": "PutLogGroupDeletionProtection",
+     "level": "works",
+     "notes": "Implemented: records the log group's deletion-protection flag, which is what `DeleteLogGroup` consults before removing the group.",
+     "tests": 0
+    },
+    {
+     "operation": "PutMetricFilter",
+     "level": "works",
+     "notes": "Implemented: creates or updates the metric filter `filterName` names on the log group in the shared store, so `DescribeMetricFilters` reports it back.",
+     "tests": 0
+    },
+    {
+     "operation": "PutQueryDefinition",
+     "level": "works",
+     "notes": "Implemented: creates or updates one saved CloudWatch Logs Insights query definition in the shared store, so `DescribeQueryDefinitions` reports it back.",
+     "tests": 0
+    },
+    {
+     "operation": "PutResourcePolicy",
+     "level": "works",
+     "notes": "Implemented: creates or updates a resource policy in the shared store — an account-scoped one when the request names no `resourceArn`, otherwise the single policy attached to the log group that ARN names.",
+     "tests": 0
+    },
+    {
+     "operation": "PutRetentionPolicy",
+     "level": "works",
+     "notes": "Sets the retention of one existing log group: `retentionInDays` is stored on the group named by `logGroupName`, replacing whatever retention it was at, and every later read of that group reports it.",
+     "tests": 0
+    },
+    {
+     "operation": "PutStorageTierPolicy",
+     "level": "works",
+     "notes": "Sets the account's storage tier policy: the `storageTier` the request names becomes the account's tier, replacing whatever tier it was at, and `lastUpdatedTime` becomes the instant of this put.",
+     "tests": 0
+    },
+    {
+     "operation": "PutSubscriptionFilter",
+     "level": "works",
+     "notes": "Implemented: creates or updates the subscription filter `filterName` names on the log group in the shared store, so `DescribeSubscriptionFilters` reports it back.",
+     "tests": 0
+    },
+    {
+     "operation": "PutSyslogConfiguration",
+     "level": "works",
+     "notes": "Implemented: stores the syslog configuration for the log group its `logGroupIdentifier` names, keyed by the VPC endpoint it ingests through, so a put under an endpoint already configured updates that configuration in place.",
+     "tests": 0
+    },
+    {
+     "operation": "PutTransformer",
+     "level": "works",
+     "notes": "Implemented: validates `transformerConfig` as a transformer pipeline — each element names exactly one processor, the first is a parse-type processor and a parser for an AWS-vended log format appears nowhere else — then stores the log-group level transformer it describes on the log group `logGroupIdentifier` names, so `GetTransformer` reports it back and the group's ingest applies it.",
+     "tests": 0
+    },
+    {
+     "operation": "StartLiveTail",
+     "level": "works",
+     "notes": "`POST / -> 200` (`X-Amz-Target: Logs_20140328.StartLiveTail`).",
+     "tests": 0
+    },
+    {
+     "operation": "StartQuery",
+     "level": "works",
+     "notes": "Implemented: compiles the query string in the language the request names, resolves the log groups it reads from the ONE place that language names them in, and stores the query `DescribeQueries` then reports.",
+     "tests": 0
+    },
+    {
+     "operation": "StopQuery",
+     "level": "works",
+     "notes": "Implemented: stops the CloudWatch Logs Insights query `queryId` names, so the query `DescribeQueries` reports is `Cancelled` and owes the clock no completion.",
+     "tests": 0
+    },
+    {
+     "operation": "TagLogGroup",
+     "level": "works",
+     "notes": "Adds or updates the tags of the log group `logGroupName` names, merging the request's tags into the set that group already holds: a key it does not carry is added, a key it does carry takes the new value, and every other key is left where it is.",
+     "tests": 0
+    },
+    {
+     "operation": "TagResource",
+     "level": "works",
+     "notes": "Assigns tags to the resource `resourceArn` names, merging them into the tag set that resource already holds: a key it does not carry is added, a key it does carry takes the new value, and every other key is left where it is.",
+     "tests": 0
+    },
+    {
+     "operation": "TestMetricFilter",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 0
+    },
+    {
+     "operation": "TestTransformer",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "UntagLogGroup",
+     "level": "works",
+     "notes": "Removes the tags `tags` names from the log group `logGroupName` names: each key it names leaves the group's tag set and every key it does not name stays where it is — the same one set `TagLogGroup`, `TagResource`, `ListTagsLogGroup` and `ListTagsForResource` write and read.",
+     "tests": 0
+    },
+    {
+     "operation": "UntagResource",
+     "level": "works",
+     "notes": "Removes the tag keys the request names from the tag set the resource `resourceArn` names holds, on that resource's own record — the same set `TagResource` writes and `ListTagsForResource` reports.",
+     "tests": 0
+    },
+    {
+     "operation": "UpdateAnomaly",
+     "level": "works",
+     "notes": "Implemented: suppresses — or stops suppressing — one anomaly or one pattern of the anomaly detector the request names.",
+     "tests": 0
+    },
+    {
+     "operation": "UpdateDeliveryConfiguration",
+     "level": "works",
+     "notes": "Implemented: decides the caller's identity-based IAM policies for `logs:UpdateDeliveryConfiguration` on the delivery the request names, refusing an unauthorized call with `AccessDeniedException` before anything is read or written, then changes the configuration members of the one stored delivery the request's `id` names, leaving its source and destination as they are.",
+     "tests": 0
+    },
+    {
+     "operation": "UpdateLogAnomalyDetector",
+     "level": "works",
+     "notes": "Implemented: writes the configuration members the request names onto the stored anomaly detector the ARN identifies, pauses or restarts it as the request asks, and stamps it as modified — or refuses an ARN no detector of this account is stored under, and a filter pattern the filter-pattern syntax does not admit.",
+     "tests": 0
+    },
+    {
+     "operation": "UpdateLookupTable",
+     "level": "works",
+     "notes": "Implemented: replaces the WHOLE content of the lookup table the request's ARN names with the CSV body it carries — re-deriving the table's column names and record count from that body — applies the description and KMS key the request named, and hands back the table's ARN and the instant of the write.",
+     "tests": 0
+    },
+    {
+     "operation": "UpdateScheduledQuery",
+     "level": "works",
+     "notes": "Writes the configuration of one scheduled query the account holds, named by \"The ARN or name of the scheduled query to update\", and reports the query as it then stands.",
+     "tests": 0
+    }
+   ]
+  },
+  {
+   "service": "eventbridge",
+   "name": "Amazon EventBridge",
+   "operations": [
+    {
+     "operation": "ActivateEventSource",
+     "level": "works",
+     "notes": "Turns a partner event source's ingestion back on, in `crate::state`.",
+     "tests": 0
+    },
+    {
+     "operation": "CancelReplay",
+     "level": "works",
+     "notes": "Cancels a replay that is still running: the replay stops re-publishing and settles cancelled rather than completed.",
+     "tests": 0
+    },
+    {
+     "operation": "CreateApiDestination",
+     "level": "works",
+     "notes": "Creates an API destination: the HTTP endpoint, method and connection EventBridge invokes when a rule targets it.",
+     "tests": 0
+    },
+    {
+     "operation": "CreateArchive",
+     "level": "works",
+     "notes": "Creates an archive: the record of which events of one event bus are kept for replay.",
+     "tests": 0
+    },
+    {
+     "operation": "CreateConnection",
+     "level": "works",
+     "notes": "Creates a connection: the authorization type and credentials EventBridge authorizes with when it invokes an HTTP endpoint on the account's behalf.",
+     "tests": 0
+    },
+    {
+     "operation": "CreateEndpoint",
+     "level": "works",
+     "notes": "This operation writes the global endpoint this service's state holds and `DescribeEndpoint` reports.",
+     "tests": 0
+    },
+    {
+     "operation": "CreateEventBus",
+     "level": "works",
+     "notes": "Creates a custom event bus and stores it in `crate::state`.",
+     "tests": 0
+    },
+    {
+     "operation": "CreatePartnerEventSource",
+     "level": "works",
+     "notes": "Creates a partner event source and offers it to one account, in `crate::state`.",
+     "tests": 0
+    },
+    {
+     "operation": "DeactivateEventSource",
+     "level": "works",
+     "notes": "Stops a partner event source's ingestion, in `crate::state`.",
+     "tests": 0
+    },
+    {
+     "operation": "DeauthorizeConnection",
+     "level": "works",
+     "notes": "Removes a connection's authorization parameters, keeping the connection.",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteApiDestination",
+     "level": "works",
+     "notes": "Deletes the specified API destination: the record is removed from this account's destinations, so a following read or update of that name is the modelled `ResourceNotFoundException` and the name becomes free for a new destination (which mints its own ARN).",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteArchive",
+     "level": "works",
+     "notes": "Deletes one archive: the events it holds and the managed rule that fed it go with it, and the name becomes free again.",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteConnection",
+     "level": "works",
+     "notes": "Deletes a connection.",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteEndpoint",
+     "level": "works",
+     "notes": "Deletes a global endpoint.",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteEventBus",
+     "level": "works",
+     "notes": "Removes a custom or partner event bus from `crate::state`.",
+     "tests": 0
+    },
+    {
+     "operation": "DeletePartnerEventSource",
+     "level": "works",
+     "notes": "Withdraws a partner event source, in `crate::state`.",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteRule",
+     "level": "works",
+     "notes": "Deletes a rule from its event bus.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeApiDestination",
+     "level": "works",
+     "notes": "Reports one API destination: every member it was created with, and the state its connection gives it.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeArchive",
+     "level": "works",
+     "notes": "Reports one archive: every member it was created with, plus how much it has captured.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeConnection",
+     "level": "works",
+     "notes": "Reports the connection `Name` names, out of `crate::state::ComAmazonawsEventbridgeAwseventsState::connections`.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeEndpoint",
+     "level": "works",
+     "notes": "This operation reports the global endpoint `CreateEndpoint` wrote.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeEventBus",
+     "level": "works",
+     "notes": "Reports an event bus from `crate::state`, member for member as it was stored.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeEventSource",
+     "level": "works",
+     "notes": "Reports the partner event source shared with this account, from `crate::state`.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribePartnerEventSource",
+     "level": "works",
+     "notes": "Reports a partner event source to the partner that authored it, from `crate::state`.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeReplay",
+     "level": "works",
+     "notes": "Reports one replay: the archive it replays from, the window it replays, the destination it replays to, and the progress it has made.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeRule",
+     "level": "works",
+     "notes": "Reports one rule, read back from `crate::state`.",
+     "tests": 0
+    },
+    {
+     "operation": "DisableRule",
+     "level": "works",
+     "notes": "Puts a rule's `State` to `DISABLED`, so it stops matching published events while keeping its targets.",
+     "tests": 0
+    },
+    {
+     "operation": "EnableRule",
+     "level": "works",
+     "notes": "Puts a rule's `State` back to `ENABLED`, so it matches published events again.",
+     "tests": 0
+    },
+    {
+     "operation": "ListApiDestinations",
+     "level": "works",
+     "notes": "Lists the account's API destinations in name order, one page at a time.",
+     "tests": 0
+    },
+    {
+     "operation": "ListArchives",
+     "level": "works",
+     "notes": "Lists the account's archives in name order, one page at a time.",
+     "tests": 0
+    },
+    {
+     "operation": "ListConnections",
+     "level": "works",
+     "notes": "Lists the account's connections in name order, one page at a time.",
+     "tests": 0
+    },
+    {
+     "operation": "ListEndpoints",
+     "level": "works",
+     "notes": "This operation reports the global endpoints `CreateEndpoint` wrote, one page at a time.",
+     "tests": 0
+    },
+    {
+     "operation": "ListEventBuses",
+     "level": "works",
+     "notes": "Reports the account's event buses from `crate::state`, in name order.",
+     "tests": 0
+    },
+    {
+     "operation": "ListEventSources",
+     "level": "works",
+     "notes": "Pages through the partner event sources shared with this account, from `crate::state`.",
+     "tests": 0
+    },
+    {
+     "operation": "ListPartnerEventSourceAccounts",
+     "level": "works",
+     "notes": "Pages through the accounts one partner event source was offered to, from `crate::state`.",
+     "tests": 0
+    },
+    {
+     "operation": "ListPartnerEventSources",
+     "level": "works",
+     "notes": "Pages through the partner event sources of one namespace, from `crate::state`.",
+     "tests": 0
+    },
+    {
+     "operation": "ListReplays",
+     "level": "works",
+     "notes": "Lists the account's replays in name order, one page at a time.",
+     "tests": 0
+    },
+    {
+     "operation": "ListRuleNamesByTarget",
+     "level": "works",
+     "notes": "The reverse index of the rule tree: the rules of one event bus that carry a target with the given ARN.",
+     "tests": 0
+    },
+    {
+     "operation": "ListRules",
+     "level": "works",
+     "notes": "Lists the rules on an event bus, a page at a time.",
+     "tests": 0
+    },
+    {
+     "operation": "ListTagsForResource",
+     "level": "works",
+     "notes": "Reports the tags the EventBridge resource an ARN names carries.",
+     "tests": 0
+    },
+    {
+     "operation": "ListTargetsByRule",
+     "level": "works",
+     "notes": "Lists the targets stored against a rule, a page at a time.",
+     "tests": 0
+    },
+    {
+     "operation": "PutEvents",
+     "level": "works",
+     "notes": "Publishes events onto an event bus, routes each one, and delivers it to the targets of every rule it matched.",
+     "tests": 0
+    },
+    {
+     "operation": "PutPartnerEvents",
+     "level": "works",
+     "notes": "Publishes a partner's events onto the customer buses matched with its event sources, through `crate::state`.",
+     "tests": 0
+    },
+    {
+     "operation": "PutPermission",
+     "level": "works",
+     "notes": "Installs a statement on an event bus's resource policy in `crate::state`.",
+     "tests": 0
+    },
+    {
+     "operation": "PutRule",
+     "level": "works",
+     "notes": "Creates or updates a rule on an event bus, storing it in `crate::state`.",
+     "tests": 0
+    },
+    {
+     "operation": "PutTargets",
+     "level": "works",
+     "notes": "Adds or updates the targets of a rule.",
+     "tests": 0
+    },
+    {
+     "operation": "RemovePermission",
+     "level": "works",
+     "notes": "Removes a statement from an event bus's resource policy in `crate::state`.",
+     "tests": 0
+    },
+    {
+     "operation": "RemoveTargets",
+     "level": "works",
+     "notes": "Removes targets from a rule by `Id`.",
+     "tests": 0
+    },
+    {
+     "operation": "StartReplay",
+     "level": "works",
+     "notes": "Starts a replay: re-publishes the events one archive holds, in a window of event time, onto an event bus.",
+     "tests": 0
+    },
+    {
+     "operation": "TagResource",
+     "level": "works",
+     "notes": "Writes the tags a request names onto the EventBridge resource its `ResourceARN` names.",
+     "tests": 0
+    },
+    {
+     "operation": "TestEventPattern",
+     "level": "works",
+     "notes": "Answers whether one event matches one event pattern, without touching any state.",
+     "tests": 0
+    },
+    {
+     "operation": "UntagResource",
+     "level": "works",
+     "notes": "Removes the tags a request's `TagKeys` names from the EventBridge resource its `ResourceARN` names.",
+     "tests": 0
+    },
+    {
+     "operation": "UpdateApiDestination",
+     "level": "works",
+     "notes": "Updates an API destination IN PLACE: each member the request carries replaces the stored one, every member it leaves out keeps its prior value, and the destination's identity — its `ApiDestinationArn` and its `CreationTime` — does not move, so every rule target naming the destination still names it after the update.",
+     "tests": 0
+    },
+    {
+     "operation": "UpdateArchive",
+     "level": "works",
+     "notes": "Updates one archive: the filter it ingests by, how long it keeps what it ingested, its description and the key it is encrypted under.",
+     "tests": 0
+    },
+    {
+     "operation": "UpdateConnection",
+     "level": "works",
+     "notes": "Updates a connection's settings: its description, its authorization type and the credentials behind it.",
+     "tests": 0
+    },
+    {
+     "operation": "UpdateEndpoint",
+     "level": "works",
+     "notes": "This operation applies a write to the global endpoint `CreateEndpoint` stored and reports the merged record back.",
+     "tests": 0
+    },
+    {
+     "operation": "UpdateEventBus",
+     "level": "works",
+     "notes": "Writes an event bus's mutable configuration into `crate::state` and reports the stored record back.",
+     "tests": 0
+    }
+   ]
+  },
+  {
+   "service": "kms",
+   "name": "AWS Key Management Service",
+   "operations": [
+    {
+     "operation": "CancelKeyDeletion",
+     "level": "works",
+     "notes": "Reverses a scheduled deletion: the key leaves `PendingDeletion` for `Disabled` and its pending-deletion bookkeeping (the deletion date and the waiting period) is dropped, so every later operation sees a key that is merely disabled.",
+     "tests": 25
+    },
+    {
+     "operation": "ConnectCustomKeyStore",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 2
+    },
+    {
+     "operation": "CreateAlias",
+     "level": "works",
+     "notes": "Persists a friendly name for the KMS key `TargetKeyId` names, so every operation taking a `KeyId` resolves that name to the key afterwards.",
+     "tests": 56
+    },
+    {
+     "operation": "CreateCustomKeyStore",
+     "level": "works",
+     "notes": "Creates one custom key store from the request and persists it, so every later reader serves the record this call left behind.",
+     "tests": 4
+    },
+    {
+     "operation": "CreateGrant",
+     "level": "works",
+     "notes": "Persists a grant on the KMS key `KeyId` names and answers the grant's id together with a fresh grant token.",
+     "tests": 60
+    },
+    {
+     "operation": "CreateKey",
+     "level": "works",
+     "notes": "Mints a customer managed KMS key, persists it in `crate::state`, and answers with the `KeyMetadata` computed from that record — the same metadata `DescribeKey` reports afterwards.",
+     "tests": 1032
+    },
+    {
+     "operation": "Decapsulate",
+     "level": "works",
+     "notes": "Runs the DECAPSULATION direction of the key-encapsulation mechanism the named KMS key's `KeySpec` names, and answers with the shared secret the ciphertext yields under that key's private half.",
+     "tests": 8
+    },
+    {
+     "operation": "Decrypt",
+     "level": "works",
+     "notes": "Returns the plaintext of a ciphertext this service can open, which is one of two kinds.",
+     "tests": 146
+    },
+    {
+     "operation": "DeleteAlias",
+     "level": "works",
+     "notes": "Forgets one alias, so the name stops resolving to anything.",
+     "tests": 56
+    },
+    {
+     "operation": "DeleteCustomKeyStore",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 1
+    },
+    {
+     "operation": "DeleteImportedKeyMaterial",
+     "level": "works",
+     "notes": "Deletes the imported key material of the KMS key a `KeyId` names, which leaves that key waiting for key material again.",
+     "tests": 13
+    },
+    {
+     "operation": "DeriveSharedSecret",
+     "level": "works",
+     "notes": "Runs the Elliptic Curve Cryptography Cofactor Diffie-Hellman Primitive (ECDH) between the private half of the named KMS key's elliptic curve key pair and the peer public key the request submits, and answers the raw shared secret it derives.",
+     "tests": 8
+    },
+    {
+     "operation": "DescribeCustomKeyStores",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 8
+    },
+    {
+     "operation": "DescribeKey",
+     "level": "works",
+     "notes": "Reports the stored `KeyMetadata` of the key a `KeyId` names, in every form KMS accepts (key id, key ARN, `alias/<name>`, alias ARN).",
+     "tests": 357
+    },
+    {
+     "operation": "DisableKey",
+     "level": "works",
+     "notes": "Moves a key to the `Disabled` key state, so it can no longer be used in cryptographic operations.",
+     "tests": 129
+    },
+    {
+     "operation": "DisableKeyRotation",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 5
+    },
+    {
+     "operation": "DisconnectCustomKeyStore",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 2
+    },
+    {
+     "operation": "EnableKey",
+     "level": "works",
+     "notes": "Moves a key back to the `Enabled` key state, so it can be used in cryptographic operations again.",
+     "tests": 108
+    },
+    {
+     "operation": "EnableKeyRotation",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 9
+    },
+    {
+     "operation": "Encapsulate",
+     "level": "works",
+     "notes": "Runs the ENCAPSULATION direction of the key-encapsulation mechanism the named KMS key's `KeySpec` names, and answers with the shared secret it produced, the ciphertext a holder of that key recovers the same secret from, and the mechanism it ran.",
+     "tests": 8
+    },
+    {
+     "operation": "Encrypt",
+     "level": "partial",
+     "notes": "Seals a plaintext under the key material of the KMS key a `KeyId` names.",
+     "tests": 130,
+     "issues": [
+      {
+       "id": "20261127T133034Z-kms-dryrun-refusals-carry-the-wrong-message-and.md",
+       "title": "DryRun refusals carry the wrong message, and Decrypt judges the ciphertext before the dry run"
+      }
+     ]
+    },
+    {
+     "operation": "GenerateDataKey",
+     "level": "partial",
+     "notes": "Generates a data key, returns it both in the clear and sealed under the key material of the KMS key a `KeyId` names.",
+     "tests": 32,
+     "issues": [
+      {
+       "id": "20261127T133034Z-kms-grant-tokens-narrow-authorization-instead-of-adding.md",
+       "title": "grant tokens narrow authorization instead of adding to it — authorized data-plane calls are refused 400"
+      }
+     ]
+    },
+    {
+     "operation": "GenerateDataKeyPair",
+     "level": "works",
+     "notes": "Generates a fresh asymmetric key pair of the requested `KeyPairSpec` and answers BOTH halves in the clear — the public key and the plaintext private key — together with a copy of that same private key sealed under the key material of the symmetric encryption KMS key a `KeyId` names.",
+     "tests": 9
+    },
+    {
+     "operation": "GenerateDataKeyPairWithoutPlaintext",
+     "level": "works",
+     "notes": "Generates a fresh asymmetric key pair of the requested `KeyPairSpec`, seals the private key under the key material of the symmetric encryption KMS key a `KeyId` names, and answers the plaintext public key with the sealed private key ALONE.",
+     "tests": 8
+    },
+    {
+     "operation": "GenerateDataKeyWithoutPlaintext",
+     "level": "works",
+     "notes": "Draws a data key of the requested length from the OS CSPRNG, seals it under the key material of the symmetric encryption KMS key a `KeyId` names, and answers the sealed copy ALONE.",
+     "tests": 10
+    },
+    {
+     "operation": "GenerateMac",
+     "level": "works",
+     "notes": "Computes the HMAC of the caller's message under the key material of the HMAC KMS key a `KeyId` names, with the MAC algorithm the request asks for, and answers that HMAC, the key's ARN and the algorithm it was produced with.",
+     "tests": 15
+    },
+    {
+     "operation": "GenerateRandom",
+     "level": "works",
+     "notes": "Returns a random byte string drawn from the OS CSPRNG, as long as the request's `NumberOfBytes` asks for.",
+     "tests": 4
+    },
+    {
+     "operation": "GetKeyLastUsage",
+     "level": "works",
+     "notes": "Reports when the KMS key a `KeyId` names was last used in a successful cryptographic operation, as KMS's OWN usage tracking records it.",
+     "tests": 8
+    },
+    {
+     "operation": "GetKeyPolicy",
+     "level": "works",
+     "notes": "Reports the key policy a KMS key holds — the document `CreateKey` attached or `PutKeyPolicy` last replaced it with, served under the only name KMS serves a policy under and in the one layout KMS reports a key policy in (`crate::state::attached_key_policy`, which is the layout the key holds it in).",
+     "tests": 52
+    },
+    {
+     "operation": "GetKeyRotationStatus",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 22
+    },
+    {
+     "operation": "GetParametersForImport",
+     "level": "works",
+     "notes": "Generates the wrapping key pair and the import token a caller needs to import key material for the KMS key a `KeyId` names.",
+     "tests": 33
+    },
+    {
+     "operation": "GetPublicKey",
+     "level": "works",
+     "notes": "Reports the PUBLIC half of the key pair of the asymmetric KMS key a `KeyId` names, with what a caller needs to use it safely outside KMS.",
+     "tests": 28
+    },
+    {
+     "operation": "ImportKeyMaterial",
+     "level": "works",
+     "notes": "Imports the key material a caller wrapped under the public key `GetParametersForImport` handed out, making the KMS key a `KeyId` names usable.",
+     "tests": 32
+    },
+    {
+     "operation": "ListAliases",
+     "level": "works",
+     "notes": "Pages over the aliases this Region's endpoint holds.",
+     "tests": 35
+    },
+    {
+     "operation": "ListGrants",
+     "level": "works",
+     "notes": "Reports the grants the store holds for the KMS key `KeyId` names, in grant id order, filtered and paged as the request asks.",
+     "tests": 54
+    },
+    {
+     "operation": "ListKeyPolicies",
+     "level": "works",
+     "notes": "Reports the names of the key policies attached to the KMS key a `KeyId` names.",
+     "tests": 8
+    },
+    {
+     "operation": "ListKeyRotations",
+     "level": "works",
+     "notes": "Reports the key materials of the KMS key a `KeyId` names — the rotations it has had, and optionally the material it was created with.",
+     "tests": 9
+    },
+    {
+     "operation": "ListKeys",
+     "level": "works",
+     "notes": "Pages over the keys this Region's endpoint holds, in creation order.",
+     "tests": 7
+    },
+    {
+     "operation": "ListResourceTags",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 35
+    },
+    {
+     "operation": "ListRetirableGrants",
+     "level": "works",
+     "notes": "Reports the grants the store holds whose retiring principal is the one the request names, across every key in this account and Region, in grant id order, paged as asked.",
+     "tests": 10
+    },
+    {
+     "operation": "PutKeyPolicy",
+     "level": "partial",
+     "notes": "Attaches a key policy to a KMS key: the document the request carries REPLACES the one the key holds under the only name KMS serves a policy under, and `GetKeyPolicy` reads it back.",
+     "tests": 90,
+     "issues": [
+      {
+       "id": "20261030T064057Z-kms-5-net-new-root-causes-decrypt-s.md",
+       "title": "5 net-new root causes — Decrypt's KeyId/EncryptionAlgorithm combination rule is not checked before the blob, PutKeyPolicy has no lockout check and resolves no principals, the AWS-managed key catalogue is still empty, and ScheduleKeyDeletion's range refusal lost its message"
+      }
+     ]
+    },
+    {
+     "operation": "ReEncrypt",
+     "level": "works",
+     "notes": "Opens the ciphertext with the key material that sealed it and re-seals the recovered plaintext under the destination KMS key.",
+     "tests": 12
+    },
+    {
+     "operation": "ReplicateKey",
+     "level": "works",
+     "notes": "Replicates a multi-Region primary key into another Region: the replica is a key of its own in that Region, sharing the set's key id, key material, key spec, key usage, key material origin and automatic rotation status, and carrying the description, key policy and tags this request gives it.",
+     "tests": 52
+    },
+    {
+     "operation": "RetireGrant",
+     "level": "works",
+     "notes": "Deletes the grant the request identifies — by grant token, or by the grant's key ARN and grant id — so the permissions it carried are gone from the next request on.",
+     "tests": 17
+    },
+    {
+     "operation": "RevokeGrant",
+     "level": "works",
+     "notes": "Deletes the grant `GrantId` names on the KMS key `KeyId` names, so the permissions it carried are gone from the next request on.",
+     "tests": 46
+    },
+    {
+     "operation": "RotateKeyOnDemand",
+     "level": "works",
+     "notes": "Replaces the key material of a symmetric encryption KMS key with a freshly generated version, retaining the version it replaces so ciphertext sealed under it still decrypts, and records the rotation on the key.",
+     "tests": 8
+    },
+    {
+     "operation": "ScheduleKeyDeletion",
+     "level": "works",
+     "notes": "Moves a key into the `PendingDeletion` state for a waiting period and records when that period ends.",
+     "tests": 1033
+    },
+    {
+     "operation": "Sign",
+     "level": "works",
+     "notes": "Signs the caller's message with the PRIVATE half of the key pair of the asymmetric KMS key a `KeyId` names, and answers that signature, the key's ARN and the algorithm it was produced with.",
+     "tests": 24
+    },
+    {
+     "operation": "TagResource",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 25
+    },
+    {
+     "operation": "UntagResource",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 13
+    },
+    {
+     "operation": "UpdateAlias",
+     "level": "works",
+     "notes": "Points an EXISTING alias at another KMS key.",
+     "tests": 9
+    },
+    {
+     "operation": "UpdateCustomKeyStore",
+     "level": "works",
+     "notes": "Changes the properties of the custom key store a `CustomKeyStoreId` names.",
+     "tests": 3
+    },
+    {
+     "operation": "UpdateKeyDescription",
+     "level": "works",
+     "notes": "Replaces the stored description of the key a `KeyId` names, so the `DescribeKey` that follows reports the value just written.",
+     "tests": 11
+    },
+    {
+     "operation": "UpdatePrimaryRegion",
+     "level": "works",
+     "notes": "Moves the primary-key designation of a multi-Region key set to a Region that already holds a replica of it, and makes the former primary key a replica.",
+     "tests": 16
+    },
+    {
+     "operation": "Verify",
+     "level": "works",
+     "notes": "Judges whether a signature the caller presents is a signature of the caller's message under the key pair of the asymmetric KMS key a `KeyId` names, and answers that the signature is valid, beside the key's ARN and the algorithm it was checked with.",
+     "tests": 22
+    },
+    {
+     "operation": "VerifyMac",
+     "level": "works",
+     "notes": "Recomputes the HMAC of the caller's message under the key material of the HMAC KMS key a `KeyId` names, with the MAC algorithm the request asks for, and compares it with the HMAC the request carries.",
+     "tests": 12
+    }
+   ]
+  },
+  {
    "service": "s3",
    "name": "Amazon Simple Storage Service",
    "operations": [
@@ -885,6 +2307,476 @@
    ]
   },
   {
+   "service": "secretsmanager",
+   "name": "AWS Secrets Manager",
+   "operations": [
+    {
+     "operation": "AssociateCrossAccountReplica",
+     "level": "works",
+     "notes": "Links a primary secret in this account to the cross-account replica of it another account created, and starts replication to that replica: the link both secrets report and the status the clock moves to `InSync` live in this service's store.",
+     "tests": 0
+    },
+    {
+     "operation": "BatchGetSecretValue",
+     "level": "works",
+     "notes": "Reads the current value of up to twenty secrets in one call: the caller either lists the secrets or selects them with filters, a problem with the REQUEST fails the whole call, and a problem with ONE secret is an entry in `Errors` inside a 200.",
+     "tests": 22
+    },
+    {
+     "operation": "CancelRotateSecret",
+     "level": "works",
+     "notes": "Turns automatic rotation off for a stored secret: rotation is reported off and the schedule stops making a rotation due, while the rotation function, rules and external-rotation metadata the secret holds stay stored, so a later `RotateSecret` can rotate with the values already there.",
+     "tests": 21
+    },
+    {
+     "operation": "CreateSecret",
+     "level": "works",
+     "notes": "Creates a secret under the caller's `Name`, allocates its ARN as the name plus a hyphen and six random characters, and — when the request carries a value — stores an initial version labelled `AWSCURRENT`.",
+     "tests": 533
+    },
+    {
+     "operation": "DeleteResourcePolicy",
+     "level": "works",
+     "notes": "Detaches the resource-based permission policy document from a secret.",
+     "tests": 28
+    },
+    {
+     "operation": "DeleteSecret",
+     "level": "works",
+     "notes": "Schedules a stored secret for deletion after a recovery window, or — with `ForceDeleteWithoutRecovery` — removes it outright.",
+     "tests": 565
+    },
+    {
+     "operation": "DescribeSecret",
+     "level": "works",
+     "notes": "Reports a stored secret's metadata and the live staging state of its versions.",
+     "tests": 315
+    },
+    {
+     "operation": "DisassociateCrossAccountReplica",
+     "level": "works",
+     "notes": "Removes the link between a primary secret in this account and its cross-account replica, and stops replication to that replica: the replica is left standing with the values already replicated into it, reporting `Detached`.",
+     "tests": 0
+    },
+    {
+     "operation": "GetRandomPassword",
+     "level": "works",
+     "notes": "Generates a password from the character types the request leaves included, draws every character from the OS CSPRNG, and persists nothing: the password is never stored, so a second call with the same request answers a different password.",
+     "tests": 10
+    },
+    {
+     "operation": "GetResourcePolicy",
+     "level": "works",
+     "notes": "Reports the resource-based policy document attached to a secret: the policy `PutResourcePolicy` stored on it, in the layout this service reports a policy in, and omitted while the secret carries none.",
+     "tests": 39
+    },
+    {
+     "operation": "GetSecretValue",
+     "level": "works",
+     "notes": "Returns a stored secret version's value.",
+     "tests": 295
+    },
+    {
+     "operation": "ListResourcePolicies",
+     "level": "works",
+     "notes": "Reports the NAMES of the resource-based policies attached to a secret, which is the one `default` policy while a document is attached and nothing while none is, paged the way every listing of this service pages.",
+     "tests": 0
+    },
+    {
+     "operation": "ListSecretVersionIds",
+     "level": "works",
+     "notes": "Reports the versions one secret holds, in the order they were created, paged by `MaxResults`/`NextToken`.",
+     "tests": 57
+    },
+    {
+     "operation": "ListSecrets",
+     "level": "partial",
+     "notes": "Lists stored secrets: filtered, sorted, and paged with an opaque `NextToken` that resumes where the previous page ended.",
+     "tests": 29,
+     "issues": [
+      {
+       "id": "20261127T124058Z-secretsmanager-the-schema-validation-message-renderer-drops-the.md",
+       "title": "the schema-validation message renderer drops the offending value, mis-elides it and strips regex anchors"
+      }
+     ]
+    },
+    {
+     "operation": "PutResourcePolicy",
+     "level": "works",
+     "notes": "Attaches a resource-based permission policy document to a secret, replacing whatever policy it carried.",
+     "tests": 37
+    },
+    {
+     "operation": "PutSecretValue",
+     "level": "works",
+     "notes": "Appends a new version to a stored secret and moves the staging labels the request claims onto it — `AWSCURRENT` by default, which demotes the version it was taken from to `AWSPREVIOUS`.",
+     "tests": 112
+    },
+    {
+     "operation": "RemoveRegionsFromReplication",
+     "level": "works",
+     "notes": "Deletes the secret's replicas in the Regions the caller names and reports the replication view that is left.",
+     "tests": 22
+    },
+    {
+     "operation": "ReplicateSecretToRegions",
+     "level": "works",
+     "notes": "Records a replica of a stored secret in each requested Region and reports the secret's replication view.",
+     "tests": 16
+    },
+    {
+     "operation": "RestoreSecret",
+     "level": "works",
+     "notes": "Cancels a scheduled deletion of a secret by dropping its `DeletionDate` stamp, leaving every version and staging label the secret holds untouched.",
+     "tests": 36
+    },
+    {
+     "operation": "RotateSecret",
+     "level": "partial",
+     "notes": "Configures rotation for a stored secret and starts a rotation: it persists the rotation function, rules and external-rotation metadata the call names (leaving anything it does not name at what the secret already holds), enables rotation, recomputes the next due instant from the schedule, and stakes `AWSPENDING` on the id of the version the rotation will create.",
+     "tests": 57,
+     "issues": [
+      {
+       "id": "20261027T052624Z-dynamodb-lambda-s3-secretsmanager-secretsmanager-rotatesecret-never-drives-a-rotation-so-awspending.md",
+       "title": "RotateSecret never drives a rotation, so AWSPENDING is never promoted to AWSCURRENT and the call never completes"
+      },
+      {
+       "id": "20261028T061500Z-secretsmanager-rotatesecret-rotateimmediately-true-never-runs-the-rotation.md",
+       "title": "RotateSecret(RotateImmediately=true) never runs the rotation function, so AWSCURRENT never moves to a new version and the old version is never demoted to AWSPREVIOUS (1 cause)"
+      },
+      {
+       "id": "20261030T010250Z-secretsmanager-rotatesecret-after-restoresecret-is-accepted-but-never.md",
+       "title": "RotateSecret after RestoreSecret is accepted but never rotates — AWSCURRENT never moves off the pre-rotation version, so the restore-then-rotate path hangs (1 cause)"
+      },
+      {
+       "id": "20261129T213240Z-lambda-logs-secretsmanager-secretsmanager-a-rotation-whose-testsecret-step-fails-never.md",
+       "title": "a rotation whose testSecret step fails never settles — neither the held-back AWSCURRENT nor a terminal rotation state is observable"
+      }
+     ]
+    },
+    {
+     "operation": "StopReplicationToReplica",
+     "level": "works",
+     "notes": "Promotes the replica of a secret in the Region this request is signed for to a secret of its own.",
+     "tests": 7
+    },
+    {
+     "operation": "TagResource",
+     "level": "works",
+     "notes": "Attaches tags to a stored secret: a key the secret does not carry yet is appended, and a key it already carries has its value replaced.",
+     "tests": 17
+    },
+    {
+     "operation": "UntagResource",
+     "level": "works",
+     "notes": "Removes the named tag keys from a stored secret, with both halves of each tag.",
+     "tests": 13
+    },
+    {
+     "operation": "UpdateSecret",
+     "level": "works",
+     "notes": "Modifies a secret's metadata — its description, its KMS key and its external `Type` — and, when the call carries a value, stores that value as a new version the staging label `AWSCURRENT` moves to.",
+     "tests": 24
+    },
+    {
+     "operation": "UpdateSecretVersionStage",
+     "level": "works",
+     "notes": "Moves a staging label between the versions of a secret, and takes one off the version that holds it — the label moves one version at a time, and moving `AWSCURRENT` leaves `AWSPREVIOUS` on the version it came from.",
+     "tests": 23
+    },
+    {
+     "operation": "ValidateResourcePolicy",
+     "level": "works",
+     "notes": "Validates a resource policy document and reports the outcome: a document that is not a policy document is refused with `MalformedPolicyDocumentException`, and one that fails a reported check comes back with `PolicyValidationPassed` false and an entry naming each failed check.",
+     "tests": 12
+    }
+   ]
+  },
+  {
+   "service": "sns",
+   "name": "Amazon Simple Notification Service",
+   "operations": [
+    {
+     "operation": "AddPermission",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 10
+    },
+    {
+     "operation": "CheckIfPhoneNumberIsOptedOut",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 4
+    },
+    {
+     "operation": "ConfirmSubscription",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 12
+    },
+    {
+     "operation": "CreatePlatformApplication",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 12
+    },
+    {
+     "operation": "CreatePlatformEndpoint",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 6
+    },
+    {
+     "operation": "CreateSMSSandboxPhoneNumber",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 5
+    },
+    {
+     "operation": "CreateTopic",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 828
+    },
+    {
+     "operation": "DeleteEndpoint",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 7
+    },
+    {
+     "operation": "DeletePlatformApplication",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 12
+    },
+    {
+     "operation": "DeleteSMSSandboxPhoneNumber",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 5
+    },
+    {
+     "operation": "DeleteTopic",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 832
+    },
+    {
+     "operation": "GetDataProtectionPolicy",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 0
+    },
+    {
+     "operation": "GetEndpointAttributes",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 4
+    },
+    {
+     "operation": "GetPlatformApplicationAttributes",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 9
+    },
+    {
+     "operation": "GetSMSAttributes",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 8
+    },
+    {
+     "operation": "GetSMSSandboxAccountStatus",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 3
+    },
+    {
+     "operation": "GetSubscriptionAttributes",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 214
+    },
+    {
+     "operation": "GetTopicAttributes",
+     "level": "partial",
+     "notes": "## Shape of an operation",
+     "tests": 196,
+     "issues": [
+      {
+       "id": "20261128T154320Z-sns-request-envelope-handling-refuses-origin-bearing-unsigned.md",
+       "title": "request-envelope handling refuses Origin-bearing, unsigned and presigned requests instead of answering them"
+      }
+     ]
+    },
+    {
+     "operation": "ListEndpointsByPlatformApplication",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 3
+    },
+    {
+     "operation": "ListOriginationNumbers",
+     "level": "works",
+     "notes": "Reports one page of the dedicated origination numbers this account holds from persisted state, oldest first, and writes nothing.",
+     "tests": 2
+    },
+    {
+     "operation": "ListPhoneNumbersOptedOut",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 3
+    },
+    {
+     "operation": "ListPlatformApplications",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 3
+    },
+    {
+     "operation": "ListSMSSandboxPhoneNumbers",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 6
+    },
+    {
+     "operation": "ListSubscriptions",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 32
+    },
+    {
+     "operation": "ListSubscriptionsByTopic",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 99
+    },
+    {
+     "operation": "ListTagsForResource",
+     "level": "works",
+     "notes": "Reports the tag set the named topic HOLDS, read from this service's topic records — the same records `CreateTopic` writes its `Tags` into.",
+     "tests": 38
+    },
+    {
+     "operation": "ListTopics",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 20
+    },
+    {
+     "operation": "OptInPhoneNumber",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 2
+    },
+    {
+     "operation": "Publish",
+     "level": "partial",
+     "notes": "## Shape of an operation",
+     "tests": 305,
+     "issues": [
+      {
+       "id": "20261125T032512Z-sns-the-signed-notification-envelope-announces-signingcerturl-at.md",
+       "title": "the signed notification envelope announces SigningCertURL at the real AWS regional host sns.<region>.amazonaws.com — an address no emulator listener serves — so a subscriber's certificate fetch never lands and the https push flow stays ungraded (2 causes)"
+      }
+     ]
+    },
+    {
+     "operation": "PublishBatch",
+     "level": "partial",
+     "notes": "## Shape of an operation",
+     "tests": 37,
+     "issues": [
+      {
+       "id": "20261129T214620Z-sns-4-net-new-causes-publishbatch-answers-200.md",
+       "title": "4 net-new causes — PublishBatch answers 200 with per-entry Failed rows for fault classes AWS refuses request-level, and ConfirmSubscription mis-authenticates, topic-scopes and mis-classifies confirmation tokens"
+      },
+      {
+       "id": "20261130T204659Z-sns-publishbatch-still-refuses-the-whole-call-for.md",
+       "title": "PublishBatch still refuses the whole call for per-entry parameter faults instead of returning 200 with per-entry Failed rows"
+      },
+      {
+       "id": "20261202T055127Z-sns-2-net-new-wire-causes-publishbatch-refuses.md",
+       "title": "2 net-new wire causes — PublishBatch refuses an all-entries-invalid batch instead of 200 with per-entry Failed rows, and a topic subscription counter never settles to 0"
+      }
+     ]
+    },
+    {
+     "operation": "PutDataProtectionPolicy",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 0
+    },
+    {
+     "operation": "RemovePermission",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 6
+    },
+    {
+     "operation": "SetEndpointAttributes",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 2
+    },
+    {
+     "operation": "SetPlatformApplicationAttributes",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 3
+    },
+    {
+     "operation": "SetSMSAttributes",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 6
+    },
+    {
+     "operation": "SetSubscriptionAttributes",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 73
+    },
+    {
+     "operation": "SetTopicAttributes",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 168
+    },
+    {
+     "operation": "Subscribe",
+     "level": "works",
+     "notes": "A `FilterPolicy` in `Attributes` is persisted with the subscription and is what decides, per published message, whether this subscription receives it: see `crate::state::filter_policy::filtering`.",
+     "tests": 553
+    },
+    {
+     "operation": "TagResource",
+     "level": "works",
+     "notes": "Adds tags to the named topic, writing them into this service's topic record — the same record `CreateTopic`'s `Tags` fills and `ListTagsForResource` reports.",
+     "tests": 14
+    },
+    {
+     "operation": "Unsubscribe",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 543
+    },
+    {
+     "operation": "UntagResource",
+     "level": "works",
+     "notes": "Removes tags from the named topic by KEY, deleting them from this service's topic record — the same record `ListTagsForResource` reports.",
+     "tests": 12
+    },
+    {
+     "operation": "VerifySMSSandboxPhoneNumber",
+     "level": "works",
+     "notes": "Checks the caller's `OneTimePassword` against the code `CreateSMSSandboxPhoneNumber` delivered TO the destination number, and on a match moves that number's verification status to `crate::state::SANDBOX_NUMBER_VERIFIED` — the status a listing then reports and the one an SMS to that destination is allowed on.",
+     "tests": 2
+    }
+   ]
+  },
+  {
    "service": "sqs",
    "name": "Amazon Simple Queue Service",
    "operations": [
@@ -1049,6 +2941,1034 @@
      "level": "works",
      "notes": "Removes the tags `TagKeys` names from the queue's one tag map — the inverse of `TagQueue`, which upserts into it, and read back by `ListQueueTags`.",
      "tests": 13
+    }
+   ]
+  },
+  {
+   "service": "ssm",
+   "name": "Amazon Simple Systems Manager (SSM)",
+   "operations": [
+    {
+     "operation": "AddTagsToResource",
+     "level": "partial",
+     "notes": "Tag a resource this service holds — the writing half of the tag plane.",
+     "tests": 26,
+     "issues": [
+      {
+       "id": "20261202T120940Z-ssm-4-net-new-causes-addtagstoresource-s-1000.md",
+       "title": "4 net-new causes — AddTagsToResource's 1000-entry Tags bound is refused as TooManyTagsError, a 50-value legacy DescribeParameters filter is served, PutInventory's unsupported-Context message is the model's doc text, and an over-long PutParameter DataType is accepted"
+      }
+     ]
+    },
+    {
+     "operation": "AssociateOpsItemRelatedItem",
+     "level": "works",
+     "notes": "Associates a related-item resource with an OpsItem: it mints the association's id and persists the association in `crate::state::ops_item_related_items`, which is what `ListOpsItemRelatedItems` reports.",
+     "tests": 11
+    },
+    {
+     "operation": "CancelCommand",
+     "level": "works",
+     "notes": "Cancel a command a caller sent — the write that stops Run Command work already in flight.",
+     "tests": 13
+    },
+    {
+     "operation": "CancelMaintenanceWindowExecution",
+     "level": "partial",
+     "notes": "Stops ONE run of a maintenance window: the run this endpoint holds under the `WindowExecutionId` the request names is asked to stop at the instant the call arrives, and what that means for each level of it — the run, its task executions and their invocations — is settled by the component that runs a window: the run reports `CANCELLING` while it stops what it dispatched and `CANCELLED` once it has, and every task execution and invocation it had not finished by that instant is `CANCELLED` too, while one that had already finished keeps the outcome it finished with.",
+     "tests": 8,
+     "issues": [
+      {
+       "id": "20261202T180259Z-ssm-6-causes-idempotency-inventory-opsitem-compliance-refusals.md",
+       "title": "6 causes — idempotency/inventory/OpsItem/compliance refusals carry emulator-authored codes and messages, DescribeAvailablePatches enforces a MaxResults ceiling AWS does not, and a cancelled maintenance-window execution with an in-flight task never settles"
+      }
+     ]
+    },
+    {
+     "operation": "CreateActivation",
+     "level": "works",
+     "notes": "Mints a hybrid activation: the id and the code a machine outside EC2 registers with Systems Manager by.",
+     "tests": 12
+    },
+    {
+     "operation": "CreateAssociation",
+     "level": "works",
+     "notes": "Creates a State Manager association: the document an account wants applied to a set of managed nodes, the schedule it is applied on and the parameters it is applied with.",
+     "tests": 39
+    },
+    {
+     "operation": "CreateAssociationBatch",
+     "level": "works",
+     "notes": "Creates State Manager associations in a batch: \"One or more associations\" (`Entries`), each of them the document an account wants applied to a set of managed nodes, with the schedule and the parameters it is applied with.",
+     "tests": 5
+    },
+    {
+     "operation": "CreateCloudConnector",
+     "level": "works",
+     "notes": "Mint a cloud connector — the write half of this service's cloud connector slice.",
+     "tests": 9
+    },
+    {
+     "operation": "CreateDocument",
+     "level": "works",
+     "notes": "Register an SSM document — the write half of this service's document slice.",
+     "tests": 222
+    },
+    {
+     "operation": "CreateMaintenanceWindow",
+     "level": "works",
+     "notes": "Mints a maintenance window: \"the value you specify for Duration determines the specific end time for the maintenance window based on the time it begins\".",
+     "tests": 80
+    },
+    {
+     "operation": "CreateOpsItem",
+     "level": "partial",
+     "notes": "Creates an OpsItem in OpsCenter: it mints the OpsItem's id, persists it in `crate::state::ops_items` and answers with the id and the ARN a read resolves it by.",
+     "tests": 46,
+     "issues": [
+      {
+       "id": "20261202T180259Z-ssm-6-causes-idempotency-inventory-opsitem-compliance-refusals.md",
+       "title": "6 causes — idempotency/inventory/OpsItem/compliance refusals carry emulator-authored codes and messages, DescribeAvailablePatches enforces a MaxResults ceiling AWS does not, and a cancelled maintenance-window execution with an in-flight task never settles"
+      }
+     ]
+    },
+    {
+     "operation": "CreateOpsMetadata",
+     "level": "works",
+     "notes": "Registers an OpsMetadata object for an Application Manager application and persists it in `crate::state::ops_metadata`, where `GetOpsMetadata` reads it back and `DeleteOpsMetadata` removes it.",
+     "tests": 2
+    },
+    {
+     "operation": "CreatePatchBaseline",
+     "level": "partial",
+     "notes": "Mint one patch baseline the account owns — the create of this service's patch baseline slice.",
+     "tests": 36,
+     "issues": [
+      {
+       "id": "20261202T180259Z-ssm-6-causes-idempotency-inventory-opsitem-compliance-refusals.md",
+       "title": "6 causes — idempotency/inventory/OpsItem/compliance refusals carry emulator-authored codes and messages, DescribeAvailablePatches enforces a MaxResults ceiling AWS does not, and a cancelled maintenance-window execution with an in-flight task never settles"
+      }
+     ]
+    },
+    {
+     "operation": "CreateResourceDataSync",
+     "level": "works",
+     "notes": "Persist a resource data sync configuration — the write half of this service's resource data sync slice.",
+     "tests": 6
+    },
+    {
+     "operation": "DeleteActivation",
+     "level": "works",
+     "notes": "Deletes the hybrid activation an id names at the Region this request was signed for, so it can no longer register a node: \"If you delete an activation, you can no longer use it to register additional managed nodes.",
+     "tests": 12
+    },
+    {
+     "operation": "DeleteAssociation",
+     "level": "works",
+     "notes": "Disassociates one SSM document from the nodes an association applies it to: the association record this service holds is REMOVED, so a later `DescribeAssociation` of the same handle reports that the association does not exist.",
+     "tests": 42
+    },
+    {
+     "operation": "DeleteCloudConnector",
+     "level": "works",
+     "notes": "Deletes the cloud connector an id names at the Region this request was signed for, so it leaves `crate::state::cloud_connectors` and no later read reports it.",
+     "tests": 10
+    },
+    {
+     "operation": "DeleteDocument",
+     "level": "works",
+     "notes": "Remove an SSM document — the delete half of this service's document slice.",
+     "tests": 224
+    },
+    {
+     "operation": "DeleteInventory",
+     "level": "partial",
+     "notes": "Deletes the CUSTOM inventory a Region holds of one type and records the deletion in `crate::state::custom_inventory`, so the id it hands back names the deletion it performed.",
+     "tests": 17,
+     "issues": [
+      {
+       "id": "20261202T180259Z-ssm-6-causes-idempotency-inventory-opsitem-compliance-refusals.md",
+       "title": "6 causes — idempotency/inventory/OpsItem/compliance refusals carry emulator-authored codes and messages, DescribeAvailablePatches enforces a MaxResults ceiling AWS does not, and a cancelled maintenance-window execution with an in-flight task never settles"
+      }
+     ]
+    },
+    {
+     "operation": "DeleteMaintenanceWindow",
+     "level": "works",
+     "notes": "Delete a maintenance window.",
+     "tests": 80
+    },
+    {
+     "operation": "DeleteOpsItem",
+     "level": "works",
+     "notes": "Deletes the OpsItem an id names: the record `crate::state::ops_items` holds for it is marked as owed removal and is removed once the delete settles, together with the related-item associations held against it — so a read made straight after this call is still served the OpsItem (the delete is eventually consistent) and one made after the window takes the not-found path.",
+     "tests": 47
+    },
+    {
+     "operation": "DeleteOpsMetadata",
+     "level": "works",
+     "notes": "Deletes the OpsMetadata object an `OpsMetadataArn` names at the Region this request was signed for, so it leaves `crate::state::ops_metadata` and no later read reports it.",
+     "tests": 6
+    },
+    {
+     "operation": "DeleteParameter",
+     "level": "works",
+     "notes": "Delete one parameter from Parameter Store — the removing half of this slice.",
+     "tests": 304
+    },
+    {
+     "operation": "DeleteParameters",
+     "level": "works",
+     "notes": "Delete a list of parameters from Parameter Store — the batch form of `DeleteParameter`.",
+     "tests": 17
+    },
+    {
+     "operation": "DeletePatchBaseline",
+     "level": "works",
+     "notes": "Remove one patch baseline — the half of this service's patch baseline slice that makes a deletion observable.",
+     "tests": 36
+    },
+    {
+     "operation": "DeleteResourceDataSync",
+     "level": "works",
+     "notes": "Remove a resource data sync configuration — the delete half of this service's resource data sync slice.",
+     "tests": 7
+    },
+    {
+     "operation": "DeleteResourcePolicy",
+     "level": "works",
+     "notes": "Detach a resource policy from a Systems Manager resource.",
+     "tests": 14
+    },
+    {
+     "operation": "DeregisterDefaultHostManagementConfiguration",
+     "level": "works",
+     "notes": "Remove this account and Region's Default Host Management Configuration (DHMC): the registration `RegisterDefaultHostManagementConfiguration` left.",
+     "tests": 0
+    },
+    {
+     "operation": "DeregisterManagedInstance",
+     "level": "works",
+     "notes": "Removes the registration of the managed node an id names at the Region this request was signed for, so it is no longer \"in the list of registered servers\": the node leaves `crate::state::ComAmazonawsSsmAmazonssmState::managed_nodes` with the tags it carried and the inventory written about it, because that inventory is inventory ABOUT a node no read resolves any more.",
+     "tests": 2
+    },
+    {
+     "operation": "DeregisterPatchBaselineForPatchGroup",
+     "level": "works",
+     "notes": "Taking away the pairing between a patch group and the patch baseline it was registered with.",
+     "tests": 16
+    },
+    {
+     "operation": "DeregisterTargetFromMaintenanceWindow",
+     "level": "works",
+     "notes": "Remove a target from a maintenance window.",
+     "tests": 16
+    },
+    {
+     "operation": "DeregisterTaskFromMaintenanceWindow",
+     "level": "works",
+     "notes": "Remove a task from a maintenance window.",
+     "tests": 15
+    },
+    {
+     "operation": "DescribeActivations",
+     "level": "works",
+     "notes": "Reports the hybrid activations the Region this request was signed for holds — what `CreateActivation` persisted, projected through `crate::state::ActivationRecord::to_activation`, narrowed by the filter keys the model declares and paged by activation id.",
+     "tests": 11
+    },
+    {
+     "operation": "DescribeAssociation",
+     "level": "works",
+     "notes": "Reports one State Manager association as this service's store holds it, so what `CreateAssociation` persisted is what this reads back.",
+     "tests": 37
+    },
+    {
+     "operation": "DescribeAssociationExecutionTargets",
+     "level": "works",
+     "notes": "\"Views information about a specific execution of a specific association\": the targets of an execution are the managed nodes State Manager dispatched that run to, resolved when it was dispatched and held with it, so this read reports what the dispatch persisted and writes nothing.",
+     "tests": 9
+    },
+    {
+     "operation": "DescribeAssociationExecutions",
+     "level": "works",
+     "notes": "\"Views all executions for a specific association ID\": the executions of an association are the runs State Manager has dispatched it in — the run a create started and every one `StartAssociationsOnce` started since — so this read reports what those dispatches persisted and writes nothing.",
+     "tests": 17
+    },
+    {
+     "operation": "DescribeAutomationExecutions",
+     "level": "works",
+     "notes": "Reports the automation executions the Region this request was signed for holds — every one `StartAutomationExecution` persisted, active or terminated — narrowed to those meeting every filter the request carries and served a page at a time.",
+     "tests": 40
+    },
+    {
+     "operation": "DescribeAutomationStepExecutions",
+     "level": "works",
+     "notes": "Information about all active and terminated step executions in an Automation workflow: the step executions of the automation `StartAutomationExecution` persisted, narrowed to the ones the request's filters select and served a page at a time.",
+     "tests": 38
+    },
+    {
+     "operation": "DescribeAvailablePatches",
+     "level": "partial",
+     "notes": "List the patches Patch Manager publishes as available to be put in a patch baseline — the catalogue read of this service's patch slice.",
+     "tests": 6,
+     "issues": [
+      {
+       "id": "20261202T180259Z-ssm-6-causes-idempotency-inventory-opsitem-compliance-refusals.md",
+       "title": "6 causes — idempotency/inventory/OpsItem/compliance refusals carry emulator-authored codes and messages, DescribeAvailablePatches enforces a MaxResults ceiling AWS does not, and a cancelled maintenance-window execution with an in-flight task never settles"
+      }
+     ]
+    },
+    {
+     "operation": "DescribeDocument",
+     "level": "works",
+     "notes": "Describe a stored SSM document — the read half of this service's document slice.",
+     "tests": 92
+    },
+    {
+     "operation": "DescribeDocumentPermission",
+     "level": "works",
+     "notes": "Reports the accounts an SSM document is shared with, from the sharing `ModifyDocumentPermission` persisted on that document: the account ids and, for each one, the version of the document it is shared at.",
+     "tests": 12
+    },
+    {
+     "operation": "DescribeEffectiveInstanceAssociations",
+     "level": "works",
+     "notes": "Report the State Manager associations in EFFECT on ONE managed node of this Region — the association documents that node applies — served one page at a time.",
+     "tests": 4
+    },
+    {
+     "operation": "DescribeEffectivePatchesForPatchBaseline",
+     "level": "works",
+     "notes": "Report the patches one patch baseline makes effective, with the approval state it gives each of them.",
+     "tests": 8
+    },
+    {
+     "operation": "DescribeInstanceAssociationsStatus",
+     "level": "works",
+     "notes": "Report the status of the State Manager associations that apply to ONE managed node of this Region, served one page at a time.",
+     "tests": 2
+    },
+    {
+     "operation": "DescribeInstanceInformation",
+     "level": "works",
+     "notes": "Report the managed nodes this Region's Systems Manager endpoint holds — the ones that registered with it — narrowed by the request's filters and served one page at a time.",
+     "tests": 281
+    },
+    {
+     "operation": "DescribeInstancePatchStates",
+     "level": "works",
+     "notes": "The high-level patch compliance state of the managed nodes a request NAMES — the other read of this service's patch-state slice.",
+     "tests": 6
+    },
+    {
+     "operation": "DescribeInstancePatchStatesForPatchGroup",
+     "level": "works",
+     "notes": "The high-level patch compliance state of the managed nodes in ONE patch group — the read half of this service's patch-state slice.",
+     "tests": 6
+    },
+    {
+     "operation": "DescribeInstancePatches",
+     "level": "works",
+     "notes": "Reports the patches one managed node has reported and their state against the patch baseline it is patched with.",
+     "tests": 5
+    },
+    {
+     "operation": "DescribeInstanceProperties",
+     "level": "works",
+     "notes": "An API operation used by the Systems Manager console to display information about Systems Manager managed nodes.",
+     "tests": 12
+    },
+    {
+     "operation": "DescribeInventoryDeletions",
+     "level": "works",
+     "notes": "Reports the inventory deletions this endpoint has recorded for the Region this request was signed for: \"the status of one or more inventory deletion operations\", read out of `crate::state::custom_inventory`, where `DeleteInventory` records each one under the `DeletionId` it minted.",
+     "tests": 12
+    },
+    {
+     "operation": "DescribeMaintenanceWindowExecutionTaskInvocations",
+     "level": "works",
+     "notes": "List the invocations ONE task execution of a maintenance window run reached, as the identities of those invocations.",
+     "tests": 20
+    },
+    {
+     "operation": "DescribeMaintenanceWindowExecutionTasks",
+     "level": "works",
+     "notes": "List the tasks ONE run of a maintenance window reached, as the identities of those task executions.",
+     "tests": 22
+    },
+    {
+     "operation": "DescribeMaintenanceWindowExecutions",
+     "level": "partial",
+     "notes": "Lists the RUNS of one maintenance window: the executions this endpoint holds for the `WindowId` the request names, in the order they started, narrowed by the two documented filter keys and bounded by the modelled page size.",
+     "tests": 25,
+     "issues": [
+      {
+       "id": "20261203T073943Z-ssm-a-cron-scheduled-maintenance-window-with-a.md",
+       "title": "a cron-scheduled maintenance window with a targetless LAMBDA task never produces a WindowExecution, so the execution/task/invocation records and their LAMBDA typing are unobservable"
+      }
+     ]
+    },
+    {
+     "operation": "DescribeMaintenanceWindowSchedule",
+     "level": "works",
+     "notes": "Reports \"information about upcoming executions of a maintenance window\": the instants the schedule of each window asked about names, in the order they are scheduled.",
+     "tests": 8
+    },
+    {
+     "operation": "DescribeMaintenanceWindowTargets",
+     "level": "works",
+     "notes": "Report the targets registered with one maintenance window — the read half of this service's maintenance-window target slice.",
+     "tests": 16
+    },
+    {
+     "operation": "DescribeMaintenanceWindowTasks",
+     "level": "works",
+     "notes": "Report the tasks registered with one maintenance window — the listing half of this service's maintenance-window task slice.",
+     "tests": 13
+    },
+    {
+     "operation": "DescribeMaintenanceWindows",
+     "level": "works",
+     "notes": "Reports the maintenance windows this account holds at the endpoint the request reached: \"retrieves the maintenance windows in an Amazon Web Services account\".",
+     "tests": 11
+    },
+    {
+     "operation": "DescribeMaintenanceWindowsForTarget",
+     "level": "works",
+     "notes": "Reports \"the maintenance window targets or tasks that a managed node is associated with\": the windows one target belongs to, each as the id and the name a `CreateMaintenanceWindow` persisted.",
+     "tests": 3
+    },
+    {
+     "operation": "DescribeOpsItems",
+     "level": "works",
+     "notes": "Queries the OpsItems of the request's Region: it narrows them by the request's own filters, orders them, serves one page and hands back the id the next page resumes at.",
+     "tests": 20
+    },
+    {
+     "operation": "DescribeParameters",
+     "level": "works",
+     "notes": "List the metadata of the parameters an account and Region hold — the metadata read of Parameter Store.",
+     "tests": 70
+    },
+    {
+     "operation": "DescribePatchBaselines",
+     "level": "works",
+     "notes": "List the patch baselines reachable through this endpoint — the read of this service's patch baseline slice.",
+     "tests": 8
+    },
+    {
+     "operation": "DescribePatchGroupState",
+     "level": "works",
+     "notes": "The high-level patch compliance of ONE patch group, aggregated over its nodes — the read half of this service's Patch Manager slice.",
+     "tests": 5
+    },
+    {
+     "operation": "DescribePatchGroups",
+     "level": "works",
+     "notes": "List the patch groups registered with a patch baseline at this endpoint — the read of this service's patch-group registration slice.",
+     "tests": 8
+    },
+    {
+     "operation": "DescribePatchProperties",
+     "level": "works",
+     "notes": "Reports the values the patch metadata Patch Manager publishes for the operating system a request names carries for the patch property it names, each value once, in ascending order and paged by the value a page stopped on, and refuses a property that operating system does not publish.",
+     "tests": 4
+    },
+    {
+     "operation": "DescribeSessions",
+     "level": "works",
+     "notes": "Report the Session Manager sessions this endpoint holds — \"all active sessions (both connected and disconnected) or terminated sessions from the past 30 days\" — narrowed by the request's filters and served one page at a time.",
+     "tests": 31
+    },
+    {
+     "operation": "DisassociateOpsItemRelatedItem",
+     "level": "works",
+     "notes": "Deletes the association between an OpsItem and one of its related items: it removes the record `AssociateOpsItemRelatedItem` persisted in `crate::state::ops_item_related_items`, so a later `ListOpsItemRelatedItems` no longer reports it while every other related item of that OpsItem is left where it was.",
+     "tests": 9
+    },
+    {
+     "operation": "GetAccessToken",
+     "level": "works",
+     "notes": "Reports the status of a just-in-time node access request and, for an approved one, the temporary security credentials its approved window is exchanged for — both held in `crate::state::just_in_time_node_access`, where `StartAccessRequest` raised the request.",
+     "tests": 8
+    },
+    {
+     "operation": "GetAutomationExecution",
+     "level": "partial",
+     "notes": "Get detailed information about a particular Automation execution: the execution `StartAutomationExecution` persisted, reported by the id that start minted, with every step execution the walk has reached.",
+     "tests": 84,
+     "issues": [
+      {
+       "id": "20261130T205630Z-ssm-a-maintenance-window-automation-task-is-reported.md",
+       "title": "a maintenance-window AUTOMATION task is reported SUCCESS while the automation execution it started is still InProgress"
+      }
+     ]
+    },
+    {
+     "operation": "GetCalendarState",
+     "level": "works",
+     "notes": "Report the state of one or more Change Calendar documents at an instant — a READ of this service's document slice, which writes nothing of its own.",
+     "tests": 3
+    },
+    {
+     "operation": "GetCloudConnector",
+     "level": "works",
+     "notes": "Report one cloud connector — the read half of this service's cloud connector slice.",
+     "tests": 10
+    },
+    {
+     "operation": "GetCommandInvocation",
+     "level": "works",
+     "notes": "Report one managed node's invocation of a command — the read half of this service's Run Command slice.",
+     "tests": 176
+    },
+    {
+     "operation": "GetConnectionStatus",
+     "level": "works",
+     "notes": "Report whether Session Manager can reach a managed node: \"retrieves the Session Manager connection status for a managed node to determine whether it is running and ready to receive Session Manager connections\".",
+     "tests": 8
+    },
+    {
+     "operation": "GetDefaultPatchBaseline",
+     "level": "works",
+     "notes": "Report the default patch baseline of one operating system — the read half of this service's default patch baseline slice.",
+     "tests": 8
+    },
+    {
+     "operation": "GetDeployablePatchSnapshotForInstance",
+     "level": "works",
+     "notes": "# What this operation does here",
+     "tests": 3
+    },
+    {
+     "operation": "GetDocument",
+     "level": "works",
+     "notes": "Reports the content of the SSM document a request names, in the `DocumentFormat` it asks for.",
+     "tests": 30
+    },
+    {
+     "operation": "GetExecutionPreview",
+     "level": "works",
+     "notes": "Reports the execution preview an id names: the status the clock has moved it to, and — once the service has had time to work it out — what `crate::ops::start_execution_preview` computed and persisted for it.",
+     "tests": 13
+    },
+    {
+     "operation": "GetInventory",
+     "level": "works",
+     "notes": "Report the Systems Manager Inventory of this Region's managed nodes: one entity per node the request's filters select, or the counts an aggregator asks for.",
+     "tests": 14
+    },
+    {
+     "operation": "GetInventorySchema",
+     "level": "works",
+     "notes": "Reports the inventory schemas this endpoint holds for the Region this request was signed for: \"return a list of inventory type names for the account, or return a list of attribute names for a specific Inventory item type\".",
+     "tests": 16
+    },
+    {
+     "operation": "GetMaintenanceWindow",
+     "level": "partial",
+     "notes": "Reports one maintenance window: the record the create of that window persisted, reached by the `WindowId` the request names at the Region its endpoint is.",
+     "tests": 29,
+     "issues": [
+      {
+       "id": "20261127T125407Z-ssm-2-causes-a-maintenance-window-s-schedule.md",
+       "title": "2 causes — a maintenance window's Schedule never produces a WindowExecution, and GetMaintenanceWindow/DescribeMaintenanceWindows omit NextExecutionTime"
+      }
+     ]
+    },
+    {
+     "operation": "GetMaintenanceWindowExecution",
+     "level": "partial",
+     "notes": "Retrieve details about one execution of a maintenance window — one RUN of it, reached by the id that run was executed under.",
+     "tests": 11,
+     "issues": [
+      {
+       "id": "20261129T214534Z-ssm-3-causes-a-maintenance-window-execution-is.md",
+       "title": "3 causes — a maintenance window execution is always SUCCESS regardless of its tasks, its tasks never occupy real time (so an in-flight task cannot be observed or cancelled and TimeoutSeconds is never reached), and DescribeMaintenanceWindowExecutions lists oldest-first"
+      }
+     ]
+    },
+    {
+     "operation": "GetMaintenanceWindowExecutionTask",
+     "level": "works",
+     "notes": "Retrieve details about ONE task a run of a maintenance window reached, reached by the run it belongs to and the id that task execution ran under.",
+     "tests": 12
+    },
+    {
+     "operation": "GetMaintenanceWindowExecutionTaskInvocation",
+     "level": "works",
+     "notes": "Retrieve details about ONE invocation of a maintenance-window task execution — \"a specific task running on a specific target\" — reached by the run, the task execution and the id that invocation ran under.",
+     "tests": 9
+    },
+    {
+     "operation": "GetMaintenanceWindowTask",
+     "level": "works",
+     "notes": "Report one task registered with a maintenance window — the read half of this service's maintenance-window task slice.",
+     "tests": 13
+    },
+    {
+     "operation": "GetOpsItem",
+     "level": "works",
+     "notes": "Reports the OpsItem an id names, projected from the record the last write of it persisted in `crate::state::ops_items`.",
+     "tests": 32
+    },
+    {
+     "operation": "GetOpsMetadata",
+     "level": "works",
+     "notes": "Reports the OpsMetadata object an `OpsMetadataArn` names at the Region this request was signed for: the `ResourceId` the create supplied and the metadata entries it persisted, read out of `crate::state::ops_metadata`.",
+     "tests": 8
+    },
+    {
+     "operation": "GetOpsSummary",
+     "level": "works",
+     "notes": "Report a summary of this account's operations metadata (OpsData): one entity per OpsData item the request's filters select, or the counts its aggregators ask for.",
+     "tests": 8
+    },
+    {
+     "operation": "GetParameter",
+     "level": "works",
+     "notes": "Get information about a single parameter by specifying the parameter name — the read half of Parameter Store.",
+     "tests": 1307
+    },
+    {
+     "operation": "GetParameterHistory",
+     "level": "works",
+     "notes": "Retrieve the history of all changes to a parameter.",
+     "tests": 46
+    },
+    {
+     "operation": "GetParameters",
+     "level": "works",
+     "notes": "Get information about several parameters at once by naming each of them — the batch read of Parameter Store.",
+     "tests": 23
+    },
+    {
+     "operation": "GetParametersByPath",
+     "level": "works",
+     "notes": "Retrieve the parameters stored under a level of a parameter hierarchy — the hierarchy read of Parameter Store.",
+     "tests": 37
+    },
+    {
+     "operation": "GetPatchBaseline",
+     "level": "works",
+     "notes": "Report one patch baseline — the read half of this service's patch baseline slice.",
+     "tests": 23
+    },
+    {
+     "operation": "GetPatchBaselineForPatchGroup",
+     "level": "works",
+     "notes": "The patch baseline a patch group's nodes are patched against.",
+     "tests": 10
+    },
+    {
+     "operation": "GetResourcePolicies",
+     "level": "works",
+     "notes": "Report the resource policies attached to one Systems Manager resource.",
+     "tests": 14
+    },
+    {
+     "operation": "GetServiceSetting",
+     "level": "works",
+     "notes": "Report one account-level service setting — the read of the service-settings slice.",
+     "tests": 20
+    },
+    {
+     "operation": "LabelParameterVersion",
+     "level": "works",
+     "notes": "Attach labels to one version of a stored parameter — the labelling half of the parameter lifecycle.",
+     "tests": 27
+    },
+    {
+     "operation": "ListAssociationVersions",
+     "level": "works",
+     "notes": "Reports the versions of ONE State Manager association: \"retrieves all versions of an association for a specific association ID\", so the association the request's id names is resolved through the endpoint the call was signed for and every version a create and its updates wrote is reported, NEWEST version first and a page at a time.",
+     "tests": 5
+    },
+    {
+     "operation": "ListAssociations",
+     "level": "works",
+     "notes": "Reports the State Manager associations this service's store holds, so what `CreateAssociation` persisted and `UpdateAssociation` revised is what this lists, and what `DeleteAssociation` removed is no longer listed.",
+     "tests": 14
+    },
+    {
+     "operation": "ListCloudConnectors",
+     "level": "works",
+     "notes": "Report the cloud connectors this account holds — the listing half of this service's cloud connector slice.",
+     "tests": 16
+    },
+    {
+     "operation": "ListCommandInvocations",
+     "level": "works",
+     "notes": "Report the INVOCATIONS a Region's Run Command history holds — one per node a command was sent to.",
+     "tests": 26
+    },
+    {
+     "operation": "ListCommands",
+     "level": "works",
+     "notes": "Report the commands a Region's Run Command history holds — the listing half of this service's Run Command slice.",
+     "tests": 30
+    },
+    {
+     "operation": "ListComplianceItems",
+     "level": "works",
+     "notes": "The compliance items a managed node holds.",
+     "tests": 16
+    },
+    {
+     "operation": "ListComplianceSummaries",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 4
+    },
+    {
+     "operation": "ListDocumentMetadataHistory",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "ListDocumentVersions",
+     "level": "works",
+     "notes": "Report every version one SSM document holds — the version half of this service's document slice.",
+     "tests": 5
+    },
+    {
+     "operation": "ListDocuments",
+     "level": "works",
+     "notes": "Report the SSM documents this account holds in a Region — the listing half of this service's document slice.",
+     "tests": 14
+    },
+    {
+     "operation": "ListInventoryEntries",
+     "level": "works",
+     "notes": "Reports the inventory entries this endpoint holds of ONE type about ONE managed node: \"the managed node ID for which you want inventory information\" and \"the type of inventory item for which you want information\", read through `crate::state::inventory::held_item`.",
+     "tests": 17
+    },
+    {
+     "operation": "ListNodes",
+     "level": "works",
+     "notes": "Report the managed nodes of the Systems Manager INTEGRATED EXPERIENCE — the nodes this account's endpoints hold — narrowed by the request's filters and served one page at a time.",
+     "tests": 6
+    },
+    {
+     "operation": "ListNodesSummary",
+     "level": "works",
+     "notes": "Summarise the managed nodes of the Systems Manager INTEGRATED EXPERIENCE: the counts the request's aggregators group this account's nodes into, narrowed by its filters and served one page at a time.",
+     "tests": 7
+    },
+    {
+     "operation": "ListOpsItemEvents",
+     "level": "works",
+     "notes": "Report the OpsItem events a Region holds — the reading half of OpsCenter's event trail.",
+     "tests": 11
+    },
+    {
+     "operation": "ListOpsItemRelatedItems",
+     "level": "works",
+     "notes": "Lists the related-item resources associated with an OpsItem: every summary it reports is projected from an association `AssociateOpsItemRelatedItem` persisted in `crate::state::ops_item_related_items`, narrowed by the filters the model declares and paged by the cursor that store's order makes total.",
+     "tests": 12
+    },
+    {
+     "operation": "ListOpsMetadata",
+     "level": "works",
+     "notes": "Report the OpsMetadata objects Application Manager holds for this account — the listing of this service's Application Manager slice.",
+     "tests": 7
+    },
+    {
+     "operation": "ListResourceComplianceSummaries",
+     "level": "works",
+     "notes": "\"Returns a resource-level summary count.",
+     "tests": 5
+    },
+    {
+     "operation": "ListResourceDataSync",
+     "level": "works",
+     "notes": "Report the resource data sync configurations a Region holds — the read half of this service's resource data sync slice.",
+     "tests": 4
+    },
+    {
+     "operation": "ListTagsForResource",
+     "level": "works",
+     "notes": "Report the tags a resource this service holds carries — the reading half of the tag plane.",
+     "tests": 53
+    },
+    {
+     "operation": "ModifyDocumentPermission",
+     "level": "works",
+     "notes": "Share an SSM document with other accounts, or stop sharing it — the write half of this service's document-permission slice.",
+     "tests": 9
+    },
+    {
+     "operation": "PutComplianceItems",
+     "level": "partial",
+     "notes": "\"Registers a compliance type and other compliance details on a designated resource.",
+     "tests": 16,
+     "issues": [
+      {
+       "id": "20261202T180259Z-ssm-6-causes-idempotency-inventory-opsitem-compliance-refusals.md",
+       "title": "6 causes — idempotency/inventory/OpsItem/compliance refusals carry emulator-authored codes and messages, DescribeAvailablePatches enforces a MaxResults ceiling AWS does not, and a cancelled maintenance-window execution with an in-flight task never settles"
+      }
+     ]
+    },
+    {
+     "operation": "PutInventory",
+     "level": "works",
+     "notes": "Writes the CUSTOM inventory items a request carries about one managed node and persists them in `crate::state::custom_inventory`: \"bulk update custom inventory items on one or more managed nodes.",
+     "tests": 22
+    },
+    {
+     "operation": "PutParameter",
+     "level": "works",
+     "notes": "Create or update a parameter in Parameter Store — the write half of this slice.",
+     "tests": 258
+    },
+    {
+     "operation": "PutResourcePolicy",
+     "level": "works",
+     "notes": "Attach a resource policy to a Systems Manager resource, or rewrite the one it already holds.",
+     "tests": 13
+    },
+    {
+     "operation": "RegisterDefaultHostManagementConfiguration",
+     "level": "works",
+     "notes": "Enable Default Host Management Configuration (DHMC) for this account and Region by registering the IAM role Systems Manager manages Amazon EC2 instances as managed nodes under.",
+     "tests": 0
+    },
+    {
+     "operation": "RegisterDefaultPatchBaseline",
+     "level": "works",
+     "notes": "Record one patch baseline as the default for the operating system it applies to — the write half of this service's default patch baseline slice.",
+     "tests": 8
+    },
+    {
+     "operation": "RegisterPatchBaselineForPatchGroup",
+     "level": "works",
+     "notes": "Registering a patch baseline for a patch group: the pairing between a patch group and the baseline its nodes are patched against.",
+     "tests": 16
+    },
+    {
+     "operation": "RegisterTargetWithMaintenanceWindow",
+     "level": "works",
+     "notes": "Register a target with a maintenance window — the write half of this service's maintenance-window target slice.",
+     "tests": 23
+    },
+    {
+     "operation": "RegisterTaskWithMaintenanceWindow",
+     "level": "works",
+     "notes": "Add a task to a maintenance window — the write half of this service's maintenance-window task slice.",
+     "tests": 34
+    },
+    {
+     "operation": "RemoveTagsFromResource",
+     "level": "works",
+     "notes": "Take tags off a resource this service holds — the erasing half of the tag plane.",
+     "tests": 16
+    },
+    {
+     "operation": "ResetServiceSetting",
+     "level": "works",
+     "notes": "Restore one account-level service setting to the value its Amazon Web Services service team provisioned.",
+     "tests": 18
+    },
+    {
+     "operation": "ResumeSession",
+     "level": "works",
+     "notes": "Reconnect one Session Manager session: \"reconnects a session to a managed node after it has been disconnected … primarily for use by client machines to automatically reconnect during intermittent network issues\".",
+     "tests": 9
+    },
+    {
+     "operation": "SendAutomationSignal",
+     "level": "partial",
+     "notes": "Sends a signal to an Automation execution to change the current behavior or status of the execution: the execution the signal names is resolved against this endpoint's own Automation state, and the signal is APPLIED to it — a `Resume` or `StartStep` carries the walk on from the step it is parked at, an `Approve` or `Reject` answers the approval a step is waiting for, and a `StopStep` stops the step the automation stands at and the automation with it.",
+     "tests": 18,
+     "issues": [
+      {
+       "id": "20261114T164648Z-ssm-2-net-new-causes-sendautomationsignal-stopstep-precondition.md",
+       "title": "2 net-new causes — SendAutomationSignal StopStep precondition refusal is generic and ListDocuments serves no Amazon-owned document catalog"
+      },
+      {
+       "id": "20261127T125407Z-ssm-7-causes-stopautomationexecution-refuses-a-running-execution.md",
+       "title": "7 causes — StopAutomationExecution refuses a running execution, approval/StartStep signals are unchecked, and the signal refusal messages are emulator-authored"
+      }
+     ]
+    },
+    {
+     "operation": "SendCommand",
+     "level": "partial",
+     "notes": "Run a document on managed nodes — the write half of this service's Run Command slice.",
+     "tests": 189,
+     "issues": [
+      {
+       "id": "20261127T125407Z-ssm-8-causes-run-command-never-settles-for.md",
+       "title": "8 causes — Run Command never settles for tag targets, CancelCommand does not cancel, MaxErrors=0 never Terminates, and the SendCommand refusal codes/messages diverge"
+      },
+      {
+       "id": "20261201T200958Z-ssm-an-aws-runpatchbaseline-scan-invocation-on-a.md",
+       "title": "an AWS-RunPatchBaseline Scan invocation on a managed node never reaches a terminal status, so patch compliance never reaches DescribePatchGroupState"
+      }
+     ]
+    },
+    {
+     "operation": "StartAccessRequest",
+     "level": "works",
+     "notes": "Raises a just-in-time node access request for the nodes it targets and persists it in `crate::state::just_in_time_node_access`, where `GetAccessToken` reads it back.",
+     "tests": 10
+    },
+    {
+     "operation": "StartAssociationsOnce",
+     "level": "works",
+     "notes": "Run the associations the request names immediately and only one time: State Manager dispatches each of them to the managed nodes its targets select, and the run finishes on the clock rather than on this call.",
+     "tests": 9
+    },
+    {
+     "operation": "StartAutomationExecution",
+     "level": "works",
+     "notes": "Initiates execution of an Automation runbook: the runbook the start names is resolved through this endpoint, its steps are read out of the version's own content, the execution's parameters are resolved against the ones that runbook declares, and ONE automation execution is persisted and reported by the id this service minted for it.",
+     "tests": 74
+    },
+    {
+     "operation": "StartChangeRequestExecution",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "StartExecutionPreview",
+     "level": "works",
+     "notes": "Initiates the preview of what running an Automation runbook would do: the runbook the start names is resolved, its steps are read and the resources its targets resolve to are counted, and the preview that works out is persisted under the id this answers with — which `crate::ops::get_execution_preview` reports.",
+     "tests": 12
+    },
+    {
+     "operation": "StartSession",
+     "level": "partial",
+     "notes": "Open a Session Manager session to a managed node and hand the caller what its client connects with: the session's id, the URL back to the agent on the node, and the token that authenticates that connection.",
+     "tests": 29,
+     "issues": [
+      {
+       "id": "20261127T125407Z-ssm-startsession-accepts-a-command-document-and-a.md",
+       "title": "StartSession accepts a Command document and a parameter the session document does not declare"
+      }
+     ]
+    },
+    {
+     "operation": "StopAutomationExecution",
+     "level": "works",
+     "notes": "Stop an Automation that is currently running: the execution `StartAutomationExecution` persisted is stopped where it stands, so the read of it that follows reports it cancelled.",
+     "tests": 50
+    },
+    {
+     "operation": "TerminateSession",
+     "level": "works",
+     "notes": "End one Session Manager session: \"Permanently ends a session and closes the data connection between the Session Manager client and SSM Agent on the managed node\".",
+     "tests": 33
+    },
+    {
+     "operation": "UnlabelParameterVersion",
+     "level": "works",
+     "notes": "Remove labels from one version of a stored parameter — the releasing half of the parameter-label workflow.",
+     "tests": 7
+    },
+    {
+     "operation": "UpdateAssociation",
+     "level": "works",
+     "notes": "Applies a new configuration to a State Manager association this service already holds: the association keeps the id it was created under and takes a NEW VERSION carrying the configuration it runs with from now on, which is what `DescribeAssociation` then reports and what `ListAssociationVersions` reports beside the versions before it.",
+     "tests": 6
+    },
+    {
+     "operation": "UpdateAssociationStatus",
+     "level": "works",
+     "notes": "Records the status a managed node reports for the State Manager association it is applying, on this service's own association store, so what this call persisted is what `DescribeAssociation` and every other read of that association report back.",
+     "tests": 5
+    },
+    {
+     "operation": "UpdateCloudConnector",
+     "level": "works",
+     "notes": "Change an existing cloud connector — the update half of this service's cloud connector slice.",
+     "tests": 6
+    },
+    {
+     "operation": "UpdateDocument",
+     "level": "works",
+     "notes": "Append a version to an SSM document — the update half of this service's document slice.",
+     "tests": 9
+    },
+    {
+     "operation": "UpdateDocumentDefaultVersion",
+     "level": "works",
+     "notes": "Move an SSM document's DEFAULT version — the version a read that names none resolves to.",
+     "tests": 5
+    },
+    {
+     "operation": "UpdateDocumentMetadata",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "UpdateMaintenanceWindow",
+     "level": "works",
+     "notes": "Modify a maintenance window already created — the edit half of this service's maintenance-window slice.",
+     "tests": 9
+    },
+    {
+     "operation": "UpdateMaintenanceWindowTarget",
+     "level": "works",
+     "notes": "Modify a target already registered with a maintenance window — the edit half of this service's maintenance-window target slice.",
+     "tests": 5
+    },
+    {
+     "operation": "UpdateMaintenanceWindowTask",
+     "level": "works",
+     "notes": "Modify a task already registered with a maintenance window — the edit half of this service's maintenance-window task slice.",
+     "tests": 3
+    },
+    {
+     "operation": "UpdateManagedInstanceRole",
+     "level": "works",
+     "notes": "Changes the IAM role a registered hybrid node is managed under: the node the request names in `crate::state::ComAmazonawsSsmAmazonssmState::managed_nodes` takes the role the request carries, which is what the node describes then report as its `IamRole`.",
+     "tests": 6
+    },
+    {
+     "operation": "UpdateOpsItem",
+     "level": "partial",
+     "notes": "Edits the OpsItem an id names: every member the request carries is written onto the record `crate::state::ops_items` holds, every member it omits is left as it was, and the edit advances the OpsItem's version, its last-modified identity and instant, and appends one entry to the trail `ListOpsItemEvents` reports.",
+     "tests": 16,
+     "issues": [
+      {
+       "id": "20261202T180259Z-ssm-6-causes-idempotency-inventory-opsitem-compliance-refusals.md",
+       "title": "6 causes — idempotency/inventory/OpsItem/compliance refusals carry emulator-authored codes and messages, DescribeAvailablePatches enforces a MaxResults ceiling AWS does not, and a cancelled maintenance-window execution with an in-flight task never settles"
+      }
+     ]
+    },
+    {
+     "operation": "UpdateOpsMetadata",
+     "level": "works",
+     "notes": "Rewrites the metadata entries of the OpsMetadata object an `OpsMetadataArn` names in `crate::state::ops_metadata`, where `GetOpsMetadata` reads them back and `ListOpsMetadata` reports when the object was last written and by whom.",
+     "tests": 5
+    },
+    {
+     "operation": "UpdatePatchBaseline",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 4
+    },
+    {
+     "operation": "UpdateResourceDataSync",
+     "level": "works",
+     "notes": "Replace the source of a resource data sync configuration — the update half of this service's resource data sync slice.",
+     "tests": 5
+    },
+    {
+     "operation": "UpdateServiceSetting",
+     "level": "works",
+     "notes": "Overwrite one account-level service setting with the account's own value — the write of the service-settings slice.",
+     "tests": 17
+    },
+    {
+     "operation": "ValidateCloudConnector",
+     "level": "works",
+     "notes": "\"Validates the configuration and connectivity of a cloud connector\": the findings a validation of the connector a `CloudConnectorId` names reports, read out of what the connector persisted and what IAM answers about the role it holds.",
+     "tests": 6
     }
    ]
   }

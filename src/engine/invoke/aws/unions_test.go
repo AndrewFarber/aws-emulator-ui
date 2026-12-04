@@ -11,6 +11,8 @@ import (
 	awssdk "github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
+	"github.com/aws/aws-sdk-go-v2/service/ssm"
+	ssmtypes "github.com/aws/aws-sdk-go-v2/service/ssm/types"
 
 	"github.com/AndrewFarber/slipwork/src/engine/catalog"
 	"github.com/AndrewFarber/slipwork/src/engine/invoke"
@@ -111,6 +113,27 @@ func TestEncodeOutputWritesAUnionByMemberName(t *testing.T) {
 	}
 	if decoded.AnalyticsConfiguration.ID != "a" || decoded.AnalyticsConfiguration.Filter["Prefix"] != "logs/" {
 		t.Errorf("output = %s, want Filter {\"Prefix\": \"logs/\"}", encoded)
+	}
+}
+
+func TestEncodeOutputWritesAnUnknownMemberOfAnyService(t *testing.T) {
+	output := &ssm.GetExecutionPreviewOutput{
+		ExecutionPreview: &ssmtypes.UnknownUnionMember{Tag: "Future", Value: []byte(`{}`)},
+	}
+
+	encoded, _, err := encodeOutput(reflect.ValueOf(output))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var decoded struct {
+		ExecutionPreview map[string]any
+	}
+	if err := json.Unmarshal(encoded, &decoded); err != nil {
+		t.Fatalf("%v in %s", err, encoded)
+	}
+	if _, found := decoded.ExecutionPreview["Future"]; !found || len(decoded.ExecutionPreview) != 1 {
+		t.Errorf("output = %s, want ExecutionPreview {\"Future\": ...}", encoded)
 	}
 }
 

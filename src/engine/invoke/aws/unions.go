@@ -9,7 +9,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/aws/aws-sdk-go-v2/service/s3/types"
+	logstypes "github.com/aws/aws-sdk-go-v2/service/cloudwatchlogs/types"
+	s3types "github.com/aws/aws-sdk-go-v2/service/s3/types"
+	ssmtypes "github.com/aws/aws-sdk-go-v2/service/ssm/types"
 
 	"github.com/AndrewFarber/slipwork/src/engine/invoke"
 )
@@ -22,25 +24,49 @@ import (
 // listed here. A test checks the list covers every union that an operation's
 // input or output reaches; adding a service adds its unions here.
 var unions = newUnionTable(
-	unionOf[types.AnalyticsFilter](
-		&types.AnalyticsFilterMemberAnd{},
-		&types.AnalyticsFilterMemberPrefix{},
-		&types.AnalyticsFilterMemberTag{},
+	unionOf[s3types.AnalyticsFilter](
+		&s3types.AnalyticsFilterMemberAnd{},
+		&s3types.AnalyticsFilterMemberPrefix{},
+		&s3types.AnalyticsFilterMemberTag{},
 	),
-	unionOf[types.MetricsFilter](
-		&types.MetricsFilterMemberAccessPointArn{},
-		&types.MetricsFilterMemberAnd{},
-		&types.MetricsFilterMemberPrefix{},
-		&types.MetricsFilterMemberTag{},
+	unionOf[s3types.MetricsFilter](
+		&s3types.MetricsFilterMemberAccessPointArn{},
+		&s3types.MetricsFilterMemberAnd{},
+		&s3types.MetricsFilterMemberPrefix{},
+		&s3types.MetricsFilterMemberTag{},
 	),
-	unionOf[types.ObjectEncryption](
-		&types.ObjectEncryptionMemberSSEKMS{},
+	unionOf[s3types.ObjectEncryption](
+		&s3types.ObjectEncryptionMemberSSEKMS{},
+	),
+	unionOf[logstypes.IntegrationDetails](
+		&logstypes.IntegrationDetailsMemberOpenSearchIntegrationDetails{},
+	),
+	unionOf[logstypes.ResourceConfig](
+		&logstypes.ResourceConfigMemberOpenSearchResourceConfig{},
+	),
+	unionOf[ssmtypes.CloudConnectorConfiguration](
+		&ssmtypes.CloudConnectorConfigurationMemberAzureConfiguration{},
+		&ssmtypes.CloudConnectorConfigurationMemberGcpConfiguration{},
+	),
+	unionOf[ssmtypes.ExecutionInputs](
+		&ssmtypes.ExecutionInputsMemberAutomation{},
+	),
+	unionOf[ssmtypes.ExecutionPreview](
+		&ssmtypes.ExecutionPreviewMemberAutomation{},
+	),
+	unionOf[ssmtypes.NodeType](
+		&ssmtypes.NodeTypeMemberInstance{},
 	),
 )
 
-// unknownUnionMemberType is the SDK's variant for a member it doesn't know,
-// which only arrives in output.
-var unknownUnionMemberType = reflect.TypeFor[*types.UnknownUnionMember]()
+// unknownUnionMemberTypes are the SDK's variants for a member it doesn't
+// know, which only arrive in output: one per service package with unions.
+// Each has a Tag (the member's name) and a Value (its raw JSON).
+var unknownUnionMemberTypes = map[reflect.Type]bool{
+	reflect.TypeFor[*logstypes.UnknownUnionMember](): true,
+	reflect.TypeFor[*s3types.UnknownUnionMember]():   true,
+	reflect.TypeFor[*ssmtypes.UnknownUnionMember]():  true,
+}
 
 // union is one union: its interface type and its variants by member name.
 type union struct {
@@ -275,9 +301,10 @@ func (u *unionTable) encodeUnion(value reflect.Value) any {
 		return nil
 	}
 	variant := value.Elem()
-	if variant.Type() == unknownUnionMemberType {
-		unknown := variant.Interface().(*types.UnknownUnionMember)
-		return map[string]any{unknown.Tag: unknown.Value}
+	if unknownUnionMemberTypes[variant.Type()] {
+		tag := variant.Elem().FieldByName("Tag").String()
+		raw := variant.Elem().FieldByName("Value").Bytes()
+		return map[string]any{tag: raw}
 	}
 	name := memberName(value.Type(), variant.Type())
 	return map[string]any{name: u.encodeValue(variant.Elem().FieldByName("Value"))}
