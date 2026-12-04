@@ -19,15 +19,18 @@ import (
 	awssdk "github.com/aws/aws-sdk-go-v2/aws"
 	awsmiddleware "github.com/aws/aws-sdk-go-v2/aws/middleware"
 	awshttp "github.com/aws/aws-sdk-go-v2/aws/transport/http"
+	"github.com/aws/aws-sdk-go-v2/service/cloudtrail"
 	"github.com/aws/aws-sdk-go-v2/service/cloudwatch"
 	"github.com/aws/aws-sdk-go-v2/service/cloudwatchlogs"
 	"github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider"
+	"github.com/aws/aws-sdk-go-v2/service/ecr"
 	"github.com/aws/aws-sdk-go-v2/service/eventbridge"
 	"github.com/aws/aws-sdk-go-v2/service/iam"
 	"github.com/aws/aws-sdk-go-v2/service/kms"
 	"github.com/aws/aws-sdk-go-v2/service/route53"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/secretsmanager"
+	"github.com/aws/aws-sdk-go-v2/service/sesv2"
 	"github.com/aws/aws-sdk-go-v2/service/sns"
 	"github.com/aws/aws-sdk-go-v2/service/sqs"
 	"github.com/aws/aws-sdk-go-v2/service/ssm"
@@ -46,15 +49,18 @@ import (
 // clients builds an SDK client per service. Adding a service is one line
 // here, plus its SDK module in go.mod (and a vendorHash bump).
 var clients = map[model.ServiceID]func(awssdk.Config) any{
+	"cloudtrail":              func(cfg awssdk.Config) any { return cloudtrail.NewFromConfig(cfg) },
 	"cloudwatch":              func(cfg awssdk.Config) any { return cloudwatch.NewFromConfig(cfg) },
 	"cloudwatchlogs":          func(cfg awssdk.Config) any { return cloudwatchlogs.NewFromConfig(cfg) },
 	"cognitoidentityprovider": func(cfg awssdk.Config) any { return cognitoidentityprovider.NewFromConfig(cfg) },
+	"ecr":                     func(cfg awssdk.Config) any { return ecr.NewFromConfig(cfg) },
 	"eventbridge":             func(cfg awssdk.Config) any { return eventbridge.NewFromConfig(cfg) },
 	"iam":                     func(cfg awssdk.Config) any { return iam.NewFromConfig(cfg) },
 	"kms":                     func(cfg awssdk.Config) any { return kms.NewFromConfig(cfg) },
 	"route53":                 func(cfg awssdk.Config) any { return route53.NewFromConfig(cfg) },
 	"s3":                      func(cfg awssdk.Config) any { return newS3Client(cfg) },
 	"secretsmanager":          func(cfg awssdk.Config) any { return secretsmanager.NewFromConfig(cfg) },
+	"sesv2":                   func(cfg awssdk.Config) any { return sesv2.NewFromConfig(cfg) },
 	"sns":                     func(cfg awssdk.Config) any { return sns.NewFromConfig(cfg) },
 	"sqs":                     func(cfg awssdk.Config) any { return sqs.NewFromConfig(cfg) },
 	"ssm":                     func(cfg awssdk.Config) any { return ssm.NewFromConfig(cfg) },

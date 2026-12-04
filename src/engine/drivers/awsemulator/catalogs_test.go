@@ -111,7 +111,7 @@ func TestEveryServiceLoads(t *testing.T) {
 			}
 		}
 	}
-	if want := []string{"cloudwatch", "cloudwatchlogs", "cognitoidentityprovider", "eventbridge", "iam", "kms", "route53", "s3", "secretsmanager", "sns", "sqs", "ssm", "sts", "xray"}; !slices.Equal(listed, want) {
+	if want := []string{"cloudtrail", "cloudwatch", "cloudwatchlogs", "cognitoidentityprovider", "ecr", "eventbridge", "iam", "kms", "route53", "s3", "secretsmanager", "sesv2", "sns", "sqs", "ssm", "sts", "xray"}; !slices.Equal(listed, want) {
 		t.Errorf("services = %v, want %v", listed, want)
 	}
 }

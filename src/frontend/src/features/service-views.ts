@@ -2,13 +2,16 @@ import {
   ActivityIcon,
   AlarmClockIcon,
   BellIcon,
+  ContainerIcon,
   DatabaseIcon,
   FingerprintIcon,
   GlobeIcon,
+  HistoryIcon,
   InboxIcon,
   KeyRoundIcon,
   LockIcon,
   type LucideIcon,
+  MailIcon,
   ScrollTextIcon,
   ShieldIcon,
   SlidersHorizontalIcon,
@@ -21,6 +24,11 @@ export interface ServicePage {
   label: string
   /** The route that opens it; routes under it count as this page too. */
   path:
+    | "/ses/identities"
+    | "/ses/sent"
+    | "/ecr"
+    | "/cloudtrail/events"
+    | "/cloudtrail/trails"
     | "/iam/users"
     | "/iam/roles"
     | "/iam/policies"
@@ -144,5 +152,29 @@ export const serviceViews: ServiceView[] = [
     label: "Cognito",
     icon: UsersIcon,
     pages: [{ label: "User pools", path: "/cognito" }],
+  },
+  {
+    service: "sesv2",
+    label: "SES",
+    icon: MailIcon,
+    pages: [
+      { label: "Identities", path: "/ses/identities" },
+      { label: "Sending", path: "/ses/sent" },
+    ],
+  },
+  {
+    service: "ecr",
+    label: "ECR",
+    icon: ContainerIcon,
+    pages: [{ label: "Repositories", path: "/ecr" }],
+  },
+  {
+    service: "cloudtrail",
+    label: "CloudTrail",
+    icon: HistoryIcon,
+    pages: [
+      { label: "Event history", path: "/cloudtrail/events" },
+      { label: "Trails", path: "/cloudtrail/trails" },
+    ],
   },
 ]

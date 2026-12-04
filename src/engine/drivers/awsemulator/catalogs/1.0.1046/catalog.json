@@ -7,6 +7,378 @@
  "fidelity": "v1.0.2",
  "services": [
   {
+   "service": "cloudtrail",
+   "name": "AWS CloudTrail",
+   "operations": [
+    {
+     "operation": "AddTags",
+     "level": "works",
+     "notes": "Adds tags to the resource its `ResourceId` ARN names, in the registries `crate::state` owns.",
+     "tests": 20
+    },
+    {
+     "operation": "CancelQuery",
+     "level": "works",
+     "notes": "Cancels a CloudTrail Lake query: the stored query the request names moves to `CANCELLED` unless it has already terminated, and the response reports the stored status.",
+     "tests": 0
+    },
+    {
+     "operation": "CreateChannel",
+     "level": "works",
+     "notes": "Creates a CloudTrail Lake channel in the shared channel registry, registers it with the data plane that ingests events onto it, and reports it back.",
+     "tests": 2
+    },
+    {
+     "operation": "CreateDashboard",
+     "level": "works",
+     "notes": "Creates a CloudTrail Lake dashboard in the shared dashboard registry and reports the stored record back.",
+     "tests": 0
+    },
+    {
+     "operation": "CreateEventDataStore",
+     "level": "works",
+     "notes": "Mints one event data store into the shared registry: the id, the ARN, the home Region and the timestamps are the service's, everything else is the request's.",
+     "tests": 1
+    },
+    {
+     "operation": "CreateTrail",
+     "level": "works",
+     "notes": "Creates a trail in the shared trail registry and reports it back.",
+     "tests": 123
+    },
+    {
+     "operation": "DeleteChannel",
+     "level": "works",
+     "notes": "Deletes one channel out of the channel registry `crate::state::channels` owns.",
+     "tests": 2
+    },
+    {
+     "operation": "DeleteDashboard",
+     "level": "works",
+     "notes": "Deletes one CloudTrail Lake dashboard out of the dashboard registry `crate::state` owns.",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteEventDataStore",
+     "level": "works",
+     "notes": "Moves one event data store of the shared registry into `PENDING_DELETION`, from where the clock removes it after the documented seven-day wait period.",
+     "tests": 1
+    },
+    {
+     "operation": "DeleteResourcePolicy",
+     "level": "works",
+     "notes": "Detaches the resource-based policy from one CloudTrail resource, dropping it from the shared resource-policy registry where `PutResourcePolicy` stored it and `GetResourcePolicy` reads it.",
+     "tests": 4
+    },
+    {
+     "operation": "DeleteTrail",
+     "level": "works",
+     "notes": "Removes one trail from the shared trail registry.",
+     "tests": 124
+    },
+    {
+     "operation": "DeregisterOrganizationDelegatedAdmin",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeQuery",
+     "level": "works",
+     "notes": "Reports the metadata of ONE Lake query, read from the query registry in `crate::state`: the query's SQL, its status, the statistics its run accumulated and — when results were delivered to S3 — the delivery URI and status.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeTrails",
+     "level": "works",
+     "notes": "Reports the trails visible from the caller's Region, out of the shared trail registry.",
+     "tests": 38
+    },
+    {
+     "operation": "DisableFederation",
+     "level": "works",
+     "notes": "Turns Lake query federation off on one CloudTrail Lake event data store, addressed either by its ARN or by the id suffix of that ARN.",
+     "tests": 0
+    },
+    {
+     "operation": "EnableFederation",
+     "level": "works",
+     "notes": "Turns Lake query federation on for one CloudTrail Lake event data store, addressed either by its ARN or by the id suffix of that ARN.",
+     "tests": 0
+    },
+    {
+     "operation": "GenerateQuery",
+     "level": "works",
+     "notes": "Answers a natural-language prompt against one CloudTrail Lake event data store.",
+     "tests": 0
+    },
+    {
+     "operation": "GetChannel",
+     "level": "works",
+     "notes": "Reports a CloudTrail Lake channel from the shared channel registry, with its ingestion table read back from the channel's data plane (`cloudtrail-data`'s `PutAuditEvents` is what ingests onto a channel, so that service is where the attempts it reports are recorded).",
+     "tests": 1
+    },
+    {
+     "operation": "GetDashboard",
+     "level": "works",
+     "notes": "Reports one CloudTrail Lake dashboard from the shared dashboard registry, addressed by its name or its ARN.",
+     "tests": 0
+    },
+    {
+     "operation": "GetEventConfiguration",
+     "level": "works",
+     "notes": "Reports the event configuration of ONE resource: the maximum event size and the context key selectors of an event data store, or the aggregation configuration of a trail.",
+     "tests": 3
+    },
+    {
+     "operation": "GetEventDataStore",
+     "level": "works",
+     "notes": "Reports one CloudTrail Lake event data store, addressed either by its ARN or by the id suffix of that ARN.",
+     "tests": 0
+    },
+    {
+     "operation": "GetEventSelectors",
+     "level": "works",
+     "notes": "Reports the event selectors configured for one trail, as `crate::state::TrailRecord::reported_event_selectors` projects them: the advanced selectors when advanced selectors are configured, otherwise the basic ones — which for a trail nothing has configured is the documented default selector (all read and write management events, no data events).",
+     "tests": 35
+    },
+    {
+     "operation": "GetImport",
+     "level": "works",
+     "notes": "Reports one CloudTrail Lake import, addressed by its import id — the same records `StartImport` writes and `StopImport` moves.",
+     "tests": 0
+    },
+    {
+     "operation": "GetInsightSelectors",
+     "level": "works",
+     "notes": "Reports the Insights selectors configured on ONE resource.",
+     "tests": 14
+    },
+    {
+     "operation": "GetQueryResults",
+     "level": "works",
+     "notes": "## What this operation does",
+     "tests": 0
+    },
+    {
+     "operation": "GetResourcePolicy",
+     "level": "works",
+     "notes": "Reports the resource-based policy document attached to one CloudTrail resource, read from the shared resource-policy registry and addressed by that resource's ARN.",
+     "tests": 4
+    },
+    {
+     "operation": "GetTrail",
+     "level": "works",
+     "notes": "Reports one trail from the shared trail registry.",
+     "tests": 40
+    },
+    {
+     "operation": "GetTrailStatus",
+     "level": "works",
+     "notes": "Reports the logging state of one trail from the shared trail registry.",
+     "tests": 43
+    },
+    {
+     "operation": "ListChannels",
+     "level": "works",
+     "notes": "Lists the CloudTrail Lake channels the shared channel registry holds for the Region this request was made in, one `MaxResults`-sized page at a time.",
+     "tests": 4
+    },
+    {
+     "operation": "ListDashboards",
+     "level": "works",
+     "notes": "Enumerates the CloudTrail Lake dashboards the shared dashboard registry holds for the Region the request is served in, in dashboard-name order, a page at a time.",
+     "tests": 0
+    },
+    {
+     "operation": "ListEventDataStores",
+     "level": "works",
+     "notes": "Lists the event data stores in the caller's Region from the shared event data store registry, one `MaxResults`-sized page at a time.",
+     "tests": 0
+    },
+    {
+     "operation": "ListImportFailures",
+     "level": "works",
+     "notes": "Reports one page of the failures an import recorded, from the shared import registry.",
+     "tests": 0
+    },
+    {
+     "operation": "ListImports",
+     "level": "works",
+     "notes": "Reports the import registry this service's state owns: every import the caller's Region holds, or the subset a `Destination` / `ImportStatus` filter selects, paged by `MaxResults` and resumed by `NextToken`.",
+     "tests": 0
+    },
+    {
+     "operation": "ListInsightsData",
+     "level": "works",
+     "notes": "Reports the Insights events of one trail, read from the shared trail registry.",
+     "tests": 11
+    },
+    {
+     "operation": "ListInsightsMetricData",
+     "level": "partial",
+     "notes": "Reports ONE Insights metric series — the API call rate (`ApiCallRateInsight`) or the error rate (`ApiErrorRateInsight`) of one `EventSource`/`EventName` pair — as a list of period-aligned timestamps and the value measured in each period.",
+     "tests": 12,
+     "issues": [
+      {
+       "id": "20261129T071044Z-cloudtrail-3-causes-listinsightsmetricdata-errorcode-insighttype-pairing-is.md",
+       "title": "3 causes — ListInsightsMetricData ErrorCode/InsightType pairing is mis-worded and one-sided, and ListPublicKeys serves one static key ignoring the time range"
+      }
+     ]
+    },
+    {
+     "operation": "ListPublicKeys",
+     "level": "works",
+     "notes": "Reports the public halves of the key pairs CloudTrail signs this Region's digest files with, over the time range the request asks about.",
+     "tests": 3
+    },
+    {
+     "operation": "ListQueries",
+     "level": "works",
+     "notes": "Reports the query runs of ONE event data store, read from the query registry in `crate::state`.",
+     "tests": 0
+    },
+    {
+     "operation": "ListTags",
+     "level": "works",
+     "notes": "Reports the tag set stored for each resource the request's `ResourceIdList` names — a trail, an event data store, a dashboard or a channel ARN — in the order the request names them.",
+     "tests": 14
+    },
+    {
+     "operation": "ListTrails",
+     "level": "works",
+     "notes": "Lists the trails in the account from the shared trail registry.",
+     "tests": 12
+    },
+    {
+     "operation": "LookupEvents",
+     "level": "works",
+     "notes": "Reports the account's recorded management events from the shared management-event log (`service_common::management_events`, reached through `crate::state`).",
+     "tests": 87
+    },
+    {
+     "operation": "PutEventConfiguration",
+     "level": "works",
+     "notes": "Writes the event configuration of ONE resource: the maximum event size and the context key selectors of an event data store, or the aggregation configuration of a trail.",
+     "tests": 3
+    },
+    {
+     "operation": "PutEventSelectors",
+     "level": "works",
+     "notes": "Configures the event selectors of one trail: it stores EITHER the basic `EventSelectors` or the `AdvancedEventSelectors` the request carries (never both, and whichever kind was there before is overwritten), then reports what is now configured.",
+     "tests": 41
+    },
+    {
+     "operation": "PutInsightSelectors",
+     "level": "works",
+     "notes": "Enables Insights event logging on ONE resource, or turns it off.",
+     "tests": 14
+    },
+    {
+     "operation": "PutResourcePolicy",
+     "level": "works",
+     "notes": "Attaches a resource-based policy document to one CloudTrail resource, storing it in the shared resource-policy registry where `GetResourcePolicy` reads it back.",
+     "tests": 0
+    },
+    {
+     "operation": "RegisterOrganizationDelegatedAdmin",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "RemoveTags",
+     "level": "works",
+     "notes": "Drops the named tag keys from the resource the request's `ResourceId` ARN names — a trail, an event data store, a dashboard or a channel.",
+     "tests": 6
+    },
+    {
+     "operation": "RestoreEventDataStore",
+     "level": "works",
+     "notes": "Restores a store awaiting deletion in the shared registry, within the seven-day wait `DeleteEventDataStore` started.",
+     "tests": 0
+    },
+    {
+     "operation": "SearchSampleQueries",
+     "level": "works",
+     "notes": "Searches the CloudTrail Lake SAMPLE-QUERY CATALOG — the service's own curated library of example queries, which is service-global data and not an account's resource — for the caller's natural-language `SearchPhrase`, and answers the entries that match it \"ordered from most relevant to least relevant\", one `MaxResults`-sized page at a time (`NextToken` continues the same ranking).",
+     "tests": 0
+    },
+    {
+     "operation": "StartDashboardRefresh",
+     "level": "works",
+     "notes": "Starts a refresh of one CloudTrail Lake dashboard in the shared dashboard registry and reports the refresh id it minted.",
+     "tests": 0
+    },
+    {
+     "operation": "StartEventDataStoreIngestion",
+     "level": "works",
+     "notes": "Starts the ingestion of live events on one CloudTrail Lake event data store.",
+     "tests": 0
+    },
+    {
+     "operation": "StartImport",
+     "level": "works",
+     "notes": "Starts — or retries — an import of logged trail events into a destination event data store, and records the job in this service's import registry, where `GetImport`, `StopImport` and `ListImports` read it back.",
+     "tests": 0
+    },
+    {
+     "operation": "StartLogging",
+     "level": "works",
+     "notes": "Turns logging on for one trail in the shared trail registry.",
+     "tests": 46
+    },
+    {
+     "operation": "StartQuery",
+     "level": "works",
+     "notes": "Starts ONE CloudTrail Lake query and persists it in the query registry in `crate::state`, so `DescribeQuery` reports the run this call minted and the concurrency limit counts it.",
+     "tests": 0
+    },
+    {
+     "operation": "StopEventDataStoreIngestion",
+     "level": "works",
+     "notes": "Stops the ingestion of live events on one CloudTrail Lake event data store.",
+     "tests": 0
+    },
+    {
+     "operation": "StopImport",
+     "level": "works",
+     "notes": "Stops one running import in the shared import registry, and reports the stored import record.",
+     "tests": 0
+    },
+    {
+     "operation": "StopLogging",
+     "level": "works",
+     "notes": "Turns logging off for one trail in the shared trail registry.",
+     "tests": 73
+    },
+    {
+     "operation": "UpdateChannel",
+     "level": "works",
+     "notes": "Updates a CloudTrail Lake channel in this service's channel registry — this is the ONLY file to touch for this operation.",
+     "tests": 0
+    },
+    {
+     "operation": "UpdateDashboard",
+     "level": "works",
+     "notes": "Updates one CloudTrail Lake dashboard in the shared dashboard registry and reports the stored record back.",
+     "tests": 0
+    },
+    {
+     "operation": "UpdateEventDataStore",
+     "level": "works",
+     "notes": "Updates one CloudTrail Lake event data store in the shared registry.",
+     "tests": 0
+    },
+    {
+     "operation": "UpdateTrail",
+     "level": "works",
+     "notes": "Changes the settings of a trail already in the shared trail registry and reports the stored trail back.",
+     "tests": 18
+    }
+   ]
+  },
+  {
    "service": "cloudwatch",
    "name": "Amazon CloudWatch",
    "operations": [
@@ -2065,6 +2437,400 @@
      "level": "works",
      "notes": "Accepts the verification code sent for ONE attribute of the user an access token identifies, and confirms the value that code was sent to.",
      "tests": 0
+    }
+   ]
+  },
+  {
+   "service": "ecr",
+   "name": "Amazon Elastic Container Registry",
+   "operations": [
+    {
+     "operation": "BatchCheckLayerAvailability",
+     "level": "works",
+     "notes": "Reports, for each digest a request names, the repository's own record of that layer: a `Layer` marked `AVAILABLE` with the size and media type the repository stores for it when the repository holds the layer, and a `Layer` marked `UNAVAILABLE` when it does not.",
+     "tests": 31
+    },
+    {
+     "operation": "BatchDeleteImage",
+     "level": "works",
+     "notes": "Deletes images of one repository: an entry naming a digest removes that image and every tag on it, an entry naming only a tag detaches that tag and removes the image once it carries no other, and an entry that names no stored image is reported in `failures` rather than failing the call.",
+     "tests": 39
+    },
+    {
+     "operation": "BatchGetImage",
+     "level": "works",
+     "notes": "Reports the manifest of each image an `imageIds` entry names, computed from what `PutImage` stored: one `images` entry per entry that resolves to a stored image and one `failures` entry, carrying the identifier as requested, for each entry that does not.",
+     "tests": 27
+    },
+    {
+     "operation": "BatchGetRepositoryScanningConfiguration",
+     "level": "works",
+     "notes": "Reports the scanning configuration in force on each named repository, computed from the stored repository record and the registry's own stored scanning configuration.",
+     "tests": 5
+    },
+    {
+     "operation": "CompleteLayerUpload",
+     "level": "works",
+     "notes": "Closes the layer upload `InitiateLayerUpload` opened and `UploadLayerPart` streamed into: the layer is the concatenation of the parts the upload accepted, the digest is the one computed over those bytes, and the blob joins the repository under it so a later `PutImage` can reference it, `BatchCheckLayerAvailability` reports it available and `GetDownloadUrlForLayer` serves its bytes.",
+     "tests": 210
+    },
+    {
+     "operation": "CreatePullThroughCacheRule",
+     "level": "works",
+     "notes": "Registers a pull through cache rule in this emulator's registry: the record is persisted in `crate::state` and every member of the response — the ECR repository prefix, the upstream registry and its URL, the upstream repository prefix, the credential and role ARNs and the creation instant — is resolved once here and read back by `DescribePullThroughCacheRules`.",
+     "tests": 31
+    },
+    {
+     "operation": "CreateRepository",
+     "level": "partial",
+     "notes": "Creates a repository in this emulator's registry: the record is persisted in `crate::state` and every member of the returned `Repository` — its ARN, its creation instant and its settings — is computed once here and read back by every later operation, beside the URI it is pushed and pulled at, which is the address this emulator answers the reading caller's registry requests at.",
+     "tests": 320,
+     "issues": [
+      {
+       "id": "20261127T202610Z-batch-ecr-lambda-logs-ecr-repositoryuri-carries-no-region-nor-registry-authority.md",
+       "title": "repositoryUri carries no region (nor registry) authority, so same-named repositories in two regions collapse to one identity after a name collision is refused"
+      },
+      {
+       "id": "20261129T200734Z-ecr-repositoryuri-is-published-on-the-unserved-localhost.md",
+       "title": "repositoryUri is published on the unserved .localhost zone instead of the registry DNS authority"
+      }
+     ]
+    },
+    {
+     "operation": "CreateRepositoryCreationTemplate",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 4
+    },
+    {
+     "operation": "DeleteLifecyclePolicy",
+     "level": "works",
+     "notes": "Removes the lifecycle policy from a repository, reporting the policy that was removed: the repository keeps its images and goes back to carrying no policy, so a later `GetLifecyclePolicy` is refused with `LifecyclePolicyNotFoundException`.",
+     "tests": 7
+    },
+    {
+     "operation": "DeletePullThroughCacheRule",
+     "level": "works",
+     "notes": "Deletes the pull through cache rule the registry holds for one `ecrRepositoryPrefix`, reporting the record as it stood at the moment it was removed.",
+     "tests": 31
+    },
+    {
+     "operation": "DeleteRegistryPolicy",
+     "level": "works",
+     "notes": "Deletes this emulator's registry permissions policy and reports the document that was deleted: the record is removed from `crate::state`, so a later `GetRegistryPolicy` answers `RegistryPolicyNotFoundException` — which is also what deleting a policy that is not there is refused with.",
+     "tests": 19
+    },
+    {
+     "operation": "DeleteRepository",
+     "level": "works",
+     "notes": "Removes a repository and, with `force`, the images it still holds, returning the repository as it was stored.",
+     "tests": 335
+    },
+    {
+     "operation": "DeleteRepositoryCreationTemplate",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 4
+    },
+    {
+     "operation": "DeleteRepositoryPolicy",
+     "level": "works",
+     "notes": "Removes the repository policy from one repository of this emulator's registry and reports the document that was removed, read from and written back to the repository's record in `crate::state`.",
+     "tests": 10
+    },
+    {
+     "operation": "DeleteSigningConfiguration",
+     "level": "works",
+     "notes": "Implemented: removes the registry's stored signing configuration and reports the record that was removed, or `SigningConfigurationNotFoundException` when the registry carries none.",
+     "tests": 27
+    },
+    {
+     "operation": "DeregisterPullTimeUpdateExclusion",
+     "level": "works",
+     "notes": "Removes one IAM principal from this registry's pull time update exclusion list in `crate::state::ComAmazonawsEcrAmazonec2containerregistryV20150921State::pull_time_update_exclusions` and reports the principal it removed.",
+     "tests": 27
+    },
+    {
+     "operation": "DescribeImageReplicationStatus",
+     "level": "works",
+     "notes": "One `replicationStatuses` entry per copy the push of this image started: the registry's replication configuration decides which images are copied where, so the entries are the record `PutImage` wrote on the image (`state::ImageReplication`) and not a projection of the rules as they stand now — replication is not retroactive, so a rule stored after a push copies nothing, and an image pushed while no rule matched its repository reports the empty list ECR answers with for an image that has no destination.",
+     "tests": 8
+    },
+    {
+     "operation": "DescribeImageScanFindings",
+     "level": "works",
+     "notes": "Reports the basic image scan one image carries: the record `StartImageScan` wrote on it.",
+     "tests": 12
+    },
+    {
+     "operation": "DescribeImageSigningStatus",
+     "level": "works",
+     "notes": "One status per signing job the push that stored the image created, projected from the jobs the image carries: a job is `IN_PROGRESS` until the clock owes it its terminal value and `COMPLETE` or `FAILED` afterwards, so the report is derived from stored state and reading it writes nothing.",
+     "tests": 17
+    },
+    {
+     "operation": "DescribeImages",
+     "level": "works",
+     "notes": "Reports the detail of the images a repository holds — digest, every tag on it, size, push instant and media types — built from the stored records.",
+     "tests": 96
+    },
+    {
+     "operation": "DescribePullThroughCacheRules",
+     "level": "works",
+     "notes": "Reports the pull through cache rules `CreatePullThroughCacheRule` persisted in `crate::state`, one page at a time: every member of every rule comes from its stored record, and a request naming a prefix the registry holds no rule for is refused rather than answered with a shorter list.",
+     "tests": 27
+    },
+    {
+     "operation": "DescribeRegistry",
+     "level": "works",
+     "notes": "Reports this registry's settings: its id, and the replication configuration exactly as the last `PutReplicationConfiguration` persisted it — an empty rule list until one is made.",
+     "tests": 13
+    },
+    {
+     "operation": "DescribeReplicationBackfillResults",
+     "level": "works",
+     "notes": "Reports the status, progress and per-image results of one replication backfill.",
+     "tests": 1
+    },
+    {
+     "operation": "DescribeRepositories",
+     "level": "partial",
+     "notes": "Reports the stored repositories: each `Repository` is exactly what `CreateRepository` persisted.",
+     "tests": 123,
+     "issues": [
+      {
+       "id": "20261124T024116Z-ecr-repositoryuri-is-served-as-the-emulator-s.md",
+       "title": "repositoryUri is served as the emulator's bare host:port, so a repository read back after create carries no <registryId>.dkr.ecr.<region> registry authority"
+      }
+     ]
+    },
+    {
+     "operation": "DescribeRepositoryCreationTemplates",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 4
+    },
+    {
+     "operation": "GetAccountSetting",
+     "level": "works",
+     "notes": "Reports one of this registry's account settings, as `state::...State::account_settings` holds it — or its documented default while no `PutAccountSetting` has changed it.",
+     "tests": 5
+    },
+    {
+     "operation": "GetAuthorizationToken",
+     "level": "works",
+     "notes": "## What this operation does here",
+     "tests": 17
+    },
+    {
+     "operation": "GetDownloadUrlForLayer",
+     "level": "works",
+     "notes": "Answers the download URL for one layer the named repository holds: a capability this registry mints, valid for a bounded window, that serves the blob's own bytes from the endpoint the caller reached this emulator on (`crate::state::LAYER_DOWNLOAD_PATH_PREFIX`, served by `crate::service`).",
+     "tests": 10
+    },
+    {
+     "operation": "GetLifecyclePolicy",
+     "level": "works",
+     "notes": "Reports the lifecycle policy stored on a repository: the document `PutLifecyclePolicy` persisted — the one it reported, with the whitespace between its JSON tokens removed — and the instant the registry last ran it.",
+     "tests": 29
+    },
+    {
+     "operation": "GetLifecyclePolicyPreview",
+     "level": "works",
+     "notes": "Reports the preview `StartLifecyclePolicyPreview` stored for a repository: its policy text, its status, and — once the clock has completed it — the images it acts on, one page at a time.",
+     "tests": 8
+    },
+    {
+     "operation": "GetRegistryPolicy",
+     "level": "works",
+     "notes": "Reports the permissions policy of this emulator's registry: the document `PutRegistryPolicy` stored — in the canonical IAM-policy rendering it stored it in — returned beside the registry id it is held under.",
+     "tests": 20
+    },
+    {
+     "operation": "GetRegistryScanningConfiguration",
+     "level": "works",
+     "notes": "Reports this registry's scanning configuration: what the last `PutRegistryScanningConfiguration` stored, or — while nothing is stored — the documented default.",
+     "tests": 16
+    },
+    {
+     "operation": "GetRepositoryPolicy",
+     "level": "works",
+     "notes": "Reports the repository policy `SetRepositoryPolicy` stored on one repository of this emulator's registry, read from the repository's record in `crate::state` and changing nothing.",
+     "tests": 24
+    },
+    {
+     "operation": "GetSigningConfiguration",
+     "level": "works",
+     "notes": "Reports the registry's signing configuration out of `crate::state`: the record `PutSigningConfiguration` stored, with this registry's account id beside it.",
+     "tests": 29
+    },
+    {
+     "operation": "InitiateLayerUpload",
+     "level": "works",
+     "notes": "Opens a layer upload against a repository of this registry: it mints an upload id, records the in-flight upload in `crate::state` so `UploadLayerPart` and `CompleteLayerUpload` can address it, and reports the part size the client is to send future layer parts in.",
+     "tests": 210
+    },
+    {
+     "operation": "ListImageReferrers",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 17
+    },
+    {
+     "operation": "ListImages",
+     "level": "works",
+     "notes": "Lists the identifiers of the images a repository holds, derived from the store: one entry per (digest, tag) pair and one tagless entry for a digest nothing points at, filtered by `filter` and served one page at a time.",
+     "tests": 60
+    },
+    {
+     "operation": "ListPullTimeUpdateExclusions",
+     "level": "works",
+     "notes": "Reports this registry's pull time update exclusion list — the IAM principal ARNs `RegisterPullTimeUpdateExclusion` stored — one page at a time, in the order the store holds them (by principal ARN), so a page boundary means the same thing on the next call.",
+     "tests": 26
+    },
+    {
+     "operation": "ListReplicationBackfills",
+     "level": "works",
+     "notes": "Lists this registry's replication backfills, with the status and progress of each.",
+     "tests": 1
+    },
+    {
+     "operation": "ListTagsForResource",
+     "level": "works",
+     "notes": "Reports the tags persisted on the resource `resourceArn` names.",
+     "tests": 18
+    },
+    {
+     "operation": "PutAccountSetting",
+     "level": "works",
+     "notes": "Sets one of this registry's account settings: the value is persisted in `state::...State::account_settings` and the response is read back out of that store, so this operation and `GetAccountSetting` can never disagree.",
+     "tests": 3
+    },
+    {
+     "operation": "PutImage",
+     "level": "works",
+     "notes": "Pushes an image manifest into a repository: every blob the manifest references must already be in the repository, the manifest is stored under its own content digest, its tag (when the push carries one) is attached to that digest, and the `Image` returned is read back out of the stored record.",
+     "tests": 195
+    },
+    {
+     "operation": "PutImageScanningConfiguration",
+     "level": "works",
+     "notes": "Updates the image scanning configuration of one repository in this emulator's registry: the setting the request carries replaces whatever the repository held, is persisted on the `crate::state::Repo` record, and is what `DescribeRepositories` (and every other operation that reports that repository) reads back afterwards.",
+     "tests": 3
+    },
+    {
+     "operation": "PutImageTagMutability",
+     "level": "works",
+     "notes": "Replaces the stored tag-mutability configuration of one repository: the setting and the exclusion filters the request carries become the repository's, and the response is read back out of the updated record.",
+     "tests": 11
+    },
+    {
+     "operation": "PutLifecyclePolicy",
+     "level": "works",
+     "notes": "Creates or replaces a repository's lifecycle policy: the document is validated against the ECR lifecycle policy template, then stored as ECR reports it — the same document with the whitespace between its JSON tokens removed — so `GetLifecyclePolicy` reports exactly the text this call answers with.",
+     "tests": 18
+    },
+    {
+     "operation": "PutRegistryPolicy",
+     "level": "works",
+     "notes": "Creates or replaces the permissions policy of this emulator's registry: the document is validated as a resource-based IAM policy, the identities it grants to are resolved against this account's IAM, and it is then persisted in `crate::state` in the canonical IAM-policy rendering ECR reports a policy in, so `GetRegistryPolicy` reads back the same document this call answered with and a later put replaces it.",
+     "tests": 20
+    },
+    {
+     "operation": "PutRegistryScanningConfiguration",
+     "level": "works",
+     "notes": "Creates or updates this registry's scanning configuration: the stored configuration becomes exactly the `scanType` and `rules` this request carries, and `GetRegistryScanningConfiguration` reports it from then on.",
+     "tests": 15
+    },
+    {
+     "operation": "PutReplicationConfiguration",
+     "level": "works",
+     "notes": "Creates or replaces this registry's replication configuration: the rules the request carries become the registry's configuration, which `DescribeRegistry` then reports.",
+     "tests": 10
+    },
+    {
+     "operation": "PutSigningConfiguration",
+     "level": "works",
+     "notes": "Creates or replaces the registry's signing configuration: the rules the request carries are persisted whole in `crate::state`, replacing whatever the registry held before, and the stored record is what this call returns and what `GetSigningConfiguration` reads back.",
+     "tests": 28
+    },
+    {
+     "operation": "RegisterPullTimeUpdateExclusion",
+     "level": "works",
+     "notes": "Adds one IAM principal to this registry's pull time update exclusion list.",
+     "tests": 28
+    },
+    {
+     "operation": "SetRepositoryPolicy",
+     "level": "works",
+     "notes": "Applies a repository policy to one repository of this emulator's registry: the document is validated as a resource-based IAM policy by the crate's shared `crate::state::validate_resource_policy` — the same grammar `PutRegistryPolicy` uses — its principals are resolved against this account's IAM by the crate's shared `crate::state::unresolved_policy_principal`, and it is then persisted on the repository's record in `crate::state`, where `GetRepositoryPolicy` reads it back and `DeleteRepositoryPolicy` removes it.",
+     "tests": 17
+    },
+    {
+     "operation": "StartImageScan",
+     "level": "works",
+     "notes": "Starts a basic vulnerability scan of one stored image: the image the call names is resolved in the named repository and a scan record is written onto it in the QUEUED state, so the start reports `PENDING`; the clock then owes that run its move into `IN_PROGRESS` and its completion, after which it is readable through `DescribeImageScanFindings`.",
+     "tests": 9
+    },
+    {
+     "operation": "StartLifecyclePolicyPreview",
+     "level": "works",
+     "notes": "Starts a preview of a lifecycle policy against one repository: the policy the call names (or, naming none, the repository's own) is parsed, evaluated against the images the repository holds at that instant, and the evaluation is stored as a preview the repository carries.",
+     "tests": 8
+    },
+    {
+     "operation": "StartReplicationBackfill",
+     "level": "works",
+     "notes": "Starts a backfill that replicates the registry's EXISTING images to one destination its replication configuration already names.",
+     "tests": 1
+    },
+    {
+     "operation": "StopReplicationBackfill",
+     "level": "works",
+     "notes": "Stops an in progress replication backfill of this registry.",
+     "tests": 1
+    },
+    {
+     "operation": "TagResource",
+     "level": "works",
+     "notes": "Merges the request's tags into the metadata tags of the repository its `resourceArn` names, in `crate::state`: a key the repository already carries takes the new value, a key it does not carry is added, and a key the request does not name is left alone.",
+     "tests": 8
+    },
+    {
+     "operation": "UntagResource",
+     "level": "works",
+     "notes": "Removes the metadata tags the request names from the repository its `resourceArn` names, in `crate::state`: a key the repository carries is dropped, a key it does not carry removes nothing, and a key the request does not name is left alone.",
+     "tests": 4
+    },
+    {
+     "operation": "UpdateImageStorageClass",
+     "level": "works",
+     "notes": "Transitions one stored image between Amazon ECR standard storage and Amazon ECR archive, recording the instant of the transition on the image, and answers with the status the image is in after the call.",
+     "tests": 22
+    },
+    {
+     "operation": "UpdatePullThroughCacheRule",
+     "level": "works",
+     "notes": "Updates the credentials a stored pull through cache rule reaches its upstream registry with.",
+     "tests": 14
+    },
+    {
+     "operation": "UpdateRepositoryCreationTemplate",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 2
+    },
+    {
+     "operation": "UploadLayerPart",
+     "level": "works",
+     "notes": "Streams one part of an image layer into the upload `InitiateLayerUpload` opened: the part's bytes are appended to that upload's received bytes, and the answer reports the last byte the registry now holds.",
+     "tests": 210
+    },
+    {
+     "operation": "ValidatePullThroughCacheRule",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 11
     }
    ]
   },
@@ -5513,6 +6279,738 @@
      "level": "works",
      "notes": "Validates a resource policy document and reports the outcome: a document that is not a policy document is refused with `MalformedPolicyDocumentException`, and one that fails a reported check comes back with `PolicyValidationPassed` false and an entry naming each failed check.",
      "tests": 12
+    }
+   ]
+  },
+  {
+   "service": "sesv2",
+   "name": "Amazon Simple Email Service",
+   "operations": [
+    {
+     "operation": "AssociateEmailIdentityCertificate",
+     "level": "works",
+     "notes": "Associates an ACM certificate with an email identity, so `ListEmailIdentityCertificates` reports the association and `DisassociateEmailIdentityCertificate` can remove it again.",
+     "tests": 8
+    },
+    {
+     "operation": "BatchGetMetricData",
+     "level": "works",
+     "notes": "Answers each query in the batch from the records this service keeps: the account's VDM attributes, the email-identity, configuration-set and tenant tables, and the outbound-message log the send operations write.",
+     "tests": 7
+    },
+    {
+     "operation": "CancelExportJob",
+     "level": "works",
+     "notes": "Cancels an export job: the stored job's run stops where it stands and reaches the terminal `CANCELLED` status, so it never completes and never writes an export file — which is what every later read of the job reports.",
+     "tests": 9
+    },
+    {
+     "operation": "CreateConfigurationSet",
+     "level": "works",
+     "notes": "Stores a configuration set under the name the request names, with the delivery, reputation, sending, suppression, tracking, VDM and message-security options it carried, and the tags.",
+     "tests": 69
+    },
+    {
+     "operation": "CreateConfigurationSetEventDestination",
+     "level": "works",
+     "notes": "Attaches an event destination to the configuration set the URI names, under the `EventDestinationName` the request carries, with the destination objects, the matching event types and the enabled flag its definition carried.",
+     "tests": 27
+    },
+    {
+     "operation": "CreateContact",
+     "level": "works",
+     "notes": "Adds a contact to the stored contact list the request names, with the topic preferences and attribute data it carried.",
+     "tests": 12
+    },
+    {
+     "operation": "CreateContactList",
+     "level": "works",
+     "notes": "Stores a contact list under the name the request names, with the topics, description and tags it carried.",
+     "tests": 22
+    },
+    {
+     "operation": "CreateCustomVerificationEmailTemplate",
+     "level": "works",
+     "notes": "Records one custom verification email template for the ACCOUNT — the sender, the subject, the content, the two redirection URLs and the tags the request carries — under the name it names.",
+     "tests": 1
+    },
+    {
+     "operation": "CreateDedicatedIpPool",
+     "level": "works",
+     "notes": "Creates a pool of dedicated IP addresses under the name the request names, and persists it so `GetDedicatedIpPool` reports it and `ListDedicatedIpPools` pages over it.",
+     "tests": 11
+    },
+    {
+     "operation": "CreateDeliverabilityTestReport",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "CreateEmailIdentity",
+     "level": "works",
+     "notes": "Starts verifying an email identity and persists it in this service's state, so a later `GetEmailIdentity`, `ListEmailIdentities` or `SendEmail` sees exactly what was created.",
+     "tests": 57
+    },
+    {
+     "operation": "CreateEmailIdentityPolicy",
+     "level": "works",
+     "notes": "Writes one NEW sending-authorization policy onto the email identity this account holds, after reading the document through the shared IAM resource-policy grammar; `GetEmailIdentity` reports back what it stored.",
+     "tests": 9
+    },
+    {
+     "operation": "CreateEmailTemplate",
+     "level": "works",
+     "notes": "Records an email template under the name the request names, with the subject line, HTML part and text part it carried and the tags it declared.",
+     "tests": 22
+    },
+    {
+     "operation": "CreateExportJob",
+     "level": "partial",
+     "notes": "Creates an export job for a data source and destination, and stores it: the job this mints is what every read of the account's export jobs reports, and the `JobId` it answers with is the only name the job has.",
+     "tests": 14,
+     "issues": [
+      {
+       "id": "20261127T165105Z-sesv2-3-net-new-causes-the-messageinsights-export.md",
+       "title": "3 net-new causes — the MessageInsights export VDM gate is missing, SendBulkEmail checks the sending pause before sender verification, and SendCustomVerificationEmail is still a 501 stub"
+      }
+     ]
+    },
+    {
+     "operation": "CreateImportJob",
+     "level": "works",
+     "notes": "Creates an import job for a data destination, and stores it: the job this mints is what every read of the account's import jobs reports, and the `JobId` it answers with is the only name the job has.",
+     "tests": 3
+    },
+    {
+     "operation": "CreateMultiRegionEndpoint",
+     "level": "works",
+     "notes": "Stores a multi-region endpoint (global-endpoint) under the name the request names, with the Region the call executes in as its primary region and the route details' Region as its secondary region.",
+     "tests": 7
+    },
+    {
+     "operation": "CreateTenant",
+     "level": "works",
+     "notes": "Mints a tenant under the name the request names — its id, its ARN and its creation instant — and stores it with the tags and suppression preferences the request carried.",
+     "tests": 33
+    },
+    {
+     "operation": "CreateTenantResourceAssociation",
+     "level": "partial",
+     "notes": "Associates the resource the request names with the tenant it names: the ARN is read against the resource kinds a tenant can hold, the tenant is resolved against the tenant store and the resource against the records the account holds, and only then is the association recorded so both the resource's own listing and the tenant's report it.",
+     "tests": 12,
+     "issues": [
+      {
+       "id": "20261201T135756Z-sesv2-createtenantresourceassociation-refuses-a-non-ses-resourcearn-with.md",
+       "title": "CreateTenantResourceAssociation refuses a non-SES ResourceArn with an emulator-authored BadRequestException message instead of AWS's \"Provided ARN is not in SES resource ARN format\""
+      }
+     ]
+    },
+    {
+     "operation": "DeleteConfigurationSet",
+     "level": "works",
+     "notes": "Removes the configuration set the URI names, with everything configured under it.",
+     "tests": 73
+    },
+    {
+     "operation": "DeleteConfigurationSetEventDestination",
+     "level": "works",
+     "notes": "Removes the event destination the URI names from the configuration set the URI names, so a later read of that set's destinations no longer reports it.",
+     "tests": 7
+    },
+    {
+     "operation": "DeleteContact",
+     "level": "works",
+     "notes": "Deletes the stored contact the request names from its contact list.",
+     "tests": 10
+    },
+    {
+     "operation": "DeleteContactList",
+     "level": "works",
+     "notes": "Deletes the stored contact list the request names, and with it every contact on that list.",
+     "tests": 24
+    },
+    {
+     "operation": "DeleteCustomVerificationEmailTemplate",
+     "level": "works",
+     "notes": "Removes the custom verification email template the ACCOUNT holds under the name the request names, or states the name's absence.",
+     "tests": 1
+    },
+    {
+     "operation": "DeleteDedicatedIpPool",
+     "level": "works",
+     "notes": "Removes the dedicated IP pool the request names from the account, so `GetDedicatedIpPool` no longer reports it and `ListDedicatedIpPools` no longer pages over it, and no dedicated IP address is left naming it.",
+     "tests": 11
+    },
+    {
+     "operation": "DeleteEmailIdentity",
+     "level": "works",
+     "notes": "Removes a persisted email identity, so a later `GetEmailIdentity` answers `NotFoundException` and `ListEmailIdentities` no longer enumerates it — once the identity holds no S/MIME certificate association.",
+     "tests": 62
+    },
+    {
+     "operation": "DeleteEmailIdentityPolicy",
+     "level": "works",
+     "notes": "Removes ONE sending-authorization policy from an email identity of this account, so the identity's policy reads no longer report it.",
+     "tests": 5
+    },
+    {
+     "operation": "DeleteEmailTemplate",
+     "level": "works",
+     "notes": "Removes the template stored under the name the request names, so every later read, render and send of that name reports it as absent.",
+     "tests": 22
+    },
+    {
+     "operation": "DeleteMultiRegionEndpoint",
+     "level": "works",
+     "notes": "Removes the multi-region endpoint (global-endpoint) the request names, when its primary region is the Region the call executes in, and reports the status it carries right after the request.",
+     "tests": 7
+    },
+    {
+     "operation": "DeleteSuppressedDestination",
+     "level": "works",
+     "notes": "Removes an address from one of this account's suppression lists — a tenant's when the request names a tenant, the account-level list otherwise — and refuses with the modelled not-found when that list holds no entry for the address.",
+     "tests": 12
+    },
+    {
+     "operation": "DeleteTenant",
+     "level": "works",
+     "notes": "Removes the tenant the request names: the name is resolved against the tenant store first, and the removal is unconditional — a tenant still holding resource associations goes exactly like one holding none, and the resources themselves stay.",
+     "tests": 33
+    },
+    {
+     "operation": "DeleteTenantResourceAssociation",
+     "level": "works",
+     "notes": "Removes the association between the resource the request names and the tenant it names: both inputs are resolved against the store BEFORE anything is removed, and the removal is idempotent — a resource and a tenant that both exist answer the empty 200 whether or not an association was there to remove.",
+     "tests": 12
+    },
+    {
+     "operation": "DisassociateEmailIdentityCertificate",
+     "level": "works",
+     "notes": "Removes an identity's S/MIME certificate association, so `ListEmailIdentityCertificates` reports it as `DEPROVISIONING` and then stops reporting it at all.",
+     "tests": 10
+    },
+    {
+     "operation": "GetAccount",
+     "level": "works",
+     "notes": "Reports the persisted account-level attributes of this account in this Region: the sending and dedicated-IP switches, the reputation status, the account details, and the suppression, VDM, pricing and delivery attributes, together with the sending limits and the recipients charged against them over the trailing window.",
+     "tests": 45
+    },
+    {
+     "operation": "GetBlacklistReports",
+     "level": "works",
+     "notes": "Reports the blocklist listings the account's records hold for the blacklist items the request names: one map entry per named item something has been observed for, and no entry at all for one that has nothing to report, so a request naming only such items answers an empty report.",
+     "tests": 1
+    },
+    {
+     "operation": "GetConfigurationSet",
+     "level": "works",
+     "notes": "Reports the stored configuration set the request names, or refuses with `NotFoundException` when the account holds none by that name.",
+     "tests": 30
+    },
+    {
+     "operation": "GetConfigurationSetEventDestinations",
+     "level": "works",
+     "notes": "Reports the event destinations attached to the configuration set the URI names, each with the destination objects, matching event types and enabled flag it was created or updated with.",
+     "tests": 11
+    },
+    {
+     "operation": "GetContact",
+     "level": "works",
+     "notes": "Reports the stored contact the request names, together with the default preferences its list publishes.",
+     "tests": 12
+    },
+    {
+     "operation": "GetContactList",
+     "level": "works",
+     "notes": "Reports the stored contact list the request names.",
+     "tests": 15
+    },
+    {
+     "operation": "GetCustomVerificationEmailTemplate",
+     "level": "works",
+     "notes": "Reports the custom verification email template the ACCOUNT holds under the name the request names — every member the modelled response carries — or states its absence.",
+     "tests": 1
+    },
+    {
+     "operation": "GetDedicatedIp",
+     "level": "works",
+     "notes": "Reports the dedicated IP address the request names, as the account's record of that address holds it.",
+     "tests": 2
+    },
+    {
+     "operation": "GetDedicatedIpPool",
+     "level": "works",
+     "notes": "Reports the dedicated IP pool the request names, as the create and the scaling write left it.",
+     "tests": 8
+    },
+    {
+     "operation": "GetDedicatedIps",
+     "level": "works",
+     "notes": "Reports the dedicated IP addresses the account holds, a page at a time, optionally only those in one pool.",
+     "tests": 3
+    },
+    {
+     "operation": "GetDeliverabilityDashboardOptions",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "GetDeliverabilityTestReport",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "GetDomainDeliverabilityCampaign",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "GetDomainStatisticsReport",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "GetEmailAddressInsights",
+     "level": "works",
+     "notes": "## What this operation reports",
+     "tests": 4
+    },
+    {
+     "operation": "GetEmailIdentity",
+     "level": "works",
+     "notes": "Reports the persisted email identity: its type, verification and feedback status, DKIM attributes, custom MAIL FROM configuration, tags, configuration set and policies, exactly as they were created.",
+     "tests": 77
+    },
+    {
+     "operation": "GetEmailIdentityPolicies",
+     "level": "works",
+     "notes": "Reports the sending-authorization policies the email identity this account holds carries, as a map of policy name to the document stored under it.",
+     "tests": 8
+    },
+    {
+     "operation": "GetEmailTemplate",
+     "level": "works",
+     "notes": "Reports the template stored under the name the request names — its subject line, HTML part, text part and tags.",
+     "tests": 10
+    },
+    {
+     "operation": "GetExportJob",
+     "level": "works",
+     "notes": "Reads one export job of the account and reports it: the stored record is where every member of the answer comes from, and when the run has completed the answer carries the pre-signed URL its file is downloaded from.",
+     "tests": 13
+    },
+    {
+     "operation": "GetImportJob",
+     "level": "works",
+     "notes": "Provides information about one import job the account holds: the destination it imports into, the data source it reads, how far its run has got and how many records it has imported.",
+     "tests": 3
+    },
+    {
+     "operation": "GetMessageInsights",
+     "level": "works",
+     "notes": "## What this operation reports",
+     "tests": 3
+    },
+    {
+     "operation": "GetMultiRegionEndpoint",
+     "level": "works",
+     "notes": "Reports the stored multi-region endpoint (global-endpoint) the request names, when its primary region is the Region the call executes in.",
+     "tests": 7
+    },
+    {
+     "operation": "GetReputationEntity",
+     "level": "works",
+     "notes": "Reports the one reputation entity the request names: the entity of the resource whose ARN the reference is, with its two status records, its aggregate sending status, its reputation management policy and its reputation impact.",
+     "tests": 6
+    },
+    {
+     "operation": "GetSuppressedDestination",
+     "level": "works",
+     "notes": "Reports the stored suppression-list entry the request names, on the tenant's list when the request names a tenant and on the account-level list otherwise.",
+     "tests": 12
+    },
+    {
+     "operation": "GetTenant",
+     "level": "works",
+     "notes": "Reports the stored tenant the request names — its id, ARN, creation instant, tags, sending status and suppression preferences.",
+     "tests": 16
+    },
+    {
+     "operation": "ListConfigurationSets",
+     "level": "works",
+     "notes": "Reports the names of the configuration sets the account holds, in name order, narrowed by the request's filter and windowed by its `PageSize`.",
+     "tests": 3
+    },
+    {
+     "operation": "ListContactLists",
+     "level": "works",
+     "notes": "Enumerates the stored contact lists, honouring `PageSize` and the opaque `NextToken` this operation hands back.",
+     "tests": 16
+    },
+    {
+     "operation": "ListContacts",
+     "level": "works",
+     "notes": "Enumerates the contacts on the stored contact list the request names, honouring `Filter`, `PageSize` and the opaque `NextToken` this operation hands back.",
+     "tests": 8
+    },
+    {
+     "operation": "ListCustomVerificationEmailTemplates",
+     "level": "works",
+     "notes": "Reports the custom verification email templates the ACCOUNT holds — every member the modelled `CustomVerificationEmailTemplateMetadata` carries — in one stable order, a page at a time.",
+     "tests": 2
+    },
+    {
+     "operation": "ListDedicatedIpPools",
+     "level": "works",
+     "notes": "Reports the names of the dedicated IP pools the account holds, a page at a time.",
+     "tests": 4
+    },
+    {
+     "operation": "ListDeliverabilityTestReports",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "ListDomainDeliverabilityCampaigns",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "ListEmailIdentities",
+     "level": "works",
+     "notes": "Enumerates the persisted email identities, honouring `Filter`, `PageSize` and the opaque `NextToken` this operation hands back.",
+     "tests": 10
+    },
+    {
+     "operation": "ListEmailIdentityCertificates",
+     "level": "works",
+     "notes": "Reports the S/MIME certificate associations an email identity holds, a page at a time.",
+     "tests": 12
+    },
+    {
+     "operation": "ListEmailTemplates",
+     "level": "works",
+     "notes": "Reports the email templates the ACCOUNT holds — the name and creation timestamp of each — in one stable order, a page at a time.",
+     "tests": 4
+    },
+    {
+     "operation": "ListExportJobs",
+     "level": "works",
+     "notes": "Reports the export jobs the account holds as summaries computed from the stored job records, narrowed by the request's `ExportSourceType` and `JobStatus` and paged by `PageSize` with a `NextToken` of this listing's own making.",
+     "tests": 4
+    },
+    {
+     "operation": "ListImportJobs",
+     "level": "works",
+     "notes": "Reports the import jobs the account holds as summaries computed from the stored job records, narrowed by the request's `ImportDestinationType` and paged by `PageSize` with a `NextToken` of this listing's own making.",
+     "tests": 1
+    },
+    {
+     "operation": "ListMultiRegionEndpoints",
+     "level": "works",
+     "notes": "Reports a page of the multi-region endpoints (global-endpoints) whose primary region is the Region the call executes in.",
+     "tests": 3
+    },
+    {
+     "operation": "ListRecommendations",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 2
+    },
+    {
+     "operation": "ListReputationEntities",
+     "level": "works",
+     "notes": "Reports the reputation entities of this account — one per resource whose reputation SES tracks, referenced by that resource's ARN — narrowed by the filter the request carried and paged by its `PageSize` and `NextToken`.",
+     "tests": 1
+    },
+    {
+     "operation": "ListResourceTenants",
+     "level": "works",
+     "notes": "Reports the tenants the resource the request names is associated with, read off the association records `CreateTenantResourceAssociation` stored, after resolving the resource the request names the way that surface resolves one.",
+     "tests": 6
+    },
+    {
+     "operation": "ListSuppressedDestinations",
+     "level": "works",
+     "notes": "Reports the suppression list the request selects — a tenant's when it carries `TenantName`, the account-level list when it omits it — as summaries computed from the stored entries, narrowed by the request's `Reasons` and date window and paged by `PageSize` with a `NextToken` of this listing's own making.",
+     "tests": 5
+    },
+    {
+     "operation": "ListTagsForResource",
+     "level": "works",
+     "notes": "Reports the tags stored on the resource the request's `ResourceArn` names, resolved against this account's records in the Region the call executes in.",
+     "tests": 22
+    },
+    {
+     "operation": "ListTenantResources",
+     "level": "works",
+     "notes": "Reports the resources associated with the tenant the request names — the associations `CreateTenantResourceAssociation` stored, read back under the tenant instead of under the resource — narrowed by the resource type the request's filter names and paged by its own token.",
+     "tests": 10
+    },
+    {
+     "operation": "ListTenants",
+     "level": "works",
+     "notes": "Reports the tenants the account holds, read off the records `CreateTenant` stored, narrowed by the filter the request carried and paged by its `PageSize` and `NextToken`.",
+     "tests": 3
+    },
+    {
+     "operation": "PutAccountDedicatedIpWarmupAttributes",
+     "level": "works",
+     "notes": "Enables or disables the automatic warm-up feature for this account's dedicated IP addresses, which `GetAccount` then reports.",
+     "tests": 3
+    },
+    {
+     "operation": "PutAccountDeliveryAttributes",
+     "level": "works",
+     "notes": "Writes the shared-pool delivery mode of this account in this Region, which is the one `GetAccount` reports as `DeliveryAttributes$SharedPoolDeliveryMode`.",
+     "tests": 0
+    },
+    {
+     "operation": "PutAccountDetails",
+     "level": "works",
+     "notes": "Persists the account details of this account in this Region — the mail type, the website, the contact language, the use-case description and the additional contacts — and submits a production-access request for review when one is asked for.",
+     "tests": 1
+    },
+    {
+     "operation": "PutAccountPricingAttributes",
+     "level": "works",
+     "notes": "Applies the requested pricing plan to the account-level attributes of this account in this Region, which `GetAccount` reports as `PricingAttributes`: a plan above the one currently active becomes active at once, and any other plan is staged for the start of the next billing cycle.",
+     "tests": 3
+    },
+    {
+     "operation": "PutAccountSendingAttributes",
+     "level": "works",
+     "notes": "Sets the account-level switch that enables or disables this account's ability to send email in this Region, so `GetAccount` reports it as `SendingEnabled` and `SendEmail` refuses while it is off.",
+     "tests": 5
+    },
+    {
+     "operation": "PutAccountSuppressionAttributes",
+     "level": "works",
+     "notes": "Replaces the account-level suppression attributes this service persists with the ones the request carries: the reasons for which an address is added to the account's suppression list automatically, and the Auto Validation attributes.",
+     "tests": 5
+    },
+    {
+     "operation": "PutAccountVdmAttributes",
+     "level": "works",
+     "notes": "Replaces the account-level VDM attributes this service persists with the ones the request carries: the status of the account's VDM configuration, and the Dashboard and Guardian sub-attributes.",
+     "tests": 21
+    },
+    {
+     "operation": "PutConfigurationSetArchivingOptions",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 2
+    },
+    {
+     "operation": "PutConfigurationSetDeliveryOptions",
+     "level": "works",
+     "notes": "Stores the delivery configuration of the configuration set the request names — the TLS policy, the dedicated IP pool it sends from and the bound on delivery attempts — so `GetConfigurationSet` reports it as `DeliveryOptions`.",
+     "tests": 2
+    },
+    {
+     "operation": "PutConfigurationSetReputationOptions",
+     "level": "works",
+     "notes": "Sets the per-set switch that enables or disables collection of reputation metrics for messages that use the configuration set the request names, so `GetConfigurationSet` reports it as `ReputationOptions$ReputationMetricsEnabled`.",
+     "tests": 2
+    },
+    {
+     "operation": "PutConfigurationSetSendingOptions",
+     "level": "works",
+     "notes": "Sets the per-set switch that enables or disables email sending for messages that use the configuration set the request names, so `GetConfigurationSet` reports it as `SendingOptions$SendingEnabled`.",
+     "tests": 9
+    },
+    {
+     "operation": "PutConfigurationSetSuppressionOptions",
+     "level": "works",
+     "notes": "Stores the suppression list preferences of the configuration set the path names — the suppressed reasons, the suppression scope that overrides the tenant's or the account's, and the validation options — as the request states them.",
+     "tests": 3
+    },
+    {
+     "operation": "PutConfigurationSetTrackingOptions",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 2
+    },
+    {
+     "operation": "PutConfigurationSetVdmOptions",
+     "level": "works",
+     "notes": "Stores the VDM preferences for the configuration set the request names, so `GetConfigurationSet` reports them as `VdmOptions`.",
+     "tests": 1
+    },
+    {
+     "operation": "PutDedicatedIpInPool",
+     "level": "works",
+     "notes": "Writes the destination pool the request names onto the account's record of the dedicated IP address it names, so every reader of that address (`GetDedicatedIp`, `GetDedicatedIps`) then reports it in that pool.",
+     "tests": 2
+    },
+    {
+     "operation": "PutDedicatedIpPoolScalingAttributes",
+     "level": "works",
+     "notes": "Converts the dedicated IP pool the request names to the managed scaling mode, which `GetDedicatedIpPool` then reports; a mode this conversion never applies is refused as a bad parameter, and a pool the account does not hold is not found.",
+     "tests": 4
+    },
+    {
+     "operation": "PutDedicatedIpWarmupAttributes",
+     "level": "works",
+     "notes": "Writes the warm-up percentage of the dedicated IP address the request names onto the account's record of that address, so `GetDedicatedIp` then reports it, and the warm-up status derived from it.",
+     "tests": 3
+    },
+    {
+     "operation": "PutDeliverabilityDashboardOption",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "PutEmailIdentityConfigurationSetAttributes",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 3
+    },
+    {
+     "operation": "PutEmailIdentityDkimAttributes",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 2
+    },
+    {
+     "operation": "PutEmailIdentityDkimSigningAttributes",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 2
+    },
+    {
+     "operation": "PutEmailIdentityFeedbackAttributes",
+     "level": "partial",
+     "notes": "## Shape of an operation",
+     "tests": 3,
+     "issues": [
+      {
+       "id": "20261029T085623Z-sesv2-two-causes-the-dns-baseline-hosted-zone.md",
+       "title": "two causes — the DNS-baseline hosted zone is undiscoverable so domain-scoped identity/contact checks cannot start, and PutEmailIdentityFeedbackAttributes refuses a deleted identity with the wrong error message"
+      }
+     ]
+    },
+    {
+     "operation": "PutEmailIdentityMailFromAttributes",
+     "level": "works",
+     "notes": "Enables or disables the custom MAIL FROM domain configuration of one email identity: the request carries the whole configuration, so the identity ends up with exactly the domain and behaviour it names, and a request that names no domain disables the configuration.",
+     "tests": 4
+    },
+    {
+     "operation": "PutSuppressedDestination",
+     "level": "works",
+     "notes": "Adds an address to one of this account's suppression lists — a tenant's when the request names a tenant, the account-level list otherwise — stamping the entry with the reason the request carries, and refusing the write while the account has not been granted production access.",
+     "tests": 8
+    },
+    {
+     "operation": "PutTenantSuppressionAttributes",
+     "level": "works",
+     "notes": "Writes one tenant's suppression-list preferences: the reasons an address is added to the tenant's list automatically, and whether the tenant keeps its own list or uses the account-level one.",
+     "tests": 4
+    },
+    {
+     "operation": "SendBulkEmail",
+     "level": "works",
+     "notes": "Composes one message per destination from ONE template and sends each of them, while the account's sending switch is on — and, where the request names a configuration set, while that set's own switch is on too — from an identity verified for sending.",
+     "tests": 13
+    },
+    {
+     "operation": "SendCustomVerificationEmail",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 1
+    },
+    {
+     "operation": "SendEmail",
+     "level": "partial",
+     "notes": "Accepts an outbound message from a verified identity while the account's sending switch is on — and, where the message names a configuration set, while that set's own sending switch is on too — appends it to this service's outbound-message log with a fresh unique `MessageId`, and bumps the account's send counters.",
+     "tests": 53,
+     "issues": [
+      {
+       "id": "20261027T161051Z-sesv2-sns-sqs-sesv2-sendemail-with-content-template-is-refused-501.md",
+       "title": "SendEmail with Content.Template is refused 501 NotImplemented, so no templated send (and no asynchronous Rendering Failure) can ever happen"
+      }
+     ]
+    },
+    {
+     "operation": "TagResource",
+     "level": "works",
+     "notes": "Adds the tags the request carries to the resource its `ResourceArn` names, resolved against this account's records in the Region the call executes in: a key the resource does not carry yet is appended, and a key it does carry takes the value the request supplies, because \"for each associated resource, each tag key must be unique and it can have only one value\".",
+     "tests": 13
+    },
+    {
+     "operation": "TestRenderEmailTemplate",
+     "level": "works",
+     "notes": "Previews the MIME message the email template this account holds under the requested name renders for one set of rendering data: the stored template is evaluated as the template language it is written in and the parts it produced are assembled into one MIME document.",
+     "tests": 15
+    },
+    {
+     "operation": "UntagResource",
+     "level": "works",
+     "notes": "Removes the tag keys the request names from the resource its `ResourceArn` names, resolved against this account's records in the Region the call executes in: \"when you specify a tag key, the action removes both that key and its associated tag value\", every other tag stays on the resource in the order it was stored, and a key the resource does not carry is already absent, so naming it removes nothing and the call still succeeds.",
+     "tests": 9
+    },
+    {
+     "operation": "UpdateConfigurationSet",
+     "level": "works",
+     "notes": "Updates the configuration set the request names, writing the attributes the request includes and leaving every omitted one unchanged, so `GetConfigurationSet` reports what the update wrote.",
+     "tests": 1
+    },
+    {
+     "operation": "UpdateConfigurationSetEventDestination",
+     "level": "works",
+     "notes": "Makes the definition the request carries the configuration of the event destination the URI names, within the configuration set it names.",
+     "tests": 4
+    },
+    {
+     "operation": "UpdateContact",
+     "level": "works",
+     "notes": "Updates the stored contact the request names on the stored list it names: the topic preferences it supplies, whether the contact is unsubscribed from everything, and the attribute data it carries.",
+     "tests": 5
+    },
+    {
+     "operation": "UpdateContactList",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 9
+    },
+    {
+     "operation": "UpdateCustomVerificationEmailTemplate",
+     "level": "works",
+     "notes": "Replaces what the ACCOUNT holds under one custom verification email template name — the sender, the subject, the content and the two redirection URLs, every one of which this request carries as required — or states the name's absence.",
+     "tests": 1
+    },
+    {
+     "operation": "UpdateEmailIdentityPolicy",
+     "level": "works",
+     "notes": "REPLACES the document stored under one sending-authorization policy name of the email identity this account holds; `GetEmailIdentityPolicies` and `GetEmailIdentity` then report the document this call wrote, and a policy name the identity carries none under is refused.",
+     "tests": 3
+    },
+    {
+     "operation": "UpdateEmailTemplate",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 3
+    },
+    {
+     "operation": "UpdateReputationEntityCustomerManagedStatus",
+     "level": "works",
+     "notes": "Writes the customer-managed sending status of the reputation entity the request names, leaving its Amazon-SES-managed status as it was.",
+     "tests": 3
+    },
+    {
+     "operation": "UpdateReputationEntityPolicy",
+     "level": "works",
+     "notes": "Applies an Amazon-SES-managed reputation management policy to the reputation entity the request names: the policy and the entity reference are both resolved before anything is written, and the entity reports the applied policy from then on.",
+     "tests": 3
     }
    ]
   },

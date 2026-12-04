@@ -14,6 +14,7 @@ import (
 	cognitodocument "github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider/document"
 	iamtypes "github.com/aws/aws-sdk-go-v2/service/iam/types"
 	s3types "github.com/aws/aws-sdk-go-v2/service/s3/types"
+	sestypes "github.com/aws/aws-sdk-go-v2/service/sesv2/types"
 	ssmtypes "github.com/aws/aws-sdk-go-v2/service/ssm/types"
 	xraytypes "github.com/aws/aws-sdk-go-v2/service/xray/types"
 
@@ -91,6 +92,10 @@ var unions = newUnionTable(
 		&iamtypes.PolicyIdentifierMemberPolicyArn{},
 		&iamtypes.PolicyIdentifierMemberPolicyType{},
 	),
+	unionOf[sestypes.SigningScheme](
+		&sestypes.SigningSchemeMemberDefaultScheme{},
+		&sestypes.SigningSchemeMemberSmimeScheme{},
+	),
 )
 
 // unknownUnionMemberTypes are the SDK's variants for a member it doesn't
@@ -101,6 +106,7 @@ var unknownUnionMemberTypes = map[reflect.Type]bool{
 	reflect.TypeFor[*iamtypes.UnknownUnionMember]():  true,
 	reflect.TypeFor[*logstypes.UnknownUnionMember](): true,
 	reflect.TypeFor[*s3types.UnknownUnionMember]():   true,
+	reflect.TypeFor[*sestypes.UnknownUnionMember]():  true,
 	reflect.TypeFor[*ssmtypes.UnknownUnionMember]():  true,
 	reflect.TypeFor[*xraytypes.UnknownUnionMember](): true,
 }

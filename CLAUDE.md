@@ -5,7 +5,8 @@ Slipwork runs local AWS emulators and shows what they can do. It ships as a deve
 Electron desktop app, both built on
 one Go engine; the app runs it as `slipwork-engine` and talks JSON-RPC over stdio. The services it
 knows: S3, SQS, SNS, Secrets Manager, SSM (Parameter Store in the app), KMS, EventBridge,
-CloudWatch Logs, X-Ray, CloudWatch (alarms and metrics), Route 53, IAM, STS and Cognito User Pools.
+CloudWatch Logs, X-Ray, CloudWatch (alarms and metrics), Route 53, IAM, STS, Cognito User Pools,
+SES (v2), ECR and CloudTrail.
 Adding one is a line in `extract.Folders`, a line in the invoker's `clients` (plus its SDK module,
 asked for first, and the `vendorHash` bump), any new unions or document types in `unions.go` (a
 test names them), `just catalog`, the service list in `catalogs_test.go`, and its own UI under

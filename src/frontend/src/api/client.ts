@@ -3946,3 +3946,1036 @@ export const cognito = {
     return toSignInOutcome(output, request.username)
   },
 }
+
+// --- SES ---
+
+/** What an email identity is: one address, or a whole domain. */
+export type SesIdentityType = "EMAIL_ADDRESS" | "DOMAIN" | "MANAGED_DOMAIN"
+
+/** An email identity as the list shows it. */
+export type SesIdentity = {
+  name: string
+  type: SesIdentityType
+  /** PENDING, SUCCESS, FAILED, TEMPORARY_FAILURE or NOT_STARTED. */
+  verificationStatus: string
+  sendingEnabled: boolean
+}
+
+/** One Easy DKIM CNAME record a domain's owner publishes so SES can verify it. */
+export type SesDkimRecord = { name: string; value: string }
+
+/** One email identity, with what its verification is waiting on. */
+export type SesIdentityDetails = {
+  name: string
+  type: SesIdentityType
+  verificationStatus: string
+  verifiedForSending: boolean
+  /** Why the last search for the identity's DNS records failed, if it did. */
+  verificationError?: string
+  lastChecked?: string
+  dkimStatus: string
+  dkimSigningEnabled: boolean
+  /** The CNAME records to add to the domain's DNS; empty for an address. */
+  dkimRecords: SesDkimRecord[]
+  mailFromDomain?: string
+  mailFromStatus?: string
+  /** Policy name to policy document (JSON). */
+  policies: Record<string, string>
+}
+
+/** A Simple (not raw, not templated) email to send. */
+export type SesEmail = {
+  from: string
+  to: string[]
+  subject: string
+  text: string
+  html?: string
+}
+
+/** The account's sending limits and switches. */
+export type SesAccount = {
+  sendingEnabled: boolean
+  productionAccessEnabled: boolean
+  /** The review of a production access request: PENDING, GRANTED, DENIED or FAILED. */
+  productionAccessReview?: string
+  enforcementStatus: string
+  max24HourSend: number
+  maxSendRate: number
+  sentLast24Hours: number
+  /** BOUNCE and COMPLAINT: why SES adds an address to the suppression list on its own. */
+  suppressedReasons: string[]
+}
+
+/** Why an address is on the account's suppression list. */
+export const sesSuppressionReasons = ["BOUNCE", "COMPLAINT"] as const
+
+export type SesSuppressionReason = (typeof sesSuppressionReasons)[number]
+
+/** An address SES won't send to. */
+export type SesSuppressedDestination = {
+  email: string
+  reason: string
+  updated: string
+}
+
+// The parts of SES v2's outputs the UI reads.
+type SesListIdentitiesOutput = {
+  EmailIdentities:
+    | {
+        IdentityName: string
+        IdentityType: SesIdentityType
+        VerificationStatus: string | null
+        SendingEnabled: boolean | null
+      }[]
+    | null
+  NextToken: string | null
+}
+type SesGetIdentityOutput = {
+  IdentityType: SesIdentityType
+  VerificationStatus: string | null
+  VerifiedForSendingStatus: boolean | null
+  VerificationInfo: { ErrorType: string | null; LastCheckedTimestamp: string | null } | null
+  DkimAttributes: {
+    Status: string | null
+    SigningEnabled: boolean | null
+    Tokens: string[] | null
+  } | null
+  MailFromAttributes: { MailFromDomain: string | null; MailFromDomainStatus: string | null } | null
+  Policies: Record<string, string> | null
+}
+type SesGetAccountOutput = {
+  SendingEnabled: boolean | null
+  ProductionAccessEnabled: boolean | null
+  EnforcementStatus: string | null
+  Details: { ReviewDetails: { Status: string | null } | null } | null
+  SendQuota: { Max24HourSend: number; MaxSendRate: number; SentLast24Hours: number } | null
+  SuppressionAttributes: { SuppressedReasons: string[] | null } | null
+}
+type SesListSuppressedOutput = {
+  SuppressedDestinationSummaries:
+    | { EmailAddress: string; Reason: string; LastUpdateTime: string }[]
+    | null
+  NextToken: string | null
+}
+
+/** The CNAME records Easy DKIM asks a domain to publish, one per token. */
+function dkimRecords(type: SesIdentityType, domain: string, tokens: string[]): SesDkimRecord[] {
+  // An address shares its domain's DKIM setup; its records belong to the domain's page.
+  if (type === "EMAIL_ADDRESS") {
+    return []
+  }
+  return tokens.map((token) => ({
+    name: `${token}._domainkey.${domain}`,
+    value: `${token}.dkim.amazonses.com`,
+  }))
+}
+
+/** The hosted zone that answers for a domain: the one with the longest matching name. */
+function zoneForDomain(zones: HostedZone[], domain: string): HostedZone | undefined {
+  const name = `${domain.toLowerCase()}.`
+  const matching = zones.filter((z) => name === z.name || name.endsWith(`.${z.name}`))
+  return matching.sort((a, b) => b.name.length - a.name.length)[0]
+}
+
+export const ses = {
+  /** Every email identity, sorted by name. */
+  listIdentities: async (instance: string): Promise<SesIdentity[]> => {
+    const identities: SesIdentity[] = []
+    let token: string | undefined
+    do {
+      const output: SesListIdentitiesOutput = await call(instance, "sesv2", "ListEmailIdentities", {
+        ...(token ? { NextToken: token } : {}),
+      })
+      for (const i of output.EmailIdentities ?? []) {
+        identities.push({
+          name: i.IdentityName,
+          type: i.IdentityType,
+          verificationStatus: i.VerificationStatus ?? "",
+          sendingEnabled: i.SendingEnabled ?? false,
+        })
+      }
+      token = output.NextToken ?? undefined
+    } while (token)
+    return identities.sort((a, b) => a.name.localeCompare(b.name))
+  },
+
+  /** One email identity, by its address or domain. */
+  getIdentity: async (instance: string, identity: string): Promise<SesIdentityDetails> => {
+    const output = await call<SesGetIdentityOutput>(instance, "sesv2", "GetEmailIdentity", {
+      EmailIdentity: identity,
+    })
+    const tokens = output.DkimAttributes?.Tokens ?? []
+    return {
+      name: identity,
+      type: output.IdentityType,
+      verificationStatus: output.VerificationStatus ?? "",
+      verifiedForSending: output.VerifiedForSendingStatus ?? false,
+      verificationError: output.VerificationInfo?.ErrorType || undefined,
+      lastChecked: output.VerificationInfo?.LastCheckedTimestamp ?? undefined,
+      dkimStatus: output.DkimAttributes?.Status ?? "",
+      dkimSigningEnabled: output.DkimAttributes?.SigningEnabled ?? false,
+      dkimRecords: dkimRecords(output.IdentityType, identity, tokens),
+      mailFromDomain: output.MailFromAttributes?.MailFromDomain ?? undefined,
+      mailFromStatus: output.MailFromAttributes?.MailFromDomainStatus || undefined,
+      policies: output.Policies ?? {},
+    }
+  },
+
+  /** Starts verifying an email address or a domain. */
+  createIdentity: (instance: string, identity: string) =>
+    call(instance, "sesv2", "CreateEmailIdentity", { EmailIdentity: identity }),
+
+  /** Deletes an email identity. */
+  deleteIdentity: (instance: string, identity: string) =>
+    call(instance, "sesv2", "DeleteEmailIdentity", { EmailIdentity: identity }),
+
+  /**
+   * Adds a domain's DKIM CNAME records to the instance's Route 53 hosted zone
+   * that answers for it, which is where the emulator looks for them. Resolves
+   * to the zone's name; fails when there is no such zone.
+   */
+  publishDkimRecords: async (instance: string, identity: SesIdentityDetails): Promise<string> => {
+    const zones = await route53.listHostedZones(instance)
+    const zone = zoneForDomain(zones, identity.name)
+    if (!zone) {
+      throw new Error(`No Route 53 hosted zone on ${instance} answers for ${identity.name}.`)
+    }
+    for (const record of identity.dkimRecords) {
+      await route53.upsertRecord(instance, zone.id, {
+        name: record.name,
+        type: "CNAME",
+        ttl: 300,
+        values: [record.value],
+      })
+    }
+    return zone.name
+  },
+
+  /** Sends a Simple email and resolves to the message ID SES assigned. */
+  sendEmail: async (instance: string, email: SesEmail): Promise<string> => {
+    const output = await call<{ MessageId: string }>(instance, "sesv2", "SendEmail", {
+      FromEmailAddress: email.from,
+      Destination: { ToAddresses: email.to },
+      Content: {
+        Simple: {
+          Subject: { Data: email.subject },
+          Body: {
+            Text: { Data: email.text },
+            ...(email.html ? { Html: { Data: email.html } } : {}),
+          },
+        },
+      },
+    })
+    return output.MessageId
+  },
+
+  /** The account's sending limits and switches. */
+  getAccount: async (instance: string): Promise<SesAccount> => {
+    const output = await call<SesGetAccountOutput>(instance, "sesv2", "GetAccount")
+    return {
+      sendingEnabled: output.SendingEnabled ?? false,
+      productionAccessEnabled: output.ProductionAccessEnabled ?? false,
+      productionAccessReview: output.Details?.ReviewDetails?.Status ?? undefined,
+      enforcementStatus: output.EnforcementStatus ?? "",
+      max24HourSend: output.SendQuota?.Max24HourSend ?? 0,
+      maxSendRate: output.SendQuota?.MaxSendRate ?? 0,
+      // Math.abs: the emulator reports a fresh account's count as -0.
+      sentLast24Hours: Math.abs(output.SendQuota?.SentLast24Hours ?? 0),
+      suppressedReasons: output.SuppressionAttributes?.SuppressedReasons ?? [],
+    }
+  },
+
+  /** Asks to leave the sandbox, so mail can go to addresses that aren't verified identities. */
+  requestProductionAccess: (instance: string) =>
+    call(instance, "sesv2", "PutAccountDetails", {
+      MailType: "TRANSACTIONAL",
+      WebsiteURL: "https://example.com",
+      UseCaseDescription: "Testing against a local emulator.",
+      ProductionAccessEnabled: true,
+    }),
+
+  /** Every address on the account's suppression list, newest first. */
+  listSuppressedDestinations: async (instance: string): Promise<SesSuppressedDestination[]> => {
+    const destinations: SesSuppressedDestination[] = []
+    let token: string | undefined
+    do {
+      const output: SesListSuppressedOutput = await call(
+        instance,
+        "sesv2",
+        "ListSuppressedDestinations",
+        { ...(token ? { NextToken: token } : {}) },
+      )
+      for (const d of output.SuppressedDestinationSummaries ?? []) {
+        destinations.push({ email: d.EmailAddress, reason: d.Reason, updated: d.LastUpdateTime })
+      }
+      token = output.NextToken ?? undefined
+    } while (token)
+    return destinations.sort((a, b) => b.updated.localeCompare(a.updated))
+  },
+
+  /** Adds an address to the suppression list, or changes its reason. */
+  putSuppressedDestination: (instance: string, email: string, reason: SesSuppressionReason) =>
+    call(instance, "sesv2", "PutSuppressedDestination", { EmailAddress: email, Reason: reason }),
+
+  /** Removes an address from the suppression list. */
+  deleteSuppressedDestination: (instance: string, email: string) =>
+    call(instance, "sesv2", "DeleteSuppressedDestination", { EmailAddress: email }),
+}
+
+// --- ECR ---
+
+/** Amazon ECR's service ID. */
+const ecrService = "ecr"
+
+/** Whether a tag can move to another image (MUTABLE) or never (IMMUTABLE). */
+export const ecrTagMutabilities = ["MUTABLE", "IMMUTABLE"] as const
+
+export type EcrTagMutability = (typeof ecrTagMutabilities)[number]
+
+/** How a repository's images are encrypted at rest: S3-managed keys, or a KMS key. */
+export const ecrEncryptionTypes = ["AES256", "KMS"] as const
+
+export type EcrEncryptionType = (typeof ecrEncryptionTypes)[number]
+
+/** A repository as the list and its page show it. */
+export type EcrRepository = {
+  name: string
+  arn: string
+  uri: string
+  tagMutability: string
+  scanOnPush: boolean
+  encryptionType: string
+  /** Set when encryptionType is KMS and a key was named. */
+  kmsKey?: string
+  created: string
+}
+
+/** What the create form sends. kmsKey is used only with KMS, and may be left empty. */
+export type EcrNewRepository = {
+  name: string
+  tagMutability: EcrTagMutability
+  scanOnPush: boolean
+  encryptionType: EcrEncryptionType
+  kmsKey: string
+}
+
+/** One image in a repository: its digest, its tags (none when untagged) and its size. */
+export type EcrImage = {
+  digest: string
+  tags: string[]
+  sizeBytes: number
+  pushedAt: string
+  /** The scan's status, when the image was scanned. */
+  scanStatus?: string
+}
+
+/** A repository's lifecycle policy, and when ECR last ran it. */
+export type EcrLifecyclePolicy = {
+  text: string
+  lastEvaluated?: string
+}
+
+/** One image a lifecycle policy preview would act on. */
+export type EcrPreviewResult = {
+  digest: string
+  tags: string[]
+  pushedAt: string
+  action: string
+  rulePriority: number
+}
+
+/** A lifecycle policy preview: IN_PROGRESS until ECR has evaluated it, then COMPLETE (or FAILED). */
+export type EcrLifecyclePreview = {
+  status: string
+  policyText: string
+  expiringCount: number
+  results: EcrPreviewResult[]
+}
+
+// The parts of ECR's outputs the UI reads, as the engine encodes them.
+type EcrRepositoryJson = {
+  RepositoryName: string
+  RepositoryArn: string
+  RepositoryUri: string
+  ImageTagMutability: string | null
+  ImageScanningConfiguration: { ScanOnPush: boolean } | null
+  EncryptionConfiguration: { EncryptionType: string; KmsKey: string | null } | null
+  CreatedAt: string
+}
+type EcrDescribeRepositoriesOutput = {
+  Repositories: EcrRepositoryJson[] | null
+  NextToken: string | null
+}
+type EcrImageDetailJson = {
+  ImageDigest: string
+  ImageTags: string[] | null
+  ImageSizeInBytes: number | null
+  ImagePushedAt: string | null
+  ImageScanStatus: { Status: string | null } | null
+}
+type EcrDescribeImagesOutput = {
+  ImageDetails: EcrImageDetailJson[] | null
+  NextToken: string | null
+}
+type EcrImageFailureJson = {
+  FailureCode: string | null
+  FailureReason: string | null
+}
+type EcrBatchDeleteImageOutput = { Failures: EcrImageFailureJson[] | null }
+type EcrGetLifecyclePolicyOutput = {
+  LifecyclePolicyText: string
+  LastEvaluatedAt: string | null
+}
+type EcrGetLifecyclePolicyPreviewOutput = {
+  Status: string | null
+  LifecyclePolicyText: string | null
+  Summary: { ExpiringImageTotalCount: number | null } | null
+  PreviewResults:
+    | {
+        ImageDigest: string
+        ImageTags: string[] | null
+        ImagePushedAt: string | null
+        Action: { Type: string | null } | null
+        AppliedRulePriority: number | null
+      }[]
+    | null
+  NextToken: string | null
+}
+type EcrGetRepositoryPolicyOutput = { PolicyText: string }
+type EcrBatchCheckLayerAvailabilityOutput = {
+  Layers: { LayerDigest: string; LayerAvailability: string | null }[] | null
+}
+type EcrInitiateLayerUploadOutput = { UploadId: string }
+
+/** The error codes ECR answers with when a repository has no such policy or preview. */
+const ecrNotFoundCodes = [
+  "LifecyclePolicyNotFoundException",
+  "LifecyclePolicyPreviewNotFoundException",
+  "RepositoryPolicyNotFoundException",
+]
+
+/** Whether an error only says the policy or preview asked for doesn't exist. */
+function isEcrNotFound(err: unknown): boolean {
+  return err instanceof EngineError && ecrNotFoundCodes.includes(err.code ?? "")
+}
+
+function toEcrRepository(r: EcrRepositoryJson): EcrRepository {
+  return {
+    name: r.RepositoryName,
+    arn: r.RepositoryArn,
+    uri: r.RepositoryUri,
+    tagMutability: r.ImageTagMutability ?? "MUTABLE",
+    scanOnPush: r.ImageScanningConfiguration?.ScanOnPush ?? false,
+    encryptionType: r.EncryptionConfiguration?.EncryptionType ?? "AES256",
+    kmsKey: r.EncryptionConfiguration?.KmsKey ?? undefined,
+    created: r.CreatedAt,
+  }
+}
+
+function toEcrImage(i: EcrImageDetailJson): EcrImage {
+  return {
+    digest: i.ImageDigest,
+    tags: i.ImageTags ?? [],
+    sizeBytes: i.ImageSizeInBytes ?? 0,
+    pushedAt: i.ImagePushedAt ?? "",
+    scanStatus: i.ImageScanStatus?.Status ?? undefined,
+  }
+}
+
+/** A blob's content digest, as image manifests name blobs: sha256:<hex>. */
+async function sha256Digest(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))
+  const hex = Array.from(hash, (byte) => byte.toString(16).padStart(2, "0")).join("")
+  return `sha256:${hex}`
+}
+
+/** One blob of an image: its bytes, digest and media type, for a manifest to reference. */
+type EcrBlob = { bytes: Uint8Array<ArrayBuffer>; digest: string; mediaType: string }
+
+/** The OCI media types of the test image's manifest, config and layer. */
+const ociManifestType = "application/vnd.oci.image.manifest.v1+json"
+const ociConfigType = "application/vnd.oci.image.config.v1+json"
+const ociLayerType = "application/vnd.oci.image.layer.v1.tar"
+
+/**
+ * The test image's blobs: one layer, an empty tar archive (two 512-byte blocks
+ * of zeros), and a config naming it. The config carries the push time, so each
+ * push is a new image and a tag pushed again moves to it.
+ */
+async function ecrTestImageBlobs(): Promise<{ config: EcrBlob; layer: EcrBlob }> {
+  const layerBytes = new Uint8Array(1024)
+  const layerDigest = await sha256Digest(layerBytes)
+  const config = {
+    created: new Date().toISOString(),
+    architecture: "amd64",
+    os: "linux",
+    config: {},
+    rootfs: { type: "layers", diff_ids: [layerDigest] },
+    history: [{ created_by: "Slipwork: a test image pushed through the ECR API" }],
+  }
+  const configBytes = new TextEncoder().encode(JSON.stringify(config))
+  return {
+    config: {
+      bytes: configBytes,
+      digest: await sha256Digest(configBytes),
+      mediaType: ociConfigType,
+    },
+    layer: { bytes: layerBytes, digest: layerDigest, mediaType: ociLayerType },
+  }
+}
+
+export const ecr = {
+  /** Every repository, following NextToken. */
+  listRepositories: async (instance: string): Promise<EcrRepository[]> => {
+    const repositories: EcrRepository[] = []
+    let token: string | undefined
+    do {
+      const output = await call<EcrDescribeRepositoriesOutput>(
+        instance,
+        ecrService,
+        "DescribeRepositories",
+        { MaxResults: 1000, ...(token ? { NextToken: token } : {}) },
+      )
+      repositories.push(...(output.Repositories ?? []).map(toEcrRepository))
+      token = output.NextToken ?? undefined
+    } while (token)
+    return repositories
+  },
+
+  /** One repository, by name. */
+  getRepository: async (instance: string, repository: string): Promise<EcrRepository> => {
+    const output = await call<EcrDescribeRepositoriesOutput>(
+      instance,
+      ecrService,
+      "DescribeRepositories",
+      { RepositoryNames: [repository] },
+    )
+    const found = output.Repositories?.[0]
+    if (!found) {
+      throw new Error(`No repository named ${repository}`)
+    }
+    return toEcrRepository(found)
+  },
+
+  /** Creates a repository. */
+  createRepository: (instance: string, repository: EcrNewRepository) => {
+    const kms = repository.encryptionType === "KMS"
+    const kmsKey = repository.kmsKey.trim()
+    return call(instance, ecrService, "CreateRepository", {
+      RepositoryName: repository.name,
+      ImageTagMutability: repository.tagMutability,
+      ImageScanningConfiguration: { ScanOnPush: repository.scanOnPush },
+      EncryptionConfiguration: {
+        EncryptionType: repository.encryptionType,
+        ...(kms && kmsKey ? { KmsKey: kmsKey } : {}),
+      },
+    })
+  },
+
+  /** Deletes a repository; with force, its images too (ECR refuses one with images otherwise). */
+  deleteRepository: (instance: string, repository: string, force: boolean) =>
+    call(instance, ecrService, "DeleteRepository", { RepositoryName: repository, Force: force }),
+
+  /** Every image in a repository, following NextToken. */
+  listImages: async (instance: string, repository: string): Promise<EcrImage[]> => {
+    const images: EcrImage[] = []
+    let token: string | undefined
+    do {
+      const output = await call<EcrDescribeImagesOutput>(instance, ecrService, "DescribeImages", {
+        RepositoryName: repository,
+        MaxResults: 1000,
+        ...(token ? { NextToken: token } : {}),
+      })
+      images.push(...(output.ImageDetails ?? []).map(toEcrImage))
+      token = output.NextToken ?? undefined
+    } while (token)
+    return images
+  },
+
+  /**
+   * Deletes one image, by digest, with every tag on it. BatchDeleteImage reports
+   * a failure in its output rather than failing, so a failure is thrown here.
+   */
+  deleteImage: async (instance: string, repository: string, digest: string) => {
+    const output = await call<EcrBatchDeleteImageOutput>(instance, ecrService, "BatchDeleteImage", {
+      RepositoryName: repository,
+      ImageIds: [{ ImageDigest: digest }],
+    })
+    const failure = output.Failures?.[0]
+    if (failure) {
+      throw new Error(failure.FailureReason ?? failure.FailureCode ?? "The image wasn't deleted")
+    }
+  },
+
+  /**
+   * Pushes a tiny test image through ECR's own API, as Docker would but
+   * without it: each blob that the repository doesn't hold yet goes up through
+   * InitiateLayerUpload, UploadLayerPart and CompleteLayerUpload, then PutImage
+   * stores a manifest referencing them under the tag.
+   */
+  pushTestImage: async (instance: string, repository: string, tag: string) => {
+    const { config, layer } = await ecrTestImageBlobs()
+    const blobs = [config, layer]
+    const check = await call<EcrBatchCheckLayerAvailabilityOutput>(
+      instance,
+      ecrService,
+      "BatchCheckLayerAvailability",
+      { RepositoryName: repository, LayerDigests: blobs.map((blob) => blob.digest) },
+    )
+    const held = (check.Layers ?? [])
+      .filter((l) => l.LayerAvailability === "AVAILABLE")
+      .map((l) => l.LayerDigest)
+    for (const blob of blobs) {
+      if (held.includes(blob.digest)) continue
+      await uploadEcrBlob(instance, repository, blob)
+    }
+    const manifest = {
+      schemaVersion: 2,
+      mediaType: ociManifestType,
+      config: { mediaType: config.mediaType, digest: config.digest, size: config.bytes.length },
+      layers: [{ mediaType: layer.mediaType, digest: layer.digest, size: layer.bytes.length }],
+    }
+    return call(instance, ecrService, "PutImage", {
+      RepositoryName: repository,
+      ImageManifest: JSON.stringify(manifest),
+      ImageManifestMediaType: ociManifestType,
+      ImageTag: tag,
+    })
+  },
+
+  /** A repository's lifecycle policy, or null when it has none. */
+  getLifecyclePolicy: async (
+    instance: string,
+    repository: string,
+  ): Promise<EcrLifecyclePolicy | null> => {
+    try {
+      const output = await call<EcrGetLifecyclePolicyOutput>(
+        instance,
+        ecrService,
+        "GetLifecyclePolicy",
+        { RepositoryName: repository },
+      )
+      return {
+        text: output.LifecyclePolicyText,
+        lastEvaluated: output.LastEvaluatedAt ?? undefined,
+      }
+    } catch (err) {
+      if (isEcrNotFound(err)) return null
+      throw err
+    }
+  },
+
+  /** Creates or replaces a repository's lifecycle policy. */
+  putLifecyclePolicy: (instance: string, repository: string, text: string) =>
+    call(instance, ecrService, "PutLifecyclePolicy", {
+      RepositoryName: repository,
+      LifecyclePolicyText: text,
+    }),
+
+  /** Removes a repository's lifecycle policy; its images stay. */
+  deleteLifecyclePolicy: (instance: string, repository: string) =>
+    call(instance, ecrService, "DeleteLifecyclePolicy", { RepositoryName: repository }),
+
+  /** Starts a preview of what a lifecycle policy would expire now; it deletes nothing. */
+  startLifecyclePreview: (instance: string, repository: string, text: string) =>
+    call(instance, ecrService, "StartLifecyclePolicyPreview", {
+      RepositoryName: repository,
+      LifecyclePolicyText: text,
+    }),
+
+  /** The repository's latest lifecycle policy preview, or null when none was started. */
+  getLifecyclePreview: async (
+    instance: string,
+    repository: string,
+  ): Promise<EcrLifecyclePreview | null> => {
+    const results: EcrPreviewResult[] = []
+    let token: string | undefined
+    let output: EcrGetLifecyclePolicyPreviewOutput
+    try {
+      do {
+        output = await call<EcrGetLifecyclePolicyPreviewOutput>(
+          instance,
+          ecrService,
+          "GetLifecyclePolicyPreview",
+          { RepositoryName: repository, ...(token ? { NextToken: token } : {}) },
+        )
+        for (const r of output.PreviewResults ?? []) {
+          results.push({
+            digest: r.ImageDigest,
+            tags: r.ImageTags ?? [],
+            pushedAt: r.ImagePushedAt ?? "",
+            action: r.Action?.Type ?? "",
+            rulePriority: r.AppliedRulePriority ?? 0,
+          })
+        }
+        token = output.NextToken ?? undefined
+      } while (token)
+    } catch (err) {
+      if (isEcrNotFound(err)) return null
+      throw err
+    }
+    return {
+      status: output.Status ?? "",
+      policyText: output.LifecyclePolicyText ?? "",
+      expiringCount: output.Summary?.ExpiringImageTotalCount ?? 0,
+      results,
+    }
+  },
+
+  /** A repository's policy document, or null when it has none. */
+  getRepositoryPolicy: async (instance: string, repository: string): Promise<string | null> => {
+    try {
+      const output = await call<EcrGetRepositoryPolicyOutput>(
+        instance,
+        ecrService,
+        "GetRepositoryPolicy",
+        { RepositoryName: repository },
+      )
+      return output.PolicyText
+    } catch (err) {
+      if (isEcrNotFound(err)) return null
+      throw err
+    }
+  },
+
+  /** Creates or replaces a repository's policy. */
+  setRepositoryPolicy: (instance: string, repository: string, text: string) =>
+    call(instance, ecrService, "SetRepositoryPolicy", {
+      RepositoryName: repository,
+      PolicyText: text,
+    }),
+
+  /** Removes a repository's policy. */
+  deleteRepositoryPolicy: (instance: string, repository: string) =>
+    call(instance, ecrService, "DeleteRepositoryPolicy", { RepositoryName: repository }),
+}
+
+/** Uploads one blob in a single part, as a layer upload; ECR checks its digest. */
+async function uploadEcrBlob(instance: string, repository: string, blob: EcrBlob) {
+  const upload = await call<EcrInitiateLayerUploadOutput>(
+    instance,
+    ecrService,
+    "InitiateLayerUpload",
+    { RepositoryName: repository },
+  )
+  await call(instance, ecrService, "UploadLayerPart", {
+    RepositoryName: repository,
+    UploadId: upload.UploadId,
+    PartFirstByte: 0,
+    PartLastByte: blob.bytes.length - 1,
+    LayerPartBlob: bytesToBase64(blob.bytes.buffer),
+  })
+  await call(instance, ecrService, "CompleteLayerUpload", {
+    RepositoryName: repository,
+    UploadId: upload.UploadId,
+    LayerDigests: [blob.digest],
+  })
+}
+
+// --- CloudTrail ---
+
+/** The attributes LookupEvents filters on; it takes at most one at a time. */
+export type CloudTrailLookupKey =
+  | "EventName"
+  | "EventSource"
+  | "Username"
+  | "ResourceName"
+  | "ResourceType"
+  | "ReadOnly"
+  | "AccessKeyId"
+
+/** What to look up: events since rangeMs ago, matching attribute when one is given. */
+export type CloudTrailLookup = {
+  attribute?: { key: CloudTrailLookupKey; value: string }
+  rangeMs: number
+}
+
+/** One event of the event history. */
+export type CloudTrailEvent = {
+  id: string
+  /** When it happened, as an ISO string. */
+  time: string
+  name: string
+  source: string
+  username?: string
+  /** The resources it named, as "type name" when the type is known. */
+  resources: string[]
+  /** The whole event, as CloudTrail records it, pretty-printed. */
+  json: string
+}
+
+/**
+ * Where a page of events starts: the time range's start, fixed when the first
+ * page is read so every later page continues the same lookup, and its token.
+ */
+export type CloudTrailPageParam = { startTime?: string; token?: string }
+
+/** One page of events, newest first. */
+export type CloudTrailEventPage = {
+  events: CloudTrailEvent[]
+  /** What reads the next page; undefined on the last. */
+  next?: CloudTrailPageParam
+}
+
+/** A trail: where it delivers its log files. */
+export type Trail = {
+  name: string
+  arn: string
+  bucket: string
+  keyPrefix?: string
+  multiRegion: boolean
+  homeRegion?: string
+}
+
+/** Whether a trail is logging, and how its latest delivery went. Times are ISO strings. */
+export type TrailStatus = {
+  logging: boolean
+  latestDelivery?: string
+  latestDeliveryError?: string
+}
+
+/** What creating a trail takes. */
+export type NewTrail = {
+  name: string
+  bucket: string
+  keyPrefix: string
+  multiRegion: boolean
+  /** Adds the statements CloudTrail needs to the bucket's policy first. */
+  allowDelivery: boolean
+}
+
+// The parts of CloudTrail's outputs the UI reads, as the engine encodes them.
+type CloudTrailLookupEventsOutput = {
+  Events:
+    | {
+        EventId: string
+        EventName: string | null
+        EventSource: string | null
+        EventTime: string | null
+        Username: string | null
+        Resources: { ResourceType: string | null; ResourceName: string | null }[] | null
+        CloudTrailEvent: string | null
+      }[]
+    | null
+  NextToken: string | null
+}
+type TrailDescribeTrailsOutput = {
+  TrailList:
+    | {
+        Name: string
+        TrailARN: string
+        S3BucketName: string | null
+        S3KeyPrefix: string | null
+        IsMultiRegionTrail: boolean | null
+        HomeRegion: string | null
+      }[]
+    | null
+}
+type TrailStatusOutput = {
+  IsLogging: boolean | null
+  LatestDeliveryTime: string | null
+  LatestDeliveryError: string | null
+}
+type TrailBucketPolicyOutput = { Policy: string | null }
+
+/** The event as CloudTrail records it, pretty-printed; as given when it isn't JSON. */
+function prettyCloudTrailEvent(text: string | null): string {
+  if (!text) {
+    return ""
+  }
+  try {
+    return JSON.stringify(JSON.parse(text), null, 2)
+  } catch {
+    return text
+  }
+}
+
+/** Where a trail's log files go in its bucket: [prefix/]AWSLogs/. */
+function trailLogsFolder(keyPrefix: string | undefined): string {
+  const prefix = keyPrefix ? `${keyPrefix}/` : ""
+  return `${prefix}AWSLogs/`
+}
+
+/** The last folder, by name, directly under prefix; undefined when there's none. */
+async function lastTrailFolder(
+  instance: string,
+  bucket: string,
+  prefix: string,
+): Promise<string | undefined> {
+  const folders: string[] = []
+  let token: string | undefined
+  do {
+    const page = await s3.listObjects(instance, bucket, prefix, token)
+    folders.push(...page.prefixes)
+    token = page.nextToken
+  } while (token)
+  return folders.sort().at(-1)
+}
+
+export const cloudTrail = {
+  /**
+   * One page of the event history, newest first. With no start time in page,
+   * the range starts rangeMs before now.
+   */
+  lookupEvents: async (
+    instance: string,
+    lookup: CloudTrailLookup,
+    page: CloudTrailPageParam,
+  ): Promise<CloudTrailEventPage> => {
+    const startTime = page.startTime ?? new Date(Date.now() - lookup.rangeMs).toISOString()
+    const attribute = lookup.attribute
+    const input = {
+      StartTime: startTime,
+      MaxResults: 50,
+      ...(attribute
+        ? { LookupAttributes: [{ AttributeKey: attribute.key, AttributeValue: attribute.value }] }
+        : {}),
+      ...(page.token ? { NextToken: page.token } : {}),
+    }
+    const output = await call<CloudTrailLookupEventsOutput>(
+      instance,
+      "cloudtrail",
+      "LookupEvents",
+      input,
+    )
+    const events = (output.Events ?? []).map((e) => ({
+      id: e.EventId,
+      time: e.EventTime ?? "",
+      name: e.EventName ?? "",
+      source: e.EventSource ?? "",
+      username: e.Username ?? undefined,
+      resources: (e.Resources ?? []).map((r) =>
+        [r.ResourceType, r.ResourceName].filter((part) => part).join(" "),
+      ),
+      json: prettyCloudTrailEvent(e.CloudTrailEvent),
+    }))
+    const token = output.NextToken ?? undefined
+    return { events, next: token ? { startTime, token } : undefined }
+  },
+
+  /** Every trail, by name. */
+  listTrails: async (instance: string): Promise<Trail[]> => {
+    const output = await call<TrailDescribeTrailsOutput>(instance, "cloudtrail", "DescribeTrails")
+    const trails = (output.TrailList ?? []).map((t) => ({
+      name: t.Name,
+      arn: t.TrailARN,
+      bucket: t.S3BucketName ?? "",
+      keyPrefix: t.S3KeyPrefix ?? undefined,
+      multiRegion: t.IsMultiRegionTrail ?? false,
+      homeRegion: t.HomeRegion ?? undefined,
+    }))
+    return trails.sort((a, b) => a.name.localeCompare(b.name))
+  },
+
+  /** Whether a trail is logging, and its latest delivery. */
+  trailStatus: async (instance: string, name: string): Promise<TrailStatus> => {
+    const output = await call<TrailStatusOutput>(instance, "cloudtrail", "GetTrailStatus", {
+      Name: name,
+    })
+    return {
+      logging: output.IsLogging ?? false,
+      latestDelivery: output.LatestDeliveryTime ?? undefined,
+      latestDeliveryError: output.LatestDeliveryError ?? undefined,
+    }
+  },
+
+  /**
+   * Adds the statements CloudTrail needs to a bucket's policy: checking the
+   * bucket's ACL, and writing log files under [prefix/]AWSLogs/. Each is added
+   * only once, by its action and resource; the policy's other statements are kept.
+   */
+  allowTrailDelivery: async (instance: string, bucket: string, keyPrefix: string) => {
+    let current: string | null = null
+    try {
+      const output = await call<TrailBucketPolicyOutput>(instance, "s3", "GetBucketPolicy", {
+        Bucket: bucket,
+      })
+      current = output.Policy
+    } catch (err) {
+      if (!hasCode(err, "NoSuchBucketPolicy")) {
+        throw err
+      }
+    }
+    const policy: PolicyDocument = current ? JSON.parse(current) : { Version: "2012-10-17" }
+    const statements = [policy.Statement ?? []].flat()
+    const logFiles = `arn:aws:s3:::${bucket}/${trailLogsFolder(keyPrefix)}*`
+    const wanted: PolicyStatement[] = [
+      {
+        Effect: "Allow",
+        Principal: { Service: "cloudtrail.amazonaws.com" },
+        Action: "s3:GetBucketAcl",
+        Resource: `arn:aws:s3:::${bucket}`,
+      },
+      {
+        Effect: "Allow",
+        Principal: { Service: "cloudtrail.amazonaws.com" },
+        Action: "s3:PutObject",
+        Resource: logFiles,
+        Condition: { StringEquals: { "s3:x-amz-acl": "bucket-owner-full-control" } },
+      },
+    ]
+    const missing = wanted.filter(
+      (w) => !statements.some((s) => s.Action === w.Action && s.Resource === w.Resource),
+    )
+    if (missing.length === 0) {
+      return
+    }
+    await call(instance, "s3", "PutBucketPolicy", {
+      Bucket: bucket,
+      Policy: JSON.stringify({ ...policy, Statement: [...statements, ...missing] }),
+    })
+  },
+
+  /** Creates a trail, first letting it write to its bucket when allowDelivery is set. */
+  createTrail: async (instance: string, trail: NewTrail) => {
+    const keyPrefix = trail.keyPrefix.trim()
+    if (trail.allowDelivery) {
+      await cloudTrail.allowTrailDelivery(instance, trail.bucket, keyPrefix)
+    }
+    await call(instance, "cloudtrail", "CreateTrail", {
+      Name: trail.name,
+      S3BucketName: trail.bucket,
+      IsMultiRegionTrail: trail.multiRegion,
+      ...(keyPrefix ? { S3KeyPrefix: keyPrefix } : {}),
+    })
+  },
+
+  /** Starts or stops a trail's logging. */
+  setLogging: (instance: string, name: string, logging: boolean) =>
+    call(instance, "cloudtrail", logging ? "StartLogging" : "StopLogging", { Name: name }),
+
+  deleteTrail: (instance: string, name: string) =>
+    call(instance, "cloudtrail", "DeleteTrail", { Name: name }),
+
+  /**
+   * The key of the newest log file a trail wrote, or undefined before its
+   * first. Files sit under AWSLogs/<account>/CloudTrail/<region>/<year>/<month>/<day>/,
+   * so the last folder at each level holds the newest.
+   */
+  latestLogFile: async (instance: string, trail: Trail): Promise<string | undefined> => {
+    const account = await lastTrailFolder(instance, trail.bucket, trailLogsFolder(trail.keyPrefix))
+    if (!account) {
+      return undefined
+    }
+    let folder: string | undefined = `${account}CloudTrail/`
+    // Four levels down: region, year, month and day.
+    for (let level = 0; level < 4; level++) {
+      folder = await lastTrailFolder(instance, trail.bucket, folder)
+      if (!folder) {
+        return undefined
+      }
+    }
+    let newest: S3Object | undefined
+    let token: string | undefined
+    do {
+      const page = await s3.listObjects(instance, trail.bucket, folder, token)
+      for (const file of page.objects) {
+        if (!newest || file.modified > newest.modified) {
+          newest = file
+        }
+      }
+      token = page.nextToken
+    } while (token)
+    return newest?.key
+  },
+}

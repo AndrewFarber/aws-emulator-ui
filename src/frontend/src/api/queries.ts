@@ -3,8 +3,13 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import {
   type AlarmState,
   type AssumeRoleRequest,
+  type CloudTrailLookup,
+  type CloudTrailPageParam,
+  cloudTrail,
   cloudWatch,
   cognito,
+  type EcrNewRepository,
+  ecr,
   engine,
   eventBridge,
   type IamPrincipal,
@@ -19,6 +24,7 @@ import {
   type NewDatapoint,
   type NewPasswordRequest,
   type NewPoolUser,
+  type NewTrail,
   type NewUserPool,
   type ParameterType,
   type RecordInput,
@@ -27,14 +33,19 @@ import {
   type Rule,
   route53,
   type SecretDeletion,
+  type SesEmail,
+  type SesIdentityDetails,
+  type SesSuppressionReason,
   type SignInRequest,
   s3,
   secretsManager,
   services,
+  ses,
   sns,
   sqs,
   ssm,
   sts,
+  type Trail,
   targetId,
   xray,
 } from "./client"
@@ -1645,5 +1656,348 @@ export function useCognitoNewPassword(instance: string) {
   return useMutation({
     mutationFn: (request: NewPasswordRequest) => cognito.setNewPassword(instance, request),
     gcTime: 0,
+  })
+}
+
+// --- SES ---
+
+const sesKeys = {
+  identities: (instance: string) => ["ses", instance, "identities"] as const,
+  identity: (instance: string, identity: string) =>
+    ["ses", instance, "identities", identity] as const,
+  account: (instance: string) => ["ses", instance, "account"] as const,
+  suppressed: (instance: string) => ["ses", instance, "suppressed"] as const,
+}
+
+/** Every email identity on an instance; polls while one is still being verified. */
+export function useSesIdentities(instance: string) {
+  return useQuery({
+    queryKey: sesKeys.identities(instance),
+    queryFn: () => ses.listIdentities(instance),
+    refetchInterval: (q) =>
+      q.state.data?.some((i) => i.verificationStatus === "PENDING") ? 3_000 : false,
+  })
+}
+
+/** One email identity; polls while its verification is pending. */
+export function useSesIdentity(instance: string, identity: string) {
+  return useQuery({
+    queryKey: sesKeys.identity(instance, identity),
+    queryFn: () => ses.getIdentity(instance, identity),
+    refetchInterval: (q) => (q.state.data?.verificationStatus === "PENDING" ? 3_000 : false),
+  })
+}
+
+/** Starts verifying an email address or a domain. */
+export function useCreateSesIdentity(instance: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (identity: string) => ses.createIdentity(instance, identity),
+    onSettled: () => qc.invalidateQueries({ queryKey: sesKeys.identities(instance) }),
+  })
+}
+
+/** Deletes an email identity. Only the list is refetched: its own page would only fail. */
+export function useDeleteSesIdentity(instance: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (identity: string) => ses.deleteIdentity(instance, identity),
+    onSettled: () => qc.invalidateQueries({ queryKey: sesKeys.identities(instance), exact: true }),
+  })
+}
+
+/** Adds a domain's DKIM records to its Route 53 hosted zone; resolves to the zone's name. */
+export function usePublishDkimRecords(instance: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (identity: SesIdentityDetails) => ses.publishDkimRecords(instance, identity),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ["route53", instance] })
+      qc.invalidateQueries({ queryKey: sesKeys.identities(instance) })
+    },
+  })
+}
+
+/** Sends a Simple email; resolves to its message ID. The send count changes, so the account refetches. */
+export function useSendSesEmail(instance: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (email: SesEmail) => ses.sendEmail(instance, email),
+    onSettled: () => qc.invalidateQueries({ queryKey: sesKeys.account(instance) }),
+  })
+}
+
+/** The account's sending limits and switches; polls while a production access review is pending. */
+export function useSesAccount(instance: string) {
+  return useQuery({
+    queryKey: sesKeys.account(instance),
+    queryFn: () => ses.getAccount(instance),
+    refetchInterval: (q) => (q.state.data?.productionAccessReview === "PENDING" ? 1_000 : false),
+  })
+}
+
+/** Asks to leave the sandbox. */
+export function useRequestSesProductionAccess(instance: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => ses.requestProductionAccess(instance),
+    onSettled: () => qc.invalidateQueries({ queryKey: sesKeys.account(instance) }),
+  })
+}
+
+/** Every address on the account's suppression list. */
+export function useSesSuppressedDestinations(instance: string) {
+  return useQuery({
+    queryKey: sesKeys.suppressed(instance),
+    queryFn: () => ses.listSuppressedDestinations(instance),
+  })
+}
+
+/** Adds an address to the suppression list. */
+export function usePutSesSuppressedDestination(instance: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ email, reason }: { email: string; reason: SesSuppressionReason }) =>
+      ses.putSuppressedDestination(instance, email, reason),
+    onSettled: () => qc.invalidateQueries({ queryKey: sesKeys.suppressed(instance) }),
+  })
+}
+
+/** Removes an address from the suppression list. */
+export function useDeleteSesSuppressedDestination(instance: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (email: string) => ses.deleteSuppressedDestination(instance, email),
+    onSettled: () => qc.invalidateQueries({ queryKey: sesKeys.suppressed(instance) }),
+  })
+}
+
+// --- CloudTrail ---
+
+const cloudTrailKeys = {
+  all: (instance: string) => ["cloudtrail", instance] as const,
+  events: (instance: string, lookup: CloudTrailLookup) =>
+    ["cloudtrail", instance, "events", lookup] as const,
+  trails: (instance: string) => ["cloudtrail", instance, "trails"] as const,
+  status: (instance: string, name: string) => ["cloudtrail", instance, "status", name] as const,
+  logFile: (instance: string, name: string) => ["cloudtrail", instance, "log-file", name] as const,
+}
+
+/**
+ * The event history that matches lookup, a page at a time; polled, since
+ * events keep arriving. The last list stays shown while the next loads.
+ */
+export function useCloudTrailEvents(instance: string, lookup: CloudTrailLookup) {
+  return useInfiniteQuery({
+    queryKey: cloudTrailKeys.events(instance, lookup),
+    queryFn: ({ pageParam }) => cloudTrail.lookupEvents(instance, lookup, pageParam),
+    initialPageParam: {} as CloudTrailPageParam,
+    getNextPageParam: (last) => last.next,
+    placeholderData: (previous) => previous,
+    refetchInterval: 5_000,
+  })
+}
+
+export function useTrails(instance: string) {
+  return useQuery({
+    queryKey: cloudTrailKeys.trails(instance),
+    queryFn: () => cloudTrail.listTrails(instance),
+  })
+}
+
+/** A trail's logging and latest delivery; polled, since deliveries keep happening. */
+export function useTrailStatus(instance: string, name: string) {
+  return useQuery({
+    queryKey: cloudTrailKeys.status(instance, name),
+    queryFn: () => cloudTrail.trailStatus(instance, name),
+    refetchInterval: 5_000,
+  })
+}
+
+/** The key of the newest log file a trail wrote to its bucket; polled like its status. */
+export function useTrailLatestLogFile(instance: string, trail: Trail) {
+  return useQuery({
+    queryKey: cloudTrailKeys.logFile(instance, trail.name),
+    queryFn: () => cloudTrail.latestLogFile(instance, trail),
+    refetchInterval: 5_000,
+  })
+}
+
+/** Any change in CloudTrail refreshes every view of it for the instance. */
+function useCloudTrailMutation<T, R>(instance: string, mutationFn: (variables: T) => Promise<R>) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn,
+    onSettled: () => qc.invalidateQueries({ queryKey: cloudTrailKeys.all(instance) }),
+  })
+}
+
+/** Creates a trail; with allowDelivery it also changes the bucket's policy. */
+export function useCreateTrail(instance: string) {
+  return useCloudTrailMutation(instance, (trail: NewTrail) =>
+    cloudTrail.createTrail(instance, trail),
+  )
+}
+
+export function useSetTrailLogging(instance: string) {
+  return useCloudTrailMutation(instance, ({ name, logging }: { name: string; logging: boolean }) =>
+    cloudTrail.setLogging(instance, name, logging),
+  )
+}
+
+export function useDeleteTrail(instance: string) {
+  return useCloudTrailMutation(instance, (name: string) => cloudTrail.deleteTrail(instance, name))
+}
+
+// --- ECR ---
+
+const ecrKeys = {
+  all: (instance: string) => ["ecr", instance] as const,
+  repositories: (instance: string) => ["ecr", instance, "repositories"] as const,
+  repository: (instance: string, repository: string) =>
+    ["ecr", instance, "repository", repository] as const,
+  images: (instance: string, repository: string) =>
+    ["ecr", instance, "repository", repository, "images"] as const,
+  lifecyclePolicy: (instance: string, repository: string) =>
+    ["ecr", instance, "repository", repository, "lifecycle-policy"] as const,
+  lifecyclePreview: (instance: string, repository: string) =>
+    ["ecr", instance, "repository", repository, "lifecycle-preview"] as const,
+  repositoryPolicy: (instance: string, repository: string) =>
+    ["ecr", instance, "repository", repository, "policy"] as const,
+}
+
+/** Every repository on an instance. */
+export function useEcrRepositories(instance: string) {
+  return useQuery({
+    queryKey: ecrKeys.repositories(instance),
+    queryFn: () => ecr.listRepositories(instance),
+  })
+}
+
+/** One repository, by name. */
+export function useEcrRepository(instance: string, repository: string) {
+  return useQuery({
+    queryKey: ecrKeys.repository(instance, repository),
+    queryFn: () => ecr.getRepository(instance, repository),
+  })
+}
+
+/** Creates a repository. */
+export function useCreateEcrRepository(instance: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (repository: EcrNewRepository) => ecr.createRepository(instance, repository),
+    onSettled: () => qc.invalidateQueries({ queryKey: ecrKeys.repositories(instance) }),
+  })
+}
+
+/** Deletes a repository, and with force its images. Only the list is refetched. */
+export function useDeleteEcrRepository(instance: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ repository, force }: { repository: string; force: boolean }) =>
+      ecr.deleteRepository(instance, repository, force),
+    onSettled: () => qc.invalidateQueries({ queryKey: ecrKeys.repositories(instance) }),
+  })
+}
+
+/** Every image in a repository. */
+export function useEcrImages(instance: string, repository: string) {
+  return useQuery({
+    queryKey: ecrKeys.images(instance, repository),
+    queryFn: () => ecr.listImages(instance, repository),
+  })
+}
+
+/** Deletes one image by digest, with its tags. */
+export function useDeleteEcrImage(instance: string, repository: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (digest: string) => ecr.deleteImage(instance, repository, digest),
+    onSettled: () => qc.invalidateQueries({ queryKey: ecrKeys.images(instance, repository) }),
+  })
+}
+
+/** Pushes the tiny test image under a tag, through ECR's layer upload API. */
+export function usePushEcrTestImage(instance: string, repository: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (tag: string) => ecr.pushTestImage(instance, repository, tag),
+    onSettled: () => qc.invalidateQueries({ queryKey: ecrKeys.images(instance, repository) }),
+  })
+}
+
+/** A repository's lifecycle policy; null when it has none. */
+export function useEcrLifecyclePolicy(instance: string, repository: string) {
+  return useQuery({
+    queryKey: ecrKeys.lifecyclePolicy(instance, repository),
+    queryFn: () => ecr.getLifecyclePolicy(instance, repository),
+  })
+}
+
+/** Creates or replaces a repository's lifecycle policy. */
+export function usePutEcrLifecyclePolicy(instance: string, repository: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (text: string) => ecr.putLifecyclePolicy(instance, repository, text),
+    onSettled: () =>
+      qc.invalidateQueries({ queryKey: ecrKeys.lifecyclePolicy(instance, repository) }),
+  })
+}
+
+/** Removes a repository's lifecycle policy. */
+export function useDeleteEcrLifecyclePolicy(instance: string, repository: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => ecr.deleteLifecyclePolicy(instance, repository),
+    onSettled: () =>
+      qc.invalidateQueries({ queryKey: ecrKeys.lifecyclePolicy(instance, repository) }),
+  })
+}
+
+/** The latest lifecycle policy preview; polled each second while ECR is still evaluating it. */
+export function useEcrLifecyclePreview(instance: string, repository: string) {
+  return useQuery({
+    queryKey: ecrKeys.lifecyclePreview(instance, repository),
+    queryFn: () => ecr.getLifecyclePreview(instance, repository),
+    refetchInterval: (q) => (q.state.data?.status === "IN_PROGRESS" ? 1_000 : false),
+  })
+}
+
+/** Starts a lifecycle policy preview of a policy text; deletes nothing. */
+export function useStartEcrLifecyclePreview(instance: string, repository: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (text: string) => ecr.startLifecyclePreview(instance, repository, text),
+    onSettled: () =>
+      qc.invalidateQueries({ queryKey: ecrKeys.lifecyclePreview(instance, repository) }),
+  })
+}
+
+/** A repository's policy document; null when it has none. */
+export function useEcrRepositoryPolicy(instance: string, repository: string) {
+  return useQuery({
+    queryKey: ecrKeys.repositoryPolicy(instance, repository),
+    queryFn: () => ecr.getRepositoryPolicy(instance, repository),
+  })
+}
+
+/** Creates or replaces a repository's policy. */
+export function useSetEcrRepositoryPolicy(instance: string, repository: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (text: string) => ecr.setRepositoryPolicy(instance, repository, text),
+    onSettled: () =>
+      qc.invalidateQueries({ queryKey: ecrKeys.repositoryPolicy(instance, repository) }),
+  })
+}
+
+/** Removes a repository's policy. */
+export function useDeleteEcrRepositoryPolicy(instance: string, repository: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => ecr.deleteRepositoryPolicy(instance, repository),
+    onSettled: () =>
+      qc.invalidateQueries({ queryKey: ecrKeys.repositoryPolicy(instance, repository) }),
   })
 }

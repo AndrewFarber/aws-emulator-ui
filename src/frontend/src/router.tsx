@@ -3,6 +3,8 @@ import { createRootRoute, createRoute, createRouter, redirect } from "@tanstack/
 import { App } from "@/App"
 import { CatalogPage } from "@/features/catalog/catalog-page"
 import { ServicePage } from "@/features/catalog/service-page"
+import { EventHistoryPage } from "@/features/cloudtrail/event-history-page"
+import { TrailsPage } from "@/features/cloudtrail/trails-page"
 import { AlarmPage } from "@/features/cloudwatch/alarm-page"
 import { AlarmsPage } from "@/features/cloudwatch/alarms-page"
 import { MetricsPage } from "@/features/cloudwatch/metrics-page"
@@ -10,6 +12,8 @@ import { LogGroupPage } from "@/features/cloudwatchlogs/log-group-page"
 import { LogGroupsPage } from "@/features/cloudwatchlogs/log-groups-page"
 import { UserPoolPage } from "@/features/cognito/user-pool-page"
 import { UserPoolsPage } from "@/features/cognito/user-pools-page"
+import { RepositoriesPage } from "@/features/ecr/repositories-page"
+import { RepositoryPage } from "@/features/ecr/repository-page"
 import { BusPage } from "@/features/eventbridge/bus-page"
 import { BusesPage } from "@/features/eventbridge/buses-page"
 import { PoliciesPage } from "@/features/iam/policies-page"
@@ -28,6 +32,9 @@ import { ObjectsPage } from "@/features/s3/objects-page"
 import { SettingsPage } from "@/features/s3/settings/settings-page"
 import { SecretPage } from "@/features/secretsmanager/secret-page"
 import { SecretsPage } from "@/features/secretsmanager/secrets-page"
+import { IdentitiesPage } from "@/features/ses/identities-page"
+import { EmailIdentityPage } from "@/features/ses/identity-page"
+import { SentPage } from "@/features/ses/sent-page"
 import { TopicPage } from "@/features/sns/topic-page"
 import { TopicsPage } from "@/features/sns/topics-page"
 import { QueuePage } from "@/features/sqs/queue-page"
@@ -268,6 +275,48 @@ const userPoolRoute = createRoute({
   component: UserPoolPage,
 })
 
+const sesIdentitiesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/ses/identities",
+  component: IdentitiesPage,
+})
+
+const sesIdentityRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/ses/identities/$identity",
+  component: EmailIdentityPage,
+})
+
+const sesSentRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/ses/sent",
+  component: SentPage,
+})
+
+const ecrRepositoriesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/ecr",
+  component: RepositoriesPage,
+})
+
+const ecrRepositoryRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/ecr/$repository",
+  component: RepositoryPage,
+})
+
+const cloudTrailEventsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/cloudtrail/events",
+  component: EventHistoryPage,
+})
+
+const cloudTrailTrailsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/cloudtrail/trails",
+  component: TrailsPage,
+})
+
 const catalogRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/catalog",
@@ -324,6 +373,13 @@ const routeTree = rootRoute.addChildren([
   stsRoute,
   userPoolsRoute,
   userPoolRoute,
+  sesIdentitiesRoute,
+  sesIdentityRoute,
+  sesSentRoute,
+  ecrRepositoriesRoute,
+  ecrRepositoryRoute,
+  cloudTrailEventsRoute,
+  cloudTrailTrailsRoute,
 ])
 
 export const router = createRouter({ routeTree })
