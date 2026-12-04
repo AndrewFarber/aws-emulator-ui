@@ -1,0 +1,239 @@
+// Package aws invokes AWS operations on an instance through the AWS SDK for
+// Go: any operation of a known service by name, with JSON input and output,
+// plus S3 file transfers. It is the only package that builds SDK service
+// clients (ontology rule 2).
+package aws
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"reflect"
+	"slices"
+	"time"
+
+	awssdk "github.com/aws/aws-sdk-go-v2/aws"
+	awsmiddleware "github.com/aws/aws-sdk-go-v2/aws/middleware"
+	awshttp "github.com/aws/aws-sdk-go-v2/aws/transport/http"
+	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/aws/smithy-go"
+	"github.com/aws/smithy-go/middleware"
+
+	awscloud "github.com/AndrewFarber/slipwork/src/engine/clouds/aws"
+	"github.com/AndrewFarber/slipwork/src/engine/instance"
+	"github.com/AndrewFarber/slipwork/src/engine/invoke"
+	"github.com/AndrewFarber/slipwork/src/engine/model"
+)
+
+// clients builds an SDK client per service. Adding a service is one line
+// here, plus its SDK module in go.mod (and a vendorHash bump).
+var clients = map[model.ServiceID]func(awssdk.Config) any{
+	"s3": func(cfg awssdk.Config) any { return newS3Client(cfg) },
+}
+
+// newS3Client returns an S3 client for an instance. It uses path-style
+// addresses: the endpoint is an IP, so bucket subdomains can't resolve.
+func newS3Client(cfg awssdk.Config) *s3.Client {
+	return s3.NewFromConfig(cfg, func(o *s3.Options) {
+		o.UsePathStyle = true
+	})
+}
+
+// Invoker calls AWS operations through the SDK.
+type Invoker struct{}
+
+// NewInvoker returns an Invoker for the services in clients.
+func NewInvoker() *Invoker {
+	return &Invoker{}
+}
+
+// Cloud reports that this invoker speaks the AWS API.
+func (*Invoker) Cloud() model.Cloud {
+	return awscloud.Cloud
+}
+
+// Services lists the services this invoker can call, by name.
+func (*Invoker) Services() []model.ServiceID {
+	var services []model.ServiceID
+	for service := range clients {
+		services = append(services, service)
+	}
+	slices.Sort(services)
+	return services
+}
+
+// Invoke sends one operation to the instance behind conn.
+func (*Invoker) Invoke(ctx context.Context, conn instance.Conn, call invoke.Call) (invoke.Result, error) {
+	awsConn, ok := conn.(awscloud.Conn)
+	if !ok {
+		return invoke.Result{}, fmt.Errorf("connection speaks %q: %w", conn.Cloud(), invoke.ErrNoInvoker)
+	}
+	newClient, ok := clients[call.Service]
+	if !ok {
+		return invoke.Result{}, fmt.Errorf("%q: %w", call.Service, invoke.ErrUnknownService)
+	}
+
+	client := reflect.ValueOf(newClient(awsConn.Config))
+	method, err := operationMethod(client, call.Operation)
+	if err != nil {
+		return invoke.Result{}, fmt.Errorf("%s %s: %w", call.Service, call.Operation, err)
+	}
+
+	input := reflect.New(method.Type().In(1).Elem())
+	if err := decodeInput(call.Input, input.Interface()); err != nil {
+		return invoke.Result{}, fmt.Errorf("%s %s: %w", call.Service, call.Operation, err)
+	}
+
+	started := time.Now()
+	returned := method.Call([]reflect.Value{reflect.ValueOf(ctx), input})
+	duration := time.Since(started)
+
+	if failure := returned[1]; !failure.IsNil() {
+		return invoke.Result{}, instanceError(failure.Interface().(error))
+	}
+	output, requestID, err := encodeOutput(returned[0])
+	if err != nil {
+		return invoke.Result{}, fmt.Errorf("%s %s: %w", call.Service, call.Operation, err)
+	}
+	return invoke.Result{
+		Output:     output,
+		RequestID:  requestID,
+		DurationMS: duration.Milliseconds(),
+	}, nil
+}
+
+var (
+	contextType = reflect.TypeFor[context.Context]()
+	errorType   = reflect.TypeFor[error]()
+	readerType  = reflect.TypeFor[io.Reader]()
+)
+
+// operationMethod returns the client's method for the operation, after
+// checking it is one: the SDK writes every operation as
+//
+//	func (c *Client) Name(ctx context.Context, params *NameInput, optFns ...func(*Options)) (*NameOutput, error)
+//
+// so a client method that isn't an operation, such as Options, is refused.
+func operationMethod(client reflect.Value, operation string) (reflect.Value, error) {
+	method := client.MethodByName(operation)
+	if !method.IsValid() {
+		return reflect.Value{}, invoke.ErrUnknownOperation
+	}
+
+	signature := method.Type()
+	if signature.NumIn() != 3 || signature.NumOut() != 2 || !signature.IsVariadic() {
+		return reflect.Value{}, invoke.ErrUnknownOperation
+	}
+	if signature.In(0) != contextType || signature.Out(1) != errorType {
+		return reflect.Value{}, invoke.ErrUnknownOperation
+	}
+	inputType := signature.In(1)
+	outputType := signature.Out(0)
+	if !isPointerToStructNamed(inputType, operation+"Input") {
+		return reflect.Value{}, invoke.ErrUnknownOperation
+	}
+	if !isPointerToStructNamed(outputType, operation+"Output") {
+		return reflect.Value{}, invoke.ErrUnknownOperation
+	}
+
+	if streams(inputType.Elem()) || streams(outputType.Elem()) || hasEventStream(outputType) {
+		return reflect.Value{}, invoke.ErrStreaming
+	}
+	return method, nil
+}
+
+func isPointerToStructNamed(t reflect.Type, name string) bool {
+	return t.Kind() == reflect.Pointer && t.Elem().Kind() == reflect.Struct && t.Elem().Name() == name
+}
+
+// streams reports whether a struct has a body field, such as PutObject's
+// Body: an io.Reader, which JSON can't carry.
+func streams(t reflect.Type) bool {
+	for field := range t.Fields() {
+		if field.Type.Kind() == reflect.Interface && field.Type.Implements(readerType) {
+			return true
+		}
+	}
+	return false
+}
+
+// hasEventStream reports whether an output carries an event stream, such as
+// SelectObjectContent's. The SDK exposes one through a GetStream method.
+func hasEventStream(outputType reflect.Type) bool {
+	_, found := outputType.MethodByName("GetStream")
+	return found
+}
+
+// decodeInput decodes JSON into an SDK input struct, refusing unknown
+// members. Empty input leaves the struct empty.
+func decodeInput(raw json.RawMessage, input any) error {
+	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
+		return nil
+	}
+
+	decoder := json.NewDecoder(bytes.NewReader(trimmed))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(input); err != nil {
+		return fmt.Errorf("%w: %w", invoke.ErrInvalidInput, err)
+	}
+	if decoder.More() {
+		return fmt.Errorf("%w: unexpected data after the JSON value", invoke.ErrInvalidInput)
+	}
+	return nil
+}
+
+// encodeOutput encodes an SDK output struct as JSON, keyed by member name,
+// and returns the request ID from its metadata. The metadata itself is
+// left out: it is the SDK's bookkeeping, not part of the operation's output.
+func encodeOutput(output reflect.Value) (json.RawMessage, string, error) {
+	value := output.Elem()
+	members := map[string]any{}
+	requestID := ""
+
+	for field, fieldValue := range value.Fields() {
+		if !field.IsExported() {
+			continue
+		}
+		if field.Name == "ResultMetadata" {
+			metadata := fieldValue.Interface().(middleware.Metadata)
+			requestID, _ = awsmiddleware.GetRequestIDMetadata(metadata)
+			continue
+		}
+		members[field.Name] = fieldValue.Interface()
+	}
+
+	encoded, err := json.Marshal(members)
+	if err != nil {
+		return nil, "", fmt.Errorf("encode output: %w", err)
+	}
+	return encoded, requestID, nil
+}
+
+// instanceError turns an SDK error into an *invoke.InstanceError when the
+// instance answered, keeping its HTTP status and error code. Other errors,
+// such as a refused connection, are returned as they are.
+func instanceError(err error) error {
+	var response *awshttp.ResponseError
+	if !errors.As(err, &response) {
+		return err
+	}
+
+	failure := &invoke.InstanceError{
+		Status:    response.HTTPStatusCode(),
+		RequestID: response.ServiceRequestID(),
+		Message:   err.Error(),
+	}
+	var apiErr smithy.APIError
+	if errors.As(err, &apiErr) {
+		failure.Code = apiErr.ErrorCode()
+		failure.Message = apiErr.ErrorMessage()
+	}
+	if failure.Message == "" {
+		failure.Message = failure.Code
+	}
+	return failure
+}

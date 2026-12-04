@@ -23,6 +23,7 @@ type fakeInstance struct {
 func (f *fakeInstance) ID() ID               { return f.id }
 func (f *fakeInstance) Ownership() Ownership { return f.ownership }
 func (f *fakeInstance) Logs() *LogBuffer     { return nil }
+func (f *fakeInstance) Release() Release     { return Release{} }
 
 func (f *fakeInstance) Status(context.Context) Status {
 	f.mu.Lock()

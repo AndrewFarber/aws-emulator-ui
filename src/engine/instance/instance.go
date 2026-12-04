@@ -75,6 +75,9 @@ type Conn interface {
 type Instance interface {
 	ID() ID
 	Ownership() Ownership
+	// Release returns the instance's release when it is known, or the zero
+	// Release. It never checks health, so it is cheap to call.
+	Release() Release
 	// Status checks the instance's health; ctx bounds the check.
 	Status(ctx context.Context) Status
 	// Stop stops a managed instance's process. It returns ErrExternal for an

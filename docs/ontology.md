@@ -102,7 +102,7 @@ Rules marked *planned* get their check with the code they govern, in the Phase 1
 | 4  | Never stop an external instance. Never start an instance on a busy port. | Tests: `instance/registry_test.go`, `drivers/awsemulator/driver_test.go`, `process_test.go` |
 | 5  | Coverage belongs to a release, never to an instance. An instance's coverage is its release's catalog plus observations. | Types: `Coverage` has no instance field |
 | 6  | An instance's release is `known` when read from the instance; otherwise `assumed`: the latest release of its product that has a catalog, always shown as assumed; otherwise `unknown`, and every level is `unknown`. | Test on release resolution (planned) |
-| 7  | Observations are keyed by release when it is `known`, and by instance when it is `assumed` or `unknown`. | Test (planned) |
+| 7  | Observations are keyed by release when it is `known`, and by instance when it is `assumed` or `unknown`. | Tests: `invoke/caller_test.go`, `invoke/aws/emulator_test.go` |
 | 8  | An observation only lowers a level: to `none`, or to `partial` when the 501 names a header or parameter. | Test (planned) |
 | 9  | Schemas, operations and services come from the release's own models. Never from another release or an outside AWS model. | Catalog extractor test (planned) |
 | 10 | IDs are distinct types, built and parsed only in their own package (`instance.ParseID`, `model.ParseSchemaID`). | Types, lint (planned) |

@@ -199,19 +199,28 @@ func (e *emulatorInstance) Ownership() instance.Ownership {
 	return instance.Managed
 }
 
+// Release returns the release read from the binary, or the zero Release for
+// an external instance, whose version the run folder doesn't record.
+func (e *emulatorInstance) Release() instance.Release {
+	if e.version == "" {
+		return instance.Release{}
+	}
+	return instance.Release{Product: Product, Version: e.version}
+}
+
 // Status reports the instance's release, ownership and process, and checks
 // its health.
 func (e *emulatorInstance) Status(ctx context.Context) instance.Status {
 	status := instance.Status{
 		ID:           e.id,
 		Product:      Product,
+		Release:      e.Release(),
 		ReleaseBasis: instance.Unknown,
 		Port:         e.port,
 		Ownership:    e.Ownership(),
 		RunDir:       e.source.Dir(),
 	}
 	if e.version != "" {
-		status.Release = instance.Release{Product: Product, Version: e.version}
 		status.ReleaseBasis = instance.Known
 	}
 	if e.process != nil {
