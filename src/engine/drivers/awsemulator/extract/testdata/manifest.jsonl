@@ -1,0 +1,3 @@
+{"check_id": "a", "operations": ["thing:Works", "thing:Works", "thing:HasIssue"], "service": "thing"}
+{"check_id": "b", "operations": ["thing:Works", "other:Works"], "service": "thing"}
+

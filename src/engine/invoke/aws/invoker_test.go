@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"reflect"
-	"strings"
 	"testing"
 	"time"
 
@@ -62,20 +61,6 @@ func TestDecodeInputOfEmptyInputLeavesTheStructEmpty(t *testing.T) {
 		if err := decodeInput(json.RawMessage(raw), &input); err != nil {
 			t.Errorf("decodeInput(%q): %v", raw, err)
 		}
-	}
-}
-
-func TestDecodeInputRefusesUnionMembers(t *testing.T) {
-	// AnalyticsConfiguration.Filter is a union, which the SDK models as an
-	// interface. JSON can't pick the variant, so this is refused clearly
-	// rather than silently dropped.
-	var input s3.PutBucketAnalyticsConfigurationInput
-	raw := json.RawMessage(`{"Bucket":"demo","Id":"a","AnalyticsConfiguration":{"Id":"a","Filter":{"Prefix":"logs/"}}}`)
-
-	err := decodeInput(raw, &input)
-
-	if !errors.Is(err, invoke.ErrInvalidInput) || !strings.Contains(err.Error(), "Filter") {
-		t.Errorf("err = %v, want ErrInvalidInput naming Filter", err)
 	}
 }
 

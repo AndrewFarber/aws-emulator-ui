@@ -5,6 +5,8 @@
 package wiring
 
 import (
+	"io/fs"
+
 	"github.com/AndrewFarber/slipwork/src/engine"
 	"github.com/AndrewFarber/slipwork/src/engine/catalog"
 	"github.com/AndrewFarber/slipwork/src/engine/drivers/awsemulator"
@@ -26,8 +28,11 @@ type Assembly struct {
 func New(version, emulatorBin string) Assembly {
 	registry := instance.NewRegistry(awsemulator.NewDriver(emulatorBin))
 	observations := catalog.NewObservations()
+	catalogs := catalog.NewStore(map[instance.Product]fs.FS{
+		awsemulator.Product: awsemulator.Catalogs(),
+	})
 	caller := invoke.NewCaller(registry, observations, awsinvoke.NewInvoker())
-	eng := engine.New(version, registry, caller, observations)
+	eng := engine.New(version, registry, caller, observations, catalogs)
 
 	router := rpc.NewRouter()
 	eng.Register(router)

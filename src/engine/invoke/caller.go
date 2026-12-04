@@ -61,6 +61,7 @@ func (c *Caller) Call(ctx context.Context, call Call) (Result, error) {
 			Service:   call.Service,
 			Operation: call.Operation,
 			At:        time.Now().UTC(),
+			Refused:   instanceErr.Refused,
 		})
 	}
 	return result, err
@@ -70,9 +71,5 @@ func (c *Caller) Call(ctx context.Context, call Call) (Result, error) {
 // when known, so instances of one release share them, otherwise the
 // instance's own ID (ontology rule 7).
 func ObservationKey(callee instance.Instance) string {
-	release := callee.Release()
-	if release.Version != "" {
-		return release.String()
-	}
-	return string(callee.ID())
+	return catalog.ObservationKey(callee.ID(), callee.Release())
 }

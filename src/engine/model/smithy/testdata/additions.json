@@ -1,0 +1,14 @@
+{
+  "smithy": "2.0",
+  "shapes": {
+    "example.storage#Mode": {
+      "type": "enum",
+      "members": {
+        "FAST": { "target": "smithy.api#Unit", "traits": { "smithy.api#enumValue": "fast" } },
+        "SLOW": { "target": "smithy.api#Unit", "traits": { "smithy.api#enumValue": "slow" } },
+        "PAUSED": { "target": "smithy.api#Unit", "traits": { "smithy.api#enumValue": "paused" } }
+      }
+    },
+    "example.storage#Thing": { "type": "structure", "members": {} }
+  }
+}

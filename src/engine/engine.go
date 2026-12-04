@@ -32,6 +32,7 @@ type Engine struct {
 	registry     *instance.Registry
 	caller       *invoke.Caller
 	observations *catalog.Observations
+	catalogs     *catalog.Store
 
 	// mu guards the fields below.
 	mu sync.Mutex
@@ -45,13 +46,15 @@ type Engine struct {
 }
 
 // New returns an Engine reporting version, using registry for instances,
-// caller for calls, and observations for what calls have seen.
-func New(version string, registry *instance.Registry, caller *invoke.Caller, observations *catalog.Observations) *Engine {
+// caller for calls, observations for what calls have seen, and catalogs for
+// what each release covers.
+func New(version string, registry *instance.Registry, caller *invoke.Caller, observations *catalog.Observations, catalogs *catalog.Store) *Engine {
 	return &Engine{
 		version:       version,
 		registry:      registry,
 		caller:        caller,
 		observations:  observations,
+		catalogs:      catalogs,
 		logForwarders: map[instance.ID]context.CancelFunc{},
 	}
 }

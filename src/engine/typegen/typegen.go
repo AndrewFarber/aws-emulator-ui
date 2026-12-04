@@ -17,7 +17,9 @@ import (
 	"time"
 
 	"github.com/AndrewFarber/slipwork/src/engine"
+	"github.com/AndrewFarber/slipwork/src/engine/catalog"
 	"github.com/AndrewFarber/slipwork/src/engine/instance"
+	"github.com/AndrewFarber/slipwork/src/engine/model"
 	"github.com/AndrewFarber/slipwork/src/engine/rpc"
 )
 
@@ -39,6 +41,20 @@ var enums = map[reflect.Type][]string{
 		string(rpc.Conflict), string(rpc.Unavailable), string(rpc.Unsupported),
 		string(rpc.NotFound), string(rpc.Invalid), string(rpc.Instance),
 	},
+	reflect.TypeFor[catalog.Level](): {
+		string(catalog.Unknown), string(catalog.None), string(catalog.Works),
+		string(catalog.Partial), string(catalog.Verified),
+	},
+	reflect.TypeFor[model.SchemaType](): {
+		string(model.Structure), string(model.Union), string(model.List), string(model.Map),
+		string(model.String), string(model.Enum), string(model.Integer), string(model.Long),
+		string(model.Double), string(model.Boolean), string(model.Timestamp), string(model.Blob),
+		string(model.Document),
+	},
+	reflect.TypeFor[model.Location](): {
+		string(model.Body), string(model.Header), string(model.Query), string(model.URI),
+		string(model.Payload),
+	},
 }
 
 // renames give a Go type a clearer TypeScript name where its own name means
@@ -47,6 +63,8 @@ var renames = map[reflect.Type]string{
 	reflect.TypeFor[instance.ID]():      "InstanceID",
 	reflect.TypeFor[instance.Status]():  "InstanceStatus",
 	reflect.TypeFor[engine.LogParams](): "InstanceLog",
+	reflect.TypeFor[catalog.Services](): "ServiceList",
+	reflect.TypeFor[model.Location]():   "MemberLocation",
 }
 
 // notifications are the notifications the engine sends, by method, with the

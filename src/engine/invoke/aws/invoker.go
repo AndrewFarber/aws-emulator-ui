@@ -13,6 +13,7 @@ import (
 	"io"
 	"reflect"
 	"slices"
+	"strings"
 	"time"
 
 	awssdk "github.com/aws/aws-sdk-go-v2/aws"
@@ -22,6 +23,7 @@ import (
 	"github.com/aws/smithy-go"
 	"github.com/aws/smithy-go/middleware"
 
+	"github.com/AndrewFarber/slipwork/src/engine/catalog"
 	awscloud "github.com/AndrewFarber/slipwork/src/engine/clouds/aws"
 	"github.com/AndrewFarber/slipwork/src/engine/instance"
 	"github.com/AndrewFarber/slipwork/src/engine/invoke"
@@ -168,22 +170,17 @@ func hasEventStream(outputType reflect.Type) bool {
 }
 
 // decodeInput decodes JSON into an SDK input struct, refusing unknown
-// members. Empty input leaves the struct empty.
+// members, and reading unions by member name. Empty input leaves the struct
+// empty.
 func decodeInput(raw json.RawMessage, input any) error {
 	trimmed := bytes.TrimSpace(raw)
 	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
 		return nil
 	}
-
-	decoder := json.NewDecoder(bytes.NewReader(trimmed))
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(input); err != nil {
-		return fmt.Errorf("%w: %w", invoke.ErrInvalidInput, err)
+	if !json.Valid(trimmed) {
+		return fmt.Errorf("%w: not one JSON value", invoke.ErrInvalidInput)
 	}
-	if decoder.More() {
-		return fmt.Errorf("%w: unexpected data after the JSON value", invoke.ErrInvalidInput)
-	}
-	return nil
+	return unions.decodeValue(trimmed, reflect.ValueOf(input).Elem(), "")
 }
 
 // encodeOutput encodes an SDK output struct as JSON, keyed by member name,
@@ -203,7 +200,7 @@ func encodeOutput(output reflect.Value) (json.RawMessage, string, error) {
 			requestID, _ = awsmiddleware.GetRequestIDMetadata(metadata)
 			continue
 		}
-		members[field.Name] = fieldValue.Interface()
+		members[field.Name] = unions.encodeValue(fieldValue)
 	}
 
 	encoded, err := json.Marshal(members)
@@ -235,5 +232,28 @@ func instanceError(err error) error {
 	if failure.Message == "" {
 		failure.Message = failure.Code
 	}
+	if failure.Unsupported() {
+		failure.Refused = refusedInput(failure.Message)
+	}
 	return failure
+}
+
+// refusedMessages are the messages AWS answers 501 with when the operation
+// works but one header or query parameter asks for more than is
+// implemented. AWS names the header or parameter in its own XML element,
+// which the SDK doesn't keep, so only the location is known.
+var refusedMessages = map[string]model.Location{
+	"A header you provided implies functionality that is not implemented":          model.Header,
+	"A query parameter you provided implies functionality that is not implemented": model.Query,
+}
+
+// refusedInput reads which kind of input a 501 refused, or nil when the
+// whole operation is unimplemented.
+func refusedInput(message string) *catalog.RefusedInput {
+	for refusal, location := range refusedMessages {
+		if strings.HasPrefix(message, refusal) {
+			return &catalog.RefusedInput{Location: location}
+		}
+	}
+	return nil
 }

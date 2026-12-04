@@ -4,8 +4,10 @@ import (
 	"context"
 	"log"
 
+	"github.com/AndrewFarber/slipwork/src/engine/catalog"
 	"github.com/AndrewFarber/slipwork/src/engine/instance"
 	"github.com/AndrewFarber/slipwork/src/engine/invoke"
+	"github.com/AndrewFarber/slipwork/src/engine/model"
 	"github.com/AndrewFarber/slipwork/src/engine/rpc"
 )
 
@@ -59,6 +61,20 @@ type LogsResult struct {
 	Lines []instance.LogLine `json:"lines"`
 }
 
+// ServiceParams name one service of an instance's release.
+type ServiceParams struct {
+	Instance string          `json:"instance"`
+	Service  model.ServiceID `json:"service"`
+}
+
+// SchemasParams ask for schemas of one service of an instance's release.
+type SchemasParams struct {
+	Instance string          `json:"instance"`
+	Service  model.ServiceID `json:"service"`
+	// IDs are the schemas wanted; the answer adds every schema they reach.
+	IDs []model.SchemaID `json:"ids"`
+}
+
 // Register adds the engine's methods to router. Register a cloud's own
 // methods, such as S3 file transfers, separately.
 func (e *Engine) Register(router *rpc.Router) {
@@ -74,6 +90,9 @@ func (e *Engine) Register(router *rpc.Router) {
 	// The app judges each call's operation: Delete*, Remove*, Terminate*
 	// and Purge* need a confirmation. One method can't say so for all.
 	rpc.Handle(router, rpc.Method{Name: "call"}, e.call)
+	rpc.Handle(router, rpc.Method{Name: "services.list"}, e.listServices)
+	rpc.Handle(router, rpc.Method{Name: "services.describe"}, e.describeService)
+	rpc.Handle(router, rpc.Method{Name: "schemas.get"}, e.getSchemas)
 }
 
 func (e *Engine) hello(router *rpc.Router, p HelloParams) (HelloResult, error) {
@@ -101,7 +120,11 @@ func (e *Engine) listInstances(ctx context.Context, _ struct{}) ([]instance.Stat
 	if err := e.registry.Discover(ctx); err != nil {
 		log.Printf("engine: discover instances: %v", err)
 	}
-	return e.registry.List(ctx), nil
+	statuses := e.registry.List(ctx)
+	for i, status := range statuses {
+		statuses[i] = e.catalogs.Resolve(status)
+	}
+	return statuses, nil
 }
 
 func (e *Engine) startInstance(ctx context.Context, p PlaceParams) (instance.Status, error) {
@@ -110,7 +133,7 @@ func (e *Engine) startInstance(ctx context.Context, p PlaceParams) (instance.Sta
 		return instance.Status{}, ToRPCError(err)
 	}
 	e.forwardLogs(started)
-	return started.Status(ctx), nil
+	return e.status(ctx, started), nil
 }
 
 func (e *Engine) attachInstance(ctx context.Context, p PlaceParams) (instance.Status, error) {
@@ -118,7 +141,7 @@ func (e *Engine) attachInstance(ctx context.Context, p PlaceParams) (instance.St
 	if err != nil {
 		return instance.Status{}, ToRPCError(err)
 	}
-	return attached.Status(ctx), nil
+	return e.status(ctx, attached), nil
 }
 
 func (e *Engine) stopInstance(ctx context.Context, p InstanceParams) (instance.Status, error) {
@@ -129,7 +152,7 @@ func (e *Engine) stopInstance(ctx context.Context, p InstanceParams) (instance.S
 	if err := found.Stop(ctx); err != nil {
 		return instance.Status{}, ToRPCError(err)
 	}
-	return found.Status(ctx), nil
+	return e.status(ctx, found), nil
 }
 
 func (e *Engine) forgetInstance(ctx context.Context, p InstanceParams) (struct{}, error) {
@@ -160,6 +183,50 @@ func (e *Engine) call(ctx context.Context, c invoke.Call) (invoke.Result, error)
 	}
 	result, err := e.caller.Call(ctx, c)
 	return result, ToRPCError(err)
+}
+
+// listServices counts each service's operations by level, for the
+// instance's release, with the instance's observations applied.
+func (e *Engine) listServices(ctx context.Context, p InstanceParams) (catalog.Services, error) {
+	found, err := e.findInstance(p.Instance)
+	if err != nil {
+		return catalog.Services{}, err
+	}
+	return e.catalogs.ListServices(e.status(ctx, found), e.observationsOf(found)), nil
+}
+
+// describeService returns every operation of a service, with its docs and
+// coverage, for the instance's release.
+func (e *Engine) describeService(ctx context.Context, p ServiceParams) (catalog.ServiceDescription, error) {
+	found, err := e.findInstance(p.Instance)
+	if err != nil {
+		return catalog.ServiceDescription{}, err
+	}
+	description, err := e.catalogs.DescribeService(e.status(ctx, found), p.Service, e.observationsOf(found))
+	return description, ToRPCError(err)
+}
+
+// getSchemas returns schemas from the instance's release's own model.
+func (e *Engine) getSchemas(ctx context.Context, p SchemasParams) ([]model.Schema, error) {
+	found, err := e.findInstance(p.Instance)
+	if err != nil {
+		return nil, err
+	}
+	if len(p.IDs) == 0 {
+		return nil, rpc.NewError(rpc.Invalid, "params: ids is empty")
+	}
+	schemas, err := e.catalogs.Schemas(e.status(ctx, found).Release, p.Service, p.IDs)
+	return schemas, ToRPCError(err)
+}
+
+// status checks an instance and resolves its release (rule 6).
+func (e *Engine) status(ctx context.Context, found instance.Instance) instance.Status {
+	return e.catalogs.Resolve(found.Status(ctx))
+}
+
+// observationsOf returns what calls have seen of an instance (rule 7).
+func (e *Engine) observationsOf(found instance.Instance) []catalog.Observation {
+	return e.observations.List(catalog.ObservationKey(found.ID(), found.Release()))
 }
 
 // findInstance parses an instance ID from params and looks it up.

@@ -1,9 +1,11 @@
 package aws
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
+	"io/fs"
 	"net"
 	"os"
 	"path/filepath"
@@ -138,6 +140,57 @@ func TestGenericCallsAgainstARealInstance(t *testing.T) {
 		var instanceErr *invoke.InstanceError
 		if !errors.As(err, &instanceErr) || instanceErr.Status != 404 || instanceErr.Code != "NoSuchBucket" {
 			t.Errorf("err = %v, want 404 NoSuchBucket", err)
+		}
+	})
+
+	t.Run("every operation the catalog calls none answers 501", func(t *testing.T) {
+		store := catalog.NewStore(map[instance.Product]fs.FS{awsemulator.Product: awsemulator.Catalogs()})
+		status := store.Resolve(started.Status(context.Background()))
+		description, err := store.DescribeService(status, "s3", nil)
+		if err != nil {
+			t.Fatalf("the instance's release %s has no S3 catalog: %v", status.Release, err)
+		}
+
+		// Inputs with the members the SDK requires before it sends anything.
+		inputs := map[string]string{
+			"CreateBucketMetadataTableConfiguration": `{"Bucket":"demo","MetadataTableConfiguration":{"S3TablesDestination":{
+				"TableBucketArn":"arn:aws:s3tables:us-east-1:000000000000:bucket/tables","TableName":"journal"}}}`,
+		}
+		checked := 0
+		for _, operation := range description.Operations {
+			if operation.Coverage.Level != catalog.None {
+				continue
+			}
+			_, err := caller.Call(context.Background(), invoke.Call{
+				Instance:  callee,
+				Service:   "s3",
+				Operation: operation.Name,
+				Input:     json.RawMessage(cmp.Or(inputs[operation.Name], `{"Bucket":"demo"}`)),
+			})
+			if errors.Is(err, invoke.ErrStreaming) {
+				continue // a JSON call can't send it at all
+			}
+			var instanceErr *invoke.InstanceError
+			if !errors.As(err, &instanceErr) || !instanceErr.Unsupported() {
+				t.Errorf("%s: err = %v, want 501", operation.Name, err)
+			}
+			checked++
+		}
+		if checked == 0 {
+			t.Error("checked no operations")
+		}
+	})
+
+	t.Run("a union goes in and comes back by member name", func(t *testing.T) {
+		call(t, caller, callee, "PutBucketAnalyticsConfiguration", `{"Bucket":"demo","Id":"logs",
+			"AnalyticsConfiguration":{"Id":"logs","Filter":{"Prefix":"logs/"},"StorageClassAnalysis":{}}}`)
+
+		got := call(t, caller, callee, "GetBucketAnalyticsConfiguration", `{"Bucket":"demo","Id":"logs"}`)
+
+		configuration, _ := got["AnalyticsConfiguration"].(map[string]any)
+		filter, _ := configuration["Filter"].(map[string]any)
+		if filter["Prefix"] != "logs/" {
+			t.Errorf("GetBucketAnalyticsConfiguration = %v, want Filter {\"Prefix\": \"logs/\"}", got)
 		}
 	})
 

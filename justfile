@@ -71,6 +71,12 @@ test-go *args:
 types:
     go run ./src/engine/cmd/slipwork-typegen src/frontend/src/api/types.ts
 
+# Extract the catalog of the pinned AWS Emulator release from its own source
+# (needs network; see scripts/catalog.sh). Run after `just update-emulator`.
+[group('go')]
+catalog:
+    scripts/catalog.sh
+
 # --- Web UI (src/frontend) ------------------------------------------------
 
 # Install node_modules from the lockfile when it changed, and link the UI SDK

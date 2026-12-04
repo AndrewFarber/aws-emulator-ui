@@ -42,7 +42,7 @@ func (i *testInstance) Conn(context.Context) (instance.Conn, error) {
 func (i *testInstance) Status(context.Context) instance.Status {
 	i.mu.Lock()
 	defer i.mu.Unlock()
-	status := instance.Status{ID: i.id, Port: i.id.Port(), Ownership: i.ownership}
+	status := instance.Status{ID: i.id, Product: i.id.Product(), Port: i.id.Port(), Ownership: i.ownership, ReleaseBasis: instance.Unknown}
 	if i.ownership == instance.Managed {
 		state := instance.Stopped
 		if i.running {
@@ -122,7 +122,7 @@ func startEngine(t *testing.T) *client {
 	registry := instance.NewRegistry(testDriver{})
 	observations := catalog.NewObservations()
 	caller := invoke.NewCaller(registry, observations, testInvoker{})
-	eng := New("test", registry, caller, observations)
+	eng := New("test", registry, caller, observations, testCatalogs(t))
 	router := rpc.NewRouter()
 	eng.Register(router)
 

@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/AndrewFarber/slipwork/src/engine/catalog"
 	"github.com/AndrewFarber/slipwork/src/engine/instance"
 	"github.com/AndrewFarber/slipwork/src/engine/model"
 )
@@ -69,6 +70,9 @@ type InstanceError struct {
 	Code      string
 	Message   string
 	RequestID string
+	// Refused is the input a 501 named, when it named one: the operation
+	// works, but not with this header or parameter.
+	Refused *catalog.RefusedInput
 }
 
 func (e *InstanceError) Error() string {

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 
+	"github.com/AndrewFarber/slipwork/src/engine/catalog"
 	"github.com/AndrewFarber/slipwork/src/engine/instance"
 	"github.com/AndrewFarber/slipwork/src/engine/invoke"
 	"github.com/AndrewFarber/slipwork/src/engine/rpc"
@@ -18,6 +19,10 @@ var errorKinds = []struct {
 	{instance.ErrUnknownInstance, rpc.NotFound},
 	{invoke.ErrUnknownService, rpc.NotFound},
 	{invoke.ErrUnknownOperation, rpc.NotFound},
+	{catalog.ErrUnknownService, rpc.NotFound},
+	{catalog.ErrUnknownOperation, rpc.NotFound},
+	{catalog.ErrUnknownSchema, rpc.NotFound},
+	{catalog.ErrNoCatalog, rpc.Unavailable},
 	{instance.ErrPortInUse, rpc.Conflict},
 	{instance.ErrAlreadyRunning, rpc.Conflict},
 	{instance.ErrNotRunning, rpc.Conflict},

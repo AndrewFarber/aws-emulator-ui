@@ -1,6 +1,3 @@
-// Package catalog knows what each release covers. In Phase 1 it holds only
-// observations: operations an instance answered with 501 NotImplemented.
-// Catalogs, built from each release's own models, arrive in Phase 2.
 package catalog
 
 import (
@@ -9,6 +6,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/AndrewFarber/slipwork/src/engine/instance"
 	"github.com/AndrewFarber/slipwork/src/engine/model"
 )
 
@@ -18,11 +16,23 @@ type Observation struct {
 	Operation string          `json:"operation"`
 	// At is when the operation was last seen unimplemented.
 	At time.Time `json:"at"`
+	// Refused is the input the 501 named, when it named one; then the
+	// operation itself works.
+	Refused *RefusedInput `json:"refused,omitempty"`
 }
 
-// Observations holds what this engine run has seen, by key: a release
-// ("aws-emulator@1.0.1036") when the instance's release is known, otherwise
-// the instance ID (ontology rule 7). It is safe for concurrent use.
+// ObservationKey is where an instance's observations are kept: its release
+// when known, so instances of one release share them, otherwise the
+// instance's own ID (ontology rule 7).
+func ObservationKey(id instance.ID, release instance.Release) string {
+	if release.Version != "" {
+		return release.String()
+	}
+	return string(id)
+}
+
+// Observations holds what this engine run has seen, by key (see
+// ObservationKey). It is safe for concurrent use.
 type Observations struct {
 	mu sync.Mutex
 	// byKey maps each key to its observations, by service and operation.
@@ -43,7 +53,9 @@ func NewObservations() *Observations {
 }
 
 // Record adds an observation under key. A repeat of the same service and
-// operation replaces the earlier one, so At is the latest time it was seen.
+// operation replaces the earlier one, so At is the latest time it was seen,
+// except that a 501 for the whole operation is never replaced by one that
+// only refused an input: the operation stays unimplemented.
 func (o *Observations) Record(key string, observation Observation) {
 	o.mu.Lock()
 	defer o.mu.Unlock()
@@ -54,6 +66,11 @@ func (o *Observations) Record(key string, observation Observation) {
 		o.byKey[key] = forKey
 	}
 	identity := observed{service: observation.Service, operation: observation.Operation}
+	if earlier, seen := forKey[identity]; seen && earlier.Refused == nil && observation.Refused != nil {
+		earlier.At = observation.At
+		forKey[identity] = earlier
+		return
+	}
 	forKey[identity] = observation
 }
 

@@ -13,6 +13,23 @@ export interface Call {
 
 export type Cloud = string
 
+export interface Constraints {
+  minLength?: number
+  maxLength?: number
+  min?: number
+  max?: number
+  pattern?: string
+}
+
+export interface Coverage {
+  operation: string
+  level: Level
+  notes?: string
+  tests: number
+  issues?: Issue[]
+  refused?: RefusedInput[]
+}
+
 export interface DownloadParams {
   instance: string
   bucket: string
@@ -76,6 +93,13 @@ export interface InstanceStatus {
   runDir?: string
 }
 
+export interface Issue {
+  id: string
+  title: string
+}
+
+export type Level = "unknown" | "none" | "works" | "partial" | "verified"
+
 export interface LogLine {
   seq: number
   text: string
@@ -91,13 +115,41 @@ export interface LogsResult {
   lines: LogLine[] | null
 }
 
+export interface Member {
+  name: string
+  schema: SchemaID
+  required?: boolean
+  location: MemberLocation
+  wireName?: string
+  docs?: string
+}
+
+export type MemberLocation = "body" | "header" | "query" | "uri" | "payload"
+
 export interface MethodInfo {
   name: string
   mainOnly: boolean
   destructive: boolean
 }
 
+export interface OperationDescription {
+  name: string
+  coverage: Coverage
+  input?: SchemaID
+  output?: SchemaID
+  errors?: SchemaID[]
+  pagination?: Pagination
+  docs?: string
+}
+
 export type Ownership = "managed" | "external"
+
+export interface Pagination {
+  inputToken?: string
+  outputToken?: string
+  items?: string
+  pageSize?: string
+}
 
 export interface PlaceParams {
   product: string
@@ -122,6 +174,11 @@ export interface ProductInfo {
   canManage: boolean
 }
 
+export interface RefusedInput {
+  location: MemberLocation
+  name?: string
+}
+
 export interface Release {
   product: Product
   version: string
@@ -135,7 +192,72 @@ export interface Result {
   durationMs: number
 }
 
+export interface Schema {
+  id: SchemaID
+  type: SchemaType
+  members?: Member[]
+  element?: SchemaID
+  key?: SchemaID
+  enum?: string[]
+  constraints?: Constraints
+  streaming?: boolean
+  docs?: string
+}
+
+export type SchemaID = string
+
+export type SchemaType =
+  | "structure"
+  | "union"
+  | "list"
+  | "map"
+  | "string"
+  | "enum"
+  | "integer"
+  | "long"
+  | "double"
+  | "boolean"
+  | "timestamp"
+  | "blob"
+  | "document"
+
+export interface SchemasParams {
+  instance: string
+  service: ServiceID
+  ids: SchemaID[] | null
+}
+
+export interface ServiceDescription {
+  release: Release
+  releaseBasis: ReleaseBasis
+  service: ServiceID
+  name: string
+  cloud: Cloud
+  protocol: string
+  apiVersion: string
+  docs?: string
+  operations: OperationDescription[] | null
+}
+
 export type ServiceID = string
+
+export interface ServiceList {
+  release: Release
+  releaseBasis: ReleaseBasis
+  services: ServiceSummary[] | null
+}
+
+export interface ServiceParams {
+  instance: string
+  service: ServiceID
+}
+
+export interface ServiceSummary {
+  service: ServiceID
+  name: string
+  operations: number
+  counts: Record<string, number> | null
+}
 
 export interface Topic {
   topic: string
@@ -191,6 +313,18 @@ export interface Methods {
   call: {
     params: Call
     result: Result
+  }
+  "services.list": {
+    params: InstanceParams
+    result: ServiceList
+  }
+  "services.describe": {
+    params: ServiceParams
+    result: ServiceDescription
+  }
+  "schemas.get": {
+    params: SchemasParams
+    result: Schema[] | null
   }
   "s3.upload": {
     params: UploadParams

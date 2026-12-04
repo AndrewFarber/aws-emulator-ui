@@ -1,0 +1,317 @@
+package aws
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"reflect"
+	"slices"
+	"strings"
+	"sync"
+
+	"github.com/aws/aws-sdk-go-v2/service/s3/types"
+
+	"github.com/AndrewFarber/slipwork/src/engine/invoke"
+)
+
+// The SDK writes a union as an interface, with one struct per member, named
+// <Union>Member<Name>, holding the member's value in its Value field. JSON
+// carries a union as an object with exactly one member: {"Prefix": "logs/"}.
+//
+// Go can't list an interface's implementations, so each union's variants are
+// listed here. A test checks the list covers every union that an operation's
+// input or output reaches; adding a service adds its unions here.
+var unions = newUnionTable(
+	unionOf[types.AnalyticsFilter](
+		&types.AnalyticsFilterMemberAnd{},
+		&types.AnalyticsFilterMemberPrefix{},
+		&types.AnalyticsFilterMemberTag{},
+	),
+	unionOf[types.MetricsFilter](
+		&types.MetricsFilterMemberAccessPointArn{},
+		&types.MetricsFilterMemberAnd{},
+		&types.MetricsFilterMemberPrefix{},
+		&types.MetricsFilterMemberTag{},
+	),
+	unionOf[types.ObjectEncryption](
+		&types.ObjectEncryptionMemberSSEKMS{},
+	),
+)
+
+// unknownUnionMemberType is the SDK's variant for a member it doesn't know,
+// which only arrives in output.
+var unknownUnionMemberType = reflect.TypeFor[*types.UnknownUnionMember]()
+
+// union is one union: its interface type and its variants by member name.
+type union struct {
+	iface    reflect.Type
+	variants map[string]reflect.Type
+}
+
+// unionOf lists the variants of the union U.
+func unionOf[U any](variants ...U) union {
+	iface := reflect.TypeFor[U]()
+	u := union{iface: iface, variants: map[string]reflect.Type{}}
+	for _, variant := range variants {
+		variantType := reflect.TypeOf(variant)
+		u.variants[memberName(iface, variantType)] = variantType
+	}
+	return u
+}
+
+// memberName is a variant's member name: AnalyticsFilterMemberPrefix is the
+// Prefix member of AnalyticsFilter.
+func memberName(iface, variant reflect.Type) string {
+	return strings.TrimPrefix(variant.Elem().Name(), iface.Name()+"Member")
+}
+
+// unionTable finds unions by interface type, and remembers which types
+// reach one, so types that don't keep plain JSON decoding.
+type unionTable struct {
+	byInterface map[reflect.Type]union
+
+	mu      sync.Mutex
+	reaches map[reflect.Type]bool
+}
+
+func newUnionTable(list ...union) *unionTable {
+	table := &unionTable{byInterface: map[reflect.Type]union{}, reaches: map[reflect.Type]bool{}}
+	for _, u := range list {
+		table.byInterface[u.iface] = u
+	}
+	return table
+}
+
+// reachesUnion reports whether a value of type t can hold a union.
+func (u *unionTable) reachesUnion(t reflect.Type) bool {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	return u.reachesLocked(t, map[reflect.Type]bool{})
+}
+
+func (u *unionTable) reachesLocked(t reflect.Type, visiting map[reflect.Type]bool) bool {
+	if known, found := u.reaches[t]; found {
+		return known
+	}
+	if visiting[t] {
+		return false
+	}
+	visiting[t] = true
+
+	reaches := false
+	switch t.Kind() {
+	case reflect.Interface:
+		_, reaches = u.byInterface[t]
+	case reflect.Pointer, reflect.Slice, reflect.Array, reflect.Map:
+		reaches = u.reachesLocked(t.Elem(), visiting)
+	case reflect.Struct:
+		for field := range t.Fields() {
+			if field.IsExported() && u.reachesLocked(field.Type, visiting) {
+				reaches = true
+				break
+			}
+		}
+	default:
+	}
+	u.reaches[t] = reaches
+	return reaches
+}
+
+// decodeValue decodes JSON into the value into, reading unions by member name.
+// Types that reach no union decode as plain JSON; path names the member for
+// errors, such as "AnalyticsConfiguration.Filter".
+func (u *unionTable) decodeValue(raw json.RawMessage, into reflect.Value, path string) error {
+	if !u.reachesUnion(into.Type()) {
+		return decodeStrict(raw, into.Addr().Interface(), path)
+	}
+	if bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
+		return nil
+	}
+
+	switch into.Kind() {
+	case reflect.Pointer:
+		value := reflect.New(into.Type().Elem())
+		if err := u.decodeValue(raw, value.Elem(), path); err != nil {
+			return err
+		}
+		into.Set(value)
+		return nil
+	case reflect.Struct:
+		return u.decodeStruct(raw, into, path)
+	case reflect.Slice:
+		var items []json.RawMessage
+		if err := decodeStrict(raw, &items, path); err != nil {
+			return err
+		}
+		slice := reflect.MakeSlice(into.Type(), len(items), len(items))
+		for i, item := range items {
+			if err := u.decodeValue(item, slice.Index(i), fmt.Sprintf("%s[%d]", path, i)); err != nil {
+				return err
+			}
+		}
+		into.Set(slice)
+		return nil
+	case reflect.Map:
+		var entries map[string]json.RawMessage
+		if err := decodeStrict(raw, &entries, path); err != nil {
+			return err
+		}
+		decoded := reflect.MakeMapWithSize(into.Type(), len(entries))
+		for key, entry := range entries {
+			value := reflect.New(into.Type().Elem()).Elem()
+			if err := u.decodeValue(entry, value, path+"."+key); err != nil {
+				return err
+			}
+			decoded.SetMapIndex(reflect.ValueOf(key).Convert(into.Type().Key()), value)
+		}
+		into.Set(decoded)
+		return nil
+	case reflect.Interface:
+		return u.decodeUnion(raw, into, path)
+	default:
+		return decodeStrict(raw, into.Addr().Interface(), path)
+	}
+}
+
+// decodeStruct decodes a JSON object into a struct by member name, refusing
+// members the struct doesn't have.
+func (u *unionTable) decodeStruct(raw json.RawMessage, into reflect.Value, path string) error {
+	var members map[string]json.RawMessage
+	if err := decodeStrict(raw, &members, path); err != nil {
+		return err
+	}
+	for name, member := range members {
+		field, found := into.Type().FieldByName(name)
+		if !found || !field.IsExported() || field.Anonymous {
+			return fmt.Errorf("%w: %s: unknown member %q", invoke.ErrInvalidInput, describePath(path), name)
+		}
+		if err := u.decodeValue(member, into.FieldByIndex(field.Index), joinPath(path, name)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// decodeUnion decodes {"Member": value} into the union's variant for Member.
+func (u *unionTable) decodeUnion(raw json.RawMessage, into reflect.Value, path string) error {
+	known, found := u.byInterface[into.Type()]
+	if !found {
+		return fmt.Errorf("%w: %s: %s can't be sent as JSON", invoke.ErrInvalidInput, describePath(path), into.Type())
+	}
+	var members map[string]json.RawMessage
+	if err := decodeStrict(raw, &members, path); err != nil {
+		return err
+	}
+	if len(members) != 1 {
+		return fmt.Errorf("%w: %s: a union takes exactly one member of %s, got %d",
+			invoke.ErrInvalidInput, describePath(path), memberNames(known), len(members))
+	}
+	for name, member := range members {
+		variantType, found := known.variants[name]
+		if !found {
+			return fmt.Errorf("%w: %s: unknown member %q; want one of %s",
+				invoke.ErrInvalidInput, describePath(path), name, memberNames(known))
+		}
+		variant := reflect.New(variantType.Elem())
+		if err := u.decodeValue(member, variant.Elem().FieldByName("Value"), joinPath(path, name)); err != nil {
+			return err
+		}
+		into.Set(variant)
+	}
+	return nil
+}
+
+// encodeValue returns a value JSON can encode, with each union written as
+// {"Member": value}. Types that reach no union are returned as they are.
+func (u *unionTable) encodeValue(value reflect.Value) any {
+	if !value.IsValid() {
+		return nil
+	}
+	if !u.reachesUnion(value.Type()) {
+		return value.Interface()
+	}
+
+	switch value.Kind() {
+	case reflect.Pointer:
+		if value.IsNil() {
+			return nil
+		}
+		return u.encodeValue(value.Elem())
+	case reflect.Struct:
+		members := map[string]any{}
+		for field, fieldValue := range value.Fields() {
+			if field.IsExported() && !field.Anonymous {
+				members[field.Name] = u.encodeValue(fieldValue)
+			}
+		}
+		return members
+	case reflect.Slice:
+		if value.IsNil() {
+			return nil
+		}
+		items := make([]any, value.Len())
+		for i := range items {
+			items[i] = u.encodeValue(value.Index(i))
+		}
+		return items
+	case reflect.Map:
+		if value.IsNil() {
+			return nil
+		}
+		entries := map[string]any{}
+		for key, entry := range value.Seq2() {
+			entries[fmt.Sprint(key.Interface())] = u.encodeValue(entry)
+		}
+		return entries
+	case reflect.Interface:
+		return u.encodeUnion(value)
+	default:
+		return value.Interface()
+	}
+}
+
+func (u *unionTable) encodeUnion(value reflect.Value) any {
+	if value.IsNil() {
+		return nil
+	}
+	variant := value.Elem()
+	if variant.Type() == unknownUnionMemberType {
+		unknown := variant.Interface().(*types.UnknownUnionMember)
+		return map[string]any{unknown.Tag: unknown.Value}
+	}
+	name := memberName(value.Type(), variant.Type())
+	return map[string]any{name: u.encodeValue(variant.Elem().FieldByName("Value"))}
+}
+
+// decodeStrict decodes JSON into v, refusing unknown members.
+func decodeStrict(raw json.RawMessage, v any, path string) error {
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(v); err != nil {
+		return fmt.Errorf("%w: %s: %w", invoke.ErrInvalidInput, describePath(path), err)
+	}
+	return nil
+}
+
+func memberNames(u union) string {
+	var names []string
+	for name := range u.variants {
+		names = append(names, name)
+	}
+	slices.Sort(names)
+	return strings.Join(names, ", ")
+}
+
+func joinPath(path, name string) string {
+	if path == "" {
+		return name
+	}
+	return path + "." + name
+}
+
+func describePath(path string) string {
+	if path == "" {
+		return "input"
+	}
+	return path
+}
