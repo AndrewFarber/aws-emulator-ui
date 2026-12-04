@@ -1,45 +1,87 @@
 # Slipwork
 
-Run [AWS Emulator](https://github.com/aws/aws-emulator) locally and deploy your
-[CDK](https://github.com/aws/aws-cdk) apps into it with the official CDK CLI.
+Run [AWS Emulator](https://github.com/aws/aws-emulator) locally, see what it can do, and deploy
+your [CDK](https://github.com/aws/aws-cdk) apps into it with the official CDK CLI.
 
-- **`slipwork cdk strip`** copies a synthesized `cdk.out` without its custom resources
-  (`Custom::*`, `AWS::CloudFormation::CustomResource`), which the emulator can't run yet. You then
-  deploy the copy with `cdk deploy`. Its CloudFormation either times out on custom resources or
-  skips them while reporting success.
-- **`slipwork ui`** is a local web UI that starts, stops and shows the emulator (with its live log)
-  and browses S3: create and delete buckets, upload, download and delete objects.
+Slipwork comes as two tools on one Go engine:
+
+- **`slipwork`**, a command line for developers and scripts: run an emulator instance, list the
+  instances on your machine, call any operation, and prepare CDK apps for deploying.
+- **The desktop app** (Electron), which starts and stops instances, shows their logs, and browses
+  S3: create and delete buckets, upload, download and delete objects.
 
 > [!NOTE]
-> Early days: S3 is the only service in the UI so far, and the UI is built on a beta UI SDK.
+> Early days: S3 is the only service in the app so far, and the app's UI is built on a beta UI SDK.
 
 ## Install
 
-The repository is private, so build from a clone. With Nix (Linux and macOS); on Linux, this
-also brings the emulator for `slipwork ui` to start:
+The repository is private, so build from a clone. With Nix:
 
 ```sh
-nix build .#slipwork        # ./result/bin/slipwork
-nix profile install .#slipwork
+nix build .#slipwork           # ./result/bin/slipwork (and slipwork-engine)
+nix build .#slipwork-desktop   # ./result/bin/slipwork-desktop (Linux)
+nix profile install .#slipwork .#slipwork-desktop
 ```
 
-With Go 1.27 or later. This build has no web UI embedded unless you run `just build-web` first;
-otherwise `slipwork ui` says how to build it:
+On Linux, both bring AWS Emulator along, for `slipwork start` and the app to run. An
+`aws-emulator` of your own on PATH takes precedence.
+
+With Go 1.27 or later, for the command line only:
 
 ```sh
 go build -o slipwork ./src/cli
 ```
 
 AWS ships `aws-emulator` natively for Linux (x86_64, arm64) only. On macOS, run the emulator
-yourself (in Docker), and point slipwork at its port.
+yourself (in Docker); Slipwork finds it from its run folder.
+
+## Instances
+
+An instance is one running copy of AWS Emulator. Each writes its endpoint, keys and CA to a run
+folder, `~/.aws/emulator/<port>`, which is how Slipwork finds it.
+
+```sh
+slipwork start --port 9297     # run one in the foreground; Ctrl-C stops it
+slipwork instances             # list the instances on this machine (--json for scripts)
+```
+
+Slipwork stops only the instances it started (managed). An instance started any other way, such as
+`aws-emulator -p 9297` in a terminal or `slipwork start` in another one, is external: Slipwork uses
+it but never stops it. It also refuses to start one on a port that's in use. An instance keeps
+everything in memory, so stopping it loses its state.
+
+## Call any operation
+
+```sh
+slipwork call s3 CreateBucket '{"Bucket": "demo"}'
+slipwork call s3 ListBuckets
+slipwork call s3 PutBucketTagging @tagging.json      # input from a file; - reads stdin
+slipwork call --instance 9300 s3 ListBuckets          # pick an instance by port or ID
+```
+
+The input and output are the operation's own members as JSON. Without `--instance` (or
+`$SLIPWORK_INSTANCE`), `call` uses the only running instance. Operations that stream a body, such
+as S3's `PutObject` and `GetObject`, can't be called this way; use the app for files.
+
+Exit codes: 0 success, 1 error, 2 bad usage, 3 the instance doesn't implement the operation (it
+answered 501).
+
+## The desktop app
+
+```sh
+slipwork-desktop
+```
+
+It finds the instances already running and can start new ones on a port you pick. The pages work on
+one instance at a time, chosen on the Instances page. Instances the app starts stop when you stop
+them or quit the app, even if it crashes; it never stops one it didn't start.
 
 ## Deploy a CDK app into the emulator
 
-Start an emulator (or use `slipwork ui --start-emulator`, below). It writes its endpoint, keys and CA
-to `~/.aws/emulator/<port>`:
+Start an instance:
 
 ```sh
-aws-emulator -p 9297 --telemetry off
+slipwork start --port 9297
 ```
 
 In another shell, from your CDK app:
@@ -58,7 +100,9 @@ cdk bootstrap "aws://$(aws sts get-caller-identity --query Account --output text
 cdk deploy --app cdk.stripped
 ```
 
-What `strip` does, and when it refuses:
+`slipwork cdk strip` copies a synthesized `cdk.out` without its custom resources (`Custom::*`,
+`AWS::CloudFormation::CustomResource`), which the emulator can't run yet: its CloudFormation either
+times out on them or skips them while reporting success. What `strip` does, and when it refuses:
 
 - Resources' `DependsOn` on a stripped resource are removed. Stack Outputs that use one are
   dropped with a warning, following nested stacks into their parents.
@@ -70,30 +114,21 @@ What `strip` does, and when it refuses:
 The Lambda functions behind the stripped resources still deploy; nothing invokes them. Whatever
 those custom resources would have done (seed data, copy files to S3, …) is up to you.
 
-## Web UI
-
-```sh
-slipwork ui                       # http://127.0.0.1:9296, for the emulator on port 9297
-slipwork ui --start-emulator      # and start one, tied to slipwork ui
-slipwork ui --emulator-port 9300  # another emulator
-```
-
-The UI listens on 127.0.0.1 only, and refuses requests that name another host or come from another
-site. An emulator it starts stops when `slipwork ui` exits (on Linux, even if it is killed). It never
-stops one it didn't start. The emulator keeps everything in memory, so stopping it loses its state.
-
 ## Develop
 
 Everything comes from the Nix dev shell (`direnv allow`, or `nix develop`); recipes are in the
 `justfile`:
 
 ```sh
-just check      # formatting, lints, unit tests, flake evaluation (what CI runs)
-just dev-web    # API plus Vite with hot reload
-just e2e        # deploy, verify and destroy examples/python-cdk in a fresh emulator
+just check            # formatting, lints, unit tests, flake evaluation (what CI runs)
+just desktop          # build and run the desktop app from the working tree
+just dev-desktop      # the same, with hot reload for the UI
+just smoke-desktop    # drive the desktop app end to end under a virtual display
+just e2e              # deploy, verify and destroy examples/python-cdk in a fresh emulator
 ```
 
-[CLAUDE.md](CLAUDE.md) describes the layout, conventions and gotchas.
+[CLAUDE.md](CLAUDE.md) describes the layout, conventions and gotchas, and
+[docs/ontology.md](docs/ontology.md) defines the terms and rules every part of Slipwork uses.
 
 ## License
 

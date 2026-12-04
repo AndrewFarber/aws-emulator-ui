@@ -27,7 +27,7 @@ const stopTimeout = 10 * time.Second
 // otherwise block until that helper exits too. A variable for tests.
 var waitDelay = 5 * time.Second
 
-// killTimeout bounds the wait after SIGKILL, so Stop (and slipwork ui's exit)
+// killTimeout bounds the wait after SIGKILL, so Stop (and the engine's exit)
 // never hangs.
 const killTimeout = 10 * time.Second
 

@@ -188,10 +188,10 @@ lint-nix:
 nix-check:
     nix flake check --no-build
 
-# Build the packaged binaries (slipwork, aws-cdk, aws-emulator)
+# Build the packages (slipwork, slipwork-desktop, aws-cdk, aws-emulator)
 [group('nix')]
 build:
-    nix build .#slipwork .#aws-cdk .#aws-emulator
+    nix build .#slipwork .#slipwork-desktop .#aws-cdk .#aws-emulator
 
 # Pin AWS Emulator to the latest release (or a given version), signature-checked
 [group('nix')]
