@@ -1,6 +1,7 @@
 package aws
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"reflect"
@@ -10,6 +11,7 @@ import (
 
 	awssdk "github.com/aws/aws-sdk-go-v2/aws"
 	awsmiddleware "github.com/aws/aws-sdk-go-v2/aws/middleware"
+	"github.com/aws/aws-sdk-go-v2/service/cloudfrontkeyvaluestore"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
 
@@ -117,5 +119,25 @@ func TestServicesListsTheClientsByName(t *testing.T) {
 	services := NewInvoker().Services()
 	if len(services) != len(clients) || !slices.IsSorted(services) {
 		t.Errorf("Services = %v, want every client's service, sorted", services)
+	}
+}
+
+func TestKeyValueStoreClientCallsTheInstanceHost(t *testing.T) {
+	endpoint := "https://127.0.0.1:9297"
+	client := newKeyValueStoreClient(awssdk.Config{Region: "us-east-1", BaseEndpoint: awssdk.String(endpoint)})
+
+	resolved, err := client.Options().EndpointResolverV2.ResolveEndpoint(context.Background(), cloudfrontkeyvaluestore.EndpointParameters{
+		KvsARN:   awssdk.String("arn:aws:cloudfront::000000000000:key-value-store/abc"),
+		Endpoint: awssdk.String(endpoint),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if resolved.URI.Scheme != "https" || resolved.URI.Host != "127.0.0.1:9297" {
+		t.Errorf("endpoint = %s, want the instance's own host, without the account in front", resolved.URI.String())
+	}
+	if !slices.Equal(client.Options().AuthSchemePreference, []string{"sigv4"}) {
+		t.Errorf("AuthSchemePreference = %v, want sigv4, which the emulator verifies", client.Options().AuthSchemePreference)
 	}
 }

@@ -40,6 +40,8 @@ import (
 var Folders = map[model.ServiceID]string{
 	"acm":                     "service-com-amazonaws-acm-certificatemanager",
 	"apigatewayv2":            "service-com-amazonaws-apigatewayv2-apigatewayv2",
+	"cloudfront":              "service-com-amazonaws-cloudfront-cloudfront2020-05-31",
+	"cloudfrontkeyvaluestore": "service-com-amazonaws-cloudfrontkeyvaluestore-cloudfrontkeyvaluestore",
 	"cloudtrail":              "service-com-amazonaws-cloudtrail-cloudtrail-20131101",
 	"cloudwatch":              "service-com-amazonaws-cloudwatch-graniteserviceversion20100801",
 	"cloudwatchlogs":          "service-com-amazonaws-cloudwatchlogs-logs-20140328",
@@ -57,6 +59,7 @@ var Folders = map[model.ServiceID]string{
 	"sqs":                     "service-com-amazonaws-sqs-amazonsqs",
 	"ssm":                     "service-com-amazonaws-ssm-amazonssm",
 	"sts":                     "service-com-amazonaws-sts-awssecuritytokenservicev20110615",
+	"wafv2":                   "service-com-amazonaws-wafv2-awswaf-20190729",
 	"xray":                    "service-com-amazonaws-xray-awsxray",
 }
 

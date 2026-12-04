@@ -7,6 +7,12 @@ import { ApiPage } from "@/features/apigateway/api-page"
 import { ApisPage } from "@/features/apigateway/apis-page"
 import { CatalogPage } from "@/features/catalog/catalog-page"
 import { ServicePage } from "@/features/catalog/service-page"
+import { DistributionPage } from "@/features/cloudfront/distribution-page"
+import { DistributionsPage } from "@/features/cloudfront/distributions-page"
+import { CloudFrontFunctionPage } from "@/features/cloudfront-functions/function-page"
+import { CloudFrontFunctionsPage } from "@/features/cloudfront-functions/functions-page"
+import { KeyValueStorePage } from "@/features/cloudfront-functions/key-value-store-page"
+import { KeyValueStoresPage } from "@/features/cloudfront-functions/key-value-stores-page"
 import { EventHistoryPage } from "@/features/cloudtrail/event-history-page"
 import { TrailsPage } from "@/features/cloudtrail/trails-page"
 import { AlarmPage } from "@/features/cloudwatch/alarm-page"
@@ -47,6 +53,9 @@ import { QueuePage } from "@/features/sqs/queue-page"
 import { QueuesPage } from "@/features/sqs/queues-page"
 import { ParametersPage } from "@/features/ssm/parameters-page"
 import { IdentityPage } from "@/features/sts/identity-page"
+import { IpSetsPage } from "@/features/waf/ip-sets-page"
+import { WebAclPage } from "@/features/waf/web-acl-page"
+import { WebAclsPage } from "@/features/waf/web-acls-page"
 import { TracePage } from "@/features/xray/trace-page"
 import { TracesPage } from "@/features/xray/traces-page"
 
@@ -359,6 +368,60 @@ const acmCertificateRoute = createRoute({
   component: CertificatePage,
 })
 
+const wafAclsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/waf/acls",
+  component: WebAclsPage,
+})
+
+const wafAclRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/waf/acls/$acl",
+  component: WebAclPage,
+})
+
+const wafIpSetsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/waf/ipsets",
+  component: IpSetsPage,
+})
+
+const distributionsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/cloudfront/distributions",
+  component: DistributionsPage,
+})
+
+const distributionRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/cloudfront/distributions/$distribution",
+  component: DistributionPage,
+})
+
+const cfFunctionsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/cloudfront/functions",
+  component: CloudFrontFunctionsPage,
+})
+
+const cfFunctionRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/cloudfront/functions/$name",
+  component: CloudFrontFunctionPage,
+})
+
+const kvsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/cloudfront/kvs",
+  component: KeyValueStoresPage,
+})
+
+const kvStoreRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/cloudfront/kvs/$store",
+  component: KeyValueStorePage,
+})
+
 const catalogRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/catalog",
@@ -428,6 +491,15 @@ const routeTree = rootRoute.addChildren([
   apiRoute,
   acmCertificatesRoute,
   acmCertificateRoute,
+  wafAclsRoute,
+  wafAclRoute,
+  wafIpSetsRoute,
+  distributionsRoute,
+  distributionRoute,
+  cfFunctionsRoute,
+  cfFunctionRoute,
+  kvsRoute,
+  kvStoreRoute,
 ])
 
 export const router = createRouter({ routeTree })

@@ -10,11 +10,18 @@ import {
   type AssumeRoleRequest,
   acm,
   apiGateway,
+  type CfFunctionDetails,
+  type CfFunctionNew,
+  type CfFunctionStage,
   type CloudTrailLookup,
   type CloudTrailPageParam,
+  cfFunctions,
+  cloudFront,
   cloudTrail,
   cloudWatch,
   cognito,
+  type DistributionDeleteStep,
+  type DistributionFunctionAssociation,
   type EcrNewRepository,
   ecr,
   engine,
@@ -23,6 +30,9 @@ import {
   iam,
   type KeySpec,
   type KeyUsage,
+  type KvsKey,
+  type KvsStore,
+  keyValueStores,
   kms,
   type LambdaCode,
   type LambdaConfigurationChange,
@@ -37,6 +47,7 @@ import {
   type NewApiIntegration,
   type NewAppClient,
   type NewDatapoint,
+  type NewDistribution,
   type NewPasswordRequest,
   type NewPoolUser,
   type NewTrail,
@@ -62,6 +73,12 @@ import {
   sts,
   type Trail,
   targetId,
+  type WafIpSet,
+  type WafNewIpSet,
+  type WafNewWebAcl,
+  type WafScope,
+  type WafWebAclRef,
+  waf,
   xray,
 } from "./client"
 import type { InstanceStatus } from "./types"
@@ -2445,5 +2462,431 @@ export function useGrantLambdaSqsAccess(instance: string) {
   return useMutation({
     mutationFn: (roleArn: string) => lambda.grantSqsAccess(instance, roleArn),
     onSettled: () => qc.invalidateQueries({ queryKey: ["iam", instance] }),
+  })
+}
+
+// --- CloudFront Functions and KeyValueStore ---
+
+const cfFunctionKeys = {
+  all: (instance: string) => ["cloudfront", instance, "functions"] as const,
+  list: (instance: string) => ["cloudfront", instance, "functions", "list"] as const,
+  function: (instance: string, name: string) =>
+    ["cloudfront", instance, "functions", "function", name] as const,
+  code: (instance: string, name: string, stage: CfFunctionStage) =>
+    ["cloudfront", instance, "functions", "function", name, "code", stage] as const,
+}
+
+const kvsKeys = {
+  all: (instance: string) => ["cloudfrontkeyvaluestore", instance] as const,
+  stores: (instance: string) => ["cloudfrontkeyvaluestore", instance, "stores"] as const,
+  store: (instance: string, name: string) =>
+    ["cloudfrontkeyvaluestore", instance, "store", name] as const,
+  contents: (instance: string, arn: string) =>
+    ["cloudfrontkeyvaluestore", instance, "contents", arn] as const,
+  keys: (instance: string, arn: string) =>
+    ["cloudfrontkeyvaluestore", instance, "keys", arn] as const,
+}
+
+/** How often to look again while a key value store is being provisioned. */
+const kvsProvisioningPollMs = 2_000
+
+/** Whether a store is still being provisioned, so its status will change on its own. */
+function kvsIsProvisioning(store: KvsStore): boolean {
+  return store.status === "PROVISIONING"
+}
+
+/** Every CloudFront function on an instance, with both stages in one row. */
+export function useCfFunctions(instance: string) {
+  return useQuery({
+    queryKey: cfFunctionKeys.list(instance),
+    queryFn: () => cfFunctions.list(instance),
+  })
+}
+
+/** One function's configuration and both stages' versions. */
+export function useCfFunction(instance: string, name: string) {
+  return useQuery({
+    queryKey: cfFunctionKeys.function(instance, name),
+    queryFn: () => cfFunctions.describe(instance, name),
+  })
+}
+
+/** A stage's code as text. */
+export function useCfFunctionCode(instance: string, name: string, stage: CfFunctionStage) {
+  return useQuery({
+    queryKey: cfFunctionKeys.code(instance, name, stage),
+    queryFn: () => cfFunctions.getCode(instance, name, stage),
+  })
+}
+
+/** Any change to a function refreshes every CloudFront Functions view of the instance. */
+function useCfFunctionMutation<T, R>(instance: string, mutationFn: (variables: T) => Promise<R>) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn,
+    onSettled: () => qc.invalidateQueries({ queryKey: cfFunctionKeys.all(instance) }),
+  })
+}
+
+export function useCreateCfFunction(instance: string) {
+  return useCfFunctionMutation(instance, (fn: CfFunctionNew) => cfFunctions.create(instance, fn))
+}
+
+/** Saves new code (and store association) to the DEVELOPMENT stage. */
+export function useUpdateCfFunction(instance: string) {
+  return useCfFunctionMutation(
+    instance,
+    ({
+      fn,
+      code,
+      keyValueStoreArn,
+    }: {
+      fn: CfFunctionDetails
+      code: string
+      keyValueStoreArn?: string
+    }) => cfFunctions.update(instance, fn, { code, keyValueStoreArn }),
+  )
+}
+
+export function usePublishCfFunction(instance: string) {
+  return useCfFunctionMutation(instance, ({ name, etag }: { name: string; etag: string }) =>
+    cfFunctions.publish(instance, name, etag),
+  )
+}
+
+export function useDeleteCfFunction(instance: string) {
+  return useCfFunctionMutation(instance, (name: string) => cfFunctions.delete(instance, name))
+}
+
+/** Runs a function over a test event; nothing to refresh, since a test changes nothing. */
+export function useTestCfFunction(instance: string, name: string) {
+  return useMutation({
+    mutationFn: ({ stage, event }: { stage: CfFunctionStage; event: string }) =>
+      cfFunctions.test(instance, name, stage, event),
+  })
+}
+
+/** Every key value store; polled while one is being provisioned. */
+export function useKeyValueStores(instance: string) {
+  return useQuery({
+    queryKey: kvsKeys.stores(instance),
+    queryFn: () => keyValueStores.list(instance),
+    refetchInterval: (q) => (q.state.data?.some(kvsIsProvisioning) ? kvsProvisioningPollMs : false),
+  })
+}
+
+/** One store, by name; polled while it's being provisioned. */
+export function useKeyValueStore(instance: string, name: string) {
+  return useQuery({
+    queryKey: kvsKeys.store(instance, name),
+    queryFn: () => keyValueStores.describe(instance, name),
+    refetchInterval: (q) =>
+      q.state.data && kvsIsProvisioning(q.state.data) ? kvsProvisioningPollMs : false,
+  })
+}
+
+/** A store's item count and size, from the data plane; only once it's READY. */
+export function useKeyValueStoreContents(instance: string, arn: string, enabled: boolean) {
+  return useQuery({
+    queryKey: kvsKeys.contents(instance, arn),
+    queryFn: () => keyValueStores.contents(instance, arn),
+    enabled,
+  })
+}
+
+/** Every key in a store with its value; only once it's READY. */
+export function useKvsKeys(instance: string, arn: string, enabled: boolean) {
+  return useQuery({
+    queryKey: kvsKeys.keys(instance, arn),
+    queryFn: () => keyValueStores.listKeys(instance, arn),
+    enabled,
+  })
+}
+
+/** Any change to a store or its keys refreshes every key value store view of the instance. */
+function useKvsMutation<T, R>(instance: string, mutationFn: (variables: T) => Promise<R>) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn,
+    onSettled: () => qc.invalidateQueries({ queryKey: kvsKeys.all(instance) }),
+  })
+}
+
+export function useCreateKeyValueStore(instance: string) {
+  return useKvsMutation(instance, (store: { name: string; comment: string }) =>
+    keyValueStores.create(instance, store),
+  )
+}
+
+export function useDeleteKeyValueStore(instance: string) {
+  return useKvsMutation(instance, (name: string) => keyValueStores.delete(instance, name))
+}
+
+export function usePutKvsKey(instance: string, arn: string) {
+  return useKvsMutation(instance, (entry: KvsKey) => keyValueStores.putKey(instance, arn, entry))
+}
+
+export function useDeleteKvsKey(instance: string, arn: string) {
+  return useKvsMutation(instance, (key: string) => keyValueStores.deleteKey(instance, arn, key))
+}
+
+export function useUpdateKvsKeys(instance: string, arn: string) {
+  return useKvsMutation(instance, ({ puts, deletes }: { puts: KvsKey[]; deletes: string[] }) =>
+    keyValueStores.updateKeys(instance, arn, puts, deletes),
+  )
+}
+
+// --- WAF ---
+
+const wafKeys = {
+  all: (instance: string) => ["waf", instance] as const,
+  webAcls: (instance: string, scope: WafScope) => ["waf", instance, "acls", scope] as const,
+  webAcl: (instance: string, id: string) => ["waf", instance, "acl", id] as const,
+  associations: (instance: string, arn: string) =>
+    ["waf", instance, "acl", "associations", arn] as const,
+  samples: (instance: string, arn: string, metricName: string) =>
+    ["waf", instance, "acl", "samples", arn, metricName] as const,
+  managedRuleGroups: (instance: string, scope: WafScope) =>
+    ["waf", instance, "managed", scope] as const,
+  ipSets: (instance: string, scope: WafScope) => ["waf", instance, "ipsets", scope] as const,
+}
+
+/** A WAF change; every WAF view refetches once it settles. */
+function useWafMutation<T, R>(instance: string, run: (vars: T) => Promise<R>) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: run,
+    onSettled: () => qc.invalidateQueries({ queryKey: wafKeys.all(instance) }),
+  })
+}
+
+/** Every web ACL in a scope. */
+export function useWafWebAcls(instance: string, scope: WafScope) {
+  return useQuery({
+    queryKey: wafKeys.webAcls(instance, scope),
+    queryFn: () => waf.listWebAcls(instance, scope),
+  })
+}
+
+/** One web ACL, by its ID, in whichever scope holds it. */
+export function useWafWebAcl(instance: string, id: string) {
+  return useQuery({
+    queryKey: wafKeys.webAcl(instance, id),
+    queryFn: () => waf.getWebAcl(instance, id),
+  })
+}
+
+/** Creates a web ACL; resolves to its ID. */
+export function useCreateWafWebAcl(instance: string) {
+  return useWafMutation(instance, (acl: WafNewWebAcl) => waf.createWebAcl(instance, acl))
+}
+
+export function useDeleteWafWebAcl(instance: string) {
+  return useWafMutation(instance, (ref: WafWebAclRef) => waf.deleteWebAcl(instance, ref))
+}
+
+/** Adds a rule, or replaces the rule named in replacing. */
+export function usePutWafRule(instance: string, ref: WafWebAclRef) {
+  return useWafMutation(
+    instance,
+    ({ rule, replacing }: { rule: Record<string, unknown>; replacing?: string }) =>
+      waf.putRule(instance, ref, rule, replacing),
+  )
+}
+
+export function useDeleteWafRule(instance: string, ref: WafWebAclRef) {
+  return useWafMutation(instance, (name: string) => waf.deleteRule(instance, ref, name))
+}
+
+/** The managed rule groups a web ACL in a scope can run. */
+export function useWafManagedRuleGroups(instance: string, scope: WafScope) {
+  return useQuery({
+    queryKey: wafKeys.managedRuleGroups(instance, scope),
+    queryFn: () => waf.listManagedRuleGroups(instance, scope),
+  })
+}
+
+/** The resources a web ACL is in front of. */
+export function useWafAssociations(instance: string, arn: string) {
+  return useQuery({
+    queryKey: wafKeys.associations(instance, arn),
+    queryFn: () => waf.listAssociations(instance, arn),
+  })
+}
+
+export function useAssociateWafWebAcl(instance: string, aclArn: string) {
+  return useWafMutation(instance, (resourceArn: string) =>
+    waf.associate(instance, aclArn, resourceArn),
+  )
+}
+
+export function useDisassociateWafWebAcl(instance: string) {
+  return useWafMutation(instance, (resourceArn: string) => waf.disassociate(instance, resourceArn))
+}
+
+/** The requests sampled for one metric name over the last three hours. */
+export function useWafSampledRequests(
+  instance: string,
+  acl: { scope: WafScope; arn: string },
+  metricName: string,
+) {
+  return useQuery({
+    queryKey: wafKeys.samples(instance, acl.arn, metricName),
+    queryFn: () => waf.sampledRequests(instance, acl, metricName),
+  })
+}
+
+/** Every IP set in a scope, with its addresses. */
+export function useWafIpSets(instance: string, scope: WafScope) {
+  return useQuery({
+    queryKey: wafKeys.ipSets(instance, scope),
+    queryFn: () => waf.listIpSets(instance, scope),
+  })
+}
+
+/** Creates an IP set; resolves to its ID. */
+export function useCreateWafIpSet(instance: string) {
+  return useWafMutation(instance, (ipSet: WafNewIpSet) => waf.createIpSet(instance, ipSet))
+}
+
+export function useSetWafIpSetAddresses(instance: string) {
+  return useWafMutation(
+    instance,
+    ({ ipSet, addresses }: { ipSet: WafIpSet; addresses: string[] }) =>
+      waf.setIpSetAddresses(instance, ipSet, addresses),
+  )
+}
+
+export function useDeleteWafIpSet(instance: string) {
+  return useWafMutation(instance, (ipSet: WafIpSet) => waf.deleteIpSet(instance, ipSet))
+}
+
+// --- CloudFront ---
+
+const distributionKeys = {
+  all: (instance: string) => ["cloudfront", instance, "distributions"] as const,
+  list: (instance: string) => ["cloudfront", instance, "distributions", "list"] as const,
+  one: (instance: string, id: string) => ["cloudfront", instance, "distributions", id] as const,
+  invalidations: (instance: string, id: string) =>
+    ["cloudfront", instance, "distributions", id, "invalidations"] as const,
+  liveFunctions: (instance: string) =>
+    ["cloudfront", instance, "distributions", "live-functions"] as const,
+  cachePolicies: (instance: string) =>
+    ["cloudfront", instance, "distributions", "cache-policies"] as const,
+}
+
+/** How often a view refetches while a change propagates; on an instance it takes moments. */
+const distributionSettlingPollMs = 1_000
+
+/** Every distribution, refetched while any change of one is still propagating. */
+export function useDistributions(instance: string) {
+  return useQuery({
+    queryKey: distributionKeys.list(instance),
+    queryFn: () => cloudFront.listDistributions(instance),
+    refetchInterval: (q) =>
+      q.state.data?.some((d) => d.status !== "Deployed") ? distributionSettlingPollMs : false,
+  })
+}
+
+/** One distribution, refetched while its last change is still propagating. */
+export function useDistribution(instance: string, id: string) {
+  return useQuery({
+    queryKey: distributionKeys.one(instance, id),
+    queryFn: () => cloudFront.getDistribution(instance, id),
+    refetchInterval: (q) =>
+      q.state.data && q.state.data.status !== "Deployed" ? distributionSettlingPollMs : false,
+  })
+}
+
+/** Any change to a distribution refreshes every distribution view of the instance. */
+function useDistributionMutation<T, R>(instance: string, mutationFn: (variables: T) => Promise<R>) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn,
+    onSettled: () => qc.invalidateQueries({ queryKey: distributionKeys.all(instance) }),
+  })
+}
+
+/** Creates a distribution; resolves to its ID, and the bucket policy's error if it failed. */
+export function useCreateDistribution(instance: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (distribution: NewDistribution) =>
+      cloudFront.createDistribution(instance, distribution),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: distributionKeys.all(instance) })
+      // The bucket policy may have changed.
+      void qc.invalidateQueries({ queryKey: ["s3", instance] })
+    },
+  })
+}
+
+/**
+ * Disables a distribution if needed, waits until it is deployed, then deletes
+ * it. Only the list is refetched: the deleted distribution's own views would only fail.
+ */
+export function useDeleteDistribution(instance: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (args: { id: string; onStep: (step: DistributionDeleteStep) => void }) =>
+      cloudFront.deleteDistribution(instance, args.id, args.onStep),
+    onSettled: () => qc.invalidateQueries({ queryKey: distributionKeys.list(instance) }),
+  })
+}
+
+/** Enables or disables a distribution. */
+export function useSetDistributionEnabled(instance: string, id: string) {
+  return useDistributionMutation(instance, (enabled: boolean) =>
+    cloudFront.setEnabled(instance, id, enabled),
+  )
+}
+
+/** Replaces the functions a distribution's default cache behavior runs. */
+export function useSetDistributionFunctions(instance: string, id: string) {
+  return useDistributionMutation(instance, (functions: DistributionFunctionAssociation[]) =>
+    cloudFront.setDefaultBehaviorFunctions(instance, id, functions),
+  )
+}
+
+/** Sets or removes the web ACL that protects a distribution. */
+export function useSetDistributionWebAcl(instance: string, id: string) {
+  return useDistributionMutation(instance, (webAclId: string) =>
+    cloudFront.setWebAcl(instance, id, webAclId),
+  )
+}
+
+/** A distribution's invalidations, refetched while any is still in progress. */
+export function useDistributionInvalidations(instance: string, id: string) {
+  return useQuery({
+    queryKey: distributionKeys.invalidations(instance, id),
+    queryFn: () => cloudFront.listInvalidations(instance, id),
+    refetchInterval: (q) =>
+      q.state.data?.some((i) => i.status !== "Completed") ? distributionSettlingPollMs : false,
+  })
+}
+
+/** Creates an invalidation for the given paths. */
+export function useCreateDistributionInvalidation(instance: string, id: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (paths: string[]) => cloudFront.createInvalidation(instance, id, paths),
+    onSettled: () =>
+      qc.invalidateQueries({ queryKey: distributionKeys.invalidations(instance, id) }),
+  })
+}
+
+/** Every CloudFront Function's LIVE stage, for attaching to a cache behavior. */
+export function useDistributionLiveFunctions(instance: string) {
+  return useQuery({
+    queryKey: distributionKeys.liveFunctions(instance),
+    queryFn: () => cloudFront.listLiveFunctions(instance),
+  })
+}
+
+/** Every cache policy, for naming the ones cache behaviors use. */
+export function useDistributionCachePolicies(instance: string) {
+  return useQuery({
+    queryKey: distributionKeys.cachePolicies(instance),
+    queryFn: () => cloudFront.listCachePolicies(instance),
   })
 }

@@ -16,6 +16,8 @@ require (
 	github.com/aws/aws-sdk-go-v2/credentials v1.21.7
 	github.com/aws/aws-sdk-go-v2/service/acm v1.53.1
 	github.com/aws/aws-sdk-go-v2/service/apigatewayv2 v1.46.12
+	github.com/aws/aws-sdk-go-v2/service/cloudfront v1.78.3
+	github.com/aws/aws-sdk-go-v2/service/cloudfrontkeyvaluestore v1.23.3
 	github.com/aws/aws-sdk-go-v2/service/cloudtrail v1.65.15
 	github.com/aws/aws-sdk-go-v2/service/cloudwatch v1.77.1
 	github.com/aws/aws-sdk-go-v2/service/cloudwatchlogs v1.92.5
@@ -33,6 +35,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/sqs v1.53.3
 	github.com/aws/aws-sdk-go-v2/service/ssm v1.84.3
 	github.com/aws/aws-sdk-go-v2/service/sts v1.54.0
+	github.com/aws/aws-sdk-go-v2/service/wafv2 v1.89.0
 	github.com/aws/aws-sdk-go-v2/service/xray v1.46.10
 	github.com/aws/smithy-go v1.28.11
 	github.com/spf13/cobra v1.10.2

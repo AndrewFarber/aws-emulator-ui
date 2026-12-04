@@ -6303,3 +6303,1649 @@ export const lambda = {
       PolicyArn: lambdaSqsExecutionPolicy,
     }),
 }
+
+// --- CloudFront Functions and KeyValueStore ---
+
+/** The runtimes a CloudFront function can use; only 2.0 can read a key value store. */
+export const cfFunctionRuntimes = ["cloudfront-js-2.0", "cloudfront-js-1.0"] as const
+
+export type CfFunctionRuntime = (typeof cfFunctionRuntimes)[number]
+
+/** A function's two stages: the code being worked on, and the published code. */
+export const cfFunctionStages = ["DEVELOPMENT", "LIVE"] as const
+
+export type CfFunctionStage = (typeof cfFunctionStages)[number]
+
+/** A function as the list shows it, with the stages it has. */
+export type CfFunctionSummary = {
+  name: string
+  arn: string
+  runtime: string
+  comment: string
+  /** UNPUBLISHED, UNASSOCIATED or ASSOCIATED: the LIVE stage's once published. */
+  status: string
+  stages: CfFunctionStage[]
+  lastModified?: string
+  keyValueStoreArns: string[]
+}
+
+/** One stage of a function, from DescribeFunction. */
+export type CfFunctionStageDetails = {
+  stage: CfFunctionStage
+  status: string
+  /** The stage's version, which every change and test must name (IfMatch). */
+  etag: string
+  lastModified?: string
+  created?: string
+}
+
+/** A function's configuration and both of its stages (live is unset until published). */
+export type CfFunctionDetails = {
+  name: string
+  arn: string
+  runtime: string
+  comment: string
+  keyValueStoreArns: string[]
+  development: CfFunctionStageDetails
+  live?: CfFunctionStageDetails
+}
+
+/** A new function: its code and configuration. */
+export type CfFunctionNew = {
+  name: string
+  comment: string
+  runtime: CfFunctionRuntime
+  code: string
+  /** The key value store the function reads with cf.kvs(); none when unset. */
+  keyValueStoreArn?: string
+}
+
+/** What a test run produced. */
+export type CfFunctionTestResult = {
+  /** The event object the function returned, pretty-printed when it's JSON. */
+  output: string
+  /** How much of the allowed run time the function used, as a percentage. */
+  computeUtilization?: string
+  logs: string[]
+  errorMessage?: string
+}
+
+/** A key value store as the control plane (cloudfront) shows it. */
+export type KvsStore = {
+  name: string
+  id: string
+  arn: string
+  comment: string
+  /** PROVISIONING, READY or FAILED. */
+  status: string
+  lastModified?: string
+}
+
+/** A store's contents, from the data plane's (cloudfrontkeyvaluestore) DescribeKeyValueStore. */
+export type KvsContents = {
+  itemCount: number
+  totalSizeInBytes: number
+  status: string
+  failureReason?: string
+  created?: string
+  lastModified?: string
+}
+
+/** One key and its value. */
+export type KvsKey = { key: string; value: string }
+
+// The parts of CloudFront's outputs the UI reads, as the engine encodes them.
+type CfFunctionSummaryJson = {
+  Name: string
+  Status: string | null
+  FunctionConfig: {
+    Comment: string | null
+    Runtime: string
+    KeyValueStoreAssociations: { Items: { KeyValueStoreARN: string }[] | null } | null
+  }
+  FunctionMetadata: {
+    FunctionARN: string
+    Stage: CfFunctionStage | null
+    LastModifiedTime: string | null
+    CreatedTime: string | null
+  }
+}
+type CfFunctionListJson = {
+  FunctionList: { Items: CfFunctionSummaryJson[] | null; NextMarker: string | null } | null
+}
+type CfFunctionDescribeJson = { ETag: string | null; FunctionSummary: CfFunctionSummaryJson }
+type CfFunctionTestJson = {
+  TestResult: {
+    ComputeUtilization: string | null
+    FunctionErrorMessage: string | null
+    FunctionExecutionLogs: string[] | null
+    FunctionOutput: string | null
+  } | null
+}
+type KvsStoreJson = {
+  Name: string
+  Id: string
+  ARN: string
+  Comment: string | null
+  Status: string | null
+  LastModifiedTime: string | null
+}
+type KvsStoreListJson = {
+  KeyValueStoreList: { Items: KvsStoreJson[] | null; NextMarker: string | null } | null
+}
+type KvsStoreDescribeJson = { ETag: string; KeyValueStore: KvsStoreJson }
+type KvsContentsJson = {
+  ETag: string
+  ItemCount: number | null
+  TotalSizeInBytes: number | null
+  Status: string | null
+  FailureReason: string | null
+  Created: string | null
+  LastModified: string | null
+}
+type KvsListKeysJson = {
+  Items: { Key: string; Value: string }[] | null
+  NextToken: string | null
+}
+
+/** The control plane: functions, and creating and deleting key value stores. */
+const cfService = "cloudfront"
+
+/** The data plane: the keys inside a key value store. */
+const kvsService = "cloudfrontkeyvaluestore"
+
+/** The store ARNs a function's configuration associates. */
+function cfFunctionStoreArns(summary: CfFunctionSummaryJson): string[] {
+  const items = summary.FunctionConfig.KeyValueStoreAssociations?.Items ?? []
+  return items.map((item) => item.KeyValueStoreARN)
+}
+
+/** A function's KeyValueStoreAssociations input: one store, or none. */
+function cfFunctionAssociations(storeArns: string[]) {
+  if (storeArns.length === 0) return undefined
+  return {
+    Quantity: storeArns.length,
+    Items: storeArns.map((arn) => ({ KeyValueStoreARN: arn })),
+  }
+}
+
+/** One stage's details, from DescribeFunction's output. */
+function toCfFunctionStage(output: CfFunctionDescribeJson): CfFunctionStageDetails {
+  const metadata = output.FunctionSummary.FunctionMetadata
+  return {
+    stage: metadata.Stage ?? "DEVELOPMENT",
+    status: output.FunctionSummary.Status ?? "",
+    etag: output.ETag ?? "",
+    lastModified: metadata.LastModifiedTime ?? undefined,
+    created: metadata.CreatedTime ?? undefined,
+  }
+}
+
+/** Every function summary in one stage, following the list's pages. */
+async function listCfFunctionStage(
+  instance: string,
+  stage: CfFunctionStage,
+): Promise<CfFunctionSummaryJson[]> {
+  const summaries: CfFunctionSummaryJson[] = []
+  let marker: string | undefined
+  do {
+    const output: CfFunctionListJson = await call(instance, cfService, "ListFunctions", {
+      Stage: stage,
+      ...(marker ? { Marker: marker } : {}),
+    })
+    summaries.push(...(output.FunctionList?.Items ?? []))
+    marker = output.FunctionList?.NextMarker ?? undefined
+  } while (marker)
+  return summaries
+}
+
+/** One stage of a function, or undefined when it has no such stage (LIVE before publishing). */
+async function describeCfFunctionStage(
+  instance: string,
+  name: string,
+  stage: CfFunctionStage,
+): Promise<CfFunctionDescribeJson | undefined> {
+  try {
+    return await call<CfFunctionDescribeJson>(instance, cfService, "DescribeFunction", {
+      Name: name,
+      Stage: stage,
+    })
+  } catch (err) {
+    if (stage === "LIVE" && hasCode(err, "NoSuchFunctionExists")) return undefined
+    throw err
+  }
+}
+
+/** A function's current DEVELOPMENT version, which deleting and publishing name. */
+async function cfFunctionEtag(instance: string, name: string): Promise<string> {
+  const output = await call<CfFunctionDescribeJson>(instance, cfService, "DescribeFunction", {
+    Name: name,
+    Stage: "DEVELOPMENT",
+  })
+  return output.ETag ?? ""
+}
+
+/** Text pretty-printed when it's JSON, as it is otherwise. */
+function cfPrettyJson(text: string): string {
+  try {
+    return JSON.stringify(JSON.parse(text), null, 2)
+  } catch {
+    return text
+  }
+}
+
+function toKvsStore(store: KvsStoreJson): KvsStore {
+  return {
+    name: store.Name,
+    id: store.Id,
+    arn: store.ARN,
+    comment: store.Comment ?? "",
+    status: store.Status ?? "",
+    lastModified: store.LastModifiedTime ?? undefined,
+  }
+}
+
+/** A store's current data-plane version, which every write to its keys must name. */
+async function kvsEtag(instance: string, arn: string): Promise<string> {
+  const output = await call<KvsContentsJson>(instance, kvsService, "DescribeKeyValueStore", {
+    KvsARN: arn,
+  })
+  return output.ETag
+}
+
+export const cfFunctions = {
+  /** Every function, with both of its stages merged into one row, sorted by name. */
+  list: async (instance: string): Promise<CfFunctionSummary[]> => {
+    const development = await listCfFunctionStage(instance, "DEVELOPMENT")
+    const live = await listCfFunctionStage(instance, "LIVE")
+    const liveByName = new Map(live.map((summary) => [summary.Name, summary]))
+    const rows = development.map((summary): CfFunctionSummary => {
+      const published = liveByName.get(summary.Name)
+      return {
+        name: summary.Name,
+        arn: summary.FunctionMetadata.FunctionARN,
+        runtime: summary.FunctionConfig.Runtime,
+        comment: summary.FunctionConfig.Comment ?? "",
+        status: (published ?? summary).Status ?? "",
+        stages: published ? ["DEVELOPMENT", "LIVE"] : ["DEVELOPMENT"],
+        lastModified: summary.FunctionMetadata.LastModifiedTime ?? undefined,
+        keyValueStoreArns: cfFunctionStoreArns(summary),
+      }
+    })
+    return rows.sort((a, b) => a.name.localeCompare(b.name))
+  },
+
+  /** A function's configuration (from DEVELOPMENT) and both stages' versions. */
+  describe: async (instance: string, name: string): Promise<CfFunctionDetails> => {
+    const development = await describeCfFunctionStage(instance, name, "DEVELOPMENT")
+    if (!development) throw new Error(`No function ${name}`)
+    const live = await describeCfFunctionStage(instance, name, "LIVE")
+    const summary = development.FunctionSummary
+    return {
+      name: summary.Name,
+      arn: summary.FunctionMetadata.FunctionARN,
+      runtime: summary.FunctionConfig.Runtime,
+      comment: summary.FunctionConfig.Comment ?? "",
+      keyValueStoreArns: cfFunctionStoreArns(summary),
+      development: toCfFunctionStage(development),
+      live: live ? toCfFunctionStage(live) : undefined,
+    }
+  },
+
+  /** A stage's code as text (the engine returns it as base64). */
+  getCode: async (instance: string, name: string, stage: CfFunctionStage): Promise<string> => {
+    const output = await call<{ FunctionCode: string | null }>(instance, cfService, "GetFunction", {
+      Name: name,
+      Stage: stage,
+    })
+    return base64ToText(output.FunctionCode ?? "") ?? ""
+  },
+
+  /** Creates a function in the DEVELOPMENT stage. */
+  create: (instance: string, fn: CfFunctionNew) =>
+    call(instance, cfService, "CreateFunction", {
+      Name: fn.name,
+      FunctionConfig: {
+        Comment: fn.comment,
+        Runtime: fn.runtime,
+        KeyValueStoreAssociations: cfFunctionAssociations(
+          fn.keyValueStoreArn ? [fn.keyValueStoreArn] : [],
+        ),
+      },
+      FunctionCode: textToBase64(fn.code),
+    }),
+
+  /**
+   * Replaces the DEVELOPMENT stage's code and store association, keeping the
+   * comment and runtime. etag is the version the change was made from.
+   */
+  update: (
+    instance: string,
+    fn: CfFunctionDetails,
+    change: { code: string; keyValueStoreArn?: string },
+  ) =>
+    call(instance, cfService, "UpdateFunction", {
+      Name: fn.name,
+      IfMatch: fn.development.etag,
+      FunctionConfig: {
+        Comment: fn.comment,
+        Runtime: fn.runtime,
+        KeyValueStoreAssociations: cfFunctionAssociations(
+          change.keyValueStoreArn ? [change.keyValueStoreArn] : [],
+        ),
+      },
+      FunctionCode: textToBase64(change.code),
+    }),
+
+  /** Copies the DEVELOPMENT stage at version etag to LIVE. */
+  publish: (instance: string, name: string, etag: string) =>
+    call(instance, cfService, "PublishFunction", { Name: name, IfMatch: etag }),
+
+  /** Deletes a function at its current version; AWS refuses while a distribution uses it. */
+  delete: async (instance: string, name: string) => {
+    const etag = await cfFunctionEtag(instance, name)
+    await call(instance, cfService, "DeleteFunction", { Name: name, IfMatch: etag })
+  },
+
+  /** Runs a stage's code over a test event (JSON text) and returns what it produced. */
+  test: async (
+    instance: string,
+    name: string,
+    stage: CfFunctionStage,
+    event: string,
+  ): Promise<CfFunctionTestResult> => {
+    const described = await describeCfFunctionStage(instance, name, stage)
+    if (!described) throw new Error(`Function ${name} has no ${stage} stage; publish it first`)
+    const output = await call<CfFunctionTestJson>(instance, cfService, "TestFunction", {
+      Name: name,
+      Stage: stage,
+      IfMatch: described.ETag,
+      EventObject: textToBase64(event),
+    })
+    const result = output.TestResult
+    return {
+      output: cfPrettyJson(result?.FunctionOutput ?? ""),
+      computeUtilization: result?.ComputeUtilization ?? undefined,
+      logs: result?.FunctionExecutionLogs ?? [],
+      errorMessage: result?.FunctionErrorMessage || undefined,
+    }
+  },
+}
+
+export const keyValueStores = {
+  /** Every key value store, sorted by name. */
+  list: async (instance: string): Promise<KvsStore[]> => {
+    const stores: KvsStore[] = []
+    let marker: string | undefined
+    do {
+      const output: KvsStoreListJson = await call(instance, cfService, "ListKeyValueStores", {
+        ...(marker ? { Marker: marker } : {}),
+      })
+      for (const store of output.KeyValueStoreList?.Items ?? []) {
+        stores.push(toKvsStore(store))
+      }
+      marker = output.KeyValueStoreList?.NextMarker ?? undefined
+    } while (marker)
+    return stores.sort((a, b) => a.name.localeCompare(b.name))
+  },
+
+  /** One store, by name, from the control plane. */
+  describe: async (instance: string, name: string): Promise<KvsStore> => {
+    const output = await call<KvsStoreDescribeJson>(instance, cfService, "DescribeKeyValueStore", {
+      Name: name,
+    })
+    return toKvsStore(output.KeyValueStore)
+  },
+
+  /** Creates a store; it is PROVISIONING until it's READY. */
+  create: (instance: string, store: { name: string; comment: string }) =>
+    call(instance, cfService, "CreateKeyValueStore", {
+      Name: store.name,
+      ...(store.comment ? { Comment: store.comment } : {}),
+    }),
+
+  /** Deletes a store at its current control-plane version. */
+  delete: async (instance: string, name: string) => {
+    const described = await call<KvsStoreDescribeJson>(
+      instance,
+      cfService,
+      "DescribeKeyValueStore",
+      { Name: name },
+    )
+    await call(instance, cfService, "DeleteKeyValueStore", { Name: name, IfMatch: described.ETag })
+  },
+
+  /** How many keys a store holds and how big they are, from the data plane. */
+  contents: async (instance: string, arn: string): Promise<KvsContents> => {
+    const output = await call<KvsContentsJson>(instance, kvsService, "DescribeKeyValueStore", {
+      KvsARN: arn,
+    })
+    return {
+      itemCount: output.ItemCount ?? 0,
+      totalSizeInBytes: output.TotalSizeInBytes ?? 0,
+      status: output.Status ?? "",
+      failureReason: output.FailureReason ?? undefined,
+      created: output.Created ?? undefined,
+      lastModified: output.LastModified ?? undefined,
+    }
+  },
+
+  /** Every key in a store with its value, following the list's pages. */
+  listKeys: async (instance: string, arn: string): Promise<KvsKey[]> => {
+    const keys: KvsKey[] = []
+    let token: string | undefined
+    do {
+      const output: KvsListKeysJson = await call(instance, kvsService, "ListKeys", {
+        KvsARN: arn,
+        ...(token ? { NextToken: token } : {}),
+      })
+      for (const item of output.Items ?? []) {
+        keys.push({ key: item.Key, value: item.Value })
+      }
+      token = output.NextToken ?? undefined
+    } while (token)
+    return keys
+  },
+
+  /** Adds a key or replaces its value, at the store's current version. */
+  putKey: async (instance: string, arn: string, entry: KvsKey) => {
+    const etag = await kvsEtag(instance, arn)
+    await call(instance, kvsService, "PutKey", {
+      KvsARN: arn,
+      IfMatch: etag,
+      Key: entry.key,
+      Value: entry.value,
+    })
+  },
+
+  /** Deletes a key, at the store's current version. */
+  deleteKey: async (instance: string, arn: string, key: string) => {
+    const etag = await kvsEtag(instance, arn)
+    await call(instance, kvsService, "DeleteKey", { KvsARN: arn, IfMatch: etag, Key: key })
+  },
+
+  /** Puts and deletes several keys in one change, at the store's current version. */
+  updateKeys: async (instance: string, arn: string, puts: KvsKey[], deletes: string[]) => {
+    const etag = await kvsEtag(instance, arn)
+    await call(instance, kvsService, "UpdateKeys", {
+      KvsARN: arn,
+      IfMatch: etag,
+      Puts: puts.map((entry) => ({ Key: entry.key, Value: entry.value })),
+      Deletes: deletes.map((key) => ({ Key: key })),
+    })
+  },
+}
+
+// --- WAF ---
+
+/** AWS WAF (v2)'s service ID. */
+const wafService = "wafv2"
+
+/** Where a WAF resource lives: in front of regional resources, or of CloudFront. */
+export type WafScope = "REGIONAL" | "CLOUDFRONT"
+
+/** Both scopes, Regional first, with the names the app shows. */
+export const wafScopes: { value: WafScope; label: string }[] = [
+  { value: "REGIONAL", label: "Regional" },
+  { value: "CLOUDFRONT", label: "CloudFront" },
+]
+
+/** What a web ACL does with a request no rule decided. */
+export type WafDefaultAction = "Allow" | "Block"
+
+/** Which web ACL, as every WAF call names one. */
+export type WafWebAclRef = { scope: WafScope; name: string; id: string }
+
+/** A web ACL as the list shows it. */
+export type WafWebAclSummary = WafWebAclRef & {
+  arn: string
+  description: string
+  /** Web ACL capacity units its rules use. */
+  capacity: number
+}
+
+/**
+ * One rule of a web ACL. raw is the rule as WAF returned it, without its
+ * empty members, so an update can send it back unchanged.
+ */
+export type WafRule = {
+  name: string
+  priority: number
+  raw: Record<string, unknown>
+}
+
+/** One web ACL, with its rules and the lock token it was read with. */
+export type WafWebAcl = WafWebAclSummary & {
+  defaultAction: WafDefaultAction
+  labelNamespace: string
+  rules: WafRule[]
+  /** The metric name of the web ACL itself, for its default action's samples. */
+  metricName: string
+}
+
+/** What the create form sends. */
+export type WafNewWebAcl = {
+  scope: WafScope
+  name: string
+  description: string
+  defaultAction: WafDefaultAction
+}
+
+/** An IP set as the list shows it. */
+export type WafIpSet = {
+  scope: WafScope
+  name: string
+  id: string
+  arn: string
+  description: string
+  version: WafIpVersion
+  addresses: string[]
+}
+
+/** The IP version an IP set holds addresses of. */
+export type WafIpVersion = "IPV4" | "IPV6"
+
+/** What the IP set create form sends. */
+export type WafNewIpSet = {
+  scope: WafScope
+  name: string
+  description: string
+  version: WafIpVersion
+  addresses: string[]
+}
+
+/** A managed rule group a web ACL can run, such as AWSManagedRulesCommonRuleSet. */
+export type WafManagedRuleGroup = { vendor: string; name: string; description: string }
+
+/** One resource a web ACL is in front of. */
+export type WafAssociation = { resourceType: WafResourceType; arn: string }
+
+/** One request WAF sampled. */
+export type WafSampledRequest = {
+  time: string
+  clientIp: string
+  country: string
+  method: string
+  uri: string
+  action: string
+  /** The rule inside a rule group that decided it, if one did. */
+  ruleInGroup: string
+}
+
+/**
+ * The resource types AssociateWebACL takes that the emulator can look up,
+ * with their names. CloudFront isn't one: a distribution names its web ACL itself.
+ */
+export const wafResourceTypes = [
+  { value: "API_GATEWAY", label: "API Gateway REST API stage" },
+  { value: "APPLICATION_LOAD_BALANCER", label: "Application Load Balancer" },
+  { value: "APPSYNC", label: "AppSync GraphQL API" },
+  { value: "COGNITO_USER_POOL", label: "Cognito user pool" },
+  { value: "APP_RUNNER_SERVICE", label: "App Runner service" },
+  { value: "VERIFIED_ACCESS_INSTANCE", label: "Verified Access instance" },
+  { value: "AMPLIFY", label: "Amplify app" },
+  { value: "AGENTCORE_GATEWAY", label: "Bedrock AgentCore gateway" },
+] as const
+
+export type WafResourceType = (typeof wafResourceTypes)[number]["value"]
+
+/** How far back WAF keeps sampled requests. */
+const wafSampleHours = 3
+
+/** The most samples GetSampledRequests returns at once. */
+const wafMaxSamples = 500
+
+// The parts of WAF's outputs the UI reads, as the engine encodes them.
+type WafSummaryJson = {
+  ARN: string
+  Description: string | null
+  Id: string
+  LockToken: string
+  Name: string
+}
+type WafListWebAclsOutput = { WebACLs: WafSummaryJson[] | null; NextMarker: string | null }
+type WafListIpSetsOutput = { IPSets: WafSummaryJson[] | null; NextMarker: string | null }
+type WafWebAclJson = {
+  ARN: string
+  Id: string
+  Name: string
+  Description: string | null
+  Capacity: number | null
+  LabelNamespace: string | null
+  DefaultAction: { Allow: object | null; Block: object | null }
+  VisibilityConfig: { MetricName: string }
+  Rules: Record<string, unknown>[] | null
+}
+type WafGetWebAclOutput = { WebACL: WafWebAclJson; LockToken: string }
+type WafGetIpSetOutput = {
+  IPSet: {
+    ARN: string
+    Id: string
+    Name: string
+    Description: string | null
+    IPAddressVersion: WafIpVersion
+    Addresses: string[] | null
+  }
+  LockToken: string
+}
+type WafSampledRequestJson = {
+  Timestamp: string | null
+  Action: string | null
+  RuleNameWithinRuleGroup: string | null
+  Request: {
+    ClientIP: string | null
+    Country: string | null
+    URI: string | null
+    Method: string | null
+  }
+}
+
+/** The members of WebACL that UpdateWebACL takes back, besides the ones it names itself. */
+const wafKeptWebAclMembers = [
+  "Description",
+  "DataProtectionConfig",
+  "CustomResponseBodies",
+  "CaptchaConfig",
+  "ChallengeConfig",
+  "TokenDomains",
+  "AssociationConfig",
+  "OnSourceDDoSProtectionConfig",
+  "ApplicationConfig",
+  "MonetizationConfig",
+  "AnalyticsConfig",
+] as const
+
+/**
+ * A value without its null members, at every depth. The engine writes each
+ * member WAF left out as null, and a union's unused variants too, so a value
+ * read from WAF is sent back without them.
+ */
+export function wafWithoutNulls(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map(wafWithoutNulls)
+  }
+  if (typeof value !== "object" || value === null) {
+    return value
+  }
+  const kept: Record<string, unknown> = {}
+  for (const [key, member] of Object.entries(value)) {
+    if (member === null) continue
+    kept[key] = wafWithoutNulls(member)
+  }
+  return kept
+}
+
+/** Every page of a WAF list, following NextMarker until a page comes back empty. */
+async function wafListAll(
+  instance: string,
+  operation: "ListWebACLs" | "ListIPSets",
+  scope: WafScope,
+): Promise<WafSummaryJson[]> {
+  const items: WafSummaryJson[] = []
+  let marker: string | undefined
+  do {
+    const output = await call<WafListWebAclsOutput & WafListIpSetsOutput>(
+      instance,
+      wafService,
+      operation,
+      { Scope: scope, ...(marker ? { NextMarker: marker } : {}) },
+    )
+    const page = (operation === "ListWebACLs" ? output.WebACLs : output.IPSets) ?? []
+    items.push(...page)
+    // WAF hands back a marker even on the last page, so an empty page ends the list.
+    marker = page.length > 0 ? (output.NextMarker ?? undefined) : undefined
+  } while (marker)
+  return items
+}
+
+/** One web ACL as WAF holds it now, with a fresh lock token. */
+function wafGetWebAclJson(instance: string, ref: WafWebAclRef) {
+  return call<WafGetWebAclOutput>(instance, wafService, "GetWebACL", {
+    Scope: ref.scope,
+    Name: ref.name,
+    Id: ref.id,
+  })
+}
+
+function toWafWebAcl(scope: WafScope, output: WafGetWebAclOutput): WafWebAcl {
+  const acl = output.WebACL
+  const rules = (acl.Rules ?? []).map((rule) => {
+    const raw = wafWithoutNulls(rule) as Record<string, unknown>
+    return { name: String(raw.Name), priority: Number(raw.Priority), raw }
+  })
+  return {
+    scope,
+    name: acl.Name,
+    id: acl.Id,
+    arn: acl.ARN,
+    description: acl.Description ?? "",
+    capacity: acl.Capacity ?? 0,
+    defaultAction: acl.DefaultAction.Block ? "Block" : "Allow",
+    labelNamespace: acl.LabelNamespace ?? "",
+    metricName: acl.VisibilityConfig.MetricName,
+    rules: rules.sort((a, b) => a.priority - b.priority),
+  }
+}
+
+/**
+ * Replaces a web ACL's rules. It reads the web ACL first, for a fresh lock
+ * token and the rest of its configuration, which UpdateWebACL replaces too.
+ * change gets the current rules and returns the new ones.
+ */
+async function wafUpdateRules(
+  instance: string,
+  ref: WafWebAclRef,
+  change: (rules: Record<string, unknown>[]) => Record<string, unknown>[],
+) {
+  const current = await wafGetWebAclJson(instance, ref)
+  const acl = wafWithoutNulls(current.WebACL) as Record<string, unknown>
+  const rules = (acl.Rules as Record<string, unknown>[] | undefined) ?? []
+  const kept: Record<string, unknown> = {}
+  for (const member of wafKeptWebAclMembers) {
+    const value = acl[member]
+    // An empty description reads back as "", which UpdateWebACL refuses.
+    if (value === undefined || value === "") continue
+    kept[member] = value
+  }
+  return call(instance, wafService, "UpdateWebACL", {
+    ...kept,
+    Scope: ref.scope,
+    Name: ref.name,
+    Id: ref.id,
+    LockToken: current.LockToken,
+    DefaultAction: acl.DefaultAction,
+    VisibilityConfig: acl.VisibilityConfig,
+    Rules: change(rules),
+  })
+}
+
+/** The visibility settings the app gives a new web ACL or rule: metrics and samples on. */
+export function wafVisibility(metricName: string) {
+  return {
+    MetricName: metricName,
+    SampledRequestsEnabled: true,
+    CloudWatchMetricsEnabled: true,
+  }
+}
+
+/** One IP set as WAF holds it now, with a fresh lock token. */
+function wafGetIpSetJson(instance: string, ipSet: { scope: WafScope; name: string; id: string }) {
+  return call<WafGetIpSetOutput>(instance, wafService, "GetIPSet", {
+    Scope: ipSet.scope,
+    Name: ipSet.name,
+    Id: ipSet.id,
+  })
+}
+
+export const waf = {
+  /** Every web ACL in a scope, with the capacity each one's rules use, sorted by name. */
+  listWebAcls: async (instance: string, scope: WafScope): Promise<WafWebAclSummary[]> => {
+    const summaries = await wafListAll(instance, "ListWebACLs", scope)
+    // The list leaves out capacity, so each web ACL is read too.
+    const acls = await Promise.all(
+      summaries.map(async (s) => {
+        const output = await wafGetWebAclJson(instance, { scope, name: s.Name, id: s.Id })
+        return toWafWebAcl(scope, output)
+      }),
+    )
+    return acls.sort((a, b) => a.name.localeCompare(b.name))
+  },
+
+  /** One web ACL by its ID, looked for in the Regional scope first, then CloudFront. */
+  getWebAcl: async (instance: string, id: string): Promise<WafWebAcl> => {
+    for (const { value: scope } of wafScopes) {
+      const summaries = await wafListAll(instance, "ListWebACLs", scope)
+      const found = summaries.find((s) => s.Id === id)
+      if (!found) continue
+      const output = await wafGetWebAclJson(instance, { scope, name: found.Name, id })
+      return toWafWebAcl(scope, output)
+    }
+    throw new Error(`No web ACL with ID ${id} on ${instance}.`)
+  },
+
+  /** Creates a web ACL with no rules and returns its ID. */
+  createWebAcl: async (instance: string, acl: WafNewWebAcl): Promise<string> => {
+    const output = await call<{ Summary: WafSummaryJson }>(instance, wafService, "CreateWebACL", {
+      Scope: acl.scope,
+      Name: acl.name,
+      ...(acl.description ? { Description: acl.description } : {}),
+      DefaultAction: { [acl.defaultAction]: {} },
+      VisibilityConfig: wafVisibility(acl.name),
+    })
+    return output.Summary.Id
+  },
+
+  /** Deletes a web ACL, with the lock token it has now. */
+  deleteWebAcl: async (instance: string, ref: WafWebAclRef) => {
+    const current = await wafGetWebAclJson(instance, ref)
+    await call(instance, wafService, "DeleteWebACL", {
+      Scope: ref.scope,
+      Name: ref.name,
+      Id: ref.id,
+      LockToken: current.LockToken,
+    })
+  },
+
+  /**
+   * Adds a rule to a web ACL, or with replacing set, puts it in place of the
+   * rule of that name. rule is a whole WAF Rule.
+   */
+  putRule: (
+    instance: string,
+    ref: WafWebAclRef,
+    rule: Record<string, unknown>,
+    replacing?: string,
+  ) =>
+    wafUpdateRules(instance, ref, (rules) => {
+      const others = rules.filter((r) => r.Name !== replacing)
+      return [...others, rule]
+    }),
+
+  /** Removes the rule of that name from a web ACL. */
+  deleteRule: (instance: string, ref: WafWebAclRef, name: string) =>
+    wafUpdateRules(instance, ref, (rules) => rules.filter((r) => r.Name !== name)),
+
+  /** The managed rule groups a web ACL in a scope can run. */
+  listManagedRuleGroups: async (
+    instance: string,
+    scope: WafScope,
+  ): Promise<WafManagedRuleGroup[]> => {
+    const groups: WafManagedRuleGroup[] = []
+    let marker: string | undefined
+    do {
+      const output = await call<{
+        ManagedRuleGroups: { VendorName: string; Name: string; Description: string | null }[] | null
+        NextMarker: string | null
+      }>(instance, wafService, "ListAvailableManagedRuleGroups", {
+        Scope: scope,
+        ...(marker ? { NextMarker: marker } : {}),
+      })
+      const page = output.ManagedRuleGroups ?? []
+      for (const g of page) {
+        groups.push({ vendor: g.VendorName, name: g.Name, description: g.Description ?? "" })
+      }
+      marker = page.length > 0 ? (output.NextMarker ?? undefined) : undefined
+    } while (marker)
+    return groups
+  },
+
+  /** Every resource a web ACL is in front of, one ListResourcesForWebACL per resource type. */
+  listAssociations: async (instance: string, arn: string): Promise<WafAssociation[]> => {
+    const perType = await Promise.all(
+      wafResourceTypes.map(async ({ value }) => {
+        const output = await call<{ ResourceArns: string[] | null }>(
+          instance,
+          wafService,
+          "ListResourcesForWebACL",
+          { WebACLArn: arn, ResourceType: value },
+        )
+        return (output.ResourceArns ?? []).map((resource) => ({
+          resourceType: value,
+          arn: resource,
+        }))
+      }),
+    )
+    return perType.flat()
+  },
+
+  /** Puts a web ACL in front of a resource, by the resource's ARN. */
+  associate: (instance: string, aclArn: string, resourceArn: string) =>
+    call(instance, wafService, "AssociateWebACL", {
+      WebACLArn: aclArn,
+      ResourceArn: resourceArn,
+    }),
+
+  /** Takes whatever web ACL is in front of a resource away from it. */
+  disassociate: (instance: string, resourceArn: string) =>
+    call(instance, wafService, "DisassociateWebACL", { ResourceArn: resourceArn }),
+
+  /**
+   * The requests WAF sampled for one rule's (or the web ACL's own) metric
+   * name over the last three hours, newest first.
+   */
+  sampledRequests: async (
+    instance: string,
+    acl: { scope: WafScope; arn: string },
+    metricName: string,
+  ): Promise<WafSampledRequest[]> => {
+    const end = new Date()
+    // A minute inside the window, since WAF refuses a start that is three hours old.
+    const start = new Date(end.getTime() - wafSampleHours * 3600_000 + 60_000)
+    const output = await call<{ SampledRequests: WafSampledRequestJson[] | null }>(
+      instance,
+      wafService,
+      "GetSampledRequests",
+      {
+        WebAclArn: acl.arn,
+        Scope: acl.scope,
+        RuleMetricName: metricName,
+        MaxItems: wafMaxSamples,
+        TimeWindow: { StartTime: start.toISOString(), EndTime: end.toISOString() },
+      },
+    )
+    const samples = (output.SampledRequests ?? []).map((s) => ({
+      time: s.Timestamp ?? "",
+      clientIp: s.Request.ClientIP ?? "",
+      country: s.Request.Country ?? "",
+      method: s.Request.Method ?? "",
+      uri: s.Request.URI ?? "",
+      action: s.Action ?? "",
+      ruleInGroup: s.RuleNameWithinRuleGroup ?? "",
+    }))
+    return samples.sort((a, b) => b.time.localeCompare(a.time))
+  },
+
+  /** Every IP set in a scope, with its addresses, sorted by name. */
+  listIpSets: async (instance: string, scope: WafScope): Promise<WafIpSet[]> => {
+    const summaries = await wafListAll(instance, "ListIPSets", scope)
+    // The list leaves out the addresses, so each IP set is read too.
+    const ipSets = await Promise.all(
+      summaries.map(async (s) => {
+        const output = await wafGetIpSetJson(instance, { scope, name: s.Name, id: s.Id })
+        const ipSet = output.IPSet
+        return {
+          scope,
+          name: ipSet.Name,
+          id: ipSet.Id,
+          arn: ipSet.ARN,
+          description: ipSet.Description ?? "",
+          version: ipSet.IPAddressVersion,
+          addresses: ipSet.Addresses ?? [],
+        }
+      }),
+    )
+    return ipSets.sort((a, b) => a.name.localeCompare(b.name))
+  },
+
+  /** Creates an IP set and returns its ID. */
+  createIpSet: async (instance: string, ipSet: WafNewIpSet): Promise<string> => {
+    const output = await call<{ Summary: WafSummaryJson }>(instance, wafService, "CreateIPSet", {
+      Scope: ipSet.scope,
+      Name: ipSet.name,
+      ...(ipSet.description ? { Description: ipSet.description } : {}),
+      IPAddressVersion: ipSet.version,
+      Addresses: ipSet.addresses,
+    })
+    return output.Summary.Id
+  },
+
+  /** Replaces an IP set's addresses, with the lock token it has now; its description stays. */
+  setIpSetAddresses: async (instance: string, ipSet: WafIpSet, addresses: string[]) => {
+    const current = await wafGetIpSetJson(instance, ipSet)
+    const description = current.IPSet.Description
+    await call(instance, wafService, "UpdateIPSet", {
+      Scope: ipSet.scope,
+      Name: ipSet.name,
+      Id: ipSet.id,
+      ...(description ? { Description: description } : {}),
+      Addresses: addresses,
+      LockToken: current.LockToken,
+    })
+  },
+
+  /** Deletes an IP set, with the lock token it has now. */
+  deleteIpSet: async (instance: string, ipSet: WafIpSet) => {
+    const current = await wafGetIpSetJson(instance, ipSet)
+    await call(instance, wafService, "DeleteIPSet", {
+      Scope: ipSet.scope,
+      Name: ipSet.name,
+      Id: ipSet.id,
+      LockToken: current.LockToken,
+    })
+  },
+}
+
+// --- CloudFront ---
+
+/** The managed cache policies a new distribution can use, by their names. */
+export const distributionCachePolicies = {
+  optimized: "Managed-CachingOptimized",
+  disabled: "Managed-CachingDisabled",
+} as const
+
+/** Which managed cache policy a new distribution uses. */
+export type DistributionCaching = keyof typeof distributionCachePolicies
+
+/** How a cache behavior answers viewers' HTTP and HTTPS requests. */
+export const distributionViewerProtocolPolicies = [
+  "redirect-to-https",
+  "https-only",
+  "allow-all",
+] as const
+
+export type DistributionViewerProtocolPolicy = (typeof distributionViewerProtocolPolicies)[number]
+
+/** The events a CloudFront Function can run on. */
+export const distributionFunctionEvents = ["viewer-request", "viewer-response"] as const
+
+export type DistributionFunctionEvent = (typeof distributionFunctionEvents)[number]
+
+/** A distribution as the list shows it. */
+export type DistributionSummary = {
+  id: string
+  arn: string
+  /** Where viewers reach it. On an instance, the host:port of the distribution's own listener. */
+  domainName: string
+  /** InProgress while a change propagates, then Deployed. */
+  status: string
+  enabled: boolean
+  comment: string
+  /** Each origin's domain name. */
+  originDomains: string[]
+}
+
+/** One origin: where the distribution fetches what viewers ask for. */
+export type DistributionOrigin = {
+  id: string
+  domainName: string
+  /** S3, Custom or VPC. */
+  type: string
+  path: string
+  originAccessControlId?: string
+}
+
+/** A function that runs on one event of a cache behavior. */
+export type DistributionFunctionAssociation = { event: string; functionArn: string }
+
+/** One cache behavior: how the requests it matches are answered. */
+export type DistributionCacheBehavior = {
+  /** The path pattern it matches; undefined for the default behavior, which matches the rest. */
+  pathPattern?: string
+  targetOriginId: string
+  viewerProtocolPolicy: string
+  cachePolicyId?: string
+  allowedMethods: string[]
+  functions: DistributionFunctionAssociation[]
+}
+
+/** A distribution as its page shows it. */
+export type DistributionDetails = DistributionSummary & {
+  priceClass: string
+  aliases: string[]
+  defaultRootObject: string
+  /** The web ACL that protects it; empty when there's none. */
+  webAclId: string
+  lastModified: string
+  origins: DistributionOrigin[]
+  /** The default behavior first, then the others in the order they're matched. */
+  behaviors: DistributionCacheBehavior[]
+}
+
+/** Where a new distribution fetches from: an S3 bucket, or any other domain. */
+export type NewDistributionOrigin =
+  | {
+      type: "s3"
+      bucket: string
+      /** Adds the bucket policy statement that lets the distribution read the bucket. */
+      allowRead: boolean
+    }
+  | { type: "custom"; domainName: string }
+
+/** What creating a distribution takes. */
+export type NewDistribution = {
+  origin: NewDistributionOrigin
+  defaultRootObject: string
+  viewerProtocolPolicy: DistributionViewerProtocolPolicy
+  caching: DistributionCaching
+  comment: string
+}
+
+/** A created distribution: its ID, and why the bucket policy couldn't be added, if it couldn't. */
+export type CreatedDistribution = { id: string; policyError?: string }
+
+/** Where deleting a distribution is: it must be disabled and deployed before it can go. */
+export type DistributionDeleteStep = "disabling" | "deploying" | "deleting"
+
+/** An invalidation: paths removed from the distribution's edge caches. */
+export type DistributionInvalidation = { id: string; status: string; created: string }
+
+/** A CloudFront Function's LIVE stage, which a cache behavior can run. */
+export type DistributionFunction = { name: string; arn: string }
+
+/** A cache policy: how long the edge caches answers, and what it caches them by. */
+export type DistributionCachePolicy = { id: string; name: string; managed: boolean }
+
+// The parts of CloudFront's outputs the UI reads, as the engine encodes them.
+// CloudFront writes each list as Quantity plus Items.
+type DistributionItems<T> = { Quantity: number; Items: T[] | null }
+type DistributionOriginShape = {
+  Id: string
+  DomainName: string
+  OriginPath: string | null
+  OriginAccessControlId: string | null
+  S3OriginConfig: object | null
+  CustomOriginConfig: object | null
+  VpcOriginConfig: object | null
+}
+type DistributionBehaviorShape = {
+  PathPattern?: string
+  TargetOriginId: string
+  ViewerProtocolPolicy: string
+  CachePolicyId: string | null
+  AllowedMethods: DistributionItems<string> | null
+  FunctionAssociations: DistributionItems<{ EventType: string; FunctionARN: string }> | null
+}
+/** A distribution's configuration; the members the UI doesn't read are sent back as they came. */
+type DistributionConfigShape = Record<string, unknown> & {
+  Comment: string
+  Enabled: boolean
+  DefaultRootObject: string | null
+  PriceClass: string | null
+  WebACLId: string | null
+  Aliases: DistributionItems<string> | null
+  Origins: DistributionItems<DistributionOriginShape>
+  DefaultCacheBehavior: DistributionBehaviorShape
+  CacheBehaviors: DistributionItems<DistributionBehaviorShape> | null
+}
+type DistributionShape = {
+  Id: string
+  ARN: string
+  DomainName: string
+  Status: string
+  LastModifiedTime: string
+  DistributionConfig: DistributionConfigShape
+}
+type DistributionGetOutput = { Distribution: DistributionShape; ETag: string }
+type DistributionConfigOutput = { DistributionConfig: DistributionConfigShape; ETag: string }
+type DistributionListOutput = {
+  DistributionList: {
+    Items:
+      | {
+          Id: string
+          ARN: string
+          DomainName: string
+          Status: string
+          Enabled: boolean
+          Comment: string
+          Origins: DistributionItems<{ DomainName: string }>
+        }[]
+      | null
+    NextMarker: string | null
+  }
+}
+type DistributionInvalidationsOutput = {
+  InvalidationList: {
+    Items: { Id: string; Status: string; CreateTime: string }[] | null
+    NextMarker: string | null
+  }
+}
+type DistributionFunctionsOutput = {
+  FunctionList: {
+    Items: { Name: string; FunctionMetadata: { FunctionARN: string } }[] | null
+    NextMarker: string | null
+  }
+}
+type DistributionCachePoliciesOutput = {
+  CachePolicyList: {
+    Items:
+      | { Type: string; CachePolicy: { Id: string; CachePolicyConfig: { Name: string } } }[]
+      | null
+    NextMarker: string | null
+  }
+}
+type DistributionAccessControlsOutput = {
+  OriginAccessControlList: {
+    Items: { Id: string; Name: string }[] | null
+    NextMarker: string | null
+  }
+}
+
+const cloudFrontService = "cloudfront"
+
+/** How often deleting a distribution checks whether it is deployed yet. */
+const distributionDeployPollMs = 1_000
+
+/** How long deleting waits for a disabled distribution to deploy; AWS can take minutes. */
+const distributionDeployTimeoutMs = 30 * 60_000
+
+/** The items of a CloudFront list; null when it has none. */
+function distributionItems<T>(list: DistributionItems<T> | null | undefined): T[] {
+  return list?.Items ?? []
+}
+
+/** A CloudFront list as the engine takes it: its items and how many there are. */
+function toDistributionItems<T>(items: T[]): DistributionItems<T> {
+  return { Quantity: items.length, Items: items }
+}
+
+/** The type of an origin, from which of its configurations is set. */
+function distributionOriginType(origin: DistributionOriginShape): string {
+  if (origin.S3OriginConfig) {
+    return "S3"
+  }
+  if (origin.VpcOriginConfig) {
+    return "VPC"
+  }
+  return "Custom"
+}
+
+function toDistributionBehavior(behavior: DistributionBehaviorShape): DistributionCacheBehavior {
+  return {
+    pathPattern: behavior.PathPattern,
+    targetOriginId: behavior.TargetOriginId,
+    viewerProtocolPolicy: behavior.ViewerProtocolPolicy,
+    cachePolicyId: behavior.CachePolicyId || undefined,
+    allowedMethods: distributionItems(behavior.AllowedMethods),
+    functions: distributionItems(behavior.FunctionAssociations).map((f) => ({
+      event: f.EventType,
+      functionArn: f.FunctionARN,
+    })),
+  }
+}
+
+function toDistributionDetails(distribution: DistributionShape): DistributionDetails {
+  const config = distribution.DistributionConfig
+  const origins = distributionItems(config.Origins)
+  const behaviors = [config.DefaultCacheBehavior, ...distributionItems(config.CacheBehaviors)]
+  return {
+    id: distribution.Id,
+    arn: distribution.ARN,
+    domainName: distribution.DomainName,
+    status: distribution.Status,
+    enabled: config.Enabled,
+    comment: config.Comment,
+    originDomains: origins.map((o) => o.DomainName),
+    priceClass: config.PriceClass ?? "",
+    aliases: distributionItems(config.Aliases),
+    defaultRootObject: config.DefaultRootObject ?? "",
+    webAclId: config.WebACLId ?? "",
+    lastModified: distribution.LastModifiedTime,
+    origins: origins.map((o) => ({
+      id: o.Id,
+      domainName: o.DomainName,
+      type: distributionOriginType(o),
+      path: o.OriginPath ?? "",
+      originAccessControlId: o.OriginAccessControlId || undefined,
+    })),
+    behaviors: behaviors.map(toDistributionBehavior),
+  }
+}
+
+/** A distribution, with its status and configuration. */
+function getDistributionShape(instance: string, id: string) {
+  return call<DistributionGetOutput>(instance, cloudFrontService, "GetDistribution", { Id: id })
+}
+
+/** A distribution's configuration and the ETag an update must name. */
+function getDistributionConfig(instance: string, id: string) {
+  return call<DistributionConfigOutput>(instance, cloudFrontService, "GetDistributionConfig", {
+    Id: id,
+  })
+}
+
+/** Reads a distribution's configuration, changes it and writes it back. */
+async function changeDistributionConfig(
+  instance: string,
+  id: string,
+  change: (config: DistributionConfigShape) => DistributionConfigShape,
+) {
+  const current = await getDistributionConfig(instance, id)
+  await call(instance, cloudFrontService, "UpdateDistribution", {
+    Id: id,
+    IfMatch: current.ETag,
+    DistributionConfig: change(current.DistributionConfig),
+  })
+}
+
+/** Waits until a distribution's last change has propagated, so it reports Deployed. */
+async function waitUntilDistributionDeployed(instance: string, id: string) {
+  const deadline = Date.now() + distributionDeployTimeoutMs
+  while (Date.now() < deadline) {
+    const output = await getDistributionShape(instance, id)
+    if (output.Distribution.Status === "Deployed") {
+      return
+    }
+    await new Promise((resolve) => setTimeout(resolve, distributionDeployPollMs))
+  }
+  throw new Error(`Distribution ${id} didn't finish deploying in 30 minutes`)
+}
+
+/** The ID of a managed cache policy, by its name. */
+async function managedCachePolicyId(instance: string, name: string): Promise<string> {
+  const policies = await cloudFront.listCachePolicies(instance)
+  const policy = policies.find((p) => p.managed && p.name === name)
+  if (!policy) {
+    throw new Error(`The instance has no managed cache policy ${name}`)
+  }
+  return policy.id
+}
+
+/** A bucket's regional domain name, which a distribution fetches its objects from. */
+async function bucketOriginDomain(instance: string, bucket: string): Promise<string> {
+  const output = await call<{ LocationConstraint: string | null }>(
+    instance,
+    "s3",
+    "GetBucketLocation",
+    { Bucket: bucket },
+  )
+  // A bucket in us-east-1 has no location constraint.
+  const region = output.LocationConstraint || "us-east-1"
+  return `${bucket}.s3.${region}.amazonaws.com`
+}
+
+/**
+ * The ID of the origin access control named after an origin's domain, created
+ * when there's none yet. It makes the distribution sign its requests to the bucket.
+ */
+async function originAccessControlFor(instance: string, originDomain: string): Promise<string> {
+  let marker: string | undefined
+  do {
+    const output = await call<DistributionAccessControlsOutput>(
+      instance,
+      cloudFrontService,
+      "ListOriginAccessControls",
+      marker ? { Marker: marker } : {},
+    )
+    const list = output.OriginAccessControlList
+    const match = (list.Items ?? []).find((c) => c.Name === originDomain)
+    if (match) {
+      return match.Id
+    }
+    marker = list.NextMarker ?? undefined
+  } while (marker)
+  const created = await call<{ OriginAccessControl: { Id: string } }>(
+    instance,
+    cloudFrontService,
+    "CreateOriginAccessControl",
+    {
+      OriginAccessControlConfig: {
+        Name: originDomain,
+        Description: "Lets CloudFront read the bucket (made by Slipwork)",
+        OriginAccessControlOriginType: "s3",
+        SigningBehavior: "always",
+        SigningProtocol: "sigv4",
+      },
+    },
+  )
+  return created.OriginAccessControl.Id
+}
+
+/** The origin a new distribution fetches from, as CreateDistribution takes it. */
+async function newDistributionOriginShape(instance: string, origin: NewDistributionOrigin) {
+  if (origin.type === "custom") {
+    const domainName = origin.domainName.trim()
+    return {
+      Id: `custom-${domainName}`,
+      DomainName: domainName,
+      CustomOriginConfig: { HTTPPort: 80, HTTPSPort: 443, OriginProtocolPolicy: "https-only" },
+    }
+  }
+  const domainName = await bucketOriginDomain(instance, origin.bucket)
+  return {
+    Id: `s3-${origin.bucket}`,
+    DomainName: domainName,
+    OriginAccessControlId: await originAccessControlFor(instance, domainName),
+    // Empty: the origin access control signs the requests, not a legacy identity.
+    S3OriginConfig: { OriginAccessIdentity: "" },
+  }
+}
+
+export const cloudFront = {
+  /** Every distribution, following NextMarker through the pages. */
+  listDistributions: async (instance: string): Promise<DistributionSummary[]> => {
+    const distributions: DistributionSummary[] = []
+    let marker: string | undefined
+    do {
+      const output = await call<DistributionListOutput>(
+        instance,
+        cloudFrontService,
+        "ListDistributions",
+        marker ? { Marker: marker } : {},
+      )
+      const list = output.DistributionList
+      for (const d of list.Items ?? []) {
+        distributions.push({
+          id: d.Id,
+          arn: d.ARN,
+          domainName: d.DomainName,
+          status: d.Status,
+          enabled: d.Enabled,
+          comment: d.Comment,
+          originDomains: distributionItems(d.Origins).map((o) => o.DomainName),
+        })
+      }
+      marker = list.NextMarker ?? undefined
+    } while (marker)
+    return distributions
+  },
+
+  /** One distribution, with its origins and cache behaviors. */
+  getDistribution: async (instance: string, id: string): Promise<DistributionDetails> => {
+    const output = await getDistributionShape(instance, id)
+    return toDistributionDetails(output.Distribution)
+  },
+
+  /**
+   * Creates an enabled distribution with one origin and a default cache
+   * behavior. An S3 origin gets an origin access control; with allowRead, the
+   * bucket's policy then lets the distribution read it, which needs the
+   * distribution's ARN, so it comes after the create.
+   */
+  createDistribution: async (
+    instance: string,
+    distribution: NewDistribution,
+  ): Promise<CreatedDistribution> => {
+    const origin = await newDistributionOriginShape(instance, distribution.origin)
+    const cachePolicyName = distributionCachePolicies[distribution.caching]
+    const cachePolicyId = await managedCachePolicyId(instance, cachePolicyName)
+    const output = await call<DistributionGetOutput>(
+      instance,
+      cloudFrontService,
+      "CreateDistribution",
+      {
+        DistributionConfig: {
+          CallerReference: `slipwork-${crypto.randomUUID()}`,
+          Comment: distribution.comment.trim(),
+          Enabled: true,
+          DefaultRootObject: distribution.defaultRootObject.trim(),
+          Origins: toDistributionItems([origin]),
+          DefaultCacheBehavior: {
+            TargetOriginId: origin.Id,
+            ViewerProtocolPolicy: distribution.viewerProtocolPolicy,
+            CachePolicyId: cachePolicyId,
+          },
+        },
+      },
+    )
+    const created = output.Distribution
+    if (distribution.origin.type !== "s3" || !distribution.origin.allowRead) {
+      return { id: created.Id }
+    }
+    try {
+      await cloudFront.allowDistributionRead(instance, distribution.origin.bucket, created.ARN)
+    } catch (err) {
+      const policyError = err instanceof Error ? err.message : String(err)
+      return { id: created.Id, policyError }
+    }
+    return { id: created.Id }
+  },
+
+  /**
+   * Adds the statement that lets one distribution read a bucket's objects:
+   * cloudfront.amazonaws.com may call s3:GetObject when AWS:SourceArn is the
+   * distribution. Added only once; the policy's other statements are kept.
+   */
+  allowDistributionRead: async (instance: string, bucket: string, distributionArn: string) => {
+    let current: string | null = null
+    try {
+      const output = await call<{ Policy: string | null }>(instance, "s3", "GetBucketPolicy", {
+        Bucket: bucket,
+      })
+      current = output.Policy
+    } catch (err) {
+      if (!hasCode(err, "NoSuchBucketPolicy")) {
+        throw err
+      }
+    }
+    const policy: PolicyDocument = current ? JSON.parse(current) : { Version: "2012-10-17" }
+    const statements = [policy.Statement ?? []].flat()
+    const wanted: PolicyStatement = {
+      Effect: "Allow",
+      Principal: { Service: "cloudfront.amazonaws.com" },
+      Action: "s3:GetObject",
+      Resource: `arn:aws:s3:::${bucket}/*`,
+      Condition: { StringEquals: { "AWS:SourceArn": distributionArn } },
+    }
+    const present = statements.some((s) => JSON.stringify(s) === JSON.stringify(wanted))
+    if (present) {
+      return
+    }
+    await call(instance, "s3", "PutBucketPolicy", {
+      Bucket: bucket,
+      Policy: JSON.stringify({ ...policy, Statement: [...statements, wanted] }),
+    })
+  },
+
+  /** Enables or disables a distribution; a disabled one serves nothing. */
+  setEnabled: (instance: string, id: string, enabled: boolean) =>
+    changeDistributionConfig(instance, id, (config) => ({ ...config, Enabled: enabled })),
+
+  /** Replaces the functions the default cache behavior runs. */
+  setDefaultBehaviorFunctions: (
+    instance: string,
+    id: string,
+    functions: DistributionFunctionAssociation[],
+  ) =>
+    changeDistributionConfig(instance, id, (config) => {
+      const associations = functions.map((f) => ({
+        EventType: f.event,
+        FunctionARN: f.functionArn,
+      }))
+      const behavior = { ...config.DefaultCacheBehavior }
+      behavior.FunctionAssociations = toDistributionItems(associations)
+      return { ...config, DefaultCacheBehavior: behavior }
+    }),
+
+  /** Sets the web ACL that protects a distribution; empty removes it. */
+  setWebAcl: (instance: string, id: string, webAclId: string) =>
+    changeDistributionConfig(instance, id, (config) => ({ ...config, WebACLId: webAclId.trim() })),
+
+  /**
+   * Deletes a distribution. CloudFront deletes only a disabled, deployed one,
+   * so an enabled one is disabled first, then waited for. onStep tells where it is.
+   */
+  deleteDistribution: async (
+    instance: string,
+    id: string,
+    onStep: (step: DistributionDeleteStep) => void,
+  ) => {
+    const current = await getDistributionConfig(instance, id)
+    if (current.DistributionConfig.Enabled) {
+      onStep("disabling")
+      await call(instance, cloudFrontService, "UpdateDistribution", {
+        Id: id,
+        IfMatch: current.ETag,
+        DistributionConfig: { ...current.DistributionConfig, Enabled: false },
+      })
+    }
+    onStep("deploying")
+    await waitUntilDistributionDeployed(instance, id)
+    onStep("deleting")
+    // The disable changed the ETag, so the delete names the latest one.
+    const latest = await getDistributionConfig(instance, id)
+    await call(instance, cloudFrontService, "DeleteDistribution", { Id: id, IfMatch: latest.ETag })
+  },
+
+  /** A distribution's invalidations, newest first. */
+  listInvalidations: async (instance: string, id: string): Promise<DistributionInvalidation[]> => {
+    const invalidations: DistributionInvalidation[] = []
+    let marker: string | undefined
+    do {
+      const output = await call<DistributionInvalidationsOutput>(
+        instance,
+        cloudFrontService,
+        "ListInvalidations",
+        { DistributionId: id, ...(marker ? { Marker: marker } : {}) },
+      )
+      const list = output.InvalidationList
+      for (const i of list.Items ?? []) {
+        invalidations.push({ id: i.Id, status: i.Status, created: i.CreateTime })
+      }
+      marker = list.NextMarker ?? undefined
+    } while (marker)
+    return invalidations.sort((a, b) => b.created.localeCompare(a.created))
+  },
+
+  /** Removes the objects the paths match from the distribution's edge caches. */
+  createInvalidation: (instance: string, id: string, paths: string[]) =>
+    call(instance, cloudFrontService, "CreateInvalidation", {
+      DistributionId: id,
+      InvalidationBatch: {
+        CallerReference: `slipwork-${crypto.randomUUID()}`,
+        Paths: toDistributionItems(paths),
+      },
+    }),
+
+  /** Every CloudFront Function's LIVE stage, which is what a cache behavior can run. */
+  listLiveFunctions: async (instance: string): Promise<DistributionFunction[]> => {
+    const functions: DistributionFunction[] = []
+    let marker: string | undefined
+    do {
+      const output = await call<DistributionFunctionsOutput>(
+        instance,
+        cloudFrontService,
+        "ListFunctions",
+        { Stage: "LIVE", ...(marker ? { Marker: marker } : {}) },
+      )
+      const list = output.FunctionList
+      for (const f of list.Items ?? []) {
+        functions.push({ name: f.Name, arn: f.FunctionMetadata.FunctionARN })
+      }
+      marker = list.NextMarker ?? undefined
+    } while (marker)
+    return functions.sort((a, b) => a.name.localeCompare(b.name))
+  },
+
+  /** Every cache policy, managed and custom. */
+  listCachePolicies: async (instance: string): Promise<DistributionCachePolicy[]> => {
+    const policies: DistributionCachePolicy[] = []
+    let marker: string | undefined
+    do {
+      const output = await call<DistributionCachePoliciesOutput>(
+        instance,
+        cloudFrontService,
+        "ListCachePolicies",
+        marker ? { Marker: marker } : {},
+      )
+      const list = output.CachePolicyList
+      for (const p of list.Items ?? []) {
+        policies.push({
+          id: p.CachePolicy.Id,
+          name: p.CachePolicy.CachePolicyConfig.Name,
+          managed: p.Type === "managed",
+        })
+      }
+      marker = list.NextMarker ?? undefined
+    } while (marker)
+    return policies
+  },
+}
+
+/** Whether a distribution's domain name is one this machine can't reach (CloudFront's own zone). */
+function isCloudFrontZoneName(domainName: string): boolean {
+  return domainName.endsWith(".cloudfront.net")
+}
+
+/**
+ * The base URLs at which an instance serves a distribution: its domain name,
+ * which on an instance is the host:port of the distribution's own listener,
+ * and the reserved path /_aws/cloudfront/<id> under the instance's endpoint.
+ */
+export function distributionUrls(
+  distribution: { id: string; domainName: string },
+  endpoint: string | undefined,
+): string[] {
+  const urls: string[] = []
+  if (distribution.domainName && !isCloudFrontZoneName(distribution.domainName)) {
+    urls.push(`https://${distribution.domainName}`)
+  }
+  if (endpoint) {
+    urls.push(`${endpoint}/_aws/cloudfront/${distribution.id}`)
+  }
+  return urls
+}
+
+/** A curl command that fetches one path from a distribution, skipping the certificate check. */
+export function distributionCurlExample(baseUrl: string, path: string): string {
+  return `curl -k ${baseUrl}${path}`
+}

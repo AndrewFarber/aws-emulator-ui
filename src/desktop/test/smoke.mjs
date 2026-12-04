@@ -40,10 +40,11 @@ if (screenshots) mkdirSync(screenshots, { recursive: true })
 async function launchApp() {
   const launched = await electron.launch({
     executablePath: process.env.ELECTRON_PATH,
-    // Under Xvfb, Chromium can decide the window is occluded and stop drawing it, so a
-    // screenshot then waits forever. Keep it drawing, as a visible window would.
-    args: ["--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding", appDir],
-    env: { ...process.env, HOME: home },
+    // On X11, so it draws on Xvfb's display. In a Wayland session Electron would otherwise
+    // open on the desktop, where a window covering it stops it drawing and a screenshot
+    // then waits forever.
+    args: ["--ozone-platform=x11", appDir],
+    env: { ...process.env, HOME: home, WAYLAND_DISPLAY: "" },
     timeout,
   })
   const firstWindow = await launched.firstWindow()
@@ -466,7 +467,7 @@ await window.getByRole("dialog").getByRole("button", { name: "Create", exact: tr
 await window.getByRole("heading", { name: "smoke.example.com.", exact: true }).waitFor()
 await window.getByRole("button", { name: "Add record" }).click()
 await window.getByLabel("Record name").fill("www")
-await window.getByLabel("Values").fill("192.0.2.1")
+await window.getByRole("dialog").getByLabel("Values", { exact: true }).fill("192.0.2.1")
 await window.getByRole("dialog").getByRole("button", { name: "Save record" }).click()
 const records = window.getByRole("table", { name: "Records" })
 await records.getByRole("cell", { name: "www.smoke.example.com.", exact: true }).waitFor()
@@ -679,6 +680,85 @@ await window.getByRole("heading", { name: "www.smoke.example.com", exact: true }
 await window.getByRole("button", { name: "Add the records to Route 53" }).click()
 await window.getByText("Issued", { exact: true }).first().waitFor()
 await shot("26-acm")
+
+console.log("WAF: create an IP set and a web ACL with a rule blocking it")
+await mainNav.getByRole("button", { name: "WAF", exact: true }).click()
+await window.getByRole("heading", { name: "Web ACLs", exact: true }).waitFor()
+await mainNav.getByRole("button", { name: "IP sets", exact: true }).click()
+await window.getByRole("heading", { name: "IP sets", exact: true }).waitFor()
+await window.getByRole("button", { name: "Create IP set" }).click()
+await window.getByRole("dialog").getByLabel("Name", { exact: true }).fill("smoke-ips")
+await window.getByRole("dialog").getByLabel("Addresses").fill("192.0.2.0/24")
+await window.getByRole("dialog").getByRole("button", { name: "Create", exact: true }).click()
+await window.getByRole("button", { name: "Edit addresses of IP set smoke-ips" }).waitFor()
+await mainNav.getByRole("button", { name: "Web ACLs", exact: true }).click()
+await window.getByRole("button", { name: "Create web ACL" }).click()
+await window.getByRole("dialog").getByLabel("Name", { exact: true }).fill("smoke-acl")
+await window.getByRole("dialog").getByRole("button", { name: "Create", exact: true }).click()
+await window.getByRole("heading", { name: "smoke-acl", exact: true }).waitFor()
+await window.getByRole("button", { name: "Add rule" }).click()
+const ruleDialog = window.getByRole("dialog")
+await ruleDialog.getByLabel("Rule name").fill("block-smoke-ips")
+await ruleDialog.getByRole("combobox", { name: "IP set" }).click()
+await window.getByRole("option", { name: "smoke-ips" }).click()
+await ruleDialog.getByRole("button", { name: "Save rule" }).click()
+await window.getByRole("dialog").waitFor({ state: "detached" })
+await window
+  .getByRole("table", { name: "Rules" })
+  .getByRole("cell", { name: "block-smoke-ips", exact: true })
+  .waitFor()
+await shot("31-waf")
+
+console.log(
+  "CloudFront: create a distribution in front of smoke-bucket, see it deployed, invalidate /*",
+)
+await mainNav.getByRole("button", { name: "CloudFront", exact: true }).click()
+await window.getByRole("heading", { name: "Distributions", exact: true }).waitFor()
+await window.getByRole("button", { name: "Create distribution" }).click()
+await window.getByRole("dialog").getByRole("combobox", { name: "Origin bucket" }).click()
+await window.getByRole("option", { name: "smoke-bucket" }).click()
+await window.getByRole("dialog").getByRole("button", { name: "Create", exact: true }).click()
+await window.getByText("Deployed", { exact: true }).first().waitFor()
+await window
+  .getByText(/^127\.0\.0\.1:\d+$/)
+  .first()
+  .waitFor()
+await window.getByRole("button", { name: "Create invalidation" }).click()
+await window.getByRole("dialog").getByRole("button", { name: "Create", exact: true }).click()
+await window.getByText("Created an invalidation for /*").waitFor()
+await shot("30-cloudfront")
+
+console.log("KeyValueStore: create a store and a key; a CloudFront Function reads it in a test")
+await mainNav.getByRole("button", { name: "KeyValueStore", exact: true }).click()
+await window.getByRole("heading", { name: "Key value stores", exact: true }).waitFor()
+await window.getByRole("button", { name: "Create key value store" }).click()
+await window.getByRole("dialog").getByLabel("Name", { exact: true }).fill("smoke-kvs")
+await window.getByRole("dialog").getByRole("button", { name: "Create", exact: true }).click()
+await window.getByText("READY", { exact: true }).first().waitFor()
+await window.getByRole("button", { name: "smoke-kvs", exact: true }).click()
+await window.getByRole("heading", { name: "smoke-kvs", exact: true }).waitFor()
+await window.getByRole("button", { name: "Add key" }).click()
+await window.getByRole("dialog").getByLabel("Key", { exact: true }).fill("greeting")
+await window.getByRole("dialog").getByLabel("Value", { exact: true }).fill("hello")
+await window.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click()
+await window.getByRole("button", { name: 'Edit key "greeting"' }).waitFor()
+await mainNav.getByRole("button", { name: "CloudFront", exact: true }).click()
+await mainNav.getByRole("button", { name: "Functions", exact: true }).click()
+await window.getByRole("heading", { name: "CloudFront Functions" }).waitFor()
+await window.getByRole("button", { name: "Create function" }).click()
+const cfDialog = window.getByRole("dialog")
+await cfDialog.getByLabel("Function name").fill("smoke-cf-fn")
+await cfDialog.getByRole("combobox", { name: "Key value store" }).click()
+await window.getByRole("option", { name: "smoke-kvs" }).click()
+await cfDialog.getByRole("button", { name: "Create", exact: true }).click()
+await window.getByRole("heading", { name: "smoke-cf-fn", exact: true }).waitFor()
+await window.getByRole("button", { name: "Run test" }).click()
+await window.getByText("Succeeded", { exact: true }).waitFor()
+await window
+  .getByText(/"value": "hello"/)
+  .first()
+  .waitFor()
+await shot("29-cloudfront-function")
 
 console.log("collapse every service in the left panel, then expand SQS again")
 await mainNav.getByRole("button", { name: "SQS", exact: true }).click()

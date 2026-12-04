@@ -18,6 +18,10 @@ github.com/aws/aws-sdk-go-v2/service/acm v1.53.1 h1:H8i4MV51TaG/GbltZ0dEUy6BNZ4/
 github.com/aws/aws-sdk-go-v2/service/acm v1.53.1/go.mod h1:W8UDgaRqSNiL1P42w/Vd4KpdfB4mwJa2/7BYV9AKMDY=
 github.com/aws/aws-sdk-go-v2/service/apigatewayv2 v1.46.12 h1:H9zikSkCccrwJWDDV3Dc2+LQz9GgryO1VdON5HajqLs=
 github.com/aws/aws-sdk-go-v2/service/apigatewayv2 v1.46.12/go.mod h1:T0u0r1V6S9HvmCASozr8FjTjRpbSxKxNFhy7OwabXAo=
+github.com/aws/aws-sdk-go-v2/service/cloudfront v1.78.3 h1:N/vvsNqYgUNm5380yfxuL5GXmpoAQSgih0coCiWYeOg=
+github.com/aws/aws-sdk-go-v2/service/cloudfront v1.78.3/go.mod h1:f+DlvX9aZcofRqSG96dYydiBzlYlg25PTuJMKnhPuR4=
+github.com/aws/aws-sdk-go-v2/service/cloudfrontkeyvaluestore v1.23.3 h1:tDc7fJQdn84LNwth6oEWGjL58g4CUdsAIS6MtdO1JFk=
+github.com/aws/aws-sdk-go-v2/service/cloudfrontkeyvaluestore v1.23.3/go.mod h1:vU0l+O11kQl2eVSz52yKlEDyzEehrv8q7FmVj7F7KMI=
 github.com/aws/aws-sdk-go-v2/service/cloudtrail v1.65.15 h1:u9OIto7TbRP+w+uBTBHC6uPikx2SMf+7lFV1hUjoE3c=
 github.com/aws/aws-sdk-go-v2/service/cloudtrail v1.65.15/go.mod h1:vHBVnRBszUt0AgzerqZmoIKjZLOwWNprVfko9XZMxwI=
 github.com/aws/aws-sdk-go-v2/service/cloudwatch v1.77.1 h1:NkCoy+12wgTA8g4y5WSkJuWS6OHFDbIMTaG1WSAqwyI=
@@ -66,6 +70,8 @@ github.com/aws/aws-sdk-go-v2/service/ssooidc v1.44.8 h1:SDuU4vlszzKfTlvNejSjcP1b
 github.com/aws/aws-sdk-go-v2/service/ssooidc v1.44.8/go.mod h1:Un05dkqLD6qwNJCHqtXiAWkj+2lKJ4aeXaAy/3fdrEA=
 github.com/aws/aws-sdk-go-v2/service/sts v1.54.0 h1:DU77JKbCAMbgk/02a25f+TNk+t6PoR3K7bhOXKULeDM=
 github.com/aws/aws-sdk-go-v2/service/sts v1.54.0/go.mod h1:3skcGfglqLhKpz95YNfXrpAZAFZz8OYkj/MH5JxDxkI=
+github.com/aws/aws-sdk-go-v2/service/wafv2 v1.89.0 h1:K1BqCq8TGd76MEdXMpH3veJelN5dO1wnUxucuanJfI0=
+github.com/aws/aws-sdk-go-v2/service/wafv2 v1.89.0/go.mod h1:YMVDZ0zm877Voj85vuxUuREAQj0f9pNTNWlRwi0Kfe8=
 github.com/aws/aws-sdk-go-v2/service/xray v1.46.10 h1:/dL6G9DDbgHADDgtlKu9nHUnNglAEyoWbF0UMDFK1jc=
 github.com/aws/aws-sdk-go-v2/service/xray v1.46.10/go.mod h1:i32Tv7/8g9z0i9Yq2XAPSHEC+uF3CIF4AskmwXGEOpo=
 github.com/aws/smithy-go v1.28.11 h1:2aArhkXe0dFld6IFMlaVy47SbSdU/ZGbDaE7X2DjZkI=

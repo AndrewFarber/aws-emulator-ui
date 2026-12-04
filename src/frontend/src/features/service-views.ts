@@ -3,8 +3,10 @@ import {
   AlarmClockIcon,
   BadgeCheckIcon,
   BellIcon,
+  CloudIcon,
   ContainerIcon,
   DatabaseIcon,
+  DatabaseZapIcon,
   FingerprintIcon,
   GlobeIcon,
   HistoryIcon,
@@ -15,6 +17,7 @@ import {
   MailIcon,
   NetworkIcon,
   ScrollTextIcon,
+  ShieldBanIcon,
   ShieldIcon,
   SlidersHorizontalIcon,
   UsersIcon,
@@ -35,6 +38,11 @@ export interface ServicePage {
     | "/lambda"
     | "/apigateway"
     | "/acm"
+    | "/waf/acls"
+    | "/waf/ipsets"
+    | "/cloudfront/distributions"
+    | "/cloudfront/functions"
+    | "/cloudfront/kvs"
     | "/iam/users"
     | "/iam/roles"
     | "/iam/policies"
@@ -200,5 +208,29 @@ export const serviceViews: ServiceView[] = [
     label: "ACM",
     icon: BadgeCheckIcon,
     pages: [{ label: "Certificates", path: "/acm" }],
+  },
+  {
+    service: "wafv2",
+    label: "WAF",
+    icon: ShieldBanIcon,
+    pages: [
+      { label: "Web ACLs", path: "/waf/acls" },
+      { label: "IP sets", path: "/waf/ipsets" },
+    ],
+  },
+  {
+    service: "cloudfront",
+    label: "CloudFront",
+    icon: CloudIcon,
+    pages: [
+      { label: "Distributions", path: "/cloudfront/distributions" },
+      { label: "Functions", path: "/cloudfront/functions" },
+    ],
+  },
+  {
+    service: "cloudfrontkeyvaluestore",
+    label: "KeyValueStore",
+    icon: DatabaseZapIcon,
+    pages: [{ label: "Key value stores", path: "/cloudfront/kvs" }],
   },
 ]

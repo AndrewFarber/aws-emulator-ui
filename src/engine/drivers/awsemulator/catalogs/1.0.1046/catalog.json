@@ -1083,6 +1083,1078 @@
    ]
   },
   {
+   "service": "cloudfront",
+   "name": "Amazon CloudFront",
+   "operations": [
+    {
+     "operation": "AssociateAlias",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 6
+    },
+    {
+     "operation": "AssociateDistributionTenantWebACL",
+     "level": "works",
+     "notes": "Stores the WAF web ACL customization on ONE distribution tenant.",
+     "tests": 13
+    },
+    {
+     "operation": "AssociateDistributionWebACL",
+     "level": "works",
+     "notes": "Associating a web ACL with a distribution is a CONFIGURATION change to that distribution: the ARN the request names becomes the distribution's stored `WebACLId` — \"a unique identifier that specifies the WAF web ACL, if any, to associate with this distribution.",
+     "tests": 22
+    },
+    {
+     "operation": "CopyDistribution",
+     "level": "works",
+     "notes": "Creates a STAGING distribution from the stored configuration of the primary distribution the path names.",
+     "tests": 14
+    },
+    {
+     "operation": "CreateAnycastIpList",
+     "level": "works",
+     "notes": "Creates an Anycast static IP list: allocates its id, its ARN, the static IP addresses the list holds and its first version token, stores the submitted name, address type, IPAM CIDR configurations and tags, and reports the record it stored.",
+     "tests": 5
+    },
+    {
+     "operation": "CreateCachePolicy",
+     "level": "works",
+     "notes": "Creates a cache policy: allocates its id and its first version token, stores the submitted configuration whole, and reports the record it stored, so a later read answers from that record rather than from the request being served.",
+     "tests": 47
+    },
+    {
+     "operation": "CreateCloudFrontOriginAccessIdentity",
+     "level": "works",
+     "notes": "Creates an origin access identity: mints its id, the Amazon S3 canonical user id a bucket policy names it by and its first version token, stores the submitted configuration, and reports the record it stored — which is what a later `GetCloudFrontOriginAccessIdentity` answers from.",
+     "tests": 30
+    },
+    {
+     "operation": "CreateConnectionFunction",
+     "level": "works",
+     "notes": "A create MINTS the connection function's identity (its `Id`, its ARN and the version token of its `DEVELOPMENT` stage) and PERSISTS the code, the configuration and the tags it was given in `crate::state`, so `DescribeConnectionFunction` answers from that one record rather than from the request being served.",
+     "tests": 15
+    },
+    {
+     "operation": "CreateConnectionGroup",
+     "level": "works",
+     "notes": "Creates a connection group and persists it: the record this handler stores is what every later read and every later listing of the group answers from.",
+     "tests": 23
+    },
+    {
+     "operation": "CreateContinuousDeploymentPolicy",
+     "level": "works",
+     "notes": "Persists one continuous deployment policy: the configuration as submitted, under a freshly minted id and version token, so a later read or listing answers from that record rather than from the request that created it.",
+     "tests": 13
+    },
+    {
+     "operation": "CreateDistribution",
+     "level": "partial",
+     "notes": "Creates a distribution: allocates its id, ARN, domain name and first version token, stores the submitted `DistributionConfig` whole, and reports the record it stored.",
+     "tests": 315,
+     "issues": [
+      {
+       "id": "20261029T175823Z-cloudfront-10-more-divergences-the-edge-data-plane.md",
+       "title": "10 more divergences — the edge data plane serves nothing (24 checks), web-ACL association and origin references are unvalidated, six control-plane ops answer 501, and CFN-declared CloudFront resources are invisible to CloudFront"
+      },
+      {
+       "id": "20261110T105638Z-cloudfront-4-net-new-causes-origin-group-failover.md",
+       "title": "4 net-new causes — origin-group failover, WAF web-ACL enforcement and AWS/CloudFront Requests metrics are all absent at the served edge, and UpdateDistribution accepts a CacheBehavior that omits SmoothStreaming"
+      }
+     ]
+    },
+    {
+     "operation": "CreateDistributionTenant",
+     "level": "works",
+     "notes": "Creates a distribution tenant of a MULTI-TENANT distribution, and persists it: the record this handler stores is what every later read of the tenant answers from.",
+     "tests": 71
+    },
+    {
+     "operation": "CreateDistributionWithTags",
+     "level": "works",
+     "notes": "Creates a distribution and associates a tag set with it in one call: it runs the same create as `CreateDistribution` — allocating the id, ARN, domain name and first version token, and storing the submitted `DistributionConfig` whole — and stores the submitted tags on the same record, so `ListTagsForResource` answers from it.",
+     "tests": 133
+    },
+    {
+     "operation": "CreateFieldLevelEncryptionConfig",
+     "level": "works",
+     "notes": "Creates one field-level encryption configuration: the call MINTS the configuration's identity (an id and a version token), records the instant it was written and PERSISTS the configuration as submitted, so `GetFieldLevelEncryption` and `GetFieldLevelEncryptionConfig` answer from that record rather than from the request being served.",
+     "tests": 25
+    },
+    {
+     "operation": "CreateFieldLevelEncryptionProfile",
+     "level": "works",
+     "notes": "Creates one field-level encryption profile: the call MINTS the profile's identity (an id and a version token), records the instant it was written and PERSISTS the configuration as submitted, so `GetFieldLevelEncryptionProfile` and `GetFieldLevelEncryptionProfileConfig` answer from that record rather than from the request being served.",
+     "tests": 37
+    },
+    {
+     "operation": "CreateFunction",
+     "level": "works",
+     "notes": "A create MINTS the function's identity (its ARN and the version token of its `DEVELOPMENT` stage) and PERSISTS the code, the configuration and the tags it was given in `crate::state`, so `DescribeFunction` and `GetFunction` answer from that one record rather than from the request being served.",
+     "tests": 48
+    },
+    {
+     "operation": "CreateInvalidation",
+     "level": "works",
+     "notes": "Creates an invalidation under one distribution: stores the submitted batch with a generated id, `InProgress` until the clock owes it `Completed`, and reports the record it stored.",
+     "tests": 50
+    },
+    {
+     "operation": "CreateInvalidationForDistributionTenant",
+     "level": "works",
+     "notes": "Submits one invalidation batch against ONE distribution tenant: the batch is persisted under that tenant with a minted id, the transient status a just-accepted batch has and the submitted batch kept whole, so a later read or list of that tenant's invalidations answers from this record.",
+     "tests": 13
+    },
+    {
+     "operation": "CreateKeyGroup",
+     "level": "works",
+     "notes": "Creates one key group: the call MINTS the group's identity (an id and a version token), records the instant it was written and PERSISTS the configuration as submitted, so `GetKeyGroup` and every other read of that group answer from the record rather than from the request being served.",
+     "tests": 43
+    },
+    {
+     "operation": "CreateKeyValueStore",
+     "level": "works",
+     "notes": "Creates a key value store: allocates its UUID id, its ARN and its first version token, stores the submitted comment and tags, and reports the record it stored.",
+     "tests": 74
+    },
+    {
+     "operation": "CreateMonitoringSubscription",
+     "level": "works",
+     "notes": "Associates the submitted monitoring subscription with the distribution the route names, so a later `GetMonitoringSubscription` answers from that record.",
+     "tests": 10
+    },
+    {
+     "operation": "CreateOriginAccessControl",
+     "level": "works",
+     "notes": "Persists ONE origin access control and reports the record it stored: the id and the version token are MINTED here, the configuration is stored whole, and every later read of that control answers from the record rather than from the request that created it.",
+     "tests": 153
+    },
+    {
+     "operation": "CreateOriginRequestPolicy",
+     "level": "works",
+     "notes": "Creates an origin request policy: allocates its id and its first version token, stores the submitted configuration whole, and reports the record it stored, so a later read answers from that record rather than from the request being served.",
+     "tests": 34
+    },
+    {
+     "operation": "CreatePublicKey",
+     "level": "works",
+     "notes": "Uploads one public key: the call MINTS the key's identity (an id and a version token), records the instant it was uploaded and PERSISTS the configuration as submitted, so `GetPublicKey` and every `ListPublicKeys` page answer from that record rather than from the request being served.",
+     "tests": 97
+    },
+    {
+     "operation": "CreateRealtimeLogConfig",
+     "level": "works",
+     "notes": "Creates a real-time log configuration: mints the ARN the configuration is addressed by, stores the submitted name, sampling rate, endpoints and fields, and reports the record it stored, so a later `GetRealtimeLogConfig` answers from that record rather than from the request being served.",
+     "tests": 17
+    },
+    {
+     "operation": "CreateResponseHeadersPolicy",
+     "level": "works",
+     "notes": "Creates a response headers policy: allocates its id and its first version token, stores the submitted configuration whole, and reports the record it stored, so a later read answers from that record rather than from the request being served.",
+     "tests": 28
+    },
+    {
+     "operation": "CreateStreamingDistribution",
+     "level": "works",
+     "notes": "Creates a streaming (RTMP) distribution from the configuration submitted and persists it: the record this handler stores is what `GetStreamingDistribution` and `ListStreamingDistributions` answer from afterwards.",
+     "tests": 0
+    },
+    {
+     "operation": "CreateStreamingDistributionWithTags",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "CreateTrustStore",
+     "level": "works",
+     "notes": "\"Creates a trust store\": READS the CA certificates bundle the request names in the one object store this emulator holds, counts the certificates it carries, and persists the trust store built from it — its minted id, the ARN built from that id, its first version token and the tags submitted with it.",
+     "tests": 13
+    },
+    {
+     "operation": "CreateVpcOrigin",
+     "level": "works",
+     "notes": "\"Create an Amazon CloudFront VPC origin\": PERSISTS the VPC origin built from the endpoint configuration the request submitted — its minted id, the ARN built from that id, its first version token, the instant it was created and the tags submitted with it — so the create, the read and the tagging surface all answer from that one record.",
+     "tests": 33
+    },
+    {
+     "operation": "DeleteAnycastIpList",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 4
+    },
+    {
+     "operation": "DeleteCachePolicy",
+     "level": "works",
+     "notes": "Deletes a stored cache policy under its version token: the policy a later read answered from is REMOVED, so the id names nothing afterwards and the name it held is free again.",
+     "tests": 31
+    },
+    {
+     "operation": "DeleteCloudFrontOriginAccessIdentity",
+     "level": "works",
+     "notes": "Removes ONE stored origin access identity, so every later read of that id answers `NoSuchCloudFrontOriginAccessIdentity` and no listing reports it.",
+     "tests": 30
+    },
+    {
+     "operation": "DeleteConnectionFunction",
+     "level": "works",
+     "notes": "Deletes a stored connection function under its version token: the ONE record every read of it answered from — both of its stages, their code, configurations and version tokens, and the tags held on it — is REMOVED, so the id, the ARN and the name afterwards name no connection function and the name is free for a later create to claim.",
+     "tests": 15
+    },
+    {
+     "operation": "DeleteConnectionGroup",
+     "level": "works",
+     "notes": "Deletes a stored connection group under its version token: the record a later read answered from is REMOVED, so neither the id, the name, the ARN nor the routing endpoint resolves to a group afterwards and the name is free for another create to claim.",
+     "tests": 23
+    },
+    {
+     "operation": "DeleteContinuousDeploymentPolicy",
+     "level": "works",
+     "notes": "Removes the continuous deployment policy an id names from `crate::state`'s policy slice, so the id afterwards names no policy and the staging distribution domain names it held are free for another policy to claim.",
+     "tests": 11
+    },
+    {
+     "operation": "DeleteDistribution",
+     "level": "works",
+     "notes": "Deletes a distribution under an `If-Match` precondition, and only once its stored configuration has it disabled AND that configuration has finished propagating (the distribution reports `Deployed`).",
+     "tests": 453
+    },
+    {
+     "operation": "DeleteDistributionTenant",
+     "level": "works",
+     "notes": "Removes the distribution tenant an id names from `crate::state`'s tenant slice, so the id afterwards names no tenant, the domains it claimed are free for another resource to claim, and the managed certificate and invalidations held on its record go with it.",
+     "tests": 70
+    },
+    {
+     "operation": "DeleteFieldLevelEncryptionConfig",
+     "level": "works",
+     "notes": "Removes a stored field-level encryption configuration under its version token: the configuration a later read answered from is REMOVED, so the id names nothing afterwards and the caller reference it held is free again.",
+     "tests": 24
+    },
+    {
+     "operation": "DeleteFieldLevelEncryptionProfile",
+     "level": "works",
+     "notes": "Removes a stored field-level encryption profile under its version token: the profile a later read answered from is REMOVED, so the id names nothing afterwards and the caller reference it held is free again.",
+     "tests": 37
+    },
+    {
+     "operation": "DeleteFunction",
+     "level": "works",
+     "notes": "A delete REMOVES the whole function record the create persisted — both of its stages, its code, its configuration, its version tokens and its tags — once the version the caller read is still current and no stored cache behaviour attaches it, so every later read of that name reports a function that does not exist and the name is free for a later create.",
+     "tests": 48
+    },
+    {
+     "operation": "DeleteKeyGroup",
+     "level": "works",
+     "notes": "\"Deletes a key group.\" The delete REMOVES the one stored record every read of that group answered from, so afterwards the id names no key group and the listing stops reporting it, and it is gated on the group's own version token (`If-Match`) and on nothing in the store still referencing the group — a cache behaviour's trusted key groups — which is `ResourceInUse`.",
+     "tests": 35
+    },
+    {
+     "operation": "DeleteKeyValueStore",
+     "level": "works",
+     "notes": "Deletes a stored key value store under its version token: the record a later read answered from is REMOVED, so the name names nothing afterwards and is free for another create to claim.",
+     "tests": 74
+    },
+    {
+     "operation": "DeleteMonitoringSubscription",
+     "level": "works",
+     "notes": "Releases the monitoring subscription the distribution the route names carries, so a later `GetMonitoringSubscription` answers `NoSuchMonitoringSubscription` and a later `CreateMonitoringSubscription` may associate one again.",
+     "tests": 11
+    },
+    {
+     "operation": "DeleteOriginAccessControl",
+     "level": "works",
+     "notes": "Removes ONE stored origin access control, so every later read of that id answers `NoSuchOriginAccessControl` and no listing reports it.",
+     "tests": 112
+    },
+    {
+     "operation": "DeleteOriginRequestPolicy",
+     "level": "works",
+     "notes": "Deletes a stored origin request policy under its version token: the policy a later read answered from is REMOVED, so the id names nothing afterwards and the name it held is free again.",
+     "tests": 22
+    },
+    {
+     "operation": "DeletePublicKey",
+     "level": "works",
+     "notes": "\"Remove a public key you previously added to CloudFront.\" The delete removes the ONE stored record every read of that key answered from, so afterwards the id names no public key and the listing stops reporting it, and it is gated twice: on the key's own version token (`If-Match`) and on nothing else in the store still referencing the key — a key group's key list or a field-level encryption profile's encryption entity — which is `PublicKeyInUse`.",
+     "tests": 87
+    },
+    {
+     "operation": "DeleteRealtimeLogConfig",
+     "level": "works",
+     "notes": "Removes the real-time log configuration a request addresses, so every later read of it answers `NoSuchRealtimeLogConfig`.",
+     "tests": 16
+    },
+    {
+     "operation": "DeleteResourcePolicy",
+     "level": "works",
+     "notes": "Removes the resource policy attached to the CloudFront resource `ResourceArn` names, from `crate::state`'s resource-policy slice — the one a `PutResourcePolicy` wrote.",
+     "tests": 21
+    },
+    {
+     "operation": "DeleteResponseHeadersPolicy",
+     "level": "works",
+     "notes": "\"Deletes a response headers policy.\" The delete REMOVES the one stored record every read of that policy answered from, so afterwards the id names no policy of this account and the listing stops reporting it, and it is gated on the policy belonging to this account at all (a policy AWS published is `IllegalDelete`), on the policy's own version token (`If-Match`) and on nothing in the store still attaching it — a cache behaviour's `ResponseHeadersPolicyId` — which is `ResponseHeadersPolicyInUse`.",
+     "tests": 26
+    },
+    {
+     "operation": "DeleteStreamingDistribution",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 1
+    },
+    {
+     "operation": "DeleteTrustStore",
+     "level": "works",
+     "notes": "\"Deletes a trust store\": the one stored record the create persisted is REMOVED, under the optimistic-concurrency precondition every conditional write of this service runs under — so the identifier answers no later read, and the name it held is free again.",
+     "tests": 13
+    },
+    {
+     "operation": "DeleteVpcOrigin",
+     "level": "works",
+     "notes": "\"Delete an Amazon CloudFront VPC origin\": the one stored record the create persisted is REMOVED, under the optimistic-concurrency precondition every conditional write of this service runs under — so the id answers no later read, the ARN carries no tags and no resource policy, and the name the endpoint configuration held is free again.",
+     "tests": 30
+    },
+    {
+     "operation": "DescribeConnectionFunction",
+     "level": "works",
+     "notes": "A REPORTING read — it answers the `ConnectionFunctionSummary` and the version token of the stored connection function stage the request addresses, and writes nothing.",
+     "tests": 13
+    },
+    {
+     "operation": "DescribeFunction",
+     "level": "works",
+     "notes": "This is a READ — it reports the `FunctionSummary` and the version token of ONE stage of a stored function, materialising nothing and changing nothing, so a later caller sees exactly what this one saw.",
+     "tests": 47
+    },
+    {
+     "operation": "DescribeKeyValueStore",
+     "level": "works",
+     "notes": "Reports the key value store a name identifies, read from the one stored record: the id, ARN and comment the create stored, the status the clock owes it, and the version token (`ETag`) the last mutation handed back.",
+     "tests": 77
+    },
+    {
+     "operation": "DisassociateDistributionTenantWebACL",
+     "level": "works",
+     "notes": "Takes the WAF web ACL customization off ONE stored distribution tenant.",
+     "tests": 7
+    },
+    {
+     "operation": "DisassociateDistributionWebACL",
+     "level": "works",
+     "notes": "Takes the WAF web ACL off a stored distribution.",
+     "tests": 20
+    },
+    {
+     "operation": "GetAnycastIpList",
+     "level": "works",
+     "notes": "Reports the Anycast static IP list `Id` names, read from the one record `CreateAnycastIpList` stored, together with the version token of that record.",
+     "tests": 6
+    },
+    {
+     "operation": "GetCachePolicy",
+     "level": "works",
+     "notes": "Reports the cache policy an id names, read from the record the create stored — the policy's identity, its `LastModifiedTime`, the configuration as submitted and the version token the last mutation handed back.",
+     "tests": 31
+    },
+    {
+     "operation": "GetCachePolicyConfig",
+     "level": "works",
+     "notes": "Reports the CONFIGURATION of the cache policy an id names — the same stored record `GetCachePolicy` reports, without the identity and `LastModifiedTime` around it — beside the version token the last mutation handed back.",
+     "tests": 14
+    },
+    {
+     "operation": "GetCloudFrontOriginAccessIdentity",
+     "level": "works",
+     "notes": "Reports the origin access identity the stored record holds for an id, and the version token (`ETag`) an `If-Match` against it is checked against.",
+     "tests": 28
+    },
+    {
+     "operation": "GetCloudFrontOriginAccessIdentityConfig",
+     "level": "works",
+     "notes": "Reports the CONFIGURATION of the origin access identity the stored record holds for an id, and the version token (`ETag`) an `If-Match` against it is checked against.",
+     "tests": 9
+    },
+    {
+     "operation": "GetConnectionFunction",
+     "level": "works",
+     "notes": "This operation SERVES the connection function code the create or the last mutation of the addressed stage persisted in `crate::state`, byte for byte, together with that stage's version token, so what a caller reads back is what the store holds rather than anything re-derived from the request being served.",
+     "tests": 9
+    },
+    {
+     "operation": "GetConnectionGroup",
+     "level": "works",
+     "notes": "Reports the stored connection group, read from the ONE record that created it.",
+     "tests": 27
+    },
+    {
+     "operation": "GetConnectionGroupByRoutingEndpoint",
+     "level": "works",
+     "notes": "Reads ONE connection group, addressed by the routing endpoint this service assigned to it.",
+     "tests": 4
+    },
+    {
+     "operation": "GetContinuousDeploymentPolicy",
+     "level": "works",
+     "notes": "Reports the continuous deployment policy the request names, read from the record `CreateContinuousDeploymentPolicy` persisted, at its current version — a pure READ, which writes nothing.",
+     "tests": 9
+    },
+    {
+     "operation": "GetContinuousDeploymentPolicyConfig",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 10
+    },
+    {
+     "operation": "GetDistribution",
+     "level": "works",
+     "notes": "Reports the stored distribution: its configuration exactly as created or updated, and the version token (`ETag`) its last mutation handed back.",
+     "tests": 465
+    },
+    {
+     "operation": "GetDistributionConfig",
+     "level": "works",
+     "notes": "Reports the CONFIGURATION half of the stored distribution: the configuration exactly as created or updated, and the version token (`ETag`) its last mutation handed back - the same record and the same token `GetDistribution` reports, so two reads of one distribution can never disagree about either.",
+     "tests": 366
+    },
+    {
+     "operation": "GetDistributionTenant",
+     "level": "works",
+     "notes": "Gets information about a distribution tenant, read from the ONE record `CreateDistributionTenant` stored.",
+     "tests": 70
+    },
+    {
+     "operation": "GetDistributionTenantByDomain",
+     "level": "works",
+     "notes": "Reports the distribution tenant a domain name is associated with, from the persisted tenant records — nothing here mints or moves anything.",
+     "tests": 8
+    },
+    {
+     "operation": "GetFieldLevelEncryption",
+     "level": "works",
+     "notes": "Reports one field-level encryption configuration from the record the create left behind: its id, the instant it was last written, the configuration as submitted and the version token every `If-Match` against it is checked against.",
+     "tests": 6
+    },
+    {
+     "operation": "GetFieldLevelEncryptionConfig",
+     "level": "partial",
+     "notes": "Reports the CONFIGURATION half of one field-level encryption configuration — the `FieldLevelEncryptionConfig` document the last mutation stored, beside the version token that mutation handed back — read from the one stored record `GetFieldLevelEncryption` reads, so the two never disagree.",
+     "tests": 19,
+     "issues": [
+      {
+       "id": "20261203T133321Z-cloudfront-2-net-new-causes-getfieldlevelencryptionconfig-reports-the.md",
+       "title": "2 net-new causes — GetFieldLevelEncryptionConfig reports the stored QueryArgProfile forwarding flag as false, and a wrong-type Id on GetFieldLevelEncryptionProfile carries the not-found sentence instead of \"Id format is invalid\""
+      }
+     ]
+    },
+    {
+     "operation": "GetFieldLevelEncryptionProfile",
+     "level": "works",
+     "notes": "Reports one field-level encryption profile from this service's store: its id, the instant it was last written, the configuration it was created with and the version token the last mutation handed back.",
+     "tests": 26
+    },
+    {
+     "operation": "GetFieldLevelEncryptionProfileConfig",
+     "level": "works",
+     "notes": "Reports the CONFIGURATION of one field-level encryption profile from this service's store, beside the version token the last mutation handed back.",
+     "tests": 8
+    },
+    {
+     "operation": "GetFunction",
+     "level": "works",
+     "notes": "This is a READ — it reports the code and the version token of ONE stage of a stored function, materialising nothing and changing nothing, so a later caller sees exactly what this one saw.",
+     "tests": 16
+    },
+    {
+     "operation": "GetInvalidation",
+     "level": "works",
+     "notes": "Reports one stored invalidation of one distribution: the batch exactly as submitted, and the status the clock has given it.",
+     "tests": 55
+    },
+    {
+     "operation": "GetInvalidationForDistributionTenant",
+     "level": "works",
+     "notes": "Reads ONE invalidation created under ONE distribution tenant, from the record the create stored: the id, the batch as submitted and the status the clock owes that batch at the instant of the call.",
+     "tests": 10
+    },
+    {
+     "operation": "GetKeyGroup",
+     "level": "works",
+     "notes": "Reports one key group: \"Gets a key group, including the date and time when the key group was last modified\" — the record `CreateKeyGroup` stored, read by the id the request names.",
+     "tests": 36
+    },
+    {
+     "operation": "GetKeyGroupConfig",
+     "level": "works",
+     "notes": "Reports the CONFIGURATION of the key group an id names — the same stored record `GetKeyGroup` reports, without the identity and `LastModifiedTime` around it — beside the version token the last mutation handed back.",
+     "tests": 7
+    },
+    {
+     "operation": "GetManagedCertificateDetails",
+     "level": "works",
+     "notes": "Reports the CloudFront managed ACM certificate of ONE distribution tenant, from the record the call that requested the certificate stored.",
+     "tests": 8
+    },
+    {
+     "operation": "GetMonitoringSubscription",
+     "level": "works",
+     "notes": "Reports the monitoring subscription associated with the distribution the route names, out of the record `CreateMonitoringSubscription` left behind — a pure read that writes nothing.",
+     "tests": 13
+    },
+    {
+     "operation": "GetOriginAccessControl",
+     "level": "works",
+     "notes": "Reports ONE stored origin access control, read from the record the create left behind: \"Gets a CloudFront origin access control, including its unique identifier.\" A reporting operation — it writes nothing.",
+     "tests": 113
+    },
+    {
+     "operation": "GetOriginAccessControlConfig",
+     "level": "works",
+     "notes": "Reports the CONFIGURATION of ONE stored origin access control, read from the record the create or the last update left behind: \"Gets a CloudFront origin access control configuration.\" A reporting operation — it writes nothing — and it answers with the same version token `GetOriginAccessControl` reports for that control.",
+     "tests": 6
+    },
+    {
+     "operation": "GetOriginRequestPolicy",
+     "level": "works",
+     "notes": "Reports the origin request policy its `Id` names, from the ONE record the create (or the last update) of that policy stored: its id, its `LastModifiedTime`, the configuration as it was submitted, and the version token the last mutation handed back.",
+     "tests": 24
+    },
+    {
+     "operation": "GetOriginRequestPolicyConfig",
+     "level": "works",
+     "notes": "Reports the CONFIGURATION of the origin request policy an id names — the same stored record `GetOriginRequestPolicy` reports, without the identity and `LastModifiedTime` around it — beside the version token the last mutation handed back.",
+     "tests": 6
+    },
+    {
+     "operation": "GetPublicKey",
+     "level": "works",
+     "notes": "Reports the public key an id names, from the record `CreatePublicKey` persisted: the identity it minted, the instant the key was uploaded, the configuration as submitted and the key's current version token.",
+     "tests": 69
+    },
+    {
+     "operation": "GetPublicKeyConfig",
+     "level": "works",
+     "notes": "Reports the configuration of the public key an id names, from `crate::state`: the `PublicKeyConfig` the last mutation stored, beside the version token that mutation handed back — the same pair `GetPublicKey` reports around the key's identity, read from the ONE record so the two reads cannot disagree.",
+     "tests": 9
+    },
+    {
+     "operation": "GetRealtimeLogConfig",
+     "level": "works",
+     "notes": "Reports the real-time log configuration a request addresses, read from the record its create stored — nothing here writes.",
+     "tests": 15
+    },
+    {
+     "operation": "GetResourcePolicy",
+     "level": "works",
+     "notes": "Reads the resource policy attached to the CloudFront resource a `ResourceArn` names, from `crate::state`'s resource-policy slice — the one a `PutResourcePolicy` wrote.",
+     "tests": 23
+    },
+    {
+     "operation": "GetResponseHeadersPolicy",
+     "level": "works",
+     "notes": "Reports the response headers policy an id names, read from the ONE record the create that minted it persisted: the policy's id, its `LastModifiedTime` and the configuration as submitted, beside the version token an `If-Match` is checked against.",
+     "tests": 27
+    },
+    {
+     "operation": "GetResponseHeadersPolicyConfig",
+     "level": "works",
+     "notes": "Reports the configuration of the response headers policy the request's `Id` names, beside its version token: the SAME record `GetResponseHeadersPolicy` answers from, so a policy this account created and one AWS published are both readable here, and an id outside both is the modelled 404.",
+     "tests": 6
+    },
+    {
+     "operation": "GetStreamingDistribution",
+     "level": "works",
+     "notes": "Reports the persisted streaming (RTMP) distribution the request names, at its current version: the record `CreateStreamingDistribution` stored is what this answers from.",
+     "tests": 1
+    },
+    {
+     "operation": "GetStreamingDistributionConfig",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 1
+    },
+    {
+     "operation": "GetTrustStore",
+     "level": "works",
+     "notes": "\"Gets a trust store\": answers from the one stored record the create persisted — the trust store's identity, the number of CA certificates read out of the bundle it was built from, its status at this instant and the version token an `If-Match` against it is checked against.",
+     "tests": 14
+    },
+    {
+     "operation": "GetVpcOrigin",
+     "level": "works",
+     "notes": "\"Get the details of an Amazon CloudFront VPC origin\": REPORTS the VPC origin the stored record holds for the `Id` the route names, with the version token of its last mutation.",
+     "tests": 31
+    },
+    {
+     "operation": "ListAnycastIpLists",
+     "level": "works",
+     "notes": "Every Anycast static IP list a caller can see was created by `CreateAnycastIpList`, so this listing answers from the records the store holds: a store that holds none lists none, and otherwise it reports each list exactly once, in the one total order over the ids they are held under, paging that order with `MaxItems` and `Marker`.",
+     "tests": 8
+    },
+    {
+     "operation": "ListCachePolicies",
+     "level": "works",
+     "notes": "Enumerates the cache policies this account can attach to a cache behaviour, one page at a time.",
+     "tests": 21
+    },
+    {
+     "operation": "ListCloudFrontOriginAccessIdentities",
+     "level": "works",
+     "notes": "Reports one page of the origin access identities this account's stored records hold, ordered by id: `MaxItems` is the page size, `Marker` is the identity id the previous page ended at, and `NextMarker` is the id this page ended at when more of them remain.",
+     "tests": 6
+    },
+    {
+     "operation": "ListConflictingAliases",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 4
+    },
+    {
+     "operation": "ListConnectionFunctions",
+     "level": "works",
+     "notes": "The listing answers from the connection functions `crate::state` holds, each item projected from the STAGE record the request asks for, served one page at a time with the id the page ended at as the resume point.",
+     "tests": 6
+    },
+    {
+     "operation": "ListConnectionGroups",
+     "level": "works",
+     "notes": "Enumerates the persisted connection groups, one page at a time: `MaxItems` is the page size, `Marker` is the connection group id the previous page ended at, `NextMarker` arrives exactly when groups remain, and `AssociationFilter` narrows the listing to the groups associated with one Anycast static IP list.",
+     "tests": 3
+    },
+    {
+     "operation": "ListContinuousDeploymentPolicies",
+     "level": "works",
+     "notes": "Enumerates the persisted continuous deployment policies, one page at a time: `MaxItems` is the page size, `Marker` is the policy id the previous page ended at, and `NextMarker` arrives exactly when policies remain.",
+     "tests": 5
+    },
+    {
+     "operation": "ListDistributionTenants",
+     "level": "works",
+     "notes": "Enumerates the persisted distribution tenants of this account, a page at a time: `MaxItems` is the page size, `Marker` is the tenant id the previous page ended at, and `NextMarker` arrives exactly when tenants remain.",
+     "tests": 18
+    },
+    {
+     "operation": "ListDistributionTenantsByCustomization",
+     "level": "works",
+     "notes": "Enumerates the persisted distribution tenants associated with ONE customization, a page at a time: the request names either the ACM certificate ARN or the WAF web ACL ARN to filter by, `MaxItems` is the page size, `Marker` is the tenant id the previous page ended at, and `NextMarker` arrives exactly when tenants remain.",
+     "tests": 4
+    },
+    {
+     "operation": "ListDistributions",
+     "level": "works",
+     "notes": "Enumerates the persisted distributions, one page at a time: `MaxItems` is the page size, `Marker` is the distribution id the previous page ended at, and `NextMarker` arrives exactly when distributions remain.",
+     "tests": 36
+    },
+    {
+     "operation": "ListDistributionsByAnycastIpListId",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 1
+    },
+    {
+     "operation": "ListDistributionsByCachePolicyId",
+     "level": "works",
+     "notes": "Enumerates the IDS of the persisted distributions that are associated with one cache policy: a distribution is associated with the policy when one of its cache behaviours — the default one or an ordered one — names the policy in `CachePolicyId`.",
+     "tests": 2
+    },
+    {
+     "operation": "ListDistributionsByConnectionFunction",
+     "level": "works",
+     "notes": "Enumerates the persisted distributions that are attached to ONE connection function: a distribution is attached when its stored configuration's `ConnectionFunctionAssociation` names that connection function's id.",
+     "tests": 1
+    },
+    {
+     "operation": "ListDistributionsByConnectionMode",
+     "level": "works",
+     "notes": "Enumerates the persisted distributions whose CONNECTION MODE is the one the path names, one page at a time: the mode a distribution is listed under is the tenancy its stored configuration describes, `MaxItems` is the page size, `Marker` is the distribution id the previous page ended at, and `NextMarker` arrives exactly when matching distributions remain.",
+     "tests": 8
+    },
+    {
+     "operation": "ListDistributionsByKeyGroup",
+     "level": "works",
+     "notes": "Enumerates the IDS of the persisted distributions that reference one key group: a distribution references the group when one of its cache behaviours — the default one or an ordered one — names it among the `TrustedKeyGroups` it trusts.",
+     "tests": 6
+    },
+    {
+     "operation": "ListDistributionsByOriginRequestPolicyId",
+     "level": "works",
+     "notes": "Enumerates the IDS of the persisted distributions that are associated with one origin request policy: a distribution is associated with the policy when one of its cache behaviours — the default one or an ordered one — names the policy in `OriginRequestPolicyId`.",
+     "tests": 4
+    },
+    {
+     "operation": "ListDistributionsByOwnedResource",
+     "level": "works",
+     "notes": "Enumerates the persisted distributions that are associated with ONE resource this account owns and has SHARED with other accounts, addressed by that resource's ARN, one page at a time — each entry \"pairs a CloudFront distribution ID with its owning Amazon Web Services account ID\".",
+     "tests": 5
+    },
+    {
+     "operation": "ListDistributionsByRealtimeLogConfig",
+     "level": "works",
+     "notes": "Enumerates the persisted distributions that send a cache behaviour's logs through one real-time log configuration: a distribution is associated with the configuration when one of its cache behaviours — the default one or an ordered one — names that configuration's ARN in `RealtimeLogConfigArn`.",
+     "tests": 4
+    },
+    {
+     "operation": "ListDistributionsByResponseHeadersPolicyId",
+     "level": "works",
+     "notes": "Enumerates the IDS of the persisted distributions that are associated with one response headers policy: a distribution is associated with the policy when one of its cache behaviours — the default one or an ordered one — names the policy in `ResponseHeadersPolicyId`.",
+     "tests": 4
+    },
+    {
+     "operation": "ListDistributionsByTrustStore",
+     "level": "works",
+     "notes": "Enumerates the persisted distributions that validate viewer certificates against ONE trust store, one page at a time: a distribution is listed exactly when its stored `DistributionConfig$ViewerMtlsConfig$TrustStoreConfig$TrustStoreId` is the trust store's own minted `Id`, so a distribution configuring no viewer mTLS is listed under no trust store at all.",
+     "tests": 4
+    },
+    {
+     "operation": "ListDistributionsByVpcOriginId",
+     "level": "works",
+     "notes": "Enumerates the IDS of the persisted distributions that are associated with one VPC origin: a distribution is associated with it when one of the origins of its stored configuration names the VPC origin in `VpcOriginConfig$VpcOriginId`.",
+     "tests": 2
+    },
+    {
+     "operation": "ListDistributionsByWebACLId",
+     "level": "works",
+     "notes": "Enumerates the persisted distributions that are associated with ONE WAF web ACL, one page at a time: a distribution is listed exactly when its stored `DistributionConfig$WebACLId` equals the identifier the path names, and the sentinel `null` lists the distributions associated with no web ACL at all.",
+     "tests": 6
+    },
+    {
+     "operation": "ListDomainConflicts",
+     "level": "works",
+     "notes": "Reports the domain associations this service holds that CONFLICT with a domain, read from the stored records every one of those associations was written by.",
+     "tests": 3
+    },
+    {
+     "operation": "ListFieldLevelEncryptionConfigs",
+     "level": "works",
+     "notes": "Reports one page of the field-level encryption configurations this account holds, read from the records `CreateFieldLevelEncryptionConfig` persisted — so a configuration is listed because it is STORED, never because a request mentioned it.",
+     "tests": 9
+    },
+    {
+     "operation": "ListFieldLevelEncryptionProfiles",
+     "level": "works",
+     "notes": "Lists the field-level encryption profiles this account's `CreateFieldLevelEncryptionProfile` calls stored, a page at a time: each summary is read from the stored record, never from the request being served.",
+     "tests": 10
+    },
+    {
+     "operation": "ListFunctions",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 6
+    },
+    {
+     "operation": "ListInvalidations",
+     "level": "works",
+     "notes": "Enumerates the invalidations persisted under ONE distribution, one page at a time: the page is cut at `MaxItems` (bounded by this emulator's own ceiling), the order is the documented one - most recent first - and `Marker` names the invalidation the previous page ended at, so walking the pages enumerates every invalidation of that distribution exactly once.",
+     "tests": 46
+    },
+    {
+     "operation": "ListInvalidationsForDistributionTenant",
+     "level": "works",
+     "notes": "Enumerates the invalidations persisted under ONE distribution tenant, one page at a time: the page is cut at `MaxItems` (bounded by this emulator's own ceiling), the order is the documented one — most recent first — and `Marker` names the invalidation the previous page ended at, so walking the pages enumerates every invalidation of that tenant exactly once.",
+     "tests": 7
+    },
+    {
+     "operation": "ListKeyGroups",
+     "level": "works",
+     "notes": "Enumerates the key groups this account holds, one page at a time: the page is cut at `MaxItems` (bounded by this emulator's own ceiling), the order is the stored total order over ids, and `Marker` names the key group the previous page ended at, so walking the pages enumerates every group exactly once.",
+     "tests": 8
+    },
+    {
+     "operation": "ListKeyValueStores",
+     "level": "works",
+     "notes": "Enumerates the key value stores this account holds, one page at a time.",
+     "tests": 5
+    },
+    {
+     "operation": "ListOriginAccessControls",
+     "level": "works",
+     "notes": "Enumerates the origin access controls this account holds, one page at a time: the page is cut at `MaxItems` (bounded by this emulator's own ceiling), the order is the stored total order over ids, and `Marker` names the control the previous page ended at, so walking the pages enumerates every control exactly once.",
+     "tests": 10
+    },
+    {
+     "operation": "ListOriginRequestPolicies",
+     "level": "works",
+     "notes": "Enumerates the origin request policies this account holds, one page at a time: the page is cut at `MaxItems` (bounded by this listing's own default page size), the order is the published catalog's own order followed by the account's policies by id, and `Marker` names the policy the previous page ended at, so walking the pages enumerates every policy exactly once.",
+     "tests": 7
+    },
+    {
+     "operation": "ListPublicKeys",
+     "level": "works",
+     "notes": "Enumerates the public keys this account holds, one page at a time: the page is cut at `MaxItems` (bounded by this emulator's own ceiling), the order is the stored total order over ids, and `Marker` names the public key the previous page ended at, so walking the pages enumerates every key exactly once.",
+     "tests": 10
+    },
+    {
+     "operation": "ListRealtimeLogConfigs",
+     "level": "works",
+     "notes": "Enumerates the real-time log configurations this account created, one page at a time.",
+     "tests": 5
+    },
+    {
+     "operation": "ListResponseHeadersPolicies",
+     "level": "works",
+     "notes": "Enumerates the response headers policies this account can use, one page at a time: the policies AWS created, which every account holds under the identifiers AWS publishes, together with the ones this account created.",
+     "tests": 5
+    },
+    {
+     "operation": "ListStreamingDistributions",
+     "level": "works",
+     "notes": "Enumerates the persisted streaming (RTMP) distributions, one page at a time: `MaxItems` is the page size, `Marker` is the streaming distribution id the previous page ended at, and `NextMarker` arrives exactly when distributions remain.",
+     "tests": 3
+    },
+    {
+     "operation": "ListTagsForResource",
+     "level": "works",
+     "notes": "Reports the tag set associated with one CloudFront resource, named by its ARN.",
+     "tests": 16
+    },
+    {
+     "operation": "ListTrustStores",
+     "level": "works",
+     "notes": "\"Lists trust stores\": enumerates the persisted trust stores, one page at a time — `MaxItems` bounds the page, `Marker` is the trust store id the previous page ended at, and `NextMarker` arrives exactly when trust stores remain.",
+     "tests": 3
+    },
+    {
+     "operation": "ListVpcOrigins",
+     "level": "works",
+     "notes": "\"List the CloudFront VPC origins in your account\": ONE page of the VPC origins this service holds, read from the stored records — so a listing and a read of any one of its entries report the same id, ARN, status and endpoint, and a VPC origin a delete removed is listed by neither.",
+     "tests": 8
+    },
+    {
+     "operation": "PublishConnectionFunction",
+     "level": "works",
+     "notes": "A publish COPIES the `DEVELOPMENT` stage of the connection function the `Id` names into its `LIVE` stage — guarded by an `If-Match` against the version token of the stage it reads — and reports the summary of the stage it wrote, read back from `crate::state`.",
+     "tests": 5
+    },
+    {
+     "operation": "PublishFunction",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 26
+    },
+    {
+     "operation": "PutResourcePolicy",
+     "level": "works",
+     "notes": "Attaches the submitted `PolicyDocument` to the CloudFront resource `ResourceArn` names, in `crate::state`'s resource-policy slice, so a later `GetResourcePolicy` on that ARN answers from the one stored record.",
+     "tests": 22
+    },
+    {
+     "operation": "TagResource",
+     "level": "works",
+     "notes": "Associates the tags a request names with one CloudFront resource, named by its ARN.",
+     "tests": 106
+    },
+    {
+     "operation": "TestConnectionFunction",
+     "level": "works",
+     "notes": "A test RUNS the stored connection function code over the connection object the request carries — on the JavaScript engine embedded in this process — and reports what that run produced: the DECISION it took on the connection, the lines it logged, the error it raised and how much of the allowed execution time it took.",
+     "tests": 2
+    },
+    {
+     "operation": "TestFunction",
+     "level": "works",
+     "notes": "A test RUNS the stored function code over the event object the request carries — on the JavaScript engine embedded in this process — and reports what that run produced: the event object the function returned, the lines it logged, the error it raised and how much of the allowed execution time it took.",
+     "tests": 18
+    },
+    {
+     "operation": "UntagResource",
+     "level": "works",
+     "notes": "Removes from one CloudFront resource, named by its ARN, the tags whose keys the request names.",
+     "tests": 6
+    },
+    {
+     "operation": "UpdateAnycastIpList",
+     "level": "works",
+     "notes": "Updates the Anycast static IP list `Id` names: the address type and the IPAM CIDR ranges it runs under become the ones submitted, the list re-enters its transient status while they reach the edge locations, and a fresh version token is minted.",
+     "tests": 3
+    },
+    {
+     "operation": "UpdateCachePolicy",
+     "level": "works",
+     "notes": "Replaces the configuration of the cache policy an id names, WHOLE: \"all the fields are updated with the values provided in the request.",
+     "tests": 6
+    },
+    {
+     "operation": "UpdateCloudFrontOriginAccessIdentity",
+     "level": "works",
+     "notes": "Replaces an origin access identity's stored configuration under an `If-Match` precondition: the submitted configuration becomes what a later `GetCloudFrontOriginAccessIdentity` and `GetCloudFrontOriginAccessIdentityConfig` answer with, and the mutation hands back a fresh version token.",
+     "tests": 9
+    },
+    {
+     "operation": "UpdateConnectionFunction",
+     "level": "works",
+     "notes": "An update REPLACES the code and the configuration of the `DEVELOPMENT` stage of the stored connection function its `Id` names, once the submitted version matches the one that stage holds, and mints a FRESH version token for it, so every later read of that stage answers from the record this call wrote, while the connection function's identity, its tags and its `LIVE` stage are left exactly as they stand.",
+     "tests": 4
+    },
+    {
+     "operation": "UpdateConnectionGroup",
+     "level": "works",
+     "notes": "Updates the connection group `Id` names: the settings the request states become the stored ones, the group re-enters its transient status while they reach the edge locations, and a fresh version token is minted.",
+     "tests": 21
+    },
+    {
+     "operation": "UpdateContinuousDeploymentPolicy",
+     "level": "works",
+     "notes": "Replaces the configuration of the continuous deployment policy an id names, WHOLE: \"when you update a continuous deployment policy configuration, all the fields are updated with the values that are provided in the request.",
+     "tests": 2
+    },
+    {
+     "operation": "UpdateDistribution",
+     "level": "partial",
+     "notes": "Replaces a distribution's stored configuration under an `If-Match` precondition: the new configuration becomes what a later read returns, the distribution is `InProgress` again until the clock owes it `Deployed`, and the mutation hands back a fresh version token.",
+     "tests": 370,
+     "issues": [
+      {
+       "id": "20261028T081611Z-cloudfront-the-unqualified-lambda-edge-arn-rejection-check.md",
+       "title": "the unqualified-Lambda@Edge-ARN rejection check never completes — the distribution's edge domain answers nothing, so the post-rejection positive control exhausts the whole budget"
+      }
+     ]
+    },
+    {
+     "operation": "UpdateDistributionTenant",
+     "level": "works",
+     "notes": "Updates a distribution tenant, and PERSISTS what it changed: the record this handler rewrites is what every later read of the tenant answers from.",
+     "tests": 39
+    },
+    {
+     "operation": "UpdateDistributionWithStagingConfig",
+     "level": "works",
+     "notes": "Promotes a staging distribution's persisted configuration onto its primary distribution: the primary's stored configuration becomes the STAGING distribution's, except for the members that belong to the primary's own identity and deployment workflow (`CallerReference`, `Aliases`, `ContinuousDeploymentPolicyId`, `Staging`), which it retains; the continuous deployment policy the primary names is then disabled, the primary re-enters propagation, and the call hands back a fresh version token.",
+     "tests": 2
+    },
+    {
+     "operation": "UpdateDomainAssociation",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 2
+    },
+    {
+     "operation": "UpdateFieldLevelEncryptionConfig",
+     "level": "works",
+     "notes": "Replaces the stored configuration of the field-level encryption CONFIGURATION an id names, under an `If-Match` precondition, and reports the record as it then stands — read from `crate::state` rather than from the request.",
+     "tests": 3
+    },
+    {
+     "operation": "UpdateFieldLevelEncryptionProfile",
+     "level": "works",
+     "notes": "Replaces the stored configuration of the field-level encryption profile an id names, under an `If-Match` precondition, and reports the record as it then stands — read from `crate::state` rather than from the request.",
+     "tests": 2
+    },
+    {
+     "operation": "UpdateFunction",
+     "level": "works",
+     "notes": "Replaces the code and the configuration of the `DEVELOPMENT` stage of one stored function under the `If-Match` precondition — the function the URI label names is looked up in this service's state, the submitted version token is compared against the one that stage currently carries, the code and the configuration are refused at the same published quotas a create is refused at, and only then is the stage written, `LastModifiedTime` moved to now and a fresh version token minted.",
+     "tests": 8
+    },
+    {
+     "operation": "UpdateKeyGroup",
+     "level": "works",
+     "notes": "Replaces the configuration of the key group an id names, WHOLE: \"when you update a key group, all the fields are updated with the values provided in the request.",
+     "tests": 11
+    },
+    {
+     "operation": "UpdateKeyValueStore",
+     "level": "works",
+     "notes": "Replaces the comment of one key value store under the `If-Match` precondition: the store the URI label names is looked up in this service's state, the submitted version token is compared against the one that store currently carries, and only then is the comment written, `LastModifiedTime` moved to now and a fresh version token minted.",
+     "tests": 4
+    },
+    {
+     "operation": "UpdateOriginAccessControl",
+     "level": "works",
+     "notes": "Replaces the configuration of the origin access control an id names, WHOLE: the operation's payload is a complete `OriginAccessControlConfig`, so the stored configuration becomes the submitted one down to the members it leaves out, and a fresh version token is minted — \"the new version of the origin access control after it has been updated\" — which is the one a later `If-Match` against this control is checked against.",
+     "tests": 11
+    },
+    {
+     "operation": "UpdateOriginRequestPolicy",
+     "level": "works",
+     "notes": "Replaces the configuration of the origin request policy an id names, WHOLE: \"all the fields are updated with the values provided in the request.",
+     "tests": 7
+    },
+    {
+     "operation": "UpdatePublicKey",
+     "level": "works",
+     "notes": "Replaces the configuration of the public key an id names and reports the record as it then stands, read from `crate::state` rather than from the request.",
+     "tests": 6
+    },
+    {
+     "operation": "UpdateRealtimeLogConfig",
+     "level": "works",
+     "notes": "Replaces the parameters of the real-time log configuration a request addresses and reports the record as it now stands, so every later read answers from the updated record.",
+     "tests": 6
+    },
+    {
+     "operation": "UpdateResponseHeadersPolicy",
+     "level": "works",
+     "notes": "\"Updates a response headers policy.",
+     "tests": 6
+    },
+    {
+     "operation": "UpdateStreamingDistribution",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "UpdateTrustStore",
+     "level": "works",
+     "notes": "\"Updates a trust store\": a CONDITIONAL write of the one record the create persisted, under the optimistic-concurrency precondition every conditional write of this service runs under.",
+     "tests": 2
+    },
+    {
+     "operation": "UpdateVpcOrigin",
+     "level": "works",
+     "notes": "\"Update an Amazon CloudFront VPC origin in your account\": a CONDITIONAL replacement of the one document a VPC origin carries.",
+     "tests": 1
+    },
+    {
+     "operation": "VerifyDnsConfiguration",
+     "level": "works",
+     "notes": "## What this operation reports",
+     "tests": 6
+    }
+   ]
+  },
+  {
+   "service": "cloudfrontkeyvaluestore",
+   "name": "Amazon CloudFront KeyValueStore",
+   "operations": [
+    {
+     "operation": "DeleteKey",
+     "level": "works",
+     "notes": "Removes one key from the store under an `If-Match` check against the store's current `ETag`, then answers the recomputed counts and the store's NEW version.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeKeyValueStore",
+     "level": "works",
+     "notes": "Reports the metadata of the key value store `KvsARN` names, computed from the persisted store: `ItemCount` and `TotalSizeInBytes` are derived from the pairs it actually holds, and `ETag` carries the store's CURRENT version identifier — the value a caller then spends as `If-Match` on `PutKey` / `DeleteKey` / `UpdateKeys`.",
+     "tests": 0
+    },
+    {
+     "operation": "GetKey",
+     "level": "works",
+     "notes": "Returns one stored pair verbatim, together with the store's current `ItemCount` and `TotalSizeInBytes`.",
+     "tests": 0
+    },
+    {
+     "operation": "ListKeys",
+     "level": "works",
+     "notes": "Enumerates the store's pairs in key order, at most `MaxResults` per page (the model's default is 10).",
+     "tests": 0
+    },
+    {
+     "operation": "PutKey",
+     "level": "works",
+     "notes": "Inserts or replaces one key in the store `KvsARN` names, under an `If-Match` check against the store's current `ETag` — ETag-based optimistic concurrency is this API's central contract.",
+     "tests": 0
+    },
+    {
+     "operation": "UpdateKeys",
+     "level": "works",
+     "notes": "Applies a whole batch of puts and deletes under ONE `If-Match` check and ONE new version.",
+     "tests": 0
+    }
+   ]
+  },
+  {
    "service": "cloudtrail",
    "name": "AWS CloudTrail",
    "operations": [
@@ -10425,6 +11497,408 @@
      "level": "none",
      "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
      "tests": 0
+    }
+   ]
+  },
+  {
+   "service": "wafv2",
+   "name": "AWS WAFV2",
+   "operations": [
+    {
+     "operation": "AssociateWebACL",
+     "level": "works",
+     "notes": "Puts a web ACL in front of a protected resource, so later reads report the binding and the resource is covered by that web ACL.",
+     "tests": 48
+    },
+    {
+     "operation": "CheckCapacity",
+     "level": "works",
+     "notes": "Reports the web ACL capacity units (WCUs) a rule list consumes, computed from the rules in the request and from the capacity of every rule group they reference in this service's state.",
+     "tests": 19
+    },
+    {
+     "operation": "CreateAPIKey",
+     "level": "partial",
+     "notes": "Mints one API key for the token domains the request names, stores it under the requested `Scope`, and answers the key value it stored — the record beside the key is what `ListAPIKeys` enumerates and what `GetDecryptedAPIKey` reads the key's definition back out of.",
+     "tests": 15,
+     "issues": [
+      {
+       "id": "20261201T103020Z-wafv2-synthesized-api-key-and-captcha-integration-values.md",
+       "title": "synthesized API-key and CAPTCHA-integration values diverge — fixed-width key envelope and an unresolvable ApplicationIntegrationURL host"
+      }
+     ]
+    },
+    {
+     "operation": "CreateIPSet",
+     "level": "works",
+     "notes": "Mints an IPSet under `(Scope, Name)` and persists it in `crate::state`.",
+     "tests": 39
+    },
+    {
+     "operation": "CreateRegexPatternSet",
+     "level": "works",
+     "notes": "Mints a RegexPatternSet under `(Scope, Name)` and persists it in `crate::state`.",
+     "tests": 13
+    },
+    {
+     "operation": "CreateRuleGroup",
+     "level": "works",
+     "notes": "Creates a rule group and persists it, so `GetRuleGroup` reads it back and a web ACL rule can reference it by ARN.",
+     "tests": 29
+    },
+    {
+     "operation": "CreateWebACL",
+     "level": "works",
+     "notes": "Mints a WebACL under `(Scope, Name)` and persists the whole thing — rules included — so `GetWebACL` hands back exactly what was created.",
+     "tests": 192
+    },
+    {
+     "operation": "DeleteAPIKey",
+     "level": "works",
+     "notes": "Deletes the API key `(Scope, APIKey)` names, so `ListAPIKeys` and `GetDecryptedAPIKey` no longer report it.",
+     "tests": 14
+    },
+    {
+     "operation": "DeleteFirewallManagerRuleGroups",
+     "level": "works",
+     "notes": "Clears both Firewall Manager rule group lists of the WebACL named by `WebACLArn` once its `WebACLLockToken` still matches the stored one, and answers the rotated token as `NextWebACLLockToken`.",
+     "tests": 2
+    },
+    {
+     "operation": "DeleteIPSet",
+     "level": "works",
+     "notes": "Deletes the IPSet named by `(Scope, Name, Id)` once its `LockToken` still matches the stored one.",
+     "tests": 31
+    },
+    {
+     "operation": "DeleteLoggingConfiguration",
+     "level": "works",
+     "notes": "Takes the logging configuration of the web ACL its `ResourceArn` names away, under the `LogScope` the request addresses.",
+     "tests": 11
+    },
+    {
+     "operation": "DeletePermissionPolicy",
+     "level": "works",
+     "notes": "Removes the IAM policy `PutPermissionPolicy` attached to the rule group its `ResourceArn` names.",
+     "tests": 5
+    },
+    {
+     "operation": "DeleteRegexPatternSet",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 10
+    },
+    {
+     "operation": "DeleteRuleGroup",
+     "level": "works",
+     "notes": "Deletes the rule group named by `(Scope, Name, Id)` once its `LockToken` still matches the stored one.",
+     "tests": 15
+    },
+    {
+     "operation": "DeleteWebACL",
+     "level": "works",
+     "notes": "Deletes the WebACL named by `(Scope, Name, Id)` once its `LockToken` still matches the stored one.",
+     "tests": 173
+    },
+    {
+     "operation": "DescribeAllManagedProducts",
+     "level": "works",
+     "notes": "Reports every managed product the service publishes in the requested `Scope`: one `ManagedProductDescriptor` per product of EITHER vendor family — the Amazon Web Services Marketplace sellers' listings and the Amazon Web Services Managed Rules rule groups — in the order the catalogue publishes them.",
+     "tests": 3
+    },
+    {
+     "operation": "DescribeManagedProductsByVendor",
+     "level": "works",
+     "notes": "Reports the managed products published by ONE vendor: the products of this service's catalogue whose publishing vendor is the requested `VendorName`, as the same `ManagedProductDescriptor` projection `DescribeAllManagedProducts` reports for the whole catalogue, in the order that catalogue publishes them.",
+     "tests": 2
+    },
+    {
+     "operation": "DescribeManagedRuleGroup",
+     "level": "works",
+     "notes": "Reports the high-level information a VENDOR publishes about one of its managed rule groups: the group the `(VendorName, Name)` pair names, at the version the request names or at the vendor's default, with the capacity a web ACL spends to run it, the rules it runs, the labels those rules add and match, and the topic a change to the group is announced on.",
+     "tests": 8
+    },
+    {
+     "operation": "DisassociateWebACL",
+     "level": "works",
+     "notes": "Takes the web ACL away from a protected resource, leaving it unprotected.",
+     "tests": 48
+    },
+    {
+     "operation": "GenerateMobileSdkReleaseUrl",
+     "level": "works",
+     "notes": "Answers the download URL of one release of the mobile SDK this account holds — or refuses the call when the account may not use the mobile SDK, the same gate `ListMobileSdkReleases` consults, so no URL is ever handed to an account that is refused the catalogue.",
+     "tests": 3
+    },
+    {
+     "operation": "GetDecryptedAPIKey",
+     "level": "works",
+     "notes": "Answers the API key the request names \"in decrypted form\": the token domains the key was DEFINED with and the instant it was created, both read out of the key's stored record — the only place they are kept, since the key value itself is opaque.",
+     "tests": 10
+    },
+    {
+     "operation": "GetEvent",
+     "level": "works",
+     "notes": "The details of ONE API security event, as WAF's own analysis of the traffic the named web ACL inspected recorded it.",
+     "tests": 0
+    },
+    {
+     "operation": "GetEventActor",
+     "level": "works",
+     "notes": "The details of ONE event actor — a client WAF's API security analysis recognised in the traffic a web ACL inspected.",
+     "tests": 0
+    },
+    {
+     "operation": "GetIPSet",
+     "level": "works",
+     "notes": "Answers the stored IPSet for `(Scope, Name, Id)`, with its current `LockToken`.",
+     "tests": 35
+    },
+    {
+     "operation": "GetLoggingConfiguration",
+     "level": "works",
+     "notes": "Reads back the logging configuration of the web ACL its `ResourceArn` names, under the `LogScope` the request addresses.",
+     "tests": 11
+    },
+    {
+     "operation": "GetManagedRuleSet",
+     "level": "works",
+     "notes": "Reads back the managed rule set `(Scope, Name, Id)` names, with its current optimistic-lock token.",
+     "tests": 4
+    },
+    {
+     "operation": "GetMobileSdkRelease",
+     "level": "works",
+     "notes": "Reports one release of the mobile SDK this account holds — or refuses the call when the account may not use the mobile SDK, the same gate `ListMobileSdkReleases` consults.",
+     "tests": 3
+    },
+    {
+     "operation": "GetPermissionPolicy",
+     "level": "works",
+     "notes": "Reads back the IAM policy `PutPermissionPolicy` attached to the rule group its `ResourceArn` names.",
+     "tests": 5
+    },
+    {
+     "operation": "GetRateBasedStatementManagedKeys",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 5
+    },
+    {
+     "operation": "GetRegexPatternSet",
+     "level": "works",
+     "notes": "Answers the RegexPatternSet stored under `(Scope, Name, Id)`, with the current optimistic-lock token, from `crate::state`.",
+     "tests": 14
+    },
+    {
+     "operation": "GetRevenueStatistics",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 5
+    },
+    {
+     "operation": "GetRevenueStatisticsSummary",
+     "level": "works",
+     "notes": "\"A summary of monetization revenue for the specified time window\" (`RevenueBreakdown`): ONE aggregate over the scope's settlement ledger — the transactions whose settlement instant the `TimeWindow` contains and which satisfy every filter the request applied, the same selection a settlement listing reports.",
+     "tests": 5
+    },
+    {
+     "operation": "GetRevenueStatisticsTimeSeries",
+     "level": "works",
+     "notes": "\"Time series data for monetization revenue\" (`DataPoints`): the scope's settlement ledger — the transactions whose settlement instant the `TimeWindow` contains and which satisfy every filter the request applied, the same selection a settlement listing and the revenue summary report — aggregated into \"data points aggregated at the specified interval\": one point per `Interval`-wide bucket that holds a transaction, and, when the request names a `GroupBy` dimension, one per value of that dimension within the bucket.",
+     "tests": 5
+    },
+    {
+     "operation": "GetRuleGroup",
+     "level": "works",
+     "notes": "Reads a stored rule group back, by its ARN or by its (Scope, Name, Id) triple.",
+     "tests": 22
+    },
+    {
+     "operation": "GetSampledRequests",
+     "level": "works",
+     "notes": "Reports a sample of the web requests a stored web ACL inspected, over the time range WAF actually sampled.",
+     "tests": 21
+    },
+    {
+     "operation": "GetTopPathStatisticsByTraffic",
+     "level": "works",
+     "notes": "The top URI paths the bot traffic of ONE stored web ACL asked for over ONE time window.",
+     "tests": 8
+    },
+    {
+     "operation": "GetWebACL",
+     "level": "works",
+     "notes": "Answers the stored WebACL, resolved either by `(Scope, Name, Id)` or by `ARN`, together with its current `LockToken`, and with the account's `ApplicationIntegrationURL` for a web ACL that integrates with the application it protects.",
+     "tests": 186
+    },
+    {
+     "operation": "GetWebACLForResource",
+     "level": "works",
+     "notes": "Reports the web ACL that is in front of a protected resource.",
+     "tests": 32
+    },
+    {
+     "operation": "ListAPIKeys",
+     "level": "works",
+     "notes": "Enumerates the API keys stored under the requested `Scope`, in the order they were created, one page at a time: at most `Limit` summaries, resuming after `NextMarker`.",
+     "tests": 8
+    },
+    {
+     "operation": "ListAvailableManagedRuleGroupVersions",
+     "level": "works",
+     "notes": "Answers the versions the VENDOR of a managed rule group offers of it, newest first, one page at a time, beside the name of the version that is currently the default.",
+     "tests": 7
+    },
+    {
+     "operation": "ListAvailableManagedRuleGroups",
+     "level": "works",
+     "notes": "Answers the managed rule groups that are available to use, one page at a time.",
+     "tests": 8
+    },
+    {
+     "operation": "ListEventActors",
+     "level": "works",
+     "notes": "The clients WAF's API security analysis recognised in the traffic this account's web ACLs inspected.",
+     "tests": 0
+    },
+    {
+     "operation": "ListEvents",
+     "level": "works",
+     "notes": "The API security events of a whole account, as WAF's own analysis of the traffic its web ACLs inspected recorded them.",
+     "tests": 0
+    },
+    {
+     "operation": "ListEventsByWebACL",
+     "level": "works",
+     "notes": "The API security events of ONE web ACL, as WAF's own analysis of the traffic that web ACL inspected recorded them.",
+     "tests": 0
+    },
+    {
+     "operation": "ListIPSets",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 7
+    },
+    {
+     "operation": "ListLoggingConfigurations",
+     "level": "works",
+     "notes": "Lists the logging configurations of the web ACLs in `Scope`, a page at a time, for the `LogScope` the request addresses.",
+     "tests": 3
+    },
+    {
+     "operation": "ListManagedRuleSets",
+     "level": "works",
+     "notes": "Lists the managed rule sets of the account in `Scope`, a page at a time, as `ManagedRuleSetSummary` entries.",
+     "tests": 6
+    },
+    {
+     "operation": "ListMobileSdkReleases",
+     "level": "works",
+     "notes": "Reports the mobile SDK releases this account holds for the device platform the request names, one page at a time — or refuses the call when the account may not use the mobile SDK, which is the one gate the whole mobile-SDK family consults.",
+     "tests": 4
+    },
+    {
+     "operation": "ListRegexPatternSets",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 2
+    },
+    {
+     "operation": "ListResourcesForWebACL",
+     "level": "works",
+     "notes": "Reports the resources one web ACL is in front of, of ONE resource type.",
+     "tests": 6
+    },
+    {
+     "operation": "ListRuleGroups",
+     "level": "works",
+     "notes": "Enumerates the RuleGroups stored under the requested `Scope`, ordered by name, one page at a time: at most `Limit` summaries, resuming after `NextMarker`.",
+     "tests": 3
+    },
+    {
+     "operation": "ListSettlementRecords",
+     "level": "works",
+     "notes": "The individual settlement transactions of ONE scope over ONE time window: \"each record represents a single payment transaction between a client and your protected resource\".",
+     "tests": 6
+    },
+    {
+     "operation": "ListTagsForResource",
+     "level": "works",
+     "notes": "Reports the tags the resource its `ResourceARN` names carries, one page at a time.",
+     "tests": 14
+    },
+    {
+     "operation": "ListWebACLs",
+     "level": "works",
+     "notes": "Enumerates the WebACLs stored under the requested `Scope`, ordered by name, one page at a time: at most `Limit` summaries, resuming after `NextMarker`.",
+     "tests": 35
+    },
+    {
+     "operation": "PutLoggingConfiguration",
+     "level": "works",
+     "notes": "Puts the logging configuration the request describes in front of the web ACL its `ResourceArn` names, replacing whatever that web ACL carried under the same `LogScope`, and answers it as stored.",
+     "tests": 11
+    },
+    {
+     "operation": "PutManagedRuleSetVersions",
+     "level": "works",
+     "notes": "Publishes versions of the managed rule set `(Scope, Name, Id)` names, once its `LockToken` still matches the stored one.",
+     "tests": 4
+    },
+    {
+     "operation": "PutPermissionPolicy",
+     "level": "works",
+     "notes": "Attaches an IAM policy to the rule group its `ResourceArn` names, so the rule group can be shared with other accounts.",
+     "tests": 5
+    },
+    {
+     "operation": "TagResource",
+     "level": "works",
+     "notes": "Associates the tags of the request with the resource its `ResourceARN` names: a key the resource already carries takes the new value and a key it does not carry is added, while a key under the prefix AWS reserves for its own system tags is refused before anything is stored.",
+     "tests": 8
+    },
+    {
+     "operation": "UntagResource",
+     "level": "works",
+     "notes": "Disassociates from the resource its `ResourceARN` names exactly the tags whose keys the request lists, leaving every other tag the resource carries alone: a key the resource does not carry is removed vacuously, so the call is idempotent, and a key under the prefix AWS reserves for its own system tags is refused before anything is removed.",
+     "tests": 4
+    },
+    {
+     "operation": "UpdateIPSet",
+     "level": "works",
+     "notes": "Replaces the mutable specification of the IPSet named by `(Scope, Name, Id)` wholesale — the `Addresses` submitted become the set's whole membership, and `Description` is cleared when the call omits it — and answers the rotated `NextLockToken`.",
+     "tests": 14
+    },
+    {
+     "operation": "UpdateManagedRuleSetVersionExpiryDate",
+     "level": "works",
+     "notes": "Sets the expiry of one published version of the managed rule set `(Scope, Name, Id)` names, once its `LockToken` still matches the stored one.",
+     "tests": 2
+    },
+    {
+     "operation": "UpdateRegexPatternSet",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 6
+    },
+    {
+     "operation": "UpdateRuleGroup",
+     "level": "works",
+     "notes": "Replaces the stored rule group `(Scope, Name, Id)` names with what the request describes, once its `LockToken` still matches the stored one.",
+     "tests": 7
+    },
+    {
+     "operation": "UpdateWebACL",
+     "level": "partial",
+     "notes": "Overwrites the stored WebACL once its `LockToken` still matches, then rotates the token and answers the new one as `NextLockToken`.",
+     "tests": 40,
+     "issues": [
+      {
+       "id": "20261026T120000Z-wafv2-two-refusals-carry-the-right-class-but-not-wafs-own-sentence.md",
+       "title": "two refusals carry the right class but not WAF's own sentence — the Challenge immunity `Reason` and the invalid version-key validation clause (2 causes)"
+      }
+     ]
     }
    ]
   },

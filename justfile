@@ -159,7 +159,7 @@ smoke-desktop port="9481": build-desktop
     SLIPWORK_ENGINE="{{ engine }}" SLIPWORK_RENDERER_DIR="{{ justfile_directory() }}/{{ desktop }}/renderer" \
       ELECTRON_PATH="$(readlink -f "$(command -v electron)")" SMOKE_PORT="$1" \
       SMOKE_SCREENSHOTS="{{ justfile_directory() }}/.slipwork/smoke" \
-      xvfb-run -a node {{ desktop }}/test/smoke.mjs
+      xvfb-run -a -s "-screen 0 1600x1200x24" node {{ desktop }}/test/smoke.mjs
 
 # The same smoke test against the Nix package (.#slipwork-desktop), as CI runs it
 [group('desktop')]
@@ -172,7 +172,7 @@ smoke-desktop-package port="9481": desktop-deps
     eval "$(grep '^export SLIPWORK_' "$app/bin/slipwork-desktop")"
     ELECTRON_PATH="$(readlink -f "$(command -v electron)")" SMOKE_APP_DIR="$app/share/slipwork-desktop" \
       SMOKE_PORT="$1" SMOKE_SCREENSHOTS="$PWD/.slipwork/smoke" \
-      xvfb-run -a node {{ desktop }}/test/smoke.mjs
+      xvfb-run -a -s "-screen 0 1600x1200x24" node {{ desktop }}/test/smoke.mjs
 
 # --- Nix ------------------------------------------------------------------
 

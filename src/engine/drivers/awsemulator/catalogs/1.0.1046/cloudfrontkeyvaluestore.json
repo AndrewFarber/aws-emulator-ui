@@ -1,0 +1,638 @@
+{
+ "id": "cloudfrontkeyvaluestore",
+ "cloud": "aws",
+ "name": "Amazon CloudFront KeyValueStore",
+ "protocol": "restJson1",
+ "apiVersion": "2022-07-26",
+ "docs": "You can use Amazon CloudFront KeyValueStore to view and update data in a key value store resource. For more information, see Using CloudFront KeyValueStore in the Amazon CloudFront Developer Guide.",
+ "operations": [
+  {
+   "name": "DeleteKey",
+   "input": "com.amazonaws.cloudfrontkeyvaluestore#DeleteKeyRequest",
+   "output": "com.amazonaws.cloudfrontkeyvaluestore#DeleteKeyResponse",
+   "errors": [
+    "com.amazonaws.cloudfrontkeyvaluestore#AccessDeniedException",
+    "com.amazonaws.cloudfrontkeyvaluestore#ConflictException",
+    "com.amazonaws.cloudfrontkeyvaluestore#InternalServerException",
+    "com.amazonaws.cloudfrontkeyvaluestore#ResourceNotFoundException",
+    "com.amazonaws.cloudfrontkeyvaluestore#ServiceQuotaExceededException",
+    "com.amazonaws.cloudfrontkeyvaluestore#ValidationException"
+   ],
+   "docs": "Deletes the key-value pair specified by the key."
+  },
+  {
+   "name": "DescribeKeyValueStore",
+   "input": "com.amazonaws.cloudfrontkeyvaluestore#DescribeKeyValueStoreRequest",
+   "output": "com.amazonaws.cloudfrontkeyvaluestore#DescribeKeyValueStoreResponse",
+   "errors": [
+    "com.amazonaws.cloudfrontkeyvaluestore#AccessDeniedException",
+    "com.amazonaws.cloudfrontkeyvaluestore#ConflictException",
+    "com.amazonaws.cloudfrontkeyvaluestore#InternalServerException",
+    "com.amazonaws.cloudfrontkeyvaluestore#ResourceNotFoundException"
+   ],
+   "docs": "Returns metadata information about the key value store."
+  },
+  {
+   "name": "GetKey",
+   "input": "com.amazonaws.cloudfrontkeyvaluestore#GetKeyRequest",
+   "output": "com.amazonaws.cloudfrontkeyvaluestore#GetKeyResponse",
+   "errors": [
+    "com.amazonaws.cloudfrontkeyvaluestore#AccessDeniedException",
+    "com.amazonaws.cloudfrontkeyvaluestore#ConflictException",
+    "com.amazonaws.cloudfrontkeyvaluestore#InternalServerException",
+    "com.amazonaws.cloudfrontkeyvaluestore#ResourceNotFoundException"
+   ],
+   "docs": "Returns a key-value pair."
+  },
+  {
+   "name": "ListKeys",
+   "input": "com.amazonaws.cloudfrontkeyvaluestore#ListKeysRequest",
+   "output": "com.amazonaws.cloudfrontkeyvaluestore#ListKeysResponse",
+   "errors": [
+    "com.amazonaws.cloudfrontkeyvaluestore#AccessDeniedException",
+    "com.amazonaws.cloudfrontkeyvaluestore#ConflictException",
+    "com.amazonaws.cloudfrontkeyvaluestore#InternalServerException",
+    "com.amazonaws.cloudfrontkeyvaluestore#ResourceNotFoundException",
+    "com.amazonaws.cloudfrontkeyvaluestore#ValidationException"
+   ],
+   "pagination": {
+    "inputToken": "NextToken",
+    "outputToken": "NextToken",
+    "items": "Items",
+    "pageSize": "MaxResults"
+   },
+   "docs": "Returns a list of key-value pairs."
+  },
+  {
+   "name": "PutKey",
+   "input": "com.amazonaws.cloudfrontkeyvaluestore#PutKeyRequest",
+   "output": "com.amazonaws.cloudfrontkeyvaluestore#PutKeyResponse",
+   "errors": [
+    "com.amazonaws.cloudfrontkeyvaluestore#AccessDeniedException",
+    "com.amazonaws.cloudfrontkeyvaluestore#ConflictException",
+    "com.amazonaws.cloudfrontkeyvaluestore#InternalServerException",
+    "com.amazonaws.cloudfrontkeyvaluestore#ResourceNotFoundException",
+    "com.amazonaws.cloudfrontkeyvaluestore#ServiceQuotaExceededException",
+    "com.amazonaws.cloudfrontkeyvaluestore#ValidationException"
+   ],
+   "docs": "Creates a new key-value pair or replaces the value of an existing key."
+  },
+  {
+   "name": "UpdateKeys",
+   "input": "com.amazonaws.cloudfrontkeyvaluestore#UpdateKeysRequest",
+   "output": "com.amazonaws.cloudfrontkeyvaluestore#UpdateKeysResponse",
+   "errors": [
+    "com.amazonaws.cloudfrontkeyvaluestore#AccessDeniedException",
+    "com.amazonaws.cloudfrontkeyvaluestore#ConflictException",
+    "com.amazonaws.cloudfrontkeyvaluestore#InternalServerException",
+    "com.amazonaws.cloudfrontkeyvaluestore#ResourceNotFoundException",
+    "com.amazonaws.cloudfrontkeyvaluestore#ServiceQuotaExceededException",
+    "com.amazonaws.cloudfrontkeyvaluestore#ValidationException"
+   ],
+   "docs": "Puts or deletes multiple key-value pairs in a single, all-or-nothing operation."
+  }
+ ],
+ "schemas": {
+  "com.amazonaws.cloudfrontkeyvaluestore#AccessDeniedException": {
+   "id": "com.amazonaws.cloudfrontkeyvaluestore#AccessDeniedException",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Message",
+     "schema": "smithy.api#String",
+     "location": "body"
+    }
+   ],
+   "docs": "Access denied."
+  },
+  "com.amazonaws.cloudfrontkeyvaluestore#ConflictException": {
+   "id": "com.amazonaws.cloudfrontkeyvaluestore#ConflictException",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Message",
+     "schema": "smithy.api#String",
+     "location": "body"
+    }
+   ],
+   "docs": "Resource is not in expected state."
+  },
+  "com.amazonaws.cloudfrontkeyvaluestore#DeleteKeyRequest": {
+   "id": "com.amazonaws.cloudfrontkeyvaluestore#DeleteKeyRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "KvsARN",
+     "schema": "com.amazonaws.cloudfrontkeyvaluestore#KvsARN",
+     "required": true,
+     "location": "uri",
+     "docs": "The Amazon Resource Name (ARN) of the key value store."
+    },
+    {
+     "name": "Key",
+     "schema": "com.amazonaws.cloudfrontkeyvaluestore#Key",
+     "required": true,
+     "location": "uri",
+     "docs": "The key to delete."
+    },
+    {
+     "name": "IfMatch",
+     "schema": "com.amazonaws.cloudfrontkeyvaluestore#Etag",
+     "required": true,
+     "location": "header",
+     "wireName": "If-Match",
+     "docs": "The current version (ETag) of the key value store that you are deleting keys from, which you can get by using the DescribeKeyValueStore API operation."
+    }
+   ]
+  },
+  "com.amazonaws.cloudfrontkeyvaluestore#DeleteKeyRequestListItem": {
+   "id": "com.amazonaws.cloudfrontkeyvaluestore#DeleteKeyRequestListItem",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Key",
+     "schema": "com.amazonaws.cloudfrontkeyvaluestore#Key",
+     "required": true,
+     "location": "body",
+     "docs": "The key of the key-value pair to be deleted."
+    }
+   ],
+   "docs": "List item for keys to delete."
+  },
+  "com.amazonaws.cloudfrontkeyvaluestore#DeleteKeyRequestsList": {
+   "id": "com.amazonaws.cloudfrontkeyvaluestore#DeleteKeyRequestsList",
+   "type": "list",
+   "element": "com.amazonaws.cloudfrontkeyvaluestore#DeleteKeyRequestListItem"
+  },
+  "com.amazonaws.cloudfrontkeyvaluestore#DeleteKeyResponse": {
+   "id": "com.amazonaws.cloudfrontkeyvaluestore#DeleteKeyResponse",
+   "type": "structure",
+   "members": [
+    {
+     "name": "ItemCount",
+     "schema": "smithy.api#Integer",
+     "required": true,
+     "location": "body",
+     "docs": "Number of key-value pairs in the key value store after the successful delete."
+    },
+    {
+     "name": "TotalSizeInBytes",
+     "schema": "smithy.api#Long",
+     "required": true,
+     "location": "body",
+     "docs": "Total size of the key value store after the successful delete, in bytes."
+    },
+    {
+     "name": "ETag",
+     "schema": "com.amazonaws.cloudfrontkeyvaluestore#Etag",
+     "required": true,
+     "location": "header",
+     "wireName": "ETag",
+     "docs": "The current version identifier of the key value store after the successful delete."
+    }
+   ],
+   "docs": "Metadata information about a key value store."
+  },
+  "com.amazonaws.cloudfrontkeyvaluestore#DescribeKeyValueStoreRequest": {
+   "id": "com.amazonaws.cloudfrontkeyvaluestore#DescribeKeyValueStoreRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "KvsARN",
+     "schema": "com.amazonaws.cloudfrontkeyvaluestore#KvsARN",
+     "required": true,
+     "location": "uri",
+     "docs": "The Amazon Resource Name (ARN) of the key value store."
+    }
+   ]
+  },
+  "com.amazonaws.cloudfrontkeyvaluestore#DescribeKeyValueStoreResponse": {
+   "id": "com.amazonaws.cloudfrontkeyvaluestore#DescribeKeyValueStoreResponse",
+   "type": "structure",
+   "members": [
+    {
+     "name": "ItemCount",
+     "schema": "smithy.api#Integer",
+     "required": true,
+     "location": "body",
+     "docs": "Number of key-value pairs in the key value store."
+    },
+    {
+     "name": "TotalSizeInBytes",
+     "schema": "smithy.api#Long",
+     "required": true,
+     "location": "body",
+     "docs": "Total size of the key value store in bytes."
+    },
+    {
+     "name": "KvsARN",
+     "schema": "com.amazonaws.cloudfrontkeyvaluestore#KvsARN",
+     "required": true,
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the key value store."
+    },
+    {
+     "name": "Created",
+     "schema": "smithy.api#Timestamp",
+     "required": true,
+     "location": "body",
+     "docs": "Date and time when the key value store was created."
+    },
+    {
+     "name": "ETag",
+     "schema": "com.amazonaws.cloudfrontkeyvaluestore#Etag",
+     "required": true,
+     "location": "header",
+     "wireName": "ETag",
+     "docs": "The version identifier for the current version of the key value store."
+    },
+    {
+     "name": "LastModified",
+     "schema": "smithy.api#Timestamp",
+     "location": "body",
+     "docs": "Date and time when the key-value pairs in the key value store was last modified."
+    },
+    {
+     "name": "Status",
+     "schema": "smithy.api#String",
+     "location": "body",
+     "docs": "The current status of the key value store."
+    },
+    {
+     "name": "FailureReason",
+     "schema": "smithy.api#String",
+     "location": "body",
+     "docs": "The reason why the key value store wasn't created."
+    }
+   ],
+   "docs": "Metadata information about a key value store."
+  },
+  "com.amazonaws.cloudfrontkeyvaluestore#Etag": {
+   "id": "com.amazonaws.cloudfrontkeyvaluestore#Etag",
+   "type": "string"
+  },
+  "com.amazonaws.cloudfrontkeyvaluestore#GetKeyRequest": {
+   "id": "com.amazonaws.cloudfrontkeyvaluestore#GetKeyRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "KvsARN",
+     "schema": "com.amazonaws.cloudfrontkeyvaluestore#KvsARN",
+     "required": true,
+     "location": "uri",
+     "docs": "The Amazon Resource Name (ARN) of the key value store."
+    },
+    {
+     "name": "Key",
+     "schema": "com.amazonaws.cloudfrontkeyvaluestore#Key",
+     "required": true,
+     "location": "uri",
+     "docs": "The key to get."
+    }
+   ]
+  },
+  "com.amazonaws.cloudfrontkeyvaluestore#GetKeyResponse": {
+   "id": "com.amazonaws.cloudfrontkeyvaluestore#GetKeyResponse",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Key",
+     "schema": "com.amazonaws.cloudfrontkeyvaluestore#Key",
+     "required": true,
+     "location": "body",
+     "docs": "The key of the key-value pair."
+    },
+    {
+     "name": "Value",
+     "schema": "com.amazonaws.cloudfrontkeyvaluestore#Value",
+     "required": true,
+     "location": "body",
+     "docs": "The value of the key-value pair."
+    },
+    {
+     "name": "ItemCount",
+     "schema": "smithy.api#Integer",
+     "required": true,
+     "location": "body",
+     "docs": "Number of key-value pairs in the key value store."
+    },
+    {
+     "name": "TotalSizeInBytes",
+     "schema": "smithy.api#Long",
+     "required": true,
+     "location": "body",
+     "docs": "Total size of the key value store in bytes."
+    }
+   ],
+   "docs": "A key-value pair."
+  },
+  "com.amazonaws.cloudfrontkeyvaluestore#InternalServerException": {
+   "id": "com.amazonaws.cloudfrontkeyvaluestore#InternalServerException",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Message",
+     "schema": "smithy.api#String",
+     "location": "body"
+    }
+   ],
+   "docs": "Internal server error."
+  },
+  "com.amazonaws.cloudfrontkeyvaluestore#Key": {
+   "id": "com.amazonaws.cloudfrontkeyvaluestore#Key",
+   "type": "string",
+   "constraints": {
+    "minLength": 1,
+    "maxLength": 1024
+   }
+  },
+  "com.amazonaws.cloudfrontkeyvaluestore#KvsARN": {
+   "id": "com.amazonaws.cloudfrontkeyvaluestore#KvsARN",
+   "type": "string",
+   "constraints": {
+    "minLength": 1,
+    "maxLength": 2048
+   }
+  },
+  "com.amazonaws.cloudfrontkeyvaluestore#ListKeysRequest": {
+   "id": "com.amazonaws.cloudfrontkeyvaluestore#ListKeysRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "KvsARN",
+     "schema": "com.amazonaws.cloudfrontkeyvaluestore#KvsARN",
+     "required": true,
+     "location": "uri",
+     "docs": "The Amazon Resource Name (ARN) of the key value store."
+    },
+    {
+     "name": "NextToken",
+     "schema": "smithy.api#String",
+     "location": "query",
+     "wireName": "NextToken",
+     "docs": "If nextToken is returned in the response, there are more results available. Make the next call using the returned token to retrieve the next page."
+    },
+    {
+     "name": "MaxResults",
+     "schema": "smithy.api#Integer",
+     "location": "query",
+     "wireName": "MaxResults",
+     "docs": "Maximum number of results that are returned per call. The default is 10 and maximum allowed page is 50."
+    }
+   ]
+  },
+  "com.amazonaws.cloudfrontkeyvaluestore#ListKeysResponse": {
+   "id": "com.amazonaws.cloudfrontkeyvaluestore#ListKeysResponse",
+   "type": "structure",
+   "members": [
+    {
+     "name": "NextToken",
+     "schema": "smithy.api#String",
+     "location": "body",
+     "docs": "If nextToken is returned in the response, there are more results available. Make the next call using the returned token to retrieve the next page."
+    },
+    {
+     "name": "Items",
+     "schema": "com.amazonaws.cloudfrontkeyvaluestore#ListKeysResponseList",
+     "location": "body",
+     "docs": "The key-value pairs."
+    }
+   ]
+  },
+  "com.amazonaws.cloudfrontkeyvaluestore#ListKeysResponseList": {
+   "id": "com.amazonaws.cloudfrontkeyvaluestore#ListKeysResponseList",
+   "type": "list",
+   "element": "com.amazonaws.cloudfrontkeyvaluestore#ListKeysResponseListItem"
+  },
+  "com.amazonaws.cloudfrontkeyvaluestore#ListKeysResponseListItem": {
+   "id": "com.amazonaws.cloudfrontkeyvaluestore#ListKeysResponseListItem",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Key",
+     "schema": "com.amazonaws.cloudfrontkeyvaluestore#Key",
+     "required": true,
+     "location": "body",
+     "docs": "The key of the key-value pair."
+    },
+    {
+     "name": "Value",
+     "schema": "com.amazonaws.cloudfrontkeyvaluestore#Value",
+     "required": true,
+     "location": "body",
+     "docs": "The value of the key-value pair."
+    }
+   ],
+   "docs": "A key-value pair."
+  },
+  "com.amazonaws.cloudfrontkeyvaluestore#PutKeyRequest": {
+   "id": "com.amazonaws.cloudfrontkeyvaluestore#PutKeyRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Key",
+     "schema": "com.amazonaws.cloudfrontkeyvaluestore#Key",
+     "required": true,
+     "location": "uri",
+     "docs": "The key to put."
+    },
+    {
+     "name": "Value",
+     "schema": "com.amazonaws.cloudfrontkeyvaluestore#Value",
+     "required": true,
+     "location": "body",
+     "docs": "The value to put."
+    },
+    {
+     "name": "KvsARN",
+     "schema": "com.amazonaws.cloudfrontkeyvaluestore#KvsARN",
+     "required": true,
+     "location": "uri",
+     "docs": "The Amazon Resource Name (ARN) of the key value store."
+    },
+    {
+     "name": "IfMatch",
+     "schema": "com.amazonaws.cloudfrontkeyvaluestore#Etag",
+     "required": true,
+     "location": "header",
+     "wireName": "If-Match",
+     "docs": "The current version (ETag) of the key value store that you are putting keys into, which you can get by using the DescribeKeyValueStore API operation."
+    }
+   ],
+   "docs": "A key-value pair."
+  },
+  "com.amazonaws.cloudfrontkeyvaluestore#PutKeyRequestListItem": {
+   "id": "com.amazonaws.cloudfrontkeyvaluestore#PutKeyRequestListItem",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Key",
+     "schema": "com.amazonaws.cloudfrontkeyvaluestore#Key",
+     "required": true,
+     "location": "body",
+     "docs": "The key of the key-value pair list item to put."
+    },
+    {
+     "name": "Value",
+     "schema": "com.amazonaws.cloudfrontkeyvaluestore#Value",
+     "required": true,
+     "location": "body",
+     "docs": "The value for the key-value pair to put."
+    }
+   ],
+   "docs": "List item for key-value pair to put."
+  },
+  "com.amazonaws.cloudfrontkeyvaluestore#PutKeyRequestsList": {
+   "id": "com.amazonaws.cloudfrontkeyvaluestore#PutKeyRequestsList",
+   "type": "list",
+   "element": "com.amazonaws.cloudfrontkeyvaluestore#PutKeyRequestListItem"
+  },
+  "com.amazonaws.cloudfrontkeyvaluestore#PutKeyResponse": {
+   "id": "com.amazonaws.cloudfrontkeyvaluestore#PutKeyResponse",
+   "type": "structure",
+   "members": [
+    {
+     "name": "ItemCount",
+     "schema": "smithy.api#Integer",
+     "required": true,
+     "location": "body",
+     "docs": "Number of key-value pairs in the key value store after the successful put."
+    },
+    {
+     "name": "TotalSizeInBytes",
+     "schema": "smithy.api#Long",
+     "required": true,
+     "location": "body",
+     "docs": "Total size of the key value store after the successful put, in bytes."
+    },
+    {
+     "name": "ETag",
+     "schema": "com.amazonaws.cloudfrontkeyvaluestore#Etag",
+     "required": true,
+     "location": "header",
+     "wireName": "ETag",
+     "docs": "The current version identifier of the key value store after the successful put."
+    }
+   ],
+   "docs": "Metadata information about a key value store."
+  },
+  "com.amazonaws.cloudfrontkeyvaluestore#ResourceNotFoundException": {
+   "id": "com.amazonaws.cloudfrontkeyvaluestore#ResourceNotFoundException",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Message",
+     "schema": "smithy.api#String",
+     "location": "body"
+    }
+   ],
+   "docs": "Resource was not found."
+  },
+  "com.amazonaws.cloudfrontkeyvaluestore#ServiceQuotaExceededException": {
+   "id": "com.amazonaws.cloudfrontkeyvaluestore#ServiceQuotaExceededException",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Message",
+     "schema": "smithy.api#String",
+     "location": "body"
+    }
+   ],
+   "docs": "Limit exceeded."
+  },
+  "com.amazonaws.cloudfrontkeyvaluestore#UpdateKeysRequest": {
+   "id": "com.amazonaws.cloudfrontkeyvaluestore#UpdateKeysRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "KvsARN",
+     "schema": "com.amazonaws.cloudfrontkeyvaluestore#KvsARN",
+     "required": true,
+     "location": "uri",
+     "docs": "The Amazon Resource Name (ARN) of the key value store."
+    },
+    {
+     "name": "IfMatch",
+     "schema": "com.amazonaws.cloudfrontkeyvaluestore#Etag",
+     "required": true,
+     "location": "header",
+     "wireName": "If-Match",
+     "docs": "The current version (ETag) of the key value store that you are updating keys of, which you can get by using the DescribeKeyValueStore API operation."
+    },
+    {
+     "name": "Puts",
+     "schema": "com.amazonaws.cloudfrontkeyvaluestore#PutKeyRequestsList",
+     "location": "body",
+     "docs": "List of key-value pairs to put."
+    },
+    {
+     "name": "Deletes",
+     "schema": "com.amazonaws.cloudfrontkeyvaluestore#DeleteKeyRequestsList",
+     "location": "body",
+     "docs": "List of keys to delete."
+    }
+   ]
+  },
+  "com.amazonaws.cloudfrontkeyvaluestore#UpdateKeysResponse": {
+   "id": "com.amazonaws.cloudfrontkeyvaluestore#UpdateKeysResponse",
+   "type": "structure",
+   "members": [
+    {
+     "name": "ItemCount",
+     "schema": "smithy.api#Integer",
+     "required": true,
+     "location": "body",
+     "docs": "Number of key-value pairs in the key value store after the successful update."
+    },
+    {
+     "name": "TotalSizeInBytes",
+     "schema": "smithy.api#Long",
+     "required": true,
+     "location": "body",
+     "docs": "Total size of the key value store after the successful update, in bytes."
+    },
+    {
+     "name": "ETag",
+     "schema": "com.amazonaws.cloudfrontkeyvaluestore#Etag",
+     "required": true,
+     "location": "header",
+     "wireName": "ETag",
+     "docs": "The current version identifier of the key value store after the successful update."
+    }
+   ],
+   "docs": "Metadata information about a key value store."
+  },
+  "com.amazonaws.cloudfrontkeyvaluestore#ValidationException": {
+   "id": "com.amazonaws.cloudfrontkeyvaluestore#ValidationException",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Message",
+     "schema": "smithy.api#String",
+     "location": "body"
+    }
+   ],
+   "docs": "Validation failed."
+  },
+  "com.amazonaws.cloudfrontkeyvaluestore#Value": {
+   "id": "com.amazonaws.cloudfrontkeyvaluestore#Value",
+   "type": "string"
+  },
+  "smithy.api#Integer": {
+   "id": "smithy.api#Integer",
+   "type": "integer"
+  },
+  "smithy.api#Long": {
+   "id": "smithy.api#Long",
+   "type": "long"
+  },
+  "smithy.api#String": {
+   "id": "smithy.api#String",
+   "type": "string"
+  },
+  "smithy.api#Timestamp": {
+   "id": "smithy.api#Timestamp",
+   "type": "timestamp"
+  }
+ }
+}

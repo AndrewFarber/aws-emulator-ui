@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/url"
 	"reflect"
 	"slices"
 	"strings"
@@ -21,6 +22,8 @@ import (
 	awshttp "github.com/aws/aws-sdk-go-v2/aws/transport/http"
 	"github.com/aws/aws-sdk-go-v2/service/acm"
 	"github.com/aws/aws-sdk-go-v2/service/apigatewayv2"
+	"github.com/aws/aws-sdk-go-v2/service/cloudfront"
+	"github.com/aws/aws-sdk-go-v2/service/cloudfrontkeyvaluestore"
 	"github.com/aws/aws-sdk-go-v2/service/cloudtrail"
 	"github.com/aws/aws-sdk-go-v2/service/cloudwatch"
 	"github.com/aws/aws-sdk-go-v2/service/cloudwatchlogs"
@@ -38,8 +41,10 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/sqs"
 	"github.com/aws/aws-sdk-go-v2/service/ssm"
 	"github.com/aws/aws-sdk-go-v2/service/sts"
+	"github.com/aws/aws-sdk-go-v2/service/wafv2"
 	"github.com/aws/aws-sdk-go-v2/service/xray"
 	"github.com/aws/smithy-go"
+	smithyendpoints "github.com/aws/smithy-go/endpoints"
 	"github.com/aws/smithy-go/middleware"
 
 	"github.com/AndrewFarber/slipwork/src/engine/catalog"
@@ -54,6 +59,8 @@ import (
 var clients = map[model.ServiceID]func(awssdk.Config) any{
 	"acm":                     func(cfg awssdk.Config) any { return acm.NewFromConfig(cfg) },
 	"apigatewayv2":            func(cfg awssdk.Config) any { return apigatewayv2.NewFromConfig(cfg) },
+	"cloudfront":              func(cfg awssdk.Config) any { return cloudfront.NewFromConfig(cfg) },
+	"cloudfrontkeyvaluestore": func(cfg awssdk.Config) any { return newKeyValueStoreClient(cfg) },
 	"cloudtrail":              func(cfg awssdk.Config) any { return cloudtrail.NewFromConfig(cfg) },
 	"cloudwatch":              func(cfg awssdk.Config) any { return cloudwatch.NewFromConfig(cfg) },
 	"cloudwatchlogs":          func(cfg awssdk.Config) any { return cloudwatchlogs.NewFromConfig(cfg) },
@@ -71,7 +78,40 @@ var clients = map[model.ServiceID]func(awssdk.Config) any{
 	"sqs":                     func(cfg awssdk.Config) any { return sqs.NewFromConfig(cfg) },
 	"ssm":                     func(cfg awssdk.Config) any { return ssm.NewFromConfig(cfg) },
 	"sts":                     func(cfg awssdk.Config) any { return sts.NewFromConfig(cfg) },
+	"wafv2":                   func(cfg awssdk.Config) any { return wafv2.NewFromConfig(cfg) },
 	"xray":                    func(cfg awssdk.Config) any { return xray.NewFromConfig(cfg) },
+}
+
+// newKeyValueStoreClient returns a CloudFront KeyValueStore client for an
+// instance. The SDK puts the store's account ID in front of the endpoint's
+// host (000000000000.127.0.0.1), which can't resolve, so the instance's own
+// host is put back. It also signs with SigV4 rather than the SigV4A its
+// endpoint rules ask for: the emulator verifies SigV4 signatures, not SigV4A,
+// and answers a SigV4A request AccessDenied.
+func newKeyValueStoreClient(cfg awssdk.Config) *cloudfrontkeyvaluestore.Client {
+	return cloudfrontkeyvaluestore.NewFromConfig(cfg, func(o *cloudfrontkeyvaluestore.Options) {
+		o.EndpointResolverV2 = instanceHostResolver{next: cloudfrontkeyvaluestore.NewDefaultEndpointResolverV2()}
+		o.AuthSchemePreference = []string{"sigv4"}
+	})
+}
+
+// instanceHostResolver resolves a KeyValueStore endpoint as the SDK does,
+// then calls the host of the endpoint it was given.
+type instanceHostResolver struct {
+	next cloudfrontkeyvaluestore.EndpointResolverV2
+}
+
+func (r instanceHostResolver) ResolveEndpoint(ctx context.Context, params cloudfrontkeyvaluestore.EndpointParameters) (smithyendpoints.Endpoint, error) {
+	resolved, err := r.next.ResolveEndpoint(ctx, params)
+	if err != nil || params.Endpoint == nil {
+		return resolved, err
+	}
+	instance, err := url.Parse(*params.Endpoint)
+	if err != nil {
+		return smithyendpoints.Endpoint{}, fmt.Errorf("instance endpoint %q: %w", *params.Endpoint, err)
+	}
+	resolved.URI.Host = instance.Host
+	return resolved, nil
 }
 
 // newS3Client returns an S3 client for an instance. It uses path-style

@@ -10,6 +10,7 @@ import (
 	"sync"
 
 	acmtypes "github.com/aws/aws-sdk-go-v2/service/acm/types"
+	cftypes "github.com/aws/aws-sdk-go-v2/service/cloudfront/types"
 	cwtypes "github.com/aws/aws-sdk-go-v2/service/cloudwatch/types"
 	logstypes "github.com/aws/aws-sdk-go-v2/service/cloudwatchlogs/types"
 	cognitodocument "github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider/document"
@@ -217,6 +218,9 @@ var unions = newUnionTable(
 	unionOf[acmtypes.SubjectFilter](
 		&acmtypes.SubjectFilterMemberCommonName{},
 	),
+	unionOf[cftypes.CaCertificatesBundleSource](
+		&cftypes.CaCertificatesBundleSourceMemberCaCertificatesBundleS3Location{},
+	),
 )
 
 // unknownUnionMemberTypes are the SDK's variants for a member it doesn't
@@ -224,6 +228,7 @@ var unions = newUnionTable(
 // Each has a Tag (the member's name) and a Value (its raw JSON).
 var unknownUnionMemberTypes = map[reflect.Type]bool{
 	reflect.TypeFor[*acmtypes.UnknownUnionMember]():  true,
+	reflect.TypeFor[*cftypes.UnknownUnionMember]():   true,
 	reflect.TypeFor[*cwtypes.UnknownUnionMember]():   true,
 	reflect.TypeFor[*iamtypes.UnknownUnionMember]():  true,
 	reflect.TypeFor[*logstypes.UnknownUnionMember](): true,

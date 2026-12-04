@@ -6,7 +6,8 @@ Electron desktop app, both built on
 one Go engine; the app runs it as `slipwork-engine` and talks JSON-RPC over stdio. The services it
 knows: S3, SQS, SNS, Secrets Manager, SSM (Parameter Store in the app), KMS, EventBridge,
 CloudWatch Logs, X-Ray, CloudWatch (alarms and metrics), Route 53, IAM, STS, Cognito User Pools,
-SES (v2), ECR, CloudTrail, Lambda, API Gateway v2 (HTTP APIs) and ACM.
+SES (v2), ECR, CloudTrail, Lambda, API Gateway v2 (HTTP APIs), ACM, WAF v2, CloudFront and
+CloudFront KeyValueStore.
 Adding one is a line in `extract.Folders`, a line in the invoker's `clients` (plus its SDK module,
 asked for first, and the `vendorHash` bump), any new unions or document types in `unions.go` (a
 test names them), `just catalog`, the service list in `catalogs_test.go`, and its own UI under
@@ -205,6 +206,10 @@ When reporting, list which checks ran and their results. Never claim a check you
   variants. `TestUnionsCoverEveryOperation` fails when an SDK update, or a new service, adds one.
   Smithy document types (any JSON) are interfaces too, one per service package: `documents` in the
   same file lists each with its `NewLazyDocument`, and the same test fails on a new one.
+- **Clients that need care** (`invoke/aws/invoker.go`): S3 uses path-style addresses, since bucket
+  subdomains of an IP can't resolve. CloudFront KeyValueStore keeps the instance's host (the SDK
+  puts the store's account in front of it) and signs with SigV4: the emulator answers SigV4A,
+  which the SDK would use, with AccessDenied.
 - **Bumping the CDK CLI**: follow the comment at the top of `nix/aws-cdk.nix`. Bump it whenever
   `aws-cdk-lib` in `examples/python-cdk/uv.lock` moves: a CLI older than the library's
   cloud-assembly schema refuses to read `cdk.out`. nixpkgs' `aws-cdk-cli` lags, so we don't use it.
