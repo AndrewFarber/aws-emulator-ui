@@ -7,6 +7,1082 @@
  "fidelity": "v1.0.2",
  "services": [
   {
+   "service": "acm",
+   "name": "AWS Certificate Manager",
+   "operations": [
+    {
+     "operation": "AddTagsToCertificate",
+     "level": "works",
+     "notes": "Merges the request's tags into the certificate record's tag map, so `ListTagsForCertificate` reports them back.",
+     "tests": 33
+    },
+    {
+     "operation": "CreateAcmeDomainValidation",
+     "level": "works",
+     "notes": "Mints a domain-validation ARN under the ACME endpoint the request names, persists the validation record (status `VALIDATING`) with the prevalidation scope and hosted zone the request configured, the resource tags it carries and the server-managed DNS record the caller publishes to prove ownership, and returns the ARN.",
+     "tests": 34
+    },
+    {
+     "operation": "CreateAcmeEndpoint",
+     "level": "works",
+     "notes": "Mints an ACME endpoint ARN and its server-managed ACME directory URL, persists the endpoint record (status `CREATING`) with the authorization behavior, contact requirement, certificate authority and certificate tags the request configured plus the resource tags it carries, and returns the ARN.",
+     "tests": 130
+    },
+    {
+     "operation": "CreateAcmeExternalAccountBinding",
+     "level": "works",
+     "notes": "Mints an external-account-binding ARN under the ACME endpoint the request names, mints the binding's own credentials (the key id an ACME client presents in its external-account-binding JWS and the MAC key it signs that JWS with), persists the record with the IAM role the request bound, the expiry its `Expiration` names and the resource tags it carries, and returns the stored binding.",
+     "tests": 51
+    },
+    {
+     "operation": "DeleteAcmeDomainValidation",
+     "level": "works",
+     "notes": "Removes the stored ACME domain validation its `AcmeDomainValidationArn` identifies, so that ARN answers to no record afterwards and the endpoint it hung under no longer validates the domain it covered (\"after deletion, the ACME endpoint can no longer issue certificates for the associated domain\").",
+     "tests": 32
+    },
+    {
+     "operation": "DeleteAcmeEndpoint",
+     "level": "works",
+     "notes": "Removes the stored ACME endpoint its `AcmeEndpointArn` identifies, and with it everything that exists only on that endpoint — the ACME accounts registered with it and the domain validations it holds (\"any existing external account bindings and domain validations associated with the endpoint are also deleted\") — so the endpoint's published URL serves nothing afterwards and every ARN under it answers to no record.",
+     "tests": 130
+    },
+    {
+     "operation": "DeleteAcmeExternalAccountBinding",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 51
+    },
+    {
+     "operation": "DeleteCertificate",
+     "level": "works",
+     "notes": "Removes the certificate record named by `CertificateArn` (and the idempotency entries that resolved to it), so it is gone from `ListCertificates` and `DescribeCertificate` — unless a resource of another service still references it, which is refused with `ResourceInUseException`.",
+     "tests": 405
+    },
+    {
+     "operation": "DeleteMemberCertificate",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteMemberCertificateAuthority",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeAcmeAccount",
+     "level": "works",
+     "notes": "Reports the ACME account the (`AcmeEndpointArn`, `AccountUrl`) pair addresses, as the `AcmeAccount` projected from the stored record — so it and `ListAcmeAccounts` report one record and cannot disagree.",
+     "tests": 19
+    },
+    {
+     "operation": "DescribeAcmeDomainValidation",
+     "level": "works",
+     "notes": "Reports the stored ACME domain validation the request's ARN names — the endpoint it authorizes, the domain, the prevalidation configuration beside the server-managed DNS record, the status it stands at and its timestamps — projected from the record `CreateAcmeDomainValidation` persisted.",
+     "tests": 28
+    },
+    {
+     "operation": "DescribeAcmeEndpoint",
+     "level": "works",
+     "notes": "Reads the stored ACME endpoint record named by `AcmeEndpointArn` and projects it into an `AcmeEndpoint`.",
+     "tests": 120
+    },
+    {
+     "operation": "DescribeAcmeExternalAccountBinding",
+     "level": "works",
+     "notes": "Reports the stored external-account-binding record the requested ARN names — the endpoint it belongs to, the IAM role it binds and its expiry, revocation and last-use instants — and `ResourceNotFoundException` for an ARN no stored record answers to.",
+     "tests": 21
+    },
+    {
+     "operation": "DescribeCertificate",
+     "level": "works",
+     "notes": "Reads the stored certificate record named by `CertificateArn` and projects it into a `CertificateDetail`.",
+     "tests": 154
+    },
+    {
+     "operation": "ExportCertificate",
+     "level": "works",
+     "notes": "Resolves the `CertificateArn` against this service's certificate store and answers the export of the record stored under it — the certificate, the chain its issuing authority leads, and the private key of the pair ACM minted for it, encrypted under the passphrase the request assigned to it — classifying an ARN that names no ACM certificate, an ARN naming no stored certificate, a certificate export does not apply to, an ARN under which no ISSUED certificate stands, and a certificate whose material ACM does not hold, each with the modelled error that reports exactly that condition.",
+     "tests": 17
+    },
+    {
+     "operation": "GetAccountConfiguration",
+     "level": "works",
+     "notes": "Reports the account-level expiry-events configuration held in `crate::state`, as the last successful `PutAccountConfiguration` wrote it.",
+     "tests": 12
+    },
+    {
+     "operation": "GetAcmeExternalAccountBindingCredentials",
+     "level": "works",
+     "notes": "Reports the credentials the stored external-account-binding record the requested ARN names carries — the key id an ACME client presents in its external-account-binding JWS and the MAC key it signs that JWS with, both minted when the binding was created — `AccessDeniedException` for a principal whose IAM identity-based policies do not allow the action, `ValidationException` for an ARN of another account and once a revocation has withdrawn the credentials, and `ResourceNotFoundException` for an ARN of this account no stored record answers to.",
+     "tests": 37
+    },
+    {
+     "operation": "GetCertificate",
+     "level": "works",
+     "notes": "Reports the PEM certificate material stored for the certificate the requested ARN names — the certificate itself, and the chain of trust it is served with — as the call that stored it carried them.",
+     "tests": 31
+    },
+    {
+     "operation": "GetInventoryConfiguration",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "GetInventoryInsights",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "ImportCertificate",
+     "level": "works",
+     "notes": "Reads the X.509 certificate the request carries, refuses a body or a private key this service cannot read or hold, and stores ONE certificate record whose every reported fact is read out of that certificate — the names it covers, its subject and issuer, its serial, its validity window, its key and signature algorithms and its key-usage extensions — typed `IMPORTED`, already `ISSUED`, with the key pair origin of a key the client generated.",
+     "tests": 307
+    },
+    {
+     "operation": "ListAcmeAccounts",
+     "level": "works",
+     "notes": "Enumerates the ACME accounts registered with the endpoint `AcmeEndpointArn` names, as `AcmeAccountSummary` values projected from the stored records, in one deterministic order and paged by `MaxResults` with a `NextToken` that resumes where the previous page stopped (`crate::state::encode_page_cursor`, the token form this service's parent-scoped paginated reads share).",
+     "tests": 8
+    },
+    {
+     "operation": "ListAcmeDomainValidations",
+     "level": "works",
+     "notes": "Enumerates the domain validations the endpoint `AcmeEndpointArn` names holds, as `AcmeDomainValidationSummary` values projected from the stored records, in one deterministic order (by validation ARN) and paged by `MaxResults` with a `NextToken` that resumes where the previous page stopped (`crate::state::encode_page_cursor`, the token form this service's parent-scoped paginated reads share).",
+     "tests": 16
+    },
+    {
+     "operation": "ListAcmeEndpoints",
+     "level": "works",
+     "notes": "Enumerates the ACME endpoint records this account holds as `AcmeEndpointSummary` values in ARN order, bounded by `MaxResults` with a `NextToken` that resumes strictly after the last endpoint the previous page emitted.",
+     "tests": 10
+    },
+    {
+     "operation": "ListAcmeExternalAccountBindings",
+     "level": "works",
+     "notes": "Enumerates the external account bindings the endpoint `AcmeEndpointArn` names holds, as `AcmeExternalAccountBindingSummary` values projected from the stored records, in one deterministic order (by binding ARN) and paged by `MaxResults` with a `NextToken` that resumes where the previous page stopped (`crate::state::encode_page_cursor`, the token form this service's parent-scoped paginated reads share).",
+     "tests": 9
+    },
+    {
+     "operation": "ListCertificateDomainValidations",
+     "level": "works",
+     "notes": "Reports one `DomainValidationSummary` per name on a stored certificate, projected from that certificate's persisted per-domain validation records: the method the certificate was requested with, the status that validation currently stands at, and the challenge that method's evidence is carried in, all under the summary's `RequestedValidationConfiguration`.",
+     "tests": 34
+    },
+    {
+     "operation": "ListCertificates",
+     "level": "works",
+     "notes": "Enumerates the stored certificate records as `CertificateSummary` values, honouring `CertificateStatuses`, `CertificateKeyPairOrigins`, `RootHierarchyTypes` and `Includes` filtering — including the default key-pair-origin and root-hierarchy filters the operation documents for a request that names none, and the default key-algorithm filter it documents for a request that supplied no `Includes` structure at all — `SortBy`/`SortOrder` ordering, and `MaxItems` paging with a `NextToken` that resumes where the previous page stopped.",
+     "tests": 39
+    },
+    {
+     "operation": "ListInventoryFindings",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "ListInventoryRelatedResources",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "ListInventoryUsages",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "ListTagsForCertificate",
+     "level": "works",
+     "notes": "Reads the tags stored on the certificate record named by `CertificateArn`.",
+     "tests": 39
+    },
+    {
+     "operation": "ListTagsForResource",
+     "level": "works",
+     "notes": "Reports the stored tag map of the NON-certificate ACM resource the ARN names, which is the only reader of those tags (`AcmeEndpoint` models no `Tags` member).",
+     "tests": 36
+    },
+    {
+     "operation": "PutAccountConfiguration",
+     "level": "works",
+     "notes": "Persists the account-level expiry-events configuration this request names into `crate::state`, where `GetAccountConfiguration` reads it back.",
+     "tests": 15
+    },
+    {
+     "operation": "PutInventoryConfiguration",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "RemoveTagsFromCertificate",
+     "level": "works",
+     "notes": "Removes tags from one stored ACM certificate's tag map.",
+     "tests": 12
+    },
+    {
+     "operation": "RenewCertificate",
+     "level": "works",
+     "notes": "Resolves the `CertificateArn` against this service's ISSUED certificates and starts ACM's managed renewal of the record stored under it, refusing an ARN that names no ACM certificate, an ARN naming no stored certificate, an ARN under which there is no ISSUED certificate, a renewal this operation has already started, and a certificate ACM does not renew, each with the modelled error that reports exactly that condition.",
+     "tests": 10
+    },
+    {
+     "operation": "RenewMemberCertificate",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "RequestCertificate",
+     "level": "works",
+     "notes": "Refuses a first `DomainName` past the documented 64-octet common-name bound, validates the request's `DomainValidationOptions` (each entry must name a domain the certificate covers, with a `ValidationDomain` equal to that domain or a superdomain of it), mints a certificate ARN, persists the certificate record (status `PENDING_VALIDATION`, type `AMAZON_ISSUED` for a public request and `PRIVATE` for one naming a private certificate authority) with one validation entry per domain name, and returns the ARN.",
+     "tests": 117
+    },
+    {
+     "operation": "ResendValidationEmail",
+     "level": "works",
+     "notes": "Re-sends one domain's validation mail for the stored certificate named by `CertificateArn`, which means recording the mailboxes ACM wrote to at `ValidationDomain` on that domain's validation record — so `DescribeCertificate` reports the new `ValidationDomain` and `ValidationEmails` — and restarting the documented 72-hour resend window.",
+     "tests": 9
+    },
+    {
+     "operation": "RestoreMemberCertificateAuthority",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "RevokeAcmeAccount",
+     "level": "works",
+     "notes": "Moves the ACME account the (`AcmeEndpointArn`, `AccountUrl`) pair addresses to the terminal `REVOKED` status, which is what \"prevent[s] it from requesting or revoking certificates\" — the endpoint's ACME data plane refuses every later JWS that account signs.",
+     "tests": 13
+    },
+    {
+     "operation": "RevokeAcmeExternalAccountBinding",
+     "level": "works",
+     "notes": "Records the revocation of the external account binding named by `AcmeExternalAccountBindingArn` on the stored record — the instant it happened — so `DescribeAcmeExternalAccountBinding` reports it and no later ACME registration is authorized by those credentials, and answers `ResourceNotFoundException` for an ARN no stored record answers to.",
+     "tests": 12
+    },
+    {
+     "operation": "RevokeCertificate",
+     "level": "works",
+     "notes": "Records the revocation of the certificate named by `CertificateArn` on the stored record — `REVOKED`, with the instant it happened and the reason the caller gave — so `DescribeCertificate` and `ListCertificates` report it, and refuses any certificate the store shows is not in the state this operation applies to.",
+     "tests": 10
+    },
+    {
+     "operation": "RevokeMemberCertificate",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "RevokeMemberIssuedCertificate",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "SearchCertificates",
+     "level": "works",
+     "notes": "Evaluates the request's `FilterStatement` against the stored certificate records — a tree of `And`/`Or`/`Not` over leaf filters, each comparing one X.509 attribute or one piece of ACM metadata OF THE RECORD — orders the certificates it keeps by the requested `SortBy`/`SortOrder`, and answers at most `MaxResults` of them as `CertificateSearchResult` values with a `NextToken` that resumes where the page stopped IN THAT ORDER.",
+     "tests": 9
+    },
+    {
+     "operation": "SearchInventory",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "TagResource",
+     "level": "works",
+     "notes": "Merges the request's tags into the tag map of the NON-certificate ACM resource the ARN names, so `ListTagsForResource` reports them back.",
+     "tests": 25
+    },
+    {
+     "operation": "UntagResource",
+     "level": "works",
+     "notes": "Drops the keys the request names from the tag map of the NON-certificate ACM resource the ARN names, so `ListTagsForResource` stops reporting them.",
+     "tests": 25
+    },
+    {
+     "operation": "UpdateAcmeDomainValidation",
+     "level": "works",
+     "notes": "Writes the prevalidation configuration the request names onto the stored ACME domain validation its `AcmeDomainValidationArn` identifies, leaves every other member of the record (and everything this operation models no input member for) exactly as it stands, and answers an empty body.",
+     "tests": 9
+    },
+    {
+     "operation": "UpdateAcmeEndpoint",
+     "level": "works",
+     "notes": "Writes the configuration members the request NAMES (`AuthorizationBehavior`, `Contact`, `CertificateAuthority`) onto the stored ACME endpoint its `AcmeEndpointArn` identifies, leaving every member it omits — and every part of the record this operation models no member for (the ARN, the server-managed URL, the status, the certificate tags, `CreatedAt`) — as it stands, and answers an empty body.",
+     "tests": 13
+    },
+    {
+     "operation": "UpdateCertificateOptions",
+     "level": "works",
+     "notes": "## What this operation does here",
+     "tests": 14
+    },
+    {
+     "operation": "UpdateMemberCertificateAuthority",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "UpdateMemberCertificateOptions",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    }
+   ]
+  },
+  {
+   "service": "apigatewayv2",
+   "name": "AmazonApiGatewayV2",
+   "operations": [
+    {
+     "operation": "CreateApi",
+     "level": "partial",
+     "notes": "Mints an `ApiId`, persists an `crate::state::Api` record under it, and answers with that STORED record.",
+     "tests": 430,
+     "issues": [
+      {
+       "id": "20261104T160000Z-apigatewayv2-websocket-execute-api-upgrade-remains-unservable.md",
+       "title": "the WEBSOCKET execute-api data plane still cannot complete an RFC 6455 upgrade — the front door has no seam that hands a service the connection (1 cause)"
+      }
+     ]
+    },
+    {
+     "operation": "CreateApiMapping",
+     "level": "partial",
+     "notes": "## Shape of an operation",
+     "tests": 25,
+     "issues": [
+      {
+       "id": "20261027T053233Z-apigatewayv2-9-net-new-root-causes-api-mapping.md",
+       "title": "9 net-new root causes — API-mapping/routing-rule refusal contracts, CFN-declared Route/Stage/CorsConfiguration never materialise, and the custom-domain data plane never answers"
+      },
+      {
+       "id": "20261101T041930Z-apigatewayv2-3-net-new-root-causes-the-http.md",
+       "title": "3 net-new root causes — the HTTP_PROXY 10 MiB payload ceiling, the non-autoDeploy stage deployment snapshot, and the custom-domain API-mapping invoke flow all reach no verdict"
+      }
+     ]
+    },
+    {
+     "operation": "CreateAuthorizer",
+     "level": "partial",
+     "notes": "## Shape of an operation",
+     "tests": 51,
+     "issues": [
+      {
+       "id": "20261025T174820Z-apigatewayv2-an-http-api-route-gated-by-a.md",
+       "title": "an HTTP API route gated by a REQUEST authorizer with AuthorizerResultTtlInSeconds never serves, so authorizer-cache TTL expiry and the TTL=0 no-cache contrast are unobservable (1 cause)"
+      }
+     ]
+    },
+    {
+     "operation": "CreateDeployment",
+     "level": "partial",
+     "notes": "Mints a `DeploymentId` and persists a `crate::state::Deployment` record under its parent api, pointing the named stage at it when the request names one.",
+     "tests": 130,
+     "issues": [
+      {
+       "id": "20261101T041930Z-apigatewayv2-3-net-new-root-causes-the-http.md",
+       "title": "3 net-new root causes — the HTTP_PROXY 10 MiB payload ceiling, the non-autoDeploy stage deployment snapshot, and the custom-domain API-mapping invoke flow all reach no verdict"
+      }
+     ]
+    },
+    {
+     "operation": "CreateDomainName",
+     "level": "partial",
+     "notes": "## Shape of an operation",
+     "tests": 55,
+     "issues": [
+      {
+       "id": "20261124T103252Z-apigatewayv2-a-custom-domain-name-created-by-createdomainname.md",
+       "title": "a custom domain name created by CreateDomainName / AWS::ApiGatewayV2::DomainName is still not a host the emulator serves, so an ApiMapping has no observable effect (1 cause)"
+      }
+     ]
+    },
+    {
+     "operation": "CreateIntegration",
+     "level": "works",
+     "notes": "Refuses the request's `ProtocolType`-restricted members and integration types on a parent api of another protocol, then mints an `IntegrationId` and persists a `crate::state::Integration` record under its parent api, resolving the members the request left to their documented defaults.",
+     "tests": 314
+    },
+    {
+     "operation": "CreateIntegrationResponse",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 18
+    },
+    {
+     "operation": "CreateModel",
+     "level": "works",
+     "notes": "Refuses a parent api whose `ProtocolType` does not support models, validates the request's `Name` and `Schema`, mints a `ModelId` and persists a `crate::state::Model` record under its parent api.",
+     "tests": 16
+    },
+    {
+     "operation": "CreatePortal",
+     "level": "works",
+     "notes": "Mints a `PortalId` and its ARN, opens the socket this emulator serves the portal's website on and keeps that socket's `host:port` as the base of the portal's URL-typed members, mints the portal's default domain NAME from its own id and Region (`crate::state::announced_portal_default_domain_name`, the name this service then answers for host-style — a domain name, never a listener's authority), resolves the endpoint configuration the request asked for, persists a `crate::state::Portal` record under that id, and answers with that STORED record.",
+     "tests": 22
+    },
+    {
+     "operation": "CreatePortalProduct",
+     "level": "works",
+     "notes": "Mints a `PortalProductId`, builds the product's ARN from the Region the request addressed and persists a `crate::state::PortalProduct` record holding the `DisplayName`, `Description` and `Tags` the request carried, then answers 201 with the stored record.",
+     "tests": 29
+    },
+    {
+     "operation": "CreateProductPage",
+     "level": "works",
+     "notes": "Mints a `ProductPageId` under the portal product the URI names, persists a `crate::state::ProductPage` record carrying the request's display content under that product, and answers 201 with the stored page.",
+     "tests": 10
+    },
+    {
+     "operation": "CreateProductRestEndpointPage",
+     "level": "works",
+     "notes": "Mints a `ProductRestEndpointPageId` under the portal product the URI names, resolves the page's display content from the request's overrides and the REST endpoint it identifies, starts the generation of the page's content from that endpoint, persists a `crate::state::ProductRestEndpointPage` record under that product and answers 201 with the stored page.",
+     "tests": 4
+    },
+    {
+     "operation": "CreateRoute",
+     "level": "partial",
+     "notes": "Refuses the request's `ProtocolType`-restricted members on a parent api of another protocol, then mints a `RouteId` and persists a `crate::state::Route` record under its parent api.",
+     "tests": 321,
+     "issues": [
+      {
+       "id": "20261110T170829Z-apigatewayv2-9-net-new-causes-aws-iam-routes.md",
+       "title": "9 net-new causes — AWS_IAM routes serve unsigned requests, missing-stage path answers 403 not 404, 1.0 payload omits multiValueHeaders, overwrite:statuscode ignored, timed-out integration never dispatched, custom domain published on an AWS host, and seven data-plane scenarios reach no verdict"
+      }
+     ]
+    },
+    {
+     "operation": "CreateRouteResponse",
+     "level": "partial",
+     "notes": "Mints a `RouteResponseId` and persists a `crate::state::RouteResponse` record under the route that owns it.",
+     "tests": 43,
+     "issues": [
+      {
+       "id": "20261029T192401Z-apigatewayv2-a-websocket-two-way-route-s-routeresponse.md",
+       "title": "a WEBSOCKET two-way route's RouteResponse semantics are unobservable — the deployed stage never completes the RFC 6455 upgrade (1 cause)"
+      }
+     ]
+    },
+    {
+     "operation": "CreateRoutingRule",
+     "level": "partial",
+     "notes": "## Shape of an operation",
+     "tests": 19,
+     "issues": [
+      {
+       "id": "20261027T053233Z-apigatewayv2-9-net-new-root-causes-api-mapping.md",
+       "title": "9 net-new root causes — API-mapping/routing-rule refusal contracts, CFN-declared Route/Stage/CorsConfiguration never materialise, and the custom-domain data plane never answers"
+      }
+     ]
+    },
+    {
+     "operation": "CreateStage",
+     "level": "partial",
+     "notes": "Mints a `Stage` under the api that owns it, keyed by its `StageName`, resolving the members the service itself supplies — the route settings the stage's routes are served under — and reports the stored record back; `GetStage` reads that same record.",
+     "tests": 306,
+     "issues": [
+      {
+       "id": "20261202T020115Z-apigatewayv2-per-route-throttling-and-the-cfn-cors.md",
+       "title": "per-route throttling and the CFN CORS-removal / API-replacement flow both reach no verdict — each scenario spins to the 60 s cap (2 causes)"
+      }
+     ]
+    },
+    {
+     "operation": "CreateVpcLink",
+     "level": "works",
+     "notes": "The subnets a link's elastic network interfaces go in are Amazon EC2's resources, not this service's, so `SubnetIds` is resolved against EC2 — over the in-process callback, in `crate::state::resolve_vpc_link_subnets` — before a link is minted: a request naming an id EC2 holds no subnet for, or subnets sitting in more than one VPC, is refused with the modelled `BadRequestException` and stores nothing.",
+     "tests": 17
+    },
+    {
+     "operation": "DeleteAccessLogSettings",
+     "level": "works",
+     "notes": "Clears the access log settings the named stage of the named api carries, leaving the rest of the stage as it was; 404 `NotFoundException` when no api carries that id or that api holds no such stage.",
+     "tests": 5
+    },
+    {
+     "operation": "DeleteApi",
+     "level": "works",
+     "notes": "Removes an api and, with it, the routes and stages it owns.",
+     "tests": 441
+    },
+    {
+     "operation": "DeleteApiMapping",
+     "level": "partial",
+     "notes": "Removes the persisted `crate::state::ApiMapping` record of the domain name the request names.",
+     "tests": 25,
+     "issues": [
+      {
+       "id": "20261027T053233Z-apigatewayv2-9-net-new-root-causes-api-mapping.md",
+       "title": "9 net-new root causes — API-mapping/routing-rule refusal contracts, CFN-declared Route/Stage/CorsConfiguration never materialise, and the custom-domain data plane never answers"
+      }
+     ]
+    },
+    {
+     "operation": "DeleteAuthorizer",
+     "level": "works",
+     "notes": "Removes the `crate::state::Authorizer` record its api holds under the requested `AuthorizerId`, unless a route of that api still names it.",
+     "tests": 11
+    },
+    {
+     "operation": "DeleteCorsConfiguration",
+     "level": "works",
+     "notes": "Clears the CORS configuration the named api carries, leaving the rest of the api as it was; 404 `NotFoundException` when no api carries that id.",
+     "tests": 7
+    },
+    {
+     "operation": "DeleteDeployment",
+     "level": "works",
+     "notes": "Removes the `crate::state::Deployment` record its parent api holds, unless a stage of that api is still serving it.",
+     "tests": 4
+    },
+    {
+     "operation": "DeleteDomainName",
+     "level": "works",
+     "notes": "Removes the persisted `crate::state::DomainName` record the request names.",
+     "tests": 55
+    },
+    {
+     "operation": "DeleteIntegration",
+     "level": "works",
+     "notes": "Removes the `crate::state::Integration` record its api holds under the requested `IntegrationId`, unless a route of that api is still wired to it.",
+     "tests": 13
+    },
+    {
+     "operation": "DeleteIntegrationResponse",
+     "level": "works",
+     "notes": "Removes the `crate::state::IntegrationResponse` record its integration holds under the requested `IntegrationResponseId`.",
+     "tests": 3
+    },
+    {
+     "operation": "DeleteModel",
+     "level": "works",
+     "notes": "Removes the `crate::state::Model` record its api holds under the requested `ModelId`, unless a route of that api still references it.",
+     "tests": 4
+    },
+    {
+     "operation": "DeletePortal",
+     "level": "works",
+     "notes": "Takes the `crate::state::Portal` the URI addresses away — with whatever publication, preview and in-flight build it held, so its domain serves nothing afterwards and no reader but `GetPortal` reports it, and that one only until the removal comes due — and answers the modelled 204.",
+     "tests": 20
+    },
+    {
+     "operation": "DeletePortalProduct",
+     "level": "works",
+     "notes": "Removes the `crate::state::PortalProduct` record the account holds under the requested `PortalProductId`, with the pages it owns, and answers the modelled 204 with an empty body whether or not the account held one — an id that resolves to nothing asks for a state the store is already in.",
+     "tests": 29
+    },
+    {
+     "operation": "DeletePortalProductSharingPolicy",
+     "level": "works",
+     "notes": "Clears the sharing policy the `crate::state::PortalProduct` the URI addresses holds, leaving the rest of the product as it was, and answers the modelled 204; 404 `NotFoundException` when no product carries that id.",
+     "tests": 6
+    },
+    {
+     "operation": "DeleteProductPage",
+     "level": "works",
+     "notes": "Removes the `crate::state::ProductPage` record the portal product the URI names holds under the requested `ProductPageId`, and answers 204 — including when the product holds no such page, since a delete of a page that is already gone asks for a state the store is already in.",
+     "tests": 9
+    },
+    {
+     "operation": "DeleteProductRestEndpointPage",
+     "level": "works",
+     "notes": "Removes the `crate::state::ProductRestEndpointPage` record the portal product the URI names holds under the requested `ProductRestEndpointPageId`, and answers 204 — including when the product holds no such page, since a delete of a page that is already gone asks for a state the store is already in.",
+     "tests": 4
+    },
+    {
+     "operation": "DeleteRoute",
+     "level": "works",
+     "notes": "Removes the `crate::state::Route` record its api holds under the requested `RouteId`, together with the route responses that record owns — unless that record is a route API Gateway MANAGES, which this call leaves in place (see `handle`).",
+     "tests": 26
+    },
+    {
+     "operation": "DeleteRouteRequestParameter",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 4
+    },
+    {
+     "operation": "DeleteRouteResponse",
+     "level": "works",
+     "notes": "Removes the `crate::state::RouteResponse` record its route holds under the requested `RouteResponseId`.",
+     "tests": 6
+    },
+    {
+     "operation": "DeleteRouteSettings",
+     "level": "works",
+     "notes": "Removes the one entry the request's `RouteKey` addresses from the route settings map of the named stage of the named api, leaving every other entry and every other member of that stage as they were; 404 `NotFoundException` when no api carries that id, that api holds no stage of that name, or that stage carries no settings under that route key.",
+     "tests": 7
+    },
+    {
+     "operation": "DeleteRoutingRule",
+     "level": "works",
+     "notes": "Removes the routing rule the path addresses from the custom domain name that owns it and answers 204 with no body; 404 `NotFoundException` when that domain name or that rule does not exist.",
+     "tests": 18
+    },
+    {
+     "operation": "DeleteStage",
+     "level": "works",
+     "notes": "Removes the `crate::state::Stage` record its api holds under the requested `StageName`.",
+     "tests": 151
+    },
+    {
+     "operation": "DeleteVpcLink",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 17
+    },
+    {
+     "operation": "DisablePortal",
+     "level": "works",
+     "notes": "Starts the SERVER-managed take-down of a persisted `crate::state::Portal`'s publication and answers 204 with no body.",
+     "tests": 14
+    },
+    {
+     "operation": "ExportApi",
+     "level": "works",
+     "notes": "Serializes the api's CURRENT persisted configuration as an OpenAPI 3.0 document and answers it as the requested output type.",
+     "tests": 8
+    },
+    {
+     "operation": "GetApi",
+     "level": "partial",
+     "notes": "Reports the persisted `crate::state::Api` record for an `ApiId`.",
+     "tests": 67,
+     "issues": [
+      {
+       "id": "20261027T053233Z-apigatewayv2-9-net-new-root-causes-api-mapping.md",
+       "title": "9 net-new root causes — API-mapping/routing-rule refusal contracts, CFN-declared Route/Stage/CorsConfiguration never materialise, and the custom-domain data plane never answers"
+      }
+     ]
+    },
+    {
+     "operation": "GetApiMapping",
+     "level": "partial",
+     "notes": "## Shape of an operation",
+     "tests": 19,
+     "issues": [
+      {
+       "id": "20261027T053233Z-apigatewayv2-9-net-new-root-causes-api-mapping.md",
+       "title": "9 net-new root causes — API-mapping/routing-rule refusal contracts, CFN-declared Route/Stage/CorsConfiguration never materialise, and the custom-domain data plane never answers"
+      }
+     ]
+    },
+    {
+     "operation": "GetApiMappings",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 17
+    },
+    {
+     "operation": "GetApis",
+     "level": "works",
+     "notes": "Reports one page of the persisted apis in `ApiId` order.",
+     "tests": 21
+    },
+    {
+     "operation": "GetAuthorizer",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 17
+    },
+    {
+     "operation": "GetAuthorizers",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 7
+    },
+    {
+     "operation": "GetDeployment",
+     "level": "works",
+     "notes": "Reports the `crate::state::Deployment` record its parent api holds.",
+     "tests": 51
+    },
+    {
+     "operation": "GetDeployments",
+     "level": "works",
+     "notes": "Reports one page of the parent api's stored `crate::state::Deployment` records in `DeploymentId` order, resuming from `NextToken`.",
+     "tests": 10
+    },
+    {
+     "operation": "GetDomainName",
+     "level": "partial",
+     "notes": "## Shape of an operation",
+     "tests": 25,
+     "issues": [
+      {
+       "id": "20261115T205932Z-apigatewayv2-a-custom-domain-s-apigatewaydomainname-is-announced.md",
+       "title": "a custom domain's ApiGatewayDomainName is announced as a host:port authority, so its alias/CNAME target is not a DNS name and the custom-domain data plane is unreachable"
+      }
+     ]
+    },
+    {
+     "operation": "GetDomainNames",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 1
+    },
+    {
+     "operation": "GetIntegration",
+     "level": "works",
+     "notes": "Reports the `crate::state::Integration` record its api holds under the requested `IntegrationId`.",
+     "tests": 46
+    },
+    {
+     "operation": "GetIntegrationResponse",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 7
+    },
+    {
+     "operation": "GetIntegrationResponses",
+     "level": "works",
+     "notes": "Reports one bounded page of the integration responses the integration the URI names holds, each projected exactly as `GetIntegrationResponse` projects a single one.",
+     "tests": 7
+    },
+    {
+     "operation": "GetIntegrations",
+     "level": "works",
+     "notes": "Reports one page of the integrations an api owns, in `IntegrationId` order, and the `NextToken` to resume from when more remain.",
+     "tests": 33
+    },
+    {
+     "operation": "GetModel",
+     "level": "works",
+     "notes": "Reports the `crate::state::Model` record its parent api holds under the requested `ModelId`.",
+     "tests": 6
+    },
+    {
+     "operation": "GetModelTemplate",
+     "level": "works",
+     "notes": "Generates the sample mapping template of the `crate::state::Model` record its parent api holds under the requested `ModelId` — the `#set($inputRoot = $input.path('$'))` preamble followed by an EXAMPLE of the payload the model's JSON Schema declares, every declared property carrying a sample value of the JSON type declared for it.",
+     "tests": 3
+    },
+    {
+     "operation": "GetModels",
+     "level": "works",
+     "notes": "Reports one page of the parent api's stored `crate::state::Model` records in `ModelId` order, resuming from `NextToken`.",
+     "tests": 4
+    },
+    {
+     "operation": "GetPortal",
+     "level": "works",
+     "notes": "Reports the persisted `crate::state::Portal` under the requested `PortalId`, or 404 `NotFoundException` when no portal carries that id.",
+     "tests": 21
+    },
+    {
+     "operation": "GetPortalProduct",
+     "level": "works",
+     "notes": "Reports the stored `crate::state::PortalProduct` addressed by `PortalProductId`, and 404 `NotFoundException` when no product is stored under it.",
+     "tests": 11
+    },
+    {
+     "operation": "GetPortalProductSharingPolicy",
+     "level": "works",
+     "notes": "Reports the sharing policy the `crate::state::PortalProduct` the URI addresses holds — the stored `PolicyDocument` beside the product's own `PortalProductId`, and an EMPTY policy document for a product that holds no policy, since every product has a sharing policy to report and an unshared product's is empty; 404 `NotFoundException` when no product carries that id.",
+     "tests": 6
+    },
+    {
+     "operation": "GetProductPage",
+     "level": "works",
+     "notes": "Reports the `crate::state::ProductPage` the URI names, under the portal product that owns it, and refuses an id nothing minted with 404.",
+     "tests": 7
+    },
+    {
+     "operation": "GetProductRestEndpointPage",
+     "level": "works",
+     "notes": "Reports the stored `crate::state::ProductRestEndpointPage` the URI names, under the portal product that owns it, and reports its raw display content only for a request that asked for it.",
+     "tests": 5
+    },
+    {
+     "operation": "GetRoute",
+     "level": "works",
+     "notes": "Reports one persisted `crate::state::Route` record of an api.",
+     "tests": 26
+    },
+    {
+     "operation": "GetRouteResponse",
+     "level": "works",
+     "notes": "Reports the `crate::state::RouteResponse` record the route that owns it holds.",
+     "tests": 9
+    },
+    {
+     "operation": "GetRouteResponses",
+     "level": "works",
+     "notes": "Reports one page of a route's persisted `crate::state::RouteResponse`s, in `RouteResponseId` order.",
+     "tests": 9
+    },
+    {
+     "operation": "GetRoutes",
+     "level": "partial",
+     "notes": "Reports one page of an api's persisted routes in `RouteId` order.",
+     "tests": 58,
+     "issues": [
+      {
+       "id": "20261027T053233Z-apigatewayv2-9-net-new-root-causes-api-mapping.md",
+       "title": "9 net-new root causes — API-mapping/routing-rule refusal contracts, CFN-declared Route/Stage/CorsConfiguration never materialise, and the custom-domain data plane never answers"
+      }
+     ]
+    },
+    {
+     "operation": "GetRoutingRule",
+     "level": "works",
+     "notes": "Reports the routing rule the path addresses, under the custom domain name that owns it, exactly as it is stored; 404 `NotFoundException` when that domain name or that rule does not exist.",
+     "tests": 18
+    },
+    {
+     "operation": "GetStage",
+     "level": "works",
+     "notes": "Reports the stage `CreateStage` persisted under its api, read out of this service's state and written nowhere.",
+     "tests": 52
+    },
+    {
+     "operation": "GetStages",
+     "level": "partial",
+     "notes": "Reports one page of an api's persisted stages in `StageName` order.",
+     "tests": 15,
+     "issues": [
+      {
+       "id": "20261027T053233Z-apigatewayv2-9-net-new-root-causes-api-mapping.md",
+       "title": "9 net-new root causes — API-mapping/routing-rule refusal contracts, CFN-declared Route/Stage/CorsConfiguration never materialise, and the custom-domain data plane never answers"
+      }
+     ]
+    },
+    {
+     "operation": "GetTags",
+     "level": "works",
+     "notes": "Reports the tag collection of the resource its `ResourceArn` names: the ARN is read into the record it addresses by `crate::state::parse_tagged_resource` — the one place this service reads a `ResourceArn` — and the collection answered is that record's own, the very one the resource's own reader reports.",
+     "tests": 9
+    },
+    {
+     "operation": "GetVpcLink",
+     "level": "partial",
+     "notes": "## Shape of an operation",
+     "tests": 20,
+     "issues": [
+      {
+       "id": "20261104T121154Z-apigatewayv2-3-net-new-root-causes-a-cfn.md",
+       "title": "3 net-new root causes — a CFN-created AWS::ApiGatewayV2::VpcLink is unknown to GetVpcLink, the HTTP_PROXY PayloadFormatVersion refusal is emulator-authored, and a VpcLink-backed private integration never serves"
+      }
+     ]
+    },
+    {
+     "operation": "GetVpcLinks",
+     "level": "works",
+     "notes": "Reports one bounded page of the VPC links the account holds in this Region, projected exactly as `GetVpcLink` projects a single link.",
+     "tests": 9
+    },
+    {
+     "operation": "ImportApi",
+     "level": "works",
+     "notes": "Reads the OpenAPI definition carried in `Body` and persists the HTTP api that definition describes — its name, description and version from `info`, one `crate::state::Route` per operation the document's `paths` declare, and one `crate::state::Integration` per `x-amazon-apigateway-integration` extension those operations carry, with the route wired to it through its `Target`.",
+     "tests": 12
+    },
+    {
+     "operation": "ListPortalProducts",
+     "level": "works",
+     "notes": "Reports one page of the persisted portal products, oldest first — the order the account created them in — and resumes the walk in the group of products other accounts shared with it.",
+     "tests": 2
+    },
+    {
+     "operation": "ListPortals",
+     "level": "works",
+     "notes": "Reports one page of the persisted portals, oldest first — the order the account created them in.",
+     "tests": 3
+    },
+    {
+     "operation": "ListProductPages",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 4
+    },
+    {
+     "operation": "ListProductRestEndpointPages",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 2
+    },
+    {
+     "operation": "ListRoutingRules",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 15
+    },
+    {
+     "operation": "PreviewPortal",
+     "level": "works",
+     "notes": "Starts the SERVER-managed build of a persisted `crate::state::Portal`'s preview and answers 202 with no body.",
+     "tests": 4
+    },
+    {
+     "operation": "PublishPortal",
+     "level": "works",
+     "notes": "Starts the SERVER-managed publish of a persisted `crate::state::Portal` and answers 202 with no body.",
+     "tests": 11
+    },
+    {
+     "operation": "PutPortalProductSharingPolicy",
+     "level": "works",
+     "notes": "Writes the request's `PolicyDocument` onto the sharing policy of the `crate::state::PortalProduct` the URI addresses, replacing whatever policy that product held, and answers 200 with the modelled empty response; 404 `NotFoundException` when no product carries that id, and 400 `BadRequestException` for a policy document that is not a JSON policy document.",
+     "tests": 6
+    },
+    {
+     "operation": "PutRoutingRule",
+     "level": "works",
+     "notes": "Rewrites the conditions, the actions and the priority of the routing rule the path addresses, under the custom domain name that owns it, and reports the stored rule; 404 `NotFoundException` when that domain name or that rule does not exist, 400 `BadRequestException` for a body that is not a rule API Gateway could evaluate (the checks the create shares).",
+     "tests": 7
+    },
+    {
+     "operation": "ReimportApi",
+     "level": "works",
+     "notes": "PUTS the api resource the OpenAPI definition in `Body` describes over the api `ApiId` names, so the api keeps its identity — its `ApiId`, its `ApiEndpoint`, its `CreatedDate`, its tags, and the stages, deployments and authorizers it holds — while the configuration a definition carries is REPLACED by the one just read: the name, description and version from `info`, the CORS and endpoint-configuration extensions, and exactly the `crate::state::Route`s and `crate::state::Integration`s the document's `paths` declare.",
+     "tests": 9
+    },
+    {
+     "operation": "ResetAuthorizersCache",
+     "level": "works",
+     "notes": "Answers the 200 API Gateway answers a flush with — no content, and the length of that nothing stated — for a stage of an HTTP api this service holds, and the modelled 404 for an `ApiId`, a `StageName` or a stage whose api carries no authorizer cache at all.",
+     "tests": 8
+    },
+    {
+     "operation": "TagResource",
+     "level": "works",
+     "notes": "Writes the tags the request carries onto the resource its `ResourceArn` names: the ARN is read into the record it addresses by `crate::state::parse_tagged_resource` — the one place this service reads a `ResourceArn` — and the entries are MERGED into that record's own tag collection, the very one the resource's reader and the tag reader report.",
+     "tests": 6
+    },
+    {
+     "operation": "UntagResource",
+     "level": "works",
+     "notes": "Takes the tags the request names off the resource its `ResourceArn` names: the ARN is read into the record it addresses by `crate::state::parse_tagged_resource` — the one place this service reads a `ResourceArn` — and the keys are removed from that record's own tag collection, the very one the resource's reader reports.",
+     "tests": 6
+    },
+    {
+     "operation": "UpdateApi",
+     "level": "partial",
+     "notes": "Patches the members the request names onto the `crate::state::Api` its `ApiId` names — refusing the `ProtocolType`-restricted ones on an api of another protocol, and a CORS document the api could never serve — and reports the stored record back.",
+     "tests": 15,
+     "issues": [
+      {
+       "id": "20261129T213240Z-apigatewayv2-iam-lambda-logs-sts-apigatewayv2-updateapi-disableexecuteapiendpoint-true-reaches-no-verdict-on.md",
+       "title": "UpdateApi(DisableExecuteApiEndpoint=true) reaches no verdict on a manually-deployed HTTP stage or its WebSocket twin — the scenario never settles inside the check window"
+      },
+      {
+       "id": "20261202T105452Z-apigatewayv2-2-net-new-causes-the-disableexecuteapiendpoint-404.md",
+       "title": "2 net-new causes — the DisableExecuteApiEndpoint 404/restore cycle and the non-autoDeploy stage's deployment snapshot each reach no verdict (both scenarios spin to the 60 s cap)"
+      }
+     ]
+    },
+    {
+     "operation": "UpdateApiMapping",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 9
+    },
+    {
+     "operation": "UpdateAuthorizer",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 7
+    },
+    {
+     "operation": "UpdateDeployment",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 3
+    },
+    {
+     "operation": "UpdateDomainName",
+     "level": "partial",
+     "notes": "## Shape of an operation",
+     "tests": 11,
+     "issues": [
+      {
+       "id": "20261027T053233Z-apigatewayv2-9-net-new-root-causes-api-mapping.md",
+       "title": "9 net-new root causes — API-mapping/routing-rule refusal contracts, CFN-declared Route/Stage/CorsConfiguration never materialise, and the custom-domain data plane never answers"
+      }
+     ]
+    },
+    {
+     "operation": "UpdateIntegration",
+     "level": "works",
+     "notes": "Patches the members the request names onto the `crate::state::Integration` its `IntegrationId` names under its parent api, holding the MERGED record to the same rules `CreateIntegration` holds a fresh one to, and reports the stored record back.",
+     "tests": 12
+    },
+    {
+     "operation": "UpdateIntegrationResponse",
+     "level": "works",
+     "notes": "PATCHES the stored `crate::state::IntegrationResponse` the request addresses — a member the request carries replaces the stored one, a member it omits leaves the stored value alone — and answers with the record the store now holds.",
+     "tests": 4
+    },
+    {
+     "operation": "UpdateModel",
+     "level": "works",
+     "notes": "Patches the model the URI names under the api that owns it — each member the request carries replaces the stored one and a member it omits leaves the stored value as it was — and answers the STORED record, so a later `GetModel` reports exactly what this call stored.",
+     "tests": 4
+    },
+    {
+     "operation": "UpdatePortal",
+     "level": "works",
+     "notes": "PATCHes a persisted `crate::state::Portal` and answers 200 with the record the store now holds, which is the record `GetPortal` reports afterwards.",
+     "tests": 6
+    },
+    {
+     "operation": "UpdatePortalProduct",
+     "level": "works",
+     "notes": "Patches a persisted `crate::state::PortalProduct` — a member the request carries replaces the stored one, a member it omits leaves the stored value as it was, and an OPTIONAL string member carried EMPTY is REMOVED — advances the record's `LastModified` when it carries a member to apply, and answers 200 with the stored record.",
+     "tests": 4
+    },
+    {
+     "operation": "UpdateProductPage",
+     "level": "works",
+     "notes": "Patches the stored `crate::state::ProductPage` the URI names — a `DisplayContent` the request carries replaces the stored content, a request that carries none leaves the stored page alone — and answers 200 with the stored page.",
+     "tests": 4
+    },
+    {
+     "operation": "UpdateProductRestEndpointPage",
+     "level": "works",
+     "notes": "Patches the stored `crate::state::ProductRestEndpointPage` the URI names — a member the request carries replaces the stored one, a member it omits leaves the stored value alone — re-generates the page's content from the REST endpoint it documents, and answers 200 with the stored page.",
+     "tests": 3
+    },
+    {
+     "operation": "UpdateRoute",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 14
+    },
+    {
+     "operation": "UpdateRouteResponse",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 6
+    },
+    {
+     "operation": "UpdateStage",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 20
+    },
+    {
+     "operation": "UpdateVpcLink",
+     "level": "works",
+     "notes": "Updates a VPC link: renames the stored link the request addresses and reports the record it leaves behind.",
+     "tests": 6
+    }
+   ]
+  },
+  {
    "service": "cloudtrail",
    "name": "AWS CloudTrail",
    "operations": [
@@ -4691,6 +5767,730 @@
      "level": "works",
      "notes": "Recomputes the HMAC of the caller's message under the key material of the HMAC KMS key a `KeyId` names, with the MAC algorithm the request asks for, and compares it with the HMAC the request carries.",
      "tests": 12
+    }
+   ]
+  },
+  {
+   "service": "lambda",
+   "name": "AWS Lambda",
+   "operations": [
+    {
+     "operation": "AddLayerVersionPermission",
+     "level": "works",
+     "notes": "Grants a principal permission to use one version of a layer, by appending one statement to that version's resource-based policy — the slice `crate::state::LayerVersionRecord::policy` holds and `GetLayerVersionPolicy` reports.",
+     "tests": 29
+    },
+    {
+     "operation": "AddPermission",
+     "level": "partial",
+     "notes": "Grants a principal permission to use a function, by appending one statement to the function's resource-based policy — the slice `crate::state::PolicyRecord` holds and `GetPolicy` reports.",
+     "tests": 1158,
+     "issues": [
+      {
+       "id": "20261128T011751Z-lambda-4-further-causes-assumed-role-session-principal.md",
+       "title": "4 further causes — assumed-role session principal accepted by AddPermission, Python /tmp directory entries lack is_junction, a function-URL IAM refusal is not JSON, and the FileSystemConfigs refusal text differs"
+      },
+      {
+       "id": "20261201T231516Z-lambda-2-causes-a-two-violation-validationexception-lists.md",
+       "title": "2 causes — a two-violation ValidationException lists the pattern clause before the length clause, and a published FunctionUrl does not carry the URL id as its leftmost host label"
+      }
+     ]
+    },
+    {
+     "operation": "CheckpointDurableExecution",
+     "level": "works",
+     "notes": "Saves the progress of ONE durable execution: the updates the checkpoint carries become the history events they are, the token it carried is consumed and the token the next checkpoint must carry is answered.",
+     "tests": 27
+    },
+    {
+     "operation": "CreateAlias",
+     "level": "works",
+     "notes": "Creates one alias of the function the request names and persists it on that function's record in `crate::state` — the name it is addressed by, the version it invokes, its description and its traffic-shifting configuration — then answers the `AliasConfiguration` read back out of what it stored.",
+     "tests": 152
+    },
+    {
+     "operation": "CreateCapacityProvider",
+     "level": "partial",
+     "notes": "Creates ONE capacity provider of the name the request gives and persists it in `crate::state` — the VPC configuration, the operator role, the instance requirements, the scaling configuration, the encryption key, the tags, the tag propagation and the telemetry configuration exactly as supplied — then answers the `CapacityProvider` read back out of that record.",
+     "tests": 41,
+     "issues": [
+      {
+       "id": "20261127T173710Z-iam-lambda-lambda-createcapacityprovider-accepts-an-operator-role-without-the.md",
+       "title": "CreateCapacityProvider accepts an operator role without the required EC2 policy, and the nodejs24 runtime loses AsyncLocalStorage context across an await and cannot fetch() a data: URL"
+      }
+     ]
+    },
+    {
+     "operation": "CreateCodeSigningConfig",
+     "level": "works",
+     "notes": "Mints a code-signing configuration and persists it in `crate::state`, keyed by the ARN every later operation on one addresses it by.",
+     "tests": 26
+    },
+    {
+     "operation": "CreateEventSourceMapping",
+     "level": "partial",
+     "notes": "Persists ONE event source mapping in `crate::state`: the event source the request names, the function it resolves, and every polling, filtering, destination and logging setting the request stated, under a UUID and an ARN minted once.",
+     "tests": 335,
+     "issues": [
+      {
+       "id": "20261027T180000Z-lambda-an-sqs-event-source-mapping-never-consumes-or-delivers.md",
+       "title": "an SQS event source mapping never consumes or delivers, so every delivery/redelivery flow built on one makes no progress and is killed at the suite's 60 s cap"
+      },
+      {
+       "id": "20261126T064332Z-lambda-6-net-new-causes-event-source-mapping.md",
+       "title": "6 net-new causes — event-source-mapping state never settles, list rows diverge, empty Environment echoed back, and a $LATEST-qualified not-found ARN"
+      },
+      {
+       "id": "20261201T070924Z-lambda-2-causes-a-documentdb-event-source-mapping.md",
+       "title": "2 causes — a DocumentDB event source mapping is created without any secret access/existence check, and a SnapStart version whose before-snapshot hook raises settles Active instead of Failed"
+      }
+     ]
+    },
+    {
+     "operation": "CreateFunction",
+     "level": "partial",
+     "notes": "Creates a function record in `crate::state` and answers with the stored `FunctionConfiguration`.",
+     "tests": 3677,
+     "issues": [
+      {
+       "id": "20261106T225443Z-lambda-7-net-new-causes-createfunction-publishlayerversion-accept.md",
+       "title": "7 net-new causes — CreateFunction/PublishLayerVersion accept invalid code packages, and four refusal messages are re-worded"
+      },
+      {
+       "id": "20261116T024510Z-lambda-3-net-new-causes-in-request-validation.md",
+       "title": "3 net-new causes in request validation — CreateFunction accepts an unassumable execution role, and the layer-list CompatibleRuntime refusal enumerates the wrong runtime value set"
+      },
+      {
+       "id": "20261116T141500Z-lambda-createfunction-accepts-an-execution-role-lambda-cannot-assume.md",
+       "title": "CreateFunction accepts an execution role Lambda cannot assume (split out of the function-URL-timestamp issue)"
+      },
+      {
+       "id": "20261123T174035Z-lambda-the-emulator-serves-no-address-for-the.md",
+       "title": "the emulator serves no address for the public Python package index, so every requirements.txt-built python deployment package check is refused before any Lambda call (3 checks)"
+      },
+      {
+       "id": "20261128T011751Z-lambda-10-net-new-causes-in-the-control.md",
+       "title": "10 net-new causes in the control-plane validation surface — enum value sets, ARN/name patterns and member constraints that are never enforced"
+      },
+      {
+       "id": "20261128T180500Z-lambda-environment-budget-refusal-reports-the-wrong-measured-size.md",
+       "title": "the 4 KB environment refusal reports a measured size on the wrong counting convention"
+      },
+      {
+       "id": "20261129T093057Z-lambda-3-net-new-causes-the-4-kb.md",
+       "title": "3 net-new causes — the 4 KB environment budget accepts one byte over at CreateFunction, an image function's role check runs after the image lookup, and the ListTags pattern refusal omits the layer ARN alternative"
+      },
+      {
+       "id": "20261130T085541Z-lambda-2-causes-the-layer-budget-refusal-message.md",
+       "title": "2 causes — the layer-budget refusal message is not AWS's text, and a slash-separated Handler path is not resolved to a module file"
+      }
+     ]
+    },
+    {
+     "operation": "CreateFunctionUrlConfig",
+     "level": "partial",
+     "notes": "Creates the one function URL of the qualifier the request names, persisting exactly the configuration the request described, and answers it.",
+     "tests": 131,
+     "issues": [
+      {
+       "id": "20261128T235802Z-lambda-a-function-url-in-invokemode-response-stream.md",
+       "title": "a function URL in InvokeMode=RESPONSE_STREAM withholds every byte until the handler returns, so no chunk reaches the client while the handler runs"
+      }
+     ]
+    },
+    {
+     "operation": "DeleteAlias",
+     "level": "works",
+     "notes": "Removes the ONE alias of the named function the request addresses, and answers the modelled 204 with no body.",
+     "tests": 77
+    },
+    {
+     "operation": "DeleteCapacityProvider",
+     "level": "works",
+     "notes": "Deletes ONE capacity provider — the single record in `crate::state` the request's `CapacityProviderName` addresses, in either of its documented forms. \"You cannot delete a capacity provider that is currently being used by Lambda functions\", so a provider some function version is configured to run on is refused `ResourceConflictException`; otherwise the provider moves into the model's `Deleting` state and the call answers that record (HTTP 202 Accepted).",
+     "tests": 42
+    },
+    {
+     "operation": "DeleteCodeSigningConfig",
+     "level": "works",
+     "notes": "Removes ONE code-signing configuration — the single `crate::state::CodeSigningConfigRecord` the request's `CodeSigningConfigArn` addresses — from `crate::state`, so a later `GetCodeSigningConfig` on that ARN reports that no such configuration exists and nothing can be associated with it any more.",
+     "tests": 26
+    },
+    {
+     "operation": "DeleteDurableExecution",
+     "level": "works",
+     "notes": "Deletes the durable execution a `DurableExecutionArn` addresses, and performs what the model documents: \"Deletes a completed Lambda durable execution and its data.",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteEventSourceMapping",
+     "level": "works",
+     "notes": "Deletes ONE event source mapping `crate::state` holds, addressed by the UUID the request names: \"When you delete an event source mapping, it enters a Deleting state and might not be completely deleted for several seconds\", so the call persists that state and answers the record carrying it, and the REMOVAL is owed by the CLOCK.",
+     "tests": 327
+    },
+    {
+     "operation": "DeleteFunction",
+     "level": "works",
+     "notes": "Removes a function, or just one published version of it, from `crate::state`, so a later `GetFunction` answers 404 and `ListFunctions` no longer reports it.",
+     "tests": 3711
+    },
+    {
+     "operation": "DeleteFunctionCodeSigningConfig",
+     "level": "works",
+     "notes": "The code signing configuration of a function is ONE value on that function's record: this call removes it, so `GetFunctionCodeSigningConfig` reports the function as holding none afterwards and the configuration it named is no longer one that function uses.",
+     "tests": 10
+    },
+    {
+     "operation": "DeleteFunctionConcurrency",
+     "level": "works",
+     "notes": "Clears the function's reserved concurrency on the function record `crate::state` holds — the operation \"Removes a concurrent execution limit from a function\" — so the function goes back to drawing on the account's unreserved capacity and `GetFunctionConcurrency`, `GetFunction` and `GetAccountSettings` all report it as holding no reservation at all, which is the state a function nobody configured is in.",
+     "tests": 23
+    },
+    {
+     "operation": "DeleteFunctionEventInvokeConfig",
+     "level": "works",
+     "notes": "Removes the asynchronous-invocation configuration of ONE function, version or alias from the record `crate::state` holds — \"Deletes the configuration for asynchronous invocation for a function, version, or alias\" — so the read that reported it afterwards reports that none is held, and the function reverts to the documented behaviour of an event invoked with no configuration at all.",
+     "tests": 46
+    },
+    {
+     "operation": "DeleteFunctionUrlConfig",
+     "level": "works",
+     "notes": "Deletes the function URL of the qualifier the request names, removing the record `CreateFunctionUrlConfig` persisted: \"When you delete a function URL, you can't recover it\", so every later read reports it does not exist and a later create mints a different URL.",
+     "tests": 197
+    },
+    {
+     "operation": "DeleteLayerVersion",
+     "level": "works",
+     "notes": "Removes exactly one version of a layer from `crate::state`, so a later `GetLayerVersion` of it answers the modelled 404 and no new function can be created against it.",
+     "tests": 153
+    },
+    {
+     "operation": "DeleteProvisionedConcurrencyConfig",
+     "level": "works",
+     "notes": "Removes the provisioned concurrency configuration the function record `crate::state` holds for the qualifier the request addressed, so what `GetProvisionedConcurrencyConfig` and `ListProvisionedConcurrencyConfigs` report afterwards is the store without it.",
+     "tests": 18
+    },
+    {
+     "operation": "DeleteResourcePolicy",
+     "level": "works",
+     "notes": "Removes the resource-based policy of the Lambda resource the `ResourceArn` names from the stored record, so the resource is left with no policy at all — whether it was stored by `PutResourcePolicy` or built up by `AddPermission`.",
+     "tests": 23
+    },
+    {
+     "operation": "GetAccountSettings",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 14
+    },
+    {
+     "operation": "GetAlias",
+     "level": "works",
+     "notes": "Reports the one alias of a function the request names, read out of the record `crate::ops::create_alias` persisted: the version it invokes, its description, its traffic-shifting configuration and the revision id it was stored with.",
+     "tests": 91
+    },
+    {
+     "operation": "GetCapacityProvider",
+     "level": "works",
+     "notes": "Reports the capacity provider the request names, read out of `crate::state`: \"Retrieves information about a specific capacity provider, including its configuration, state, and associated resources.\" Every member comes from the record `CreateCapacityProvider` persisted, and the only change a read applies is the one the clock already owed — a provider whose compute resources have finished being stood up reports `Active`.",
+     "tests": 49
+    },
+    {
+     "operation": "GetCodeSigningConfig",
+     "level": "works",
+     "notes": "Reports the code-signing configuration `crate::state` holds under the requested ARN; an ARN naming none answers the modelled 404.",
+     "tests": 14
+    },
+    {
+     "operation": "GetDurableExecution",
+     "level": "works",
+     "notes": "Reports the ONE durable execution its `DurableExecutionArn` names, out of the function's own durable-execution state in `crate::state` — the state `Invoke` registers an execution in — so every member comes from the stored record: the ARN it is addressed by, its name, the function version it runs under, its status and the instants it started and (once it has one) ended, the input payload the call that started it carried, and the function's `DurableConfig`.",
+     "tests": 102
+    },
+    {
+     "operation": "GetDurableExecutionHistory",
+     "level": "works",
+     "notes": "Reports the history of ONE durable execution: the events stored on the execution the `DurableExecutionArn` addresses, each appended by the call or the clock transition that made it happen, ordered as the request asks for and cut into pages of at most `MaxItems` events.",
+     "tests": 81
+    },
+    {
+     "operation": "GetDurableExecutionState",
+     "level": "works",
+     "notes": "Reports the OPERATIONS a durable execution's replay has to resume from, for the checkpoint token the caller holds: `GET /2025-12-01/durable-executions/{DurableExecutionArn}/state`.",
+     "tests": 3
+    },
+    {
+     "operation": "GetEventSourceMapping",
+     "level": "works",
+     "notes": "Reports the event source mapping `crate::state` holds under the `UUID` the request names, brought up to whatever the clock has already made due, and the modelled not-found when this account holds no mapping of that id.",
+     "tests": 342
+    },
+    {
+     "operation": "GetFunction",
+     "level": "works",
+     "notes": "Reports the function record `crate::state` holds: the configuration stored by `CreateFunction` (or by a later update), where its code came from, its tags and its reserved concurrency.",
+     "tests": 1692
+    },
+    {
+     "operation": "GetFunctionCodeSigningConfig",
+     "level": "works",
+     "notes": "\"Returns the code signing configuration for the specified function\": the single association `crate::ops::put_function_code_signing_config` (or `CreateFunction`) stored on the function's record, read back out of `crate::state::FunctionRecord::code_signing_config_arn`.",
+     "tests": 14
+    },
+    {
+     "operation": "GetFunctionConcurrency",
+     "level": "works",
+     "notes": "Reports the reserved concurrency the function record `crate::state` holds — \"Returns details about the reserved concurrency configuration for a function\" — so a function nobody has called `PutFunctionConcurrency` on reports no `ReservedConcurrentExecutions` at all, and one that has been configured reports exactly the value that call persisted.",
+     "tests": 21
+    },
+    {
+     "operation": "GetFunctionConfiguration",
+     "level": "works",
+     "notes": "Reports the version-specific configuration of the function record `crate::state` holds — the same `FunctionConfiguration` `GetFunction` reports under its `Configuration` member, without the code location, the tags or the concurrency that are not version-specific settings.",
+     "tests": 2519
+    },
+    {
+     "operation": "GetFunctionEventInvokeConfig",
+     "level": "works",
+     "notes": "Reports the asynchronous-invocation configuration of ONE function, version or alias out of the record `crate::state` holds — \"Retrieves the configuration for asynchronous invocation for a function, version, or alias\" — so what it answers is exactly what `PutFunctionEventInvokeConfig` or `UpdateFunctionEventInvokeConfig` persisted.",
+     "tests": 35
+    },
+    {
+     "operation": "GetFunctionRecursionConfig",
+     "level": "works",
+     "notes": "Reports the `RecursiveLoop` setting the function record in `crate::state` holds — `crate::state::DEFAULT_RECURSIVE_LOOP` until a `PutFunctionRecursionConfig` call has stored another one.",
+     "tests": 13
+    },
+    {
+     "operation": "GetFunctionScalingConfig",
+     "level": "works",
+     "notes": "REPORTS the scaling configuration `PutFunctionScalingConfig` stored for the qualifier the request addressed, off the one record `crate::state` holds for it.",
+     "tests": 16
+    },
+    {
+     "operation": "GetFunctionUrlConfig",
+     "level": "works",
+     "notes": "Reports the function URL of the qualifier the request names, from the record `CreateFunctionUrlConfig` persisted.",
+     "tests": 60
+    },
+    {
+     "operation": "GetLayerVersion",
+     "level": "works",
+     "notes": "Reports one version of a layer out of `crate::state` — the record `crate::ops::publish_layer_version` persisted — and answers the modelled 404 for a layer or a version the store does not hold.",
+     "tests": 54
+    },
+    {
+     "operation": "GetLayerVersionByArn",
+     "level": "works",
+     "notes": "Reports one version of a layer out of `crate::state` — the record `crate::ops::publish_layer_version` persisted — addressed by that version's own ARN rather than by a layer name and a version number, and answers exactly what `crate::ops::get_layer_version` reports for the same version.",
+     "tests": 21
+    },
+    {
+     "operation": "GetLayerVersionPolicy",
+     "level": "works",
+     "notes": "Reports the resource-based policy of one version of a layer: \"Returns the permission policy for a version of an Lambda layer.\"",
+     "tests": 30
+    },
+    {
+     "operation": "GetPolicy",
+     "level": "works",
+     "notes": "\"Returns the resource-based IAM policy for a function, version, or alias\" — the policy document made up of the statements `AddPermission` added to that resource, and the revision it is at.",
+     "tests": 158
+    },
+    {
+     "operation": "GetProvisionedConcurrencyConfig",
+     "level": "works",
+     "notes": "Reports the one provisioned concurrency configuration the function record `crate::state` holds for the qualifier the request addressed, so what it answers is what a `PutProvisionedConcurrencyConfig` call persisted and nothing is invented here.",
+     "tests": 18
+    },
+    {
+     "operation": "GetResourcePolicy",
+     "level": "works",
+     "notes": "Reports the resource-based policy of the Lambda resource the `ResourceArn` names, as the stored record holds it: the document a `PutResourcePolicy` stored, or the one the statements `AddPermission` added make up, at the revision the last change to it minted.",
+     "tests": 26
+    },
+    {
+     "operation": "GetRuntimeManagementConfig",
+     "level": "works",
+     "notes": "Reports the runtime management configuration the function record in `crate::state` holds for the version the request addresses — the documented `Auto` default until a `PutRuntimeManagementConfig` call has stored another one for that version.",
+     "tests": 10
+    },
+    {
+     "operation": "Invoke",
+     "level": "partial",
+     "notes": "Resolves the function and version to invoke out of `crate::state`, refuses a request the service itself would refuse, and answers the two invocation types whose answer does not depend on the run: `DryRun`, which as the model documents runs no function code at all (\"Validate parameter values and verify that the user or role has permission to invoke the function\"), and `Event`, whose answer is the QUEUEING receipt — \"Event – Invoke the function asynchronously […] The API response only includes a status code\" — so the event is queued against the resolved version exactly as `InvokeAsync` queues one, and the accepted status is answered.",
+     "tests": 1687,
+     "issues": [
+      {
+       "id": "20261025T022656Z-lambda-six-further-causes-aws-lambda-capacityprovider-unknown.md",
+       "title": "six further causes — AWS::Lambda::CapacityProvider unknown to CloudFormation, alias Ref is not an ARN, empty version list, and invoke-dependent behaviours never observable"
+      },
+      {
+       "id": "20261027T203721Z-lambda-a-durable-execution-is-accepted-but-never-runs.md",
+       "title": "a durable execution is accepted but never runs — no step, no callback, status stuck RUNNING"
+      },
+      {
+       "id": "20261028T044902Z-lambda-a-durable-execution-s-wait-for-callback.md",
+       "title": "a durable execution's wait_for_callback never starts, so no CallbackStartedDetails/CallbackTimedOutDetails is ever recorded and the late-callback CallbackTimeoutException refusal (400, \"The callback is either timed out or already completed\") can never be observed"
+      },
+      {
+       "id": "20261109T172143Z-lambda-a-handler-on-a-compiled-native-runtime-is-never-run.md",
+       "title": "a handler on a compiled native runtime (Go on `provided.al2`) is never run, so no stream record reaches it"
+      },
+      {
+       "id": "20261118T101500Z-lambda-a-layers-native-file-is-not-loaded-or-run-and-a-large.md",
+       "title": "a layer's native file is not loaded or run, and a mount entry past one invocation's read budget is held truncated (3 causes)"
+      },
+      {
+       "id": "20261118T120000Z-lambda-cross-region-store-isolation-response-streaming-extensions-and-the-exec-wrapper.md",
+       "title": "5 of the parent report's 8 causes are still open — the function store is not partitioned by Region, a custom runtime's package is never executed, a response stream is buffered by the core router, and nothing runs an extension or an exec wrapper"
+      },
+      {
+       "id": "20261118T165433Z-lambda-9-causes-invoke-s-not-found-message.md",
+       "title": "9 causes — Invoke's not-found message drops ':$LATEST', no INIT_START record precedes START, the init limit is never enforced, the tenant-isolation refusal is misworded, the REPORT line's field layout is wrong, one warm environment opens a new log stream per invoke, the [ERROR] record omits the traceback, an MSK ESM for an unreachable cluster is accepted, and 30 concurrent invokes share 4 environments"
+      },
+      {
+       "id": "20261119T000000Z-lambda-7-of-the-parent-reports-10-causes-remain-the-sandbox-filesystem-the-runtime-library-environment-reuse-memory-and-the-runtime-identity.md",
+       "title": "7 of the parent report's 10 causes are still open — no sandbox filesystem, an incomplete runtime standard library, no environment reuse under load, MemorySize unenforced, the runtime identity not following the configured Runtime, the response serializer refusing values AWS passes through, and the node exit envelope"
+      },
+      {
+       "id": "20261120T162942Z-lambda-the-nodejs22-x-managed-runtime-cannot-spawn.md",
+       "title": "the nodejs22.x managed runtime cannot spawn a child process — child_process.execSync fails with `spawnSync /bin/sh ENOSYS` instead of returning the shell's stdout"
+      },
+      {
+       "id": "20261127T155721Z-lambda-logs-lambda-validation-enum-value-sets-are-listed-alphabetically.md",
+       "title": "validation enum value sets are listed alphabetically instead of in the model's member order (logType, loggingConfig.systemLogLevel), and a Python handler's stdout/stderr invocation fails Unhandled"
+      },
+      {
+       "id": "20261128T011751Z-lambda-tenant-isolation-client-context-oversize-payload-and.md",
+       "title": "tenant isolation, client context, oversize-payload and recursion limits are not enforced on the invoke and concurrency paths (10 causes)"
+      },
+      {
+       "id": "20261128T191535Z-lambda-a-node-js-handler-that-calls-process.md",
+       "title": "a Node.js handler that calls process.exit(<non-zero>) reports errorMessage 'Runtime exited without providing a reason' instead of 'RequestId: <id> Error: Runtime exited with error: exit status <code>'"
+      },
+      {
+       "id": "20261129T090000Z-lambda-a-function-supplied-sdk-cannot-verify-the-endpoint-certificate.md",
+       "title": "a function-supplied SDK reaches the service endpoint but cannot verify its certificate, because the core mints one certificate for loopback alone"
+      },
+      {
+       "id": "20261202T014717Z-lambda-two-violation-validationexception-renders-the-pattern-clause.md",
+       "title": "two-violation ValidationException renders the pattern clause ahead of the length clause (4 wire causes)"
+      }
+     ]
+    },
+    {
+     "operation": "InvokeAsync",
+     "level": "works",
+     "notes": "Invokes a function asynchronously: the event is validated against the function this store holds and queued against the version it was addressed to, and the call answers the documented \"202 Accepted\", which \"indicates that the request is queued for invocation\" (the model's own `InvokeAsyncResponse` documentation) and says nothing about the run.",
+     "tests": 5
+    },
+    {
+     "operation": "InvokeWithResponseStream",
+     "level": "partial",
+     "notes": "Invokes a function and answers its response as an event stream: `POST /2021-11-15/functions/{FunctionName}/response-streaming-invocations`, whose output binds the `@streaming` union `InvokeWithResponseStreamResponseEvent` (`PayloadChunk` and the terminating `InvokeComplete`) as its `@httpPayload`.",
+     "tests": 41,
+     "issues": [
+      {
+       "id": "20261027T180000Z-lambda-invokewithresponsestream-refuses-every-real-streaming-invocation.md",
+       "title": "InvokeWithResponseStream refuses every real streaming invocation with NotImplemented instead of streaming the function's response"
+      },
+      {
+       "id": "20261128T120000Z-lambda-invokewithresponsestream-answers-its-whole-event-stream-at-once.md",
+       "title": "InvokeWithResponseStream answers its whole event stream at once, so no chunk reaches the client before the handler returns"
+      },
+      {
+       "id": "20261128T180000Z-lambda-response-streaming-is-buffered-to-completion-and-re-framed.md",
+       "title": "a response-streaming invocation is buffered to completion and then re-framed"
+      }
+     ]
+    },
+    {
+     "operation": "ListAliases",
+     "level": "works",
+     "notes": "Reports the aliases of the function the request names, read out of that function's record in `crate::state`: every alias it holds, in alias-name order (the order the store keys them in), each entry the stored `AliasConfiguration` `GetAlias` reports for the same alias.",
+     "tests": 33
+    },
+    {
+     "operation": "ListCapacityProviders",
+     "level": "works",
+     "notes": "`ListCapacityProviders` \"Returns a list of capacity providers in your account\", so it reports the capacity-provider records this service's store holds — one page of them, in the stable order the store keeps them in (by provider name), optionally filtered to one `CapacityProviderState`, and a `NextMarker` only when more remain.",
+     "tests": 15
+    },
+    {
+     "operation": "ListCodeSigningConfigs",
+     "level": "works",
+     "notes": "Reports the code-signing configurations this account holds, each one exactly as `GetCodeSigningConfig` reports it, out of `crate::state::ComAmazonawsLambdaAwsgirapiserviceState::code_signing_configs` — the single slice `CreateCodeSigningConfig` persists into.",
+     "tests": 5
+    },
+    {
+     "operation": "ListDurableExecutionsByFunction",
+     "level": "works",
+     "notes": "Reports the durable executions the function record `crate::state` holds — one per execution started against the function — so a function nobody has started an execution on lists nothing, and no execution is reported that nothing started.",
+     "tests": 46
+    },
+    {
+     "operation": "ListEventSourceMappings",
+     "level": "works",
+     "notes": "Pages through the event source mappings `crate::state` holds, in UUID order, so a marker always continues from where the previous page ended, narrowed to one event source or one function when the request names one.",
+     "tests": 106
+    },
+    {
+     "operation": "ListFunctionEventInvokeConfigs",
+     "level": "works",
+     "notes": "Reports the asynchronous-invocation configurations ONE function holds out of the record `crate::state` holds — \"Retrieves a list of configurations for asynchronous invocation for a function\" — one entry per qualifier a configuration was put on, each reporting exactly what `GetFunctionEventInvokeConfig` reports for that qualifier.",
+     "tests": 9
+    },
+    {
+     "operation": "ListFunctionUrlConfigs",
+     "level": "works",
+     "notes": "Reports the function URLs of the one function the request names — one per qualifier that holds one, built from the records `CreateFunctionUrlConfig` persisted.",
+     "tests": 10
+    },
+    {
+     "operation": "ListFunctionVersionsByCapacityProvider",
+     "level": "works",
+     "notes": "`ListFunctionVersionsByCapacityProvider` \"Returns a list of function versions that are configured to use a specific capacity provider\", so what it reports is read out of the function records this service's store holds: every PUBLISHED version whose configuration names the addressed provider's ARN — publishing froze the configuration the version was taken from, so the reference is the version's own — each reported as the ARN of that version and the `State` of the function it belongs to.",
+     "tests": 14
+    },
+    {
+     "operation": "ListFunctions",
+     "level": "works",
+     "notes": "Pages through every function `crate::state` holds, in function-name order, so a marker always continues from where the previous page ended.",
+     "tests": 34
+    },
+    {
+     "operation": "ListFunctionsByCodeSigningConfig",
+     "level": "works",
+     "notes": "Reports the ARN of every function associated with the code-signing configuration the request names, out of the single function-level association `crate::state::FunctionRecord::code_signing_config_arn` that `PutFunctionCodeSigningConfig` and `CreateFunction` persist — the same association `GetFunctionCodeSigningConfig` reports and `DeleteCodeSigningConfig` refuses a delete for.",
+     "tests": 6
+    },
+    {
+     "operation": "ListLayerVersions",
+     "level": "works",
+     "notes": "Reports the versions one layer still holds, newest first, each entry built out of what `PublishLayerVersion` persisted for that version.",
+     "tests": 82
+    },
+    {
+     "operation": "ListLayers",
+     "level": "works",
+     "notes": "Reports the layers the store holds in the Region the request addresses, one entry per layer, each carrying the newest version that layer still holds.",
+     "tests": 21
+    },
+    {
+     "operation": "ListProvisionedConcurrencyConfigs",
+     "level": "works",
+     "notes": "Reports the provisioned concurrency configurations the function record `crate::state` holds — one per alias or published version a `PutProvisionedConcurrencyConfig` call added one to — so every listed entry is the same stored record `GetProvisionedConcurrencyConfig` reports, and a function nobody has configured lists nothing.",
+     "tests": 9
+    },
+    {
+     "operation": "ListTags",
+     "level": "partial",
+     "notes": "Reports the tag set of the resource the `Resource` ARN names, out of the single record the store holds for it.",
+     "tests": 96,
+     "issues": [
+      {
+       "id": "20261129T093057Z-lambda-3-net-new-causes-the-4-kb.md",
+       "title": "3 net-new causes — the 4 KB environment budget accepts one byte over at CreateFunction, an image function's role check runs after the image lookup, and the ListTags pattern refusal omits the layer ARN alternative"
+      }
+     ]
+    },
+    {
+     "operation": "ListVersionsByFunction",
+     "level": "works",
+     "notes": "Pages through the versions of ONE function held in `crate::state`: the unpublished `$LATEST` configuration and every version `PublishVersion` froze, each reported from its own stored snapshot, in version order so a marker always continues from where the previous page ended.",
+     "tests": 36
+    },
+    {
+     "operation": "PauseDurableExecution",
+     "level": "works",
+     "notes": "Pauses the durable execution a `DurableExecutionArn` addresses, and performs what the model documents: \"Pauses a running durable execution.",
+     "tests": 0
+    },
+    {
+     "operation": "PublishLayerVersion",
+     "level": "works",
+     "notes": "Creates a new version of a layer from the archive the request carries, persists it in `crate::state` and answers with the record it stored.",
+     "tests": 148
+    },
+    {
+     "operation": "PublishVersion",
+     "level": "works",
+     "notes": "Freezes the function's current (`$LATEST`) code and configuration as a new numbered version in `crate::state` and answers with the snapshot it stored.",
+     "tests": 275
+    },
+    {
+     "operation": "PutFunctionCodeSigningConfig",
+     "level": "works",
+     "notes": "The code signing configuration of a function is ONE value on that function's record: this call stores the ARN of a configuration the store already holds, and `GetFunctionCodeSigningConfig` reports exactly what is stored there, so nothing is echoed back out of a request.",
+     "tests": 12
+    },
+    {
+     "operation": "PutFunctionConcurrency",
+     "level": "works",
+     "notes": "Stores the function's reserved concurrency on the function record `crate::state` holds, so `GetFunctionConcurrency`, `GetFunction` and `GetAccountSettings` all answer from the one value this call persisted and nothing is echoed back out of the request without being stored first.",
+     "tests": 44
+    },
+    {
+     "operation": "PutFunctionEventInvokeConfig",
+     "level": "works",
+     "notes": "Stores the asynchronous-invocation configuration of ONE function, version or alias on the record `crate::state` holds — \"Configures options for asynchronous invocation on a function, version, or alias\" — so `GetFunctionEventInvokeConfig` and `ListFunctionEventInvokeConfigs` report exactly what this call persisted and nothing is echoed back out of a request without being stored first.",
+     "tests": 76
+    },
+    {
+     "operation": "PutFunctionRecursionConfig",
+     "level": "works",
+     "notes": "Stores the `RecursiveLoop` setting on the function record `crate::state` holds, so `GetFunctionRecursionConfig` reports exactly what this call persisted and nothing is echoed back out of the request without being stored first.",
+     "tests": 11
+    },
+    {
+     "operation": "PutFunctionScalingConfig",
+     "level": "works",
+     "notes": "Stores one scaling configuration on the function record `crate::state` holds, keyed by the qualifier the call addressed, so `GetFunctionScalingConfig` answers from the one record this call persisted and nothing is echoed back out of the request without being stored first.",
+     "tests": 17
+    },
+    {
+     "operation": "PutProvisionedConcurrencyConfig",
+     "level": "works",
+     "notes": "Stores one provisioned concurrency configuration on the function record `crate::state` holds, keyed by the qualifier the call addressed, so `GetProvisionedConcurrencyConfig` answers from the one record this call persisted and nothing is echoed back out of the request without being stored first.",
+     "tests": 18
+    },
+    {
+     "operation": "PutResourcePolicy",
+     "level": "works",
+     "notes": "Stores the resource-based policy of the Lambda resource the `ResourceArn` names: the whole document the request carried, at a fresh revision, replacing whatever policy that resource had.",
+     "tests": 28
+    },
+    {
+     "operation": "PutRuntimeManagementConfig",
+     "level": "works",
+     "notes": "Stores the runtime management configuration of ONE version of a function on the record `crate::state` holds — \"Sets the runtime management configuration for a function's version\" — so `GetRuntimeManagementConfig` reports exactly what this call persisted and nothing is echoed back out of a request without being stored first.",
+     "tests": 8
+    },
+    {
+     "operation": "RemoveLayerVersionPermission",
+     "level": "works",
+     "notes": "Removes one statement from a layer version's resource-based policy: \"Removes a statement from the permissions policy for a version of an Lambda layer.\"",
+     "tests": 20
+    },
+    {
+     "operation": "RemovePermission",
+     "level": "works",
+     "notes": "Removes one statement, addressed by its `StatementId`, from the resource-based policy `crate::state` holds for the resolved function or qualified function.",
+     "tests": 148
+    },
+    {
+     "operation": "ResumeDurableExecution",
+     "level": "works",
+     "notes": "Resumes the durable execution a `DurableExecutionArn` addresses, and performs what the model documents: \"Resumes a paused durable execution […] If the execution status is PAUSING, this operation cancels the pause, and the in-progress invocation continues.",
+     "tests": 0
+    },
+    {
+     "operation": "SendDurableExecutionCallbackFailure",
+     "level": "partial",
+     "notes": "## Shape of an operation",
+     "tests": 11,
+     "issues": [
+      {
+       "id": "20261128T180400Z-lambda-durable-execution-callback-failure-flow-never-settles.md",
+       "title": "the durable-execution callback FAILURE flow never settles inside the check budget"
+      }
+     ]
+    },
+    {
+     "operation": "SendDurableExecutionCallbackHeartbeat",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 5
+    },
+    {
+     "operation": "SendDurableExecutionCallbackSuccess",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 18
+    },
+    {
+     "operation": "StopDurableExecution",
+     "level": "works",
+     "notes": "Resolves the `DurableExecutionArn` an `Invoke` of a durable function answered against the execution that start registered in `crate::state`, and performs what the model documents: \"Stops a running durable execution.",
+     "tests": 38
+    },
+    {
+     "operation": "TagResource",
+     "level": "partial",
+     "notes": "Adds the tags of the request to the resource the `Resource` ARN names, in the single record the store holds for that resource.",
+     "tests": 32,
+     "issues": [
+      {
+       "id": "20261129T071648Z-lambda-the-tag-arn-pattern-quoted-in-the.md",
+       "title": "the tag-ARN pattern quoted in the TaggableResource validation refusal omits AWS's layer alternative"
+      }
+     ]
+    },
+    {
+     "operation": "UntagResource",
+     "level": "works",
+     "notes": "Removes the tag keys of the request from the resource the `Resource` ARN names, in the single record the store holds for that resource.",
+     "tests": 16
+    },
+    {
+     "operation": "UpdateAlias",
+     "level": "works",
+     "notes": "Retargets or re-describes one alias of the named function, persisting the change on that function's record in `crate::state` and answering the `AliasConfiguration` read back out of what it stored.",
+     "tests": 35
+    },
+    {
+     "operation": "UpdateCapacityProvider",
+     "level": "works",
+     "notes": "Updates ONE capacity provider — the single record in `crate::state` the request's `CapacityProviderName` addresses, in either of its documented forms.",
+     "tests": 14
+    },
+    {
+     "operation": "UpdateCodeSigningConfig",
+     "level": "works",
+     "notes": "Reconfigures a code-signing configuration already in `crate::state`, addressed by the ARN it was minted with: each member the request carries replaces the stored value and each one it omits leaves the stored value alone.",
+     "tests": 6
+    },
+    {
+     "operation": "UpdateEventSourceMapping",
+     "level": "partial",
+     "notes": "Updates the ONE event source mapping the `UUID` names and answers the `EventSourceMappingConfiguration` read back out of what it stored.",
+     "tests": 56,
+     "issues": [
+      {
+       "id": "20261201T132456Z-lambda-an-event-source-mapping-has-no-mid.md",
+       "title": "an event source mapping has no mid-transition conflict window — Update/Delete on a mapping still in Creating is accepted instead of refused ResourceInUseException"
+      }
+     ]
+    },
+    {
+     "operation": "UpdateFunctionCode",
+     "level": "partial",
+     "notes": "Replaces the deployment package of a function's UNPUBLISHED configuration in `crate::state` and answers with the stored `FunctionConfiguration`: \"The function's code is locked when you publish a version.",
+     "tests": 123,
+     "issues": [
+      {
+       "id": "20261128T180100Z-lambda-updatefunctioncode-accepts-a-corrupt-deployment-package.md",
+       "title": "UpdateFunctionCode accepts inline bytes that are not a readable .zip archive"
+      }
+     ]
+    },
+    {
+     "operation": "UpdateFunctionConfiguration",
+     "level": "works",
+     "notes": "Modifies the settings of a function's UNPUBLISHED (`$LATEST`) version: every member the request carries replaces the stored value, every member it omits leaves the stored value alone, and the call mints a new `RevisionId` and a new `LastModified` for the configuration it leaves behind.",
+     "tests": 225
+    },
+    {
+     "operation": "UpdateFunctionEventInvokeConfig",
+     "level": "works",
+     "notes": "Changes the asynchronous-invocation configuration of ONE function, version or alias on the record `crate::state` holds — \"Updates the configuration for asynchronous invocation for a function, version, or alias\" — so `GetFunctionEventInvokeConfig` reports exactly what this call left behind.",
+     "tests": 12
+    },
+    {
+     "operation": "UpdateFunctionUrlConfig",
+     "level": "works",
+     "notes": "Updates the ONE function URL configuration of the qualifier the request names — the function's unpublished version or one of its aliases — and answers the configuration read back out of what it stored.",
+     "tests": 15
     }
    ]
   },

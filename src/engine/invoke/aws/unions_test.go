@@ -212,10 +212,17 @@ func TestUnionsCoverEveryOperation(t *testing.T) {
 			if _, isDocument := documents[typ]; isDocument {
 				return nil
 			}
-			if _, found := unions.byInterface[typ]; !found {
+			known, found := unions.byInterface[typ]
+			if !found {
 				return []string{path + " (" + typ.String() + ")"}
 			}
-			return nil
+			// A variant's value can hold more unions.
+			var missing []string
+			for name, variant := range known.variants {
+				value, _ := variant.Elem().FieldByName("Value")
+				missing = append(missing, walk(value.Type, path+"."+name)...)
+			}
+			return missing
 		case reflect.Pointer, reflect.Slice, reflect.Map:
 			return walk(typ.Elem(), path)
 		case reflect.Struct:

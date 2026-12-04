@@ -47,8 +47,8 @@ func TestLoadService(t *testing.T) {
 	for _, operation := range service.Operations {
 		names = append(names, operation.Name)
 	}
-	if want := []string{"ListThings", "PutThing"}; !slices.Equal(names, want) {
-		t.Errorf("operations = %v, want %v (including the resource's, sorted)", names, want)
+	if want := []string{"GetFolder", "ListThings", "PutThing"}; !slices.Equal(names, want) {
+		t.Errorf("operations = %v, want %v (including the resource's, its lifecycle ones too, sorted)", names, want)
 	}
 }
 

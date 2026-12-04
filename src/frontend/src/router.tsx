@@ -1,6 +1,10 @@
 import { createRootRoute, createRoute, createRouter, redirect } from "@tanstack/react-router"
 
 import { App } from "@/App"
+import { CertificatePage } from "@/features/acm/certificate-page"
+import { CertificatesPage } from "@/features/acm/certificates-page"
+import { ApiPage } from "@/features/apigateway/api-page"
+import { ApisPage } from "@/features/apigateway/apis-page"
 import { CatalogPage } from "@/features/catalog/catalog-page"
 import { ServicePage } from "@/features/catalog/service-page"
 import { EventHistoryPage } from "@/features/cloudtrail/event-history-page"
@@ -25,6 +29,8 @@ import { UsersPage } from "@/features/iam/users-page"
 import { InstancesPage } from "@/features/instances/instances-page"
 import { KeyPage } from "@/features/kms/key-page"
 import { KeysPage } from "@/features/kms/keys-page"
+import { FunctionPage } from "@/features/lambda/function-page"
+import { FunctionsPage } from "@/features/lambda/functions-page"
 import { HostedZonePage } from "@/features/route53/hosted-zone-page"
 import { HostedZonesPage } from "@/features/route53/hosted-zones-page"
 import { BucketsPage } from "@/features/s3/buckets-page"
@@ -317,6 +323,42 @@ const cloudTrailTrailsRoute = createRoute({
   component: TrailsPage,
 })
 
+const lambdaFunctionsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/lambda",
+  component: FunctionsPage,
+})
+
+const lambdaFunctionRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/lambda/$fn",
+  component: FunctionPage,
+})
+
+const apisRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/apigateway",
+  component: ApisPage,
+})
+
+const apiRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/apigateway/$api",
+  component: ApiPage,
+})
+
+const acmCertificatesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/acm",
+  component: CertificatesPage,
+})
+
+const acmCertificateRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/acm/$certificate",
+  component: CertificatePage,
+})
+
 const catalogRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/catalog",
@@ -380,6 +422,12 @@ const routeTree = rootRoute.addChildren([
   ecrRepositoryRoute,
   cloudTrailEventsRoute,
   cloudTrailTrailsRoute,
+  lambdaFunctionsRoute,
+  lambdaFunctionRoute,
+  apisRoute,
+  apiRoute,
+  acmCertificatesRoute,
+  acmCertificateRoute,
 ])
 
 export const router = createRouter({ routeTree })

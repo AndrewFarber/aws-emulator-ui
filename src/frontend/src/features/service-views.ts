@@ -1,6 +1,7 @@
 import {
   ActivityIcon,
   AlarmClockIcon,
+  BadgeCheckIcon,
   BellIcon,
   ContainerIcon,
   DatabaseIcon,
@@ -12,11 +13,13 @@ import {
   LockIcon,
   type LucideIcon,
   MailIcon,
+  NetworkIcon,
   ScrollTextIcon,
   ShieldIcon,
   SlidersHorizontalIcon,
   UsersIcon,
   WorkflowIcon,
+  ZapIcon,
 } from "lucide-react"
 
 /** A page of a service's own UI, as the left panel lists it. */
@@ -29,6 +32,9 @@ export interface ServicePage {
     | "/ecr"
     | "/cloudtrail/events"
     | "/cloudtrail/trails"
+    | "/lambda"
+    | "/apigateway"
+    | "/acm"
     | "/iam/users"
     | "/iam/roles"
     | "/iam/policies"
@@ -176,5 +182,23 @@ export const serviceViews: ServiceView[] = [
       { label: "Event history", path: "/cloudtrail/events" },
       { label: "Trails", path: "/cloudtrail/trails" },
     ],
+  },
+  {
+    service: "lambda",
+    label: "Lambda",
+    icon: ZapIcon,
+    pages: [{ label: "Functions", path: "/lambda" }],
+  },
+  {
+    service: "apigatewayv2",
+    label: "API Gateway",
+    icon: NetworkIcon,
+    pages: [{ label: "HTTP APIs", path: "/apigateway" }],
+  },
+  {
+    service: "acm",
+    label: "ACM",
+    icon: BadgeCheckIcon,
+    pages: [{ label: "Certificates", path: "/acm" }],
   },
 ]

@@ -164,7 +164,7 @@ func (l *loader) operationIDs(serviceID string) ([]string, error) {
 		if !found {
 			return fmt.Errorf("shape %s: not in the model", id)
 		}
-		for _, operation := range s.Ops {
+		for _, operation := range s.boundOperations() {
 			if !seen[operation.Target] {
 				seen[operation.Target] = true
 				ids = append(ids, operation.Target)

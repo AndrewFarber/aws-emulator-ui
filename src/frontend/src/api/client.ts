@@ -4979,3 +4979,1327 @@ export const cloudTrail = {
     return newest?.key
   },
 }
+
+// --- API Gateway ---
+
+/** An API as the list and its page show it. */
+export type ApiGatewayApi = {
+  id: string
+  name: string
+  /** HTTP or WEBSOCKET. */
+  protocol: string
+  /** The address API Gateway serves the API at; a stage's invoke URL starts with it. */
+  endpoint: string
+  description: string
+  created: string
+  /** The API's CORS settings; undefined while CORS is off. */
+  cors?: ApiCors
+}
+
+/** An API's CORS settings: what browsers on other origins may send. */
+export type ApiCors = {
+  allowOrigins: string[]
+  allowMethods: string[]
+  allowHeaders: string[]
+}
+
+/** What the create form sends: CORS is on when allowOrigins holds an origin. */
+export type NewApiGatewayApi = {
+  name: string
+  description?: string
+  allowOrigins: string[]
+  /** Also create the $default stage, deploying each change on its own. */
+  defaultStage: boolean
+}
+
+/** A route: which requests it matches (its route key) and the integration that answers them. */
+export type ApiRoute = {
+  id: string
+  /** "GET /hello", "ANY /items/{id}", or "$default" for every request no other route matches. */
+  key: string
+  /** The ID of the integration the route sends requests to; undefined when it has none. */
+  integrationId?: string
+  /** NONE, JWT, AWS_IAM or CUSTOM. */
+  authorization: string
+}
+
+/** What the route form sends. */
+export type ApiRouteInput = { key: string; integrationId?: string }
+
+/** An integration: what answers a route's requests. */
+export type ApiIntegration = {
+  id: string
+  /** AWS_PROXY (a Lambda function), HTTP_PROXY (a URL), and so on. */
+  type: string
+  /** The function's ARN, or the URL. */
+  uri: string
+  method: string
+  payloadFormat: string
+}
+
+/** What the integration form sends: a Lambda function, or a URL. */
+export type NewApiIntegration =
+  | { type: "lambda"; functionArn: string; allowInvoke: boolean }
+  | { type: "http"; url: string }
+
+/** A stage: a named snapshot of the API that serves requests. */
+export type ApiStage = {
+  name: string
+  autoDeploy: boolean
+  /** The deployment the stage serves; undefined until it has one. */
+  deploymentId?: string
+  lastUpdated: string
+  statusMessage: string
+}
+
+/** A deployment: one snapshot of the API's routes and integrations. */
+export type ApiDeployment = {
+  id: string
+  status: string
+  autoDeployed: boolean
+  created: string
+  description: string
+}
+
+/** The stage that serves the API's root: its invoke URL has no stage name in it. */
+export const apiDefaultStage = "$default"
+
+/** The route key that matches every request no other route matches. */
+export const apiDefaultRouteKey = "$default"
+
+/** The HTTP methods a route key can start with; ANY matches all of them. */
+export const apiRouteMethods = [
+  "ANY",
+  "GET",
+  "POST",
+  "PUT",
+  "PATCH",
+  "DELETE",
+  "HEAD",
+  "OPTIONS",
+] as const
+
+// The parts of API Gateway's outputs the UI reads, as the engine encodes them.
+type ApiJson = {
+  ApiId: string
+  Name: string
+  ProtocolType: string
+  ApiEndpoint: string | null
+  Description: string | null
+  CreatedDate: string | null
+  CorsConfiguration: {
+    AllowOrigins: string[] | null
+    AllowMethods: string[] | null
+    AllowHeaders: string[] | null
+  } | null
+}
+type ApiRouteJson = {
+  RouteId: string
+  RouteKey: string
+  Target: string | null
+  AuthorizationType: string | null
+}
+type ApiIntegrationJson = {
+  IntegrationId: string
+  IntegrationType: string
+  IntegrationUri: string | null
+  IntegrationMethod: string | null
+  PayloadFormatVersion: string | null
+}
+type ApiStageJson = {
+  StageName: string
+  AutoDeploy: boolean | null
+  DeploymentId: string | null
+  LastUpdatedDate: string | null
+  LastDeploymentStatusMessage: string | null
+}
+type ApiDeploymentJson = {
+  DeploymentId: string
+  DeploymentStatus: string | null
+  AutoDeployed: boolean | null
+  CreatedDate: string | null
+  Description: string | null
+}
+type ApiPageJson<T> = { Items: T[] | null; NextToken: string | null }
+
+/** A route's Target names its integration as integrations/<id>. */
+const apiIntegrationPrefix = "integrations/"
+
+/** The Lambda permission API Gateway needs to invoke a function. */
+const apiInvokeAction = "lambda:InvokeFunction"
+
+/** Who invokes the function: API Gateway. */
+const apiGatewayPrincipal = "apigateway.amazonaws.com"
+
+/** Every item of one API Gateway list operation, following NextToken. */
+async function listApiGatewayPages<T>(
+  instance: string,
+  operation: string,
+  input: object,
+): Promise<T[]> {
+  const items: T[] = []
+  let token: string | undefined
+  do {
+    const output: ApiPageJson<T> = await call(instance, "apigatewayv2", operation, {
+      ...input,
+      ...(token ? { NextToken: token } : {}),
+    })
+    items.push(...(output.Items ?? []))
+    token = output.NextToken ?? undefined
+  } while (token)
+  return items
+}
+
+function toApi(a: ApiJson): ApiGatewayApi {
+  const cors = a.CorsConfiguration
+  return {
+    id: a.ApiId,
+    name: a.Name,
+    protocol: a.ProtocolType,
+    endpoint: a.ApiEndpoint ?? "",
+    description: a.Description ?? "",
+    created: a.CreatedDate ?? "",
+    cors: cors
+      ? {
+          allowOrigins: cors.AllowOrigins ?? [],
+          allowMethods: cors.AllowMethods ?? [],
+          allowHeaders: cors.AllowHeaders ?? [],
+        }
+      : undefined,
+  }
+}
+
+function toRoute(r: ApiRouteJson): ApiRoute {
+  const target = r.Target ?? ""
+  const integrationId = target.startsWith(apiIntegrationPrefix)
+    ? target.slice(apiIntegrationPrefix.length)
+    : undefined
+  return {
+    id: r.RouteId,
+    key: r.RouteKey,
+    integrationId,
+    authorization: r.AuthorizationType ?? "NONE",
+  }
+}
+
+function toIntegration(i: ApiIntegrationJson): ApiIntegration {
+  return {
+    id: i.IntegrationId,
+    type: i.IntegrationType,
+    uri: i.IntegrationUri ?? "",
+    method: i.IntegrationMethod ?? "",
+    payloadFormat: i.PayloadFormatVersion ?? "",
+  }
+}
+
+function toStage(s: ApiStageJson): ApiStage {
+  return {
+    name: s.StageName,
+    autoDeploy: s.AutoDeploy ?? false,
+    deploymentId: s.DeploymentId ?? undefined,
+    lastUpdated: s.LastUpdatedDate ?? "",
+    statusMessage: s.LastDeploymentStatusMessage ?? "",
+  }
+}
+
+function toDeployment(d: ApiDeploymentJson): ApiDeployment {
+  return {
+    id: d.DeploymentId,
+    status: d.DeploymentStatus ?? "",
+    autoDeployed: d.AutoDeployed ?? false,
+    created: d.CreatedDate ?? "",
+    description: d.Description ?? "",
+  }
+}
+
+/** The route's Target member for an integration, or null to clear it. */
+function routeTarget(integrationId: string | undefined): string | null {
+  return integrationId ? `${apiIntegrationPrefix}${integrationId}` : null
+}
+
+/** The URL a stage serves the API at: the endpoint, plus the stage's name unless it is $default. */
+export function apiInvokeUrl(endpoint: string, stage: string): string {
+  if (stage === apiDefaultStage) {
+    return endpoint
+  }
+  return `${endpoint}/${stage}`
+}
+
+/**
+ * A curl command that sends a request a route matches, at a stage's invoke URL.
+ * -k skips the certificate check: the instance's certificate isn't one curl trusts.
+ */
+export function apiCurlExample(invokeUrl: string, routeKey: string): string {
+  if (routeKey === apiDefaultRouteKey) {
+    return `curl -k ${invokeUrl}/`
+  }
+  const [method, path = "/"] = routeKey.split(" ")
+  const url = `${invokeUrl}${path}`
+  if (method === "GET" || method === "ANY") {
+    return `curl -k ${url}`
+  }
+  return `curl -k -X ${method} ${url}`
+}
+
+/**
+ * The execute-api ARN that covers every route of an API, for a Lambda
+ * permission's SourceArn. Region and account come from the function's ARN
+ * (arn:aws:lambda:<region>:<account>:function:<name>), which the API shares.
+ */
+function apiSourceArn(functionArn: string, apiId: string): string {
+  const parts = functionArn.split(":")
+  const region = parts[3]
+  const account = parts[4]
+  return `arn:aws:execute-api:${region}:${account}:${apiId}/*`
+}
+
+/** Whether an error is the instance answering with this error code. */
+function isApiGatewayError(err: unknown, code: string): boolean {
+  return err instanceof EngineError && err.code === code
+}
+
+/**
+ * Lets API Gateway invoke a function for one API, with a statement in the
+ * function's resource policy. A statement already there for this API is kept.
+ */
+async function allowApiToInvoke(instance: string, functionArn: string, apiId: string) {
+  try {
+    await call(instance, "lambda", "AddPermission", {
+      FunctionName: functionArn,
+      StatementId: `apigateway-${apiId}`,
+      Action: apiInvokeAction,
+      Principal: apiGatewayPrincipal,
+      SourceArn: apiSourceArn(functionArn, apiId),
+    })
+  } catch (err) {
+    // An earlier integration of this API already added the statement.
+    if (!isApiGatewayError(err, "ResourceConflictException")) {
+      throw err
+    }
+  }
+}
+
+export const apiGateway = {
+  /** Every API, sorted by name. */
+  listApis: async (instance: string): Promise<ApiGatewayApi[]> => {
+    const items = await listApiGatewayPages<ApiJson>(instance, "GetApis", {})
+    return items.map(toApi).sort((a, b) => a.name.localeCompare(b.name))
+  },
+
+  /** One API, by its ID. */
+  getApi: async (instance: string, apiId: string): Promise<ApiGatewayApi> => {
+    const output = await call<ApiJson>(instance, "apigatewayv2", "GetApi", { ApiId: apiId })
+    return toApi(output)
+  },
+
+  /**
+   * Creates an HTTP API and returns its ID. With origins, CORS is on for them,
+   * with every method and header allowed. With defaultStage, it also gets the
+   * $default stage, which deploys each change on its own.
+   */
+  createApi: async (instance: string, api: NewApiGatewayApi): Promise<string> => {
+    const cors =
+      api.allowOrigins.length > 0
+        ? { AllowOrigins: api.allowOrigins, AllowMethods: ["*"], AllowHeaders: ["*"] }
+        : undefined
+    const output = await call<ApiJson>(instance, "apigatewayv2", "CreateApi", {
+      Name: api.name,
+      ProtocolType: "HTTP",
+      ...(api.description ? { Description: api.description } : {}),
+      ...(cors ? { CorsConfiguration: cors } : {}),
+    })
+    if (api.defaultStage) {
+      await apiGateway.createStage(instance, output.ApiId, {
+        name: apiDefaultStage,
+        autoDeploy: true,
+      })
+    }
+    return output.ApiId
+  },
+
+  /** Deletes an API with its routes, integrations, stages and deployments. */
+  deleteApi: (instance: string, apiId: string) =>
+    call(instance, "apigatewayv2", "DeleteApi", { ApiId: apiId }),
+
+  /** Every route of an API, sorted by route key. */
+  listRoutes: async (instance: string, apiId: string): Promise<ApiRoute[]> => {
+    const items = await listApiGatewayPages<ApiRouteJson>(instance, "GetRoutes", { ApiId: apiId })
+    return items.map(toRoute).sort((a, b) => a.key.localeCompare(b.key))
+  },
+
+  /** Creates a route, sending its requests to an integration when one is given. */
+  createRoute: (instance: string, apiId: string, route: ApiRouteInput) =>
+    call(instance, "apigatewayv2", "CreateRoute", {
+      ApiId: apiId,
+      RouteKey: route.key,
+      ...(route.integrationId ? { Target: routeTarget(route.integrationId) } : {}),
+    }),
+
+  /** Changes a route's key and integration. */
+  updateRoute: (instance: string, apiId: string, routeId: string, route: ApiRouteInput) =>
+    call(instance, "apigatewayv2", "UpdateRoute", {
+      ApiId: apiId,
+      RouteId: routeId,
+      RouteKey: route.key,
+      // An empty Target takes the route's integration away.
+      Target: routeTarget(route.integrationId) ?? "",
+    }),
+
+  /** Deletes a route. */
+  deleteRoute: (instance: string, apiId: string, routeId: string) =>
+    call(instance, "apigatewayv2", "DeleteRoute", { ApiId: apiId, RouteId: routeId }),
+
+  /** Every integration of an API. */
+  listIntegrations: async (instance: string, apiId: string): Promise<ApiIntegration[]> => {
+    const items = await listApiGatewayPages<ApiIntegrationJson>(instance, "GetIntegrations", {
+      ApiId: apiId,
+    })
+    return items.map(toIntegration)
+  },
+
+  /**
+   * Creates an integration. A Lambda one is a proxy (payload format 2.0); with
+   * allowInvoke, the function's policy first lets API Gateway invoke it for
+   * this API. An HTTP one forwards every method to the URL (format 1.0).
+   */
+  createIntegration: async (instance: string, apiId: string, integration: NewApiIntegration) => {
+    if (integration.type === "lambda") {
+      if (integration.allowInvoke) {
+        await allowApiToInvoke(instance, integration.functionArn, apiId)
+      }
+      return call(instance, "apigatewayv2", "CreateIntegration", {
+        ApiId: apiId,
+        IntegrationType: "AWS_PROXY",
+        IntegrationUri: integration.functionArn,
+        PayloadFormatVersion: "2.0",
+      })
+    }
+    return call(instance, "apigatewayv2", "CreateIntegration", {
+      ApiId: apiId,
+      IntegrationType: "HTTP_PROXY",
+      IntegrationUri: integration.url,
+      IntegrationMethod: "ANY",
+      PayloadFormatVersion: "1.0",
+    })
+  },
+
+  /** Deletes an integration; API Gateway refuses while a route uses it. */
+  deleteIntegration: (instance: string, apiId: string, integrationId: string) =>
+    call(instance, "apigatewayv2", "DeleteIntegration", {
+      ApiId: apiId,
+      IntegrationId: integrationId,
+    }),
+
+  /** Every stage of an API, sorted by name. */
+  listStages: async (instance: string, apiId: string): Promise<ApiStage[]> => {
+    const items = await listApiGatewayPages<ApiStageJson>(instance, "GetStages", { ApiId: apiId })
+    return items.map(toStage).sort((a, b) => a.name.localeCompare(b.name))
+  },
+
+  /** Creates a stage; with autoDeploy, each change to the API is deployed to it on its own. */
+  createStage: (instance: string, apiId: string, stage: { name: string; autoDeploy: boolean }) =>
+    call(instance, "apigatewayv2", "CreateStage", {
+      ApiId: apiId,
+      StageName: stage.name,
+      AutoDeploy: stage.autoDeploy,
+    }),
+
+  /** Deletes a stage; its invoke URL stops answering. */
+  deleteStage: (instance: string, apiId: string, stage: string) =>
+    call(instance, "apigatewayv2", "DeleteStage", { ApiId: apiId, StageName: stage }),
+
+  /** Every deployment of an API, newest first. */
+  listDeployments: async (instance: string, apiId: string): Promise<ApiDeployment[]> => {
+    const items = await listApiGatewayPages<ApiDeploymentJson>(instance, "GetDeployments", {
+      ApiId: apiId,
+    })
+    return items.map(toDeployment).sort((a, b) => b.created.localeCompare(a.created))
+  },
+
+  /** Deploys the API's routes and integrations as they are now to a stage. */
+  deployStage: (instance: string, apiId: string, stage: string, description?: string) =>
+    call(instance, "apigatewayv2", "CreateDeployment", {
+      ApiId: apiId,
+      StageName: stage,
+      ...(description ? { Description: description } : {}),
+    }),
+}
+
+// --- ACM ---
+
+/** The key algorithms the request form offers; RSA_2048 is ACM's default. */
+export const acmKeyAlgorithms = ["RSA_2048", "EC_prime256v1"] as const
+
+export type AcmKeyAlgorithm = (typeof acmKeyAlgorithms)[number]
+
+/** A certificate as the list shows it. id is the last part of its ARN. */
+export type AcmCertificate = {
+  arn: string
+  id: string
+  domain: string
+  /** PENDING_VALIDATION, ISSUED, INACTIVE, EXPIRED, VALIDATION_TIMED_OUT, REVOKED or FAILED. */
+  status: string
+  /** AMAZON_ISSUED, IMPORTED or PRIVATE. */
+  type: string
+  inUse: boolean
+  notAfter?: string
+}
+
+/** The DNS record that proves control of one domain name. */
+export type AcmValidationRecord = { name: string; type: string; value: string }
+
+/** How one of a certificate's domain names is being validated. */
+export type AcmDomainValidation = {
+  domain: string
+  /** DNS, EMAIL or HTTP; empty for an imported certificate. */
+  method: string
+  /** PENDING_VALIDATION, SUCCESS or FAILED. */
+  status: string
+  record?: AcmValidationRecord
+}
+
+/** One certificate, as DescribeCertificate reports it. */
+export type AcmCertificateDetails = AcmCertificate & {
+  alternativeNames: string[]
+  keyAlgorithm: string
+  issuer: string
+  serial?: string
+  notBefore?: string
+  created?: string
+  issued?: string
+  imported?: string
+  /** Why a request failed, when its status is FAILED. */
+  failureReason?: string
+  renewalEligibility: string
+  /** The ARNs of the AWS resources that use the certificate. */
+  inUseBy: string[]
+  validations: AcmDomainValidation[]
+}
+
+/** What the request form sends: the names to cover and the key to make. */
+export type AcmNewCertificate = {
+  domain: string
+  alternativeNames: string[]
+  keyAlgorithm: AcmKeyAlgorithm
+}
+
+/** What the import form sends, each part as PEM text. */
+export type AcmImport = {
+  certificate: string
+  privateKey: string
+  chain?: string
+}
+
+/** A certificate's PEM text and its chain of trust. */
+export type AcmCertificatePem = { certificate: string; chain?: string }
+
+export type AcmTag = { key: string; value: string }
+
+/** Every status, since ListCertificates leaves some out unless asked. */
+const acmStatuses = [
+  "PENDING_VALIDATION",
+  "ISSUED",
+  "INACTIVE",
+  "EXPIRED",
+  "VALIDATION_TIMED_OUT",
+  "REVOKED",
+  "FAILED",
+]
+
+/** Every key type, since ListCertificates lists only RSA keys unless asked. */
+const acmKeyTypes = [
+  "RSA_1024",
+  "RSA_2048",
+  "RSA_3072",
+  "RSA_4096",
+  "EC_prime256v1",
+  "EC_secp384r1",
+  "EC_secp521r1",
+]
+
+// The parts of ACM's outputs the UI reads, as the engine encodes them.
+type AcmSummaryJson = {
+  CertificateArn: string
+  DomainName: string
+  Status: string | null
+  Type: string | null
+  InUse: boolean | null
+  NotAfter: string | null
+}
+type AcmListOutput = {
+  CertificateSummaryList: AcmSummaryJson[] | null
+  NextToken: string | null
+}
+type AcmDescribeOutput = {
+  Certificate: AcmSummaryJson & {
+    SubjectAlternativeNames: string[] | null
+    KeyAlgorithm: string | null
+    Issuer: string | null
+    Serial: string | null
+    NotBefore: string | null
+    CreatedAt: string | null
+    IssuedAt: string | null
+    ImportedAt: string | null
+    FailureReason: string | null
+    RenewalEligibility: string | null
+    InUseBy: string[] | null
+    DomainValidationOptions:
+      | {
+          DomainName: string
+          ValidationMethod: string | null
+          ValidationStatus: string | null
+          ResourceRecord: { Name: string; Type: string; Value: string } | null
+        }[]
+      | null
+  }
+}
+type AcmGetCertificateOutput = { Certificate: string | null; CertificateChain: string | null }
+type AcmListTagsOutput = { Tags: { Key: string; Value: string | null }[] | null }
+
+/** A certificate's ID: the last part of its ARN. */
+function acmCertificateId(arn: string): string {
+  return arn.slice(arn.lastIndexOf("/") + 1)
+}
+
+/** One list entry in the UI's shape. */
+function acmCertificate(summary: AcmSummaryJson): AcmCertificate {
+  return {
+    arn: summary.CertificateArn,
+    id: acmCertificateId(summary.CertificateArn),
+    domain: summary.DomainName,
+    status: summary.Status ?? "",
+    type: summary.Type ?? "",
+    inUse: summary.InUse ?? false,
+    notAfter: summary.NotAfter ?? undefined,
+  }
+}
+
+/** PEM text as base64 of its bytes, the way the engine takes a blob. */
+function acmPemBase64(pem: string): string {
+  const bytes = new TextEncoder().encode(pem.trim())
+  let binary = ""
+  for (const byte of bytes) {
+    binary += String.fromCharCode(byte)
+  }
+  return btoa(binary)
+}
+
+/** A DNS name without its trailing dot, in lower case. */
+function acmBareName(name: string): string {
+  return name.toLowerCase().replace(/\.$/, "")
+}
+
+/**
+ * The public hosted zone that answers for a record name: the one with the
+ * longest matching name. A private zone is left out: ACM looks records up in
+ * public DNS, so a record there proves nothing.
+ */
+function acmZoneForRecord(zones: HostedZone[], recordName: string): HostedZone | undefined {
+  const name = acmBareName(recordName)
+  const matching = zones.filter((z) => {
+    const zoneName = acmBareName(z.name)
+    return !z.private && (name === zoneName || name.endsWith(`.${zoneName}`))
+  })
+  return matching.sort((a, b) => b.name.length - a.name.length)[0]
+}
+
+export const acm = {
+  /** Every certificate, whatever its status or key type, sorted by domain. */
+  listCertificates: async (instance: string): Promise<AcmCertificate[]> => {
+    const certificates: AcmCertificate[] = []
+    let token: string | undefined
+    do {
+      const output: AcmListOutput = await call(instance, "acm", "ListCertificates", {
+        CertificateStatuses: acmStatuses,
+        Includes: { keyTypes: acmKeyTypes },
+        ...(token ? { NextToken: token } : {}),
+      })
+      for (const summary of output.CertificateSummaryList ?? []) {
+        certificates.push(acmCertificate(summary))
+      }
+      token = output.NextToken ?? undefined
+    } while (token)
+    return certificates.sort((a, b) => a.domain.localeCompare(b.domain))
+  },
+
+  /** One certificate, by its ID; its ARN comes from the list. */
+  describeCertificate: async (instance: string, id: string): Promise<AcmCertificateDetails> => {
+    const certificates = await acm.listCertificates(instance)
+    const listed = certificates.find((c) => c.id === id)
+    if (!listed) {
+      throw new Error(`No certificate with ID ${id} on ${instance}.`)
+    }
+    const output = await call<AcmDescribeOutput>(instance, "acm", "DescribeCertificate", {
+      CertificateArn: listed.arn,
+    })
+    const c = output.Certificate
+    return {
+      ...acmCertificate(c),
+      // DescribeCertificate names the resources instead of saying whether there are any.
+      inUse: (c.InUseBy ?? []).length > 0,
+      alternativeNames: c.SubjectAlternativeNames ?? [],
+      keyAlgorithm: c.KeyAlgorithm ?? "",
+      issuer: c.Issuer ?? "",
+      serial: c.Serial ?? undefined,
+      notBefore: c.NotBefore ?? undefined,
+      created: c.CreatedAt ?? undefined,
+      issued: c.IssuedAt ?? undefined,
+      imported: c.ImportedAt ?? undefined,
+      failureReason: c.FailureReason || undefined,
+      renewalEligibility: c.RenewalEligibility ?? "",
+      inUseBy: c.InUseBy ?? [],
+      validations: (c.DomainValidationOptions ?? []).map((v) => ({
+        domain: v.DomainName,
+        method: v.ValidationMethod ?? "",
+        status: v.ValidationStatus ?? "",
+        record: v.ResourceRecord
+          ? {
+              name: v.ResourceRecord.Name,
+              type: v.ResourceRecord.Type,
+              value: v.ResourceRecord.Value,
+            }
+          : undefined,
+      })),
+    }
+  },
+
+  /** Requests a public certificate validated by DNS; resolves to its ID. */
+  requestCertificate: async (instance: string, request: AcmNewCertificate): Promise<string> => {
+    const output = await call<{ CertificateArn: string }>(instance, "acm", "RequestCertificate", {
+      DomainName: request.domain,
+      ValidationMethod: "DNS",
+      KeyAlgorithm: request.keyAlgorithm,
+      ...(request.alternativeNames.length > 0
+        ? { SubjectAlternativeNames: request.alternativeNames }
+        : {}),
+    })
+    return acmCertificateId(output.CertificateArn)
+  },
+
+  /** Imports a certificate and its private key; resolves to its ID. */
+  importCertificate: async (instance: string, pems: AcmImport): Promise<string> => {
+    const output = await call<{ CertificateArn: string }>(instance, "acm", "ImportCertificate", {
+      Certificate: acmPemBase64(pems.certificate),
+      PrivateKey: acmPemBase64(pems.privateKey),
+      ...(pems.chain ? { CertificateChain: acmPemBase64(pems.chain) } : {}),
+    })
+    return acmCertificateId(output.CertificateArn)
+  },
+
+  /** Deletes a certificate; ACM refuses while an AWS resource uses it. */
+  deleteCertificate: (instance: string, arn: string) =>
+    call(instance, "acm", "DeleteCertificate", { CertificateArn: arn }),
+
+  /** The certificate and its chain as PEM text; ACM refuses until it's issued. */
+  getCertificatePem: async (instance: string, arn: string): Promise<AcmCertificatePem> => {
+    const output = await call<AcmGetCertificateOutput>(instance, "acm", "GetCertificate", {
+      CertificateArn: arn,
+    })
+    return {
+      certificate: output.Certificate ?? "",
+      chain: output.CertificateChain ?? undefined,
+    }
+  },
+
+  /** Renews a private certificate; AWS renews public ones on its own. */
+  renewCertificate: (instance: string, arn: string) =>
+    call(instance, "acm", "RenewCertificate", { CertificateArn: arn }),
+
+  /** A certificate's tags, sorted by key. */
+  listTags: async (instance: string, arn: string): Promise<AcmTag[]> => {
+    const output = await call<AcmListTagsOutput>(instance, "acm", "ListTagsForCertificate", {
+      CertificateArn: arn,
+    })
+    const tags = (output.Tags ?? []).map((t) => ({ key: t.Key, value: t.Value ?? "" }))
+    return tags.sort((a, b) => a.key.localeCompare(b.key))
+  },
+
+  /** Adds a tag, or changes the value of the one with the same key. */
+  addTag: (instance: string, arn: string, tag: AcmTag) =>
+    call(instance, "acm", "AddTagsToCertificate", {
+      CertificateArn: arn,
+      Tags: [{ Key: tag.key, Value: tag.value }],
+    }),
+
+  /** Removes a tag by its key, whatever its value. */
+  removeTag: (instance: string, arn: string, key: string) =>
+    call(instance, "acm", "RemoveTagsFromCertificate", {
+      CertificateArn: arn,
+      Tags: [{ Key: key }],
+    }),
+
+  /**
+   * Adds each DNS validation record to the instance's public Route 53 hosted
+   * zone that answers for its name, which is where the emulator looks for
+   * them. Resolves to the zones' names; fails when a record has no such zone.
+   */
+  publishValidationRecords: async (
+    instance: string,
+    certificate: AcmCertificateDetails,
+  ): Promise<string[]> => {
+    const zones = await route53.listHostedZones(instance)
+    const records = certificate.validations
+      .map((v) => v.record)
+      .filter((r): r is AcmValidationRecord => r !== undefined)
+    // A wildcard and its parent name share one record, so each is added once.
+    const unique = records.filter((r, i) => records.findIndex((o) => o.name === r.name) === i)
+    // Every record finds its zone before any is added, so a missing zone adds nothing.
+    const placed: { record: AcmValidationRecord; zone: HostedZone }[] = []
+    for (const record of unique) {
+      const zone = acmZoneForRecord(zones, record.name)
+      if (!zone) {
+        throw new Error(`No public Route 53 hosted zone on ${instance} answers for ${record.name}`)
+      }
+      placed.push({ record, zone })
+    }
+    const used: string[] = []
+    for (const { record, zone } of placed) {
+      await route53.upsertRecord(instance, zone.id, {
+        name: record.name,
+        type: "CNAME",
+        ttl: 300,
+        values: [record.value],
+      })
+      if (!used.includes(zone.name)) {
+        used.push(zone.name)
+      }
+    }
+    return used
+  },
+}
+
+// --- Lambda ---
+
+/** AWS Lambda's service ID. */
+const lambdaService = "lambda"
+
+/** A function's configuration, as its list and page show it. */
+export type LambdaFunction = {
+  name: string
+  arn: string
+  /** Zip (a .zip package and a runtime) or Image (a container image). */
+  packageType: string
+  /** Empty for a container image, which brings its own runtime. */
+  runtime: string
+  handler?: string
+  role: string
+  description: string
+  memory: number
+  timeout: number
+  lastModified: string
+  /** Pending, Active, Inactive or Failed. */
+  state: string
+  stateReason?: string
+  /** InProgress, Successful or Failed, after the last update. */
+  lastUpdateStatus: string
+  lastUpdateReason?: string
+  environment: Record<string, string>
+  codeSize: number
+  /** The CloudWatch Logs group the function writes to. */
+  logGroup: string
+  version: string
+}
+
+/** A function with its code: the image it runs, for a container image function. */
+export type LambdaFunctionDetails = LambdaFunction & { imageUri?: string }
+
+/** A function's code: a .zip package's bytes and runtime, or a container image. */
+export type LambdaCode =
+  | { packageType: "Zip"; runtime: string; handler: string; zipFile: Uint8Array<ArrayBuffer> }
+  | { packageType: "Image"; imageUri: string }
+
+/** What the create form sends. */
+export type LambdaNewFunction = {
+  name: string
+  role: string
+  memory: number
+  timeout: number
+  environment: Record<string, string>
+  code: LambdaCode
+}
+
+/** What the configuration form changes. Handler applies to a .zip function only. */
+export type LambdaConfigurationChange = {
+  description: string
+  role: string
+  handler?: string
+  memory: number
+  timeout: number
+  environment: Record<string, string>
+}
+
+/** One synchronous invocation's answer. */
+export type LambdaInvocation = {
+  statusCode: number
+  /** Handled or Unhandled when the function failed; the payload then describes the error. */
+  functionError?: string
+  /** The response payload as text (usually JSON). */
+  payload: string
+  /** The last 4 KB of the invocation's log, decoded. */
+  logTail?: string
+  executedVersion?: string
+}
+
+/** One version of a function: $LATEST, or a number PublishVersion made. */
+export type LambdaVersion = {
+  version: string
+  description: string
+  lastModified: string
+  arn: string
+}
+
+/** A name that points at one version of a function. */
+export type LambdaAlias = { name: string; version: string; description: string; arn: string }
+
+/** An event source mapping: a queue or stream that Lambda reads and invokes a function with. */
+export type LambdaEventSourceMapping = {
+  uuid: string
+  sourceArn: string
+  batchSize: number
+  /** Creating, Enabled, Disabled, Enabling, Disabling, Updating or Deleting. */
+  state: string
+  lastProcessingResult?: string
+  lastModified?: string
+}
+
+/** What the trigger form sends: the queue, and how many messages one invocation gets at most. */
+export type LambdaSqsMappingRequest = { queueUrl: string; batchSize: number }
+
+// The parts of Lambda's outputs the UI reads, as the engine encodes them.
+type LambdaFunctionJson = {
+  FunctionName: string
+  FunctionArn: string
+  PackageType: string | null
+  Runtime: string | null
+  Handler: string | null
+  Role: string
+  Description: string | null
+  MemorySize: number | null
+  Timeout: number | null
+  LastModified: string | null
+  State: string | null
+  StateReason: string | null
+  LastUpdateStatus: string | null
+  LastUpdateStatusReason: string | null
+  Environment: { Variables: Record<string, string> | null } | null
+  CodeSize: number | null
+  LoggingConfig: { LogGroup: string | null } | null
+  Version: string | null
+}
+type LambdaListFunctionsOutput = {
+  Functions: LambdaFunctionJson[] | null
+  NextMarker: string | null
+}
+type LambdaGetFunctionOutput = {
+  Configuration: LambdaFunctionJson
+  Code: { ImageUri: string | null } | null
+}
+type LambdaInvokeOutput = {
+  StatusCode: number
+  FunctionError: string | null
+  Payload: string | null
+  LogResult: string | null
+  ExecutedVersion: string | null
+}
+type LambdaListVersionsOutput = {
+  Versions: LambdaFunctionJson[] | null
+  NextMarker: string | null
+}
+type LambdaAliasJson = {
+  Name: string
+  FunctionVersion: string
+  Description: string | null
+  AliasArn: string
+}
+type LambdaListAliasesOutput = { Aliases: LambdaAliasJson[] | null; NextMarker: string | null }
+type LambdaEventSourceMappingJson = {
+  UUID: string
+  EventSourceArn: string | null
+  BatchSize: number | null
+  State: string | null
+  LastProcessingResult: string | null
+  LastModified: string | null
+}
+type LambdaListEventSourceMappingsOutput = {
+  EventSourceMappings: LambdaEventSourceMappingJson[] | null
+  NextMarker: string | null
+}
+
+/** The basic execution role the create form offers when the account has no roles. */
+export const lambdaBasicRoleName = "slipwork-lambda-role"
+
+/** The trust policy that lets Lambda assume a role. */
+const lambdaTrustPolicy = JSON.stringify({
+  Version: "2012-10-17",
+  Statement: [
+    {
+      Effect: "Allow",
+      Principal: { Service: "lambda.amazonaws.com" },
+      Action: "sts:AssumeRole",
+    },
+  ],
+})
+
+/** The AWS managed policy that lets a function write its logs to CloudWatch Logs. */
+const lambdaBasicExecutionPolicy =
+  "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+
+/** The AWS managed policy that lets Lambda read an SQS queue for a function (and write logs). */
+export const lambdaSqsExecutionPolicy =
+  "arn:aws:iam::aws:policy/service-role/AWSLambdaSQSQueueExecutionRole"
+
+/** How long to wait for a function to settle after a create or an update. */
+const lambdaSettleTimeoutMs = 60_000
+
+/** How often to look while waiting. */
+const lambdaSettlePollMs = 500
+
+/** A role's name: the last part of its ARN (after any path). */
+function lambdaRoleName(roleArn: string): string {
+  return roleArn.slice(roleArn.lastIndexOf("/") + 1)
+}
+
+function toLambdaFunction(f: LambdaFunctionJson): LambdaFunction {
+  return {
+    name: f.FunctionName,
+    arn: f.FunctionArn,
+    packageType: f.PackageType || "Zip",
+    runtime: f.Runtime ?? "",
+    handler: f.Handler ?? undefined,
+    role: f.Role,
+    description: f.Description ?? "",
+    memory: f.MemorySize ?? 128,
+    timeout: f.Timeout ?? 3,
+    lastModified: f.LastModified ?? "",
+    state: f.State ?? "",
+    stateReason: f.StateReason ?? undefined,
+    lastUpdateStatus: f.LastUpdateStatus ?? "",
+    lastUpdateReason: f.LastUpdateStatusReason ?? undefined,
+    environment: f.Environment?.Variables ?? {},
+    codeSize: f.CodeSize ?? 0,
+    logGroup: f.LoggingConfig?.LogGroup ?? `/aws/lambda/${f.FunctionName}`,
+    version: f.Version ?? "$LATEST",
+  }
+}
+
+function toLambdaEventSourceMapping(m: LambdaEventSourceMappingJson): LambdaEventSourceMapping {
+  return {
+    uuid: m.UUID,
+    sourceArn: m.EventSourceArn ?? "",
+    batchSize: m.BatchSize ?? 0,
+    state: m.State ?? "",
+    lastProcessingResult: m.LastProcessingResult ?? undefined,
+    lastModified: m.LastModified ?? undefined,
+  }
+}
+
+/** Whether a function is still being created or updated, so it can't be invoked or changed yet. */
+export function lambdaIsSettling(f: LambdaFunction): boolean {
+  return f.state === "Pending" || f.lastUpdateStatus === "InProgress"
+}
+
+/** The Environment member. An empty map clears every variable on an update. */
+function lambdaEnvironment(variables: Record<string, string>) {
+  return { Environment: { Variables: variables } }
+}
+
+export const lambda = {
+  /** Every function, following NextMarker. */
+  listFunctions: async (instance: string): Promise<LambdaFunction[]> => {
+    const functions: LambdaFunction[] = []
+    let marker: string | undefined
+    do {
+      const output = await call<LambdaListFunctionsOutput>(
+        instance,
+        lambdaService,
+        "ListFunctions",
+        { MaxItems: 50, ...(marker ? { Marker: marker } : {}) },
+      )
+      functions.push(...(output.Functions ?? []).map(toLambdaFunction))
+      marker = output.NextMarker ?? undefined
+    } while (marker)
+    // ListFunctions leaves out State and LastUpdateStatus (on AWS too), so
+    // each function's own configuration fills them in.
+    const configured = await Promise.all(
+      // A function deleted meanwhile keeps the row ListFunctions gave.
+      functions.map((fn) => lambda.getConfiguration(instance, fn.name).catch(() => fn)),
+    )
+    return configured.sort((a, b) => a.name.localeCompare(b.name))
+  },
+
+  /** One function's configuration, with its state. */
+  getConfiguration: async (instance: string, name: string): Promise<LambdaFunction> => {
+    const output = await call<LambdaFunctionJson>(
+      instance,
+      lambdaService,
+      "GetFunctionConfiguration",
+      { FunctionName: name },
+    )
+    return toLambdaFunction(output)
+  },
+
+  /** One function's configuration, and the image it runs. */
+  getFunction: async (instance: string, name: string): Promise<LambdaFunctionDetails> => {
+    const output = await call<LambdaGetFunctionOutput>(instance, lambdaService, "GetFunction", {
+      FunctionName: name,
+    })
+    return {
+      ...toLambdaFunction(output.Configuration),
+      imageUri: output.Code?.ImageUri ?? undefined,
+    }
+  },
+
+  /**
+   * Waits until a function is neither being created nor updated: Lambda refuses
+   * to invoke or change it until then. Throws when it settles as Failed.
+   */
+  waitUntilSettled: async (instance: string, name: string): Promise<LambdaFunction> => {
+    const deadline = Date.now() + lambdaSettleTimeoutMs
+    while (true) {
+      const f = await lambda.getConfiguration(instance, name)
+      if (f.state === "Failed") {
+        throw new Error(f.stateReason ?? `Function ${name} failed to create`)
+      }
+      if (f.lastUpdateStatus === "Failed") {
+        throw new Error(f.lastUpdateReason ?? `The update of function ${name} failed`)
+      }
+      if (!lambdaIsSettling(f)) return f
+      if (Date.now() > deadline) {
+        throw new Error(`Function ${name} is still ${f.state}; try again in a moment`)
+      }
+      await new Promise((resolve) => setTimeout(resolve, lambdaSettlePollMs))
+    }
+  },
+
+  /** Creates a function, then waits until it can be invoked. */
+  createFunction: async (instance: string, fn: LambdaNewFunction) => {
+    const code =
+      fn.code.packageType === "Zip"
+        ? {
+            PackageType: "Zip",
+            Runtime: fn.code.runtime,
+            Handler: fn.code.handler,
+            Code: { ZipFile: bytesToBase64(fn.code.zipFile.buffer) },
+          }
+        : { PackageType: "Image", Code: { ImageUri: fn.code.imageUri } }
+    await call(instance, lambdaService, "CreateFunction", {
+      FunctionName: fn.name,
+      Role: fn.role,
+      MemorySize: fn.memory,
+      Timeout: fn.timeout,
+      ...lambdaEnvironment(fn.environment),
+      ...code,
+    })
+    return lambda.waitUntilSettled(instance, fn.name)
+  },
+
+  /** Changes a function's settings, then waits until the update is done. */
+  updateConfiguration: async (
+    instance: string,
+    name: string,
+    change: LambdaConfigurationChange,
+  ) => {
+    await call(instance, lambdaService, "UpdateFunctionConfiguration", {
+      FunctionName: name,
+      Description: change.description,
+      Role: change.role,
+      MemorySize: change.memory,
+      Timeout: change.timeout,
+      ...(change.handler ? { Handler: change.handler } : {}),
+      ...lambdaEnvironment(change.environment),
+    })
+    return lambda.waitUntilSettled(instance, name)
+  },
+
+  /** Replaces a function's code, then waits until the update is done. */
+  updateCode: async (instance: string, name: string, code: LambdaCode) => {
+    // UpdateFunctionCode takes only the package; a new handler or runtime is a
+    // configuration change, made once the code is in.
+    const input =
+      code.packageType === "Zip"
+        ? { ZipFile: bytesToBase64(code.zipFile.buffer) }
+        : { ImageUri: code.imageUri }
+    await call(instance, lambdaService, "UpdateFunctionCode", { FunctionName: name, ...input })
+    const settled = await lambda.waitUntilSettled(instance, name)
+    if (code.packageType !== "Zip") return settled
+    if (settled.handler === code.handler && settled.runtime === code.runtime) return settled
+    await call(instance, lambdaService, "UpdateFunctionConfiguration", {
+      FunctionName: name,
+      Handler: code.handler,
+      Runtime: code.runtime,
+    })
+    return lambda.waitUntilSettled(instance, name)
+  },
+
+  /** Deletes a function, with its versions and aliases. */
+  deleteFunction: (instance: string, name: string) =>
+    call(instance, lambdaService, "DeleteFunction", { FunctionName: name }),
+
+  /**
+   * Invokes a function synchronously with an event (JSON text), and returns its
+   * answer with the tail of its log. qualifier picks a version or alias.
+   */
+  invoke: async (
+    instance: string,
+    name: string,
+    event: string,
+    qualifier?: string,
+  ): Promise<LambdaInvocation> => {
+    const output = await call<LambdaInvokeOutput>(instance, lambdaService, "Invoke", {
+      FunctionName: name,
+      InvocationType: "RequestResponse",
+      LogType: "Tail",
+      Payload: textToBase64(event),
+      ...(qualifier ? { Qualifier: qualifier } : {}),
+    })
+    const payload = output.Payload ? base64ToText(output.Payload) : ""
+    return {
+      statusCode: output.StatusCode,
+      functionError: output.FunctionError ?? undefined,
+      payload: payload ?? `(not UTF-8 text) ${output.Payload}`,
+      logTail: output.LogResult ? base64ToText(output.LogResult) : undefined,
+      executedVersion: output.ExecutedVersion ?? undefined,
+    }
+  },
+
+  /** Every version of a function, $LATEST first, following NextMarker. */
+  listVersions: async (instance: string, name: string): Promise<LambdaVersion[]> => {
+    const versions: LambdaVersion[] = []
+    let marker: string | undefined
+    do {
+      const output = await call<LambdaListVersionsOutput>(
+        instance,
+        lambdaService,
+        "ListVersionsByFunction",
+        { FunctionName: name, ...(marker ? { Marker: marker } : {}) },
+      )
+      for (const v of output.Versions ?? []) {
+        versions.push({
+          version: v.Version ?? "",
+          description: v.Description ?? "",
+          lastModified: v.LastModified ?? "",
+          arn: v.FunctionArn,
+        })
+      }
+      marker = output.NextMarker ?? undefined
+    } while (marker)
+    return versions
+  },
+
+  /** Publishes $LATEST's code and settings as a new, unchangeable version. */
+  publishVersion: async (instance: string, name: string, description: string) => {
+    const output = await call<LambdaFunctionJson>(instance, lambdaService, "PublishVersion", {
+      FunctionName: name,
+      ...(description ? { Description: description } : {}),
+    })
+    return output.Version ?? ""
+  },
+
+  /** Every alias of a function, following NextMarker. */
+  listAliases: async (instance: string, name: string): Promise<LambdaAlias[]> => {
+    const aliases: LambdaAlias[] = []
+    let marker: string | undefined
+    do {
+      const output = await call<LambdaListAliasesOutput>(instance, lambdaService, "ListAliases", {
+        FunctionName: name,
+        ...(marker ? { Marker: marker } : {}),
+      })
+      for (const a of output.Aliases ?? []) {
+        aliases.push({
+          name: a.Name,
+          version: a.FunctionVersion,
+          description: a.Description ?? "",
+          arn: a.AliasArn,
+        })
+      }
+      marker = output.NextMarker ?? undefined
+    } while (marker)
+    return aliases.sort((a, b) => a.name.localeCompare(b.name))
+  },
+
+  /** Creates an alias that points at one version. */
+  createAlias: (
+    instance: string,
+    name: string,
+    alias: { name: string; version: string; description: string },
+  ) =>
+    call(instance, lambdaService, "CreateAlias", {
+      FunctionName: name,
+      Name: alias.name,
+      FunctionVersion: alias.version,
+      ...(alias.description ? { Description: alias.description } : {}),
+    }),
+
+  deleteAlias: (instance: string, name: string, alias: string) =>
+    call(instance, lambdaService, "DeleteAlias", { FunctionName: name, Name: alias }),
+
+  /** The event source mappings that invoke a function, following NextMarker. */
+  listEventSourceMappings: async (
+    instance: string,
+    name: string,
+  ): Promise<LambdaEventSourceMapping[]> => {
+    const mappings: LambdaEventSourceMapping[] = []
+    let marker: string | undefined
+    do {
+      const output = await call<LambdaListEventSourceMappingsOutput>(
+        instance,
+        lambdaService,
+        "ListEventSourceMappings",
+        { FunctionName: name, ...(marker ? { Marker: marker } : {}) },
+      )
+      mappings.push(...(output.EventSourceMappings ?? []).map(toLambdaEventSourceMapping))
+      marker = output.NextMarker ?? undefined
+    } while (marker)
+    return mappings
+  },
+
+  /** Makes an SQS queue (by URL) invoke a function with batches of up to batchSize messages. */
+  createSqsMapping: async (instance: string, name: string, queueUrl: string, batchSize: number) => {
+    const attributes = await call<{ Attributes: Record<string, string> | null }>(
+      instance,
+      "sqs",
+      "GetQueueAttributes",
+      { QueueUrl: queueUrl, AttributeNames: ["QueueArn"] },
+    )
+    const queueArn = attributes.Attributes?.QueueArn
+    if (!queueArn) {
+      throw new Error(`Couldn't find the ARN of queue ${queueUrl}`)
+    }
+    return call(instance, lambdaService, "CreateEventSourceMapping", {
+      FunctionName: name,
+      EventSourceArn: queueArn,
+      BatchSize: batchSize,
+    })
+  },
+
+  /** Pauses (false) or resumes (true) an event source mapping. */
+  setMappingEnabled: (instance: string, uuid: string, enabled: boolean) =>
+    call(instance, lambdaService, "UpdateEventSourceMapping", { UUID: uuid, Enabled: enabled }),
+
+  deleteMapping: (instance: string, uuid: string) =>
+    call(instance, lambdaService, "DeleteEventSourceMapping", { UUID: uuid }),
+
+  /**
+   * Creates the basic execution role: one Lambda may assume, with the AWS
+   * managed policy that lets a function write its logs. Returns its ARN.
+   */
+  createBasicRole: async (instance: string): Promise<string> => {
+    const output = await call<{ Role: { Arn: string } }>(instance, "iam", "CreateRole", {
+      RoleName: lambdaBasicRoleName,
+      AssumeRolePolicyDocument: lambdaTrustPolicy,
+      Description: "Lets Lambda functions run and write their logs (made by Slipwork)",
+    })
+    await call(instance, "iam", "AttachRolePolicy", {
+      RoleName: lambdaBasicRoleName,
+      PolicyArn: lambdaBasicExecutionPolicy,
+    })
+    return output.Role.Arn
+  },
+
+  /** Attaches the AWS managed policy that lets Lambda read SQS queues to a function's role. */
+  grantSqsAccess: (instance: string, roleArn: string) =>
+    call(instance, "iam", "AttachRolePolicy", {
+      RoleName: lambdaRoleName(roleArn),
+      PolicyArn: lambdaSqsExecutionPolicy,
+    }),
+}

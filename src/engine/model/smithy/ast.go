@@ -10,6 +10,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"slices"
 )
 
 // document is a Smithy JSON AST file.
@@ -32,6 +33,27 @@ type shape struct {
 	Version string         `json:"version"`
 	Ops     []reference    `json:"operations"`
 	Res     []reference    `json:"resources"`
+	// A resource binds operations through its lifecycle too.
+	Create        *reference  `json:"create"`
+	Put           *reference  `json:"put"`
+	Read          *reference  `json:"read"`
+	Update        *reference  `json:"update"`
+	Delete        *reference  `json:"delete"`
+	List          *reference  `json:"list"`
+	CollectionOps []reference `json:"collectionOperations"`
+}
+
+// boundOperations lists the operations a service or resource binds itself:
+// its operations, a resource's lifecycle operations and its collection
+// operations. Operations bound through its resources aren't included.
+func (s shape) boundOperations() []reference {
+	bound := slices.Concat(s.Ops, s.CollectionOps)
+	for _, lifecycle := range []*reference{s.Create, s.Put, s.Read, s.Update, s.Delete, s.List} {
+		if lifecycle != nil {
+			bound = append(bound, *lifecycle)
+		}
+	}
+	return bound
 }
 
 // reference points at another shape.

@@ -1,8 +1,15 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import {
+  type AcmCertificateDetails,
+  type AcmImport,
+  type AcmNewCertificate,
+  type AcmTag,
   type AlarmState,
+  type ApiRouteInput,
   type AssumeRoleRequest,
+  acm,
+  apiGateway,
   type CloudTrailLookup,
   type CloudTrailPageParam,
   cloudTrail,
@@ -17,9 +24,17 @@ import {
   type KeySpec,
   type KeyUsage,
   kms,
+  type LambdaCode,
+  type LambdaConfigurationChange,
+  type LambdaNewFunction,
+  type LambdaSqsMappingRequest,
+  lambda,
+  lambdaIsSettling,
   logs,
   type MetricDataQuery,
   type NewAlarm,
+  type NewApiGatewayApi,
+  type NewApiIntegration,
   type NewAppClient,
   type NewDatapoint,
   type NewPasswordRequest,
@@ -1999,5 +2014,436 @@ export function useDeleteEcrRepositoryPolicy(instance: string, repository: strin
     mutationFn: () => ecr.deleteRepositoryPolicy(instance, repository),
     onSettled: () =>
       qc.invalidateQueries({ queryKey: ecrKeys.repositoryPolicy(instance, repository) }),
+  })
+}
+
+// --- API Gateway ---
+
+const apiGatewayKeys = {
+  apis: (instance: string) => ["apigateway", instance, "apis"] as const,
+  api: (instance: string, apiId: string) => ["apigateway", instance, "api", apiId] as const,
+  routes: (instance: string, apiId: string) =>
+    ["apigateway", instance, "api", apiId, "routes"] as const,
+  integrations: (instance: string, apiId: string) =>
+    ["apigateway", instance, "api", apiId, "integrations"] as const,
+  stages: (instance: string, apiId: string) =>
+    ["apigateway", instance, "api", apiId, "stages"] as const,
+  deployments: (instance: string, apiId: string) =>
+    ["apigateway", instance, "api", apiId, "deployments"] as const,
+}
+
+/** Every API on an instance. */
+export function useApiGatewayApis(instance: string) {
+  return useQuery({
+    queryKey: apiGatewayKeys.apis(instance),
+    queryFn: () => apiGateway.listApis(instance),
+  })
+}
+
+/** One API, by its ID. */
+export function useApiGatewayApi(instance: string, apiId: string) {
+  return useQuery({
+    queryKey: apiGatewayKeys.api(instance, apiId),
+    queryFn: () => apiGateway.getApi(instance, apiId),
+  })
+}
+
+/** Creates an HTTP API, and with defaultStage its $default stage; resolves to its ID. */
+export function useCreateApiGatewayApi(instance: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (api: NewApiGatewayApi) => apiGateway.createApi(instance, api),
+    onSettled: () => qc.invalidateQueries({ queryKey: apiGatewayKeys.apis(instance) }),
+  })
+}
+
+/** Deletes an API. Only the list is refetched: the deleted API's own views would only fail. */
+export function useDeleteApiGatewayApi(instance: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (apiId: string) => apiGateway.deleteApi(instance, apiId),
+    onSettled: () => qc.invalidateQueries({ queryKey: apiGatewayKeys.apis(instance) }),
+  })
+}
+
+/** Every route of an API. */
+export function useApiRoutes(instance: string, apiId: string) {
+  return useQuery({
+    queryKey: apiGatewayKeys.routes(instance, apiId),
+    queryFn: () => apiGateway.listRoutes(instance, apiId),
+  })
+}
+
+/**
+ * Creates a route. A stage that deploys on its own gets a new deployment, so
+ * all of the API refetches.
+ */
+export function useCreateApiRoute(instance: string, apiId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (route: ApiRouteInput) => apiGateway.createRoute(instance, apiId, route),
+    onSettled: () => qc.invalidateQueries({ queryKey: apiGatewayKeys.api(instance, apiId) }),
+  })
+}
+
+/** Changes a route's key and integration; all of the API refetches. */
+export function useUpdateApiRoute(instance: string, apiId: string, routeId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (route: ApiRouteInput) => apiGateway.updateRoute(instance, apiId, routeId, route),
+    onSettled: () => qc.invalidateQueries({ queryKey: apiGatewayKeys.api(instance, apiId) }),
+  })
+}
+
+/** Deletes a route; all of the API refetches. */
+export function useDeleteApiRoute(instance: string, apiId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (routeId: string) => apiGateway.deleteRoute(instance, apiId, routeId),
+    onSettled: () => qc.invalidateQueries({ queryKey: apiGatewayKeys.api(instance, apiId) }),
+  })
+}
+
+/** Every integration of an API. */
+export function useApiIntegrations(instance: string, apiId: string) {
+  return useQuery({
+    queryKey: apiGatewayKeys.integrations(instance, apiId),
+    queryFn: () => apiGateway.listIntegrations(instance, apiId),
+  })
+}
+
+/** Creates an integration, and for a function maybe its permission; all of the API refetches. */
+export function useCreateApiIntegration(instance: string, apiId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (integration: NewApiIntegration) =>
+      apiGateway.createIntegration(instance, apiId, integration),
+    onSettled: () => qc.invalidateQueries({ queryKey: apiGatewayKeys.api(instance, apiId) }),
+  })
+}
+
+/** Deletes an integration no route uses; all of the API refetches. */
+export function useDeleteApiIntegration(instance: string, apiId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (integrationId: string) =>
+      apiGateway.deleteIntegration(instance, apiId, integrationId),
+    onSettled: () => qc.invalidateQueries({ queryKey: apiGatewayKeys.api(instance, apiId) }),
+  })
+}
+
+/** Every stage of an API. */
+export function useApiStages(instance: string, apiId: string) {
+  return useQuery({
+    queryKey: apiGatewayKeys.stages(instance, apiId),
+    queryFn: () => apiGateway.listStages(instance, apiId),
+  })
+}
+
+/** Creates a stage; one that deploys on its own gets a deployment, so all of the API refetches. */
+export function useCreateApiStage(instance: string, apiId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (stage: { name: string; autoDeploy: boolean }) =>
+      apiGateway.createStage(instance, apiId, stage),
+    onSettled: () => qc.invalidateQueries({ queryKey: apiGatewayKeys.api(instance, apiId) }),
+  })
+}
+
+/** Deletes a stage; all of the API refetches. */
+export function useDeleteApiStage(instance: string, apiId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (stage: string) => apiGateway.deleteStage(instance, apiId, stage),
+    onSettled: () => qc.invalidateQueries({ queryKey: apiGatewayKeys.api(instance, apiId) }),
+  })
+}
+
+/** Every deployment of an API. */
+export function useApiDeployments(instance: string, apiId: string) {
+  return useQuery({
+    queryKey: apiGatewayKeys.deployments(instance, apiId),
+    queryFn: () => apiGateway.listDeployments(instance, apiId),
+  })
+}
+
+/** Deploys the API as it is now to a stage; all of the API refetches. */
+export function useDeployApiStage(instance: string, apiId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ stage, description }: { stage: string; description?: string }) =>
+      apiGateway.deployStage(instance, apiId, stage, description),
+    onSettled: () => qc.invalidateQueries({ queryKey: apiGatewayKeys.api(instance, apiId) }),
+  })
+}
+
+// --- ACM ---
+
+const acmKeys = {
+  certificates: (instance: string) => ["acm", instance, "certificates"] as const,
+  certificate: (instance: string, id: string) => ["acm", instance, "certificates", id] as const,
+  pem: (instance: string, id: string) => ["acm", instance, "certificates", id, "pem"] as const,
+  tags: (instance: string, id: string) => ["acm", instance, "certificates", id, "tags"] as const,
+}
+
+/** Every certificate on an instance; polls while one is waiting for validation. */
+export function useAcmCertificates(instance: string) {
+  return useQuery({
+    queryKey: acmKeys.certificates(instance),
+    queryFn: () => acm.listCertificates(instance),
+    refetchInterval: (q) =>
+      q.state.data?.some((c) => c.status === "PENDING_VALIDATION") ? 3_000 : false,
+  })
+}
+
+/** One certificate, by its ID; polls while it's waiting for validation. */
+export function useAcmCertificate(instance: string, id: string) {
+  return useQuery({
+    queryKey: acmKeys.certificate(instance, id),
+    queryFn: () => acm.describeCertificate(instance, id),
+    refetchInterval: (q) => (q.state.data?.status === "PENDING_VALIDATION" ? 3_000 : false),
+  })
+}
+
+/** A certificate's PEM text and chain; ACM refuses until it's issued, so there's no retry. */
+export function useAcmCertificatePem(instance: string, id: string, arn: string) {
+  return useQuery({
+    queryKey: acmKeys.pem(instance, id),
+    queryFn: () => acm.getCertificatePem(instance, arn),
+    retry: false,
+  })
+}
+
+/** Requests a public certificate validated by DNS; resolves to its ID. */
+export function useRequestAcmCertificate(instance: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (request: AcmNewCertificate) => acm.requestCertificate(instance, request),
+    onSettled: () => qc.invalidateQueries({ queryKey: acmKeys.certificates(instance) }),
+  })
+}
+
+/**
+ * Imports a certificate and its private key; resolves to its ID. gcTime 0
+ * drops the mutation, private key and all, as soon as the form resets it.
+ */
+export function useImportAcmCertificate(instance: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (pems: AcmImport) => acm.importCertificate(instance, pems),
+    gcTime: 0,
+    onSettled: () => qc.invalidateQueries({ queryKey: acmKeys.certificates(instance) }),
+  })
+}
+
+/** Deletes a certificate. Only the list is refetched: its own page would only fail. */
+export function useDeleteAcmCertificate(instance: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (arn: string) => acm.deleteCertificate(instance, arn),
+    onSettled: () =>
+      qc.invalidateQueries({ queryKey: acmKeys.certificates(instance), exact: true }),
+  })
+}
+
+/** Renews a private certificate. */
+export function useRenewAcmCertificate(instance: string, id: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (arn: string) => acm.renewCertificate(instance, arn),
+    onSettled: () => qc.invalidateQueries({ queryKey: acmKeys.certificate(instance, id) }),
+  })
+}
+
+/** Adds a certificate's DNS validation records to Route 53; resolves to the zones' names. */
+export function usePublishAcmValidationRecords(instance: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (certificate: AcmCertificateDetails) =>
+      acm.publishValidationRecords(instance, certificate),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ["route53", instance] })
+      qc.invalidateQueries({ queryKey: acmKeys.certificates(instance) })
+    },
+  })
+}
+
+/** A certificate's tags. */
+export function useAcmTags(instance: string, id: string, arn: string) {
+  return useQuery({
+    queryKey: acmKeys.tags(instance, id),
+    queryFn: () => acm.listTags(instance, arn),
+  })
+}
+
+/** Adds a tag to a certificate, or changes its value. */
+export function useAddAcmTag(instance: string, id: string, arn: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (tag: AcmTag) => acm.addTag(instance, arn, tag),
+    onSettled: () => qc.invalidateQueries({ queryKey: acmKeys.tags(instance, id) }),
+  })
+}
+
+/** Removes a tag from a certificate by its key. */
+export function useRemoveAcmTag(instance: string, id: string, arn: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (key: string) => acm.removeTag(instance, arn, key),
+    onSettled: () => qc.invalidateQueries({ queryKey: acmKeys.tags(instance, id) }),
+  })
+}
+
+// --- Lambda ---
+
+const lambdaKeys = {
+  all: (instance: string) => ["lambda", instance] as const,
+  functions: (instance: string) => ["lambda", instance, "functions"] as const,
+  function: (instance: string, name: string) => ["lambda", instance, "function", name] as const,
+  versions: (instance: string, name: string) =>
+    ["lambda", instance, "function", name, "versions"] as const,
+  aliases: (instance: string, name: string) =>
+    ["lambda", instance, "function", name, "aliases"] as const,
+  mappings: (instance: string, name: string) =>
+    ["lambda", instance, "function", name, "mappings"] as const,
+}
+
+/** How often to look again while a function or mapping is changing state. */
+const lambdaSettlingPollMs = 2_000
+
+/** Event source mapping states that last only until Lambda finishes a change. */
+const lambdaMappingTransitions = ["Creating", "Enabling", "Disabling", "Updating", "Deleting"]
+
+/** Every Lambda function on an instance, by name. */
+export function useFunctions(instance: string) {
+  return useQuery({
+    queryKey: lambdaKeys.functions(instance),
+    queryFn: () => lambda.listFunctions(instance),
+  })
+}
+
+/** One function and its code; polled while it's being created or updated. */
+export function useLambdaFunction(instance: string, name: string) {
+  return useQuery({
+    queryKey: lambdaKeys.function(instance, name),
+    queryFn: () => lambda.getFunction(instance, name),
+    refetchInterval: (q) =>
+      q.state.data && lambdaIsSettling(q.state.data) ? lambdaSettlingPollMs : false,
+  })
+}
+
+/** Any change to a function refreshes every Lambda view of the instance. */
+function useLambdaMutation<T, R>(instance: string, mutationFn: (variables: T) => Promise<R>) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn,
+    onSettled: () => qc.invalidateQueries({ queryKey: lambdaKeys.all(instance) }),
+  })
+}
+
+/** Creates a function and waits until it can be invoked. */
+export function useCreateFunction(instance: string) {
+  return useLambdaMutation(instance, (fn: LambdaNewFunction) => lambda.createFunction(instance, fn))
+}
+
+export function useDeleteFunction(instance: string) {
+  return useLambdaMutation(instance, (name: string) => lambda.deleteFunction(instance, name))
+}
+
+/** Changes a function's settings and waits until the update is done. */
+export function useUpdateFunctionConfiguration(instance: string, name: string) {
+  return useLambdaMutation(instance, (change: LambdaConfigurationChange) =>
+    lambda.updateConfiguration(instance, name, change),
+  )
+}
+
+/** Replaces a function's code and waits until the update is done. */
+export function useUpdateFunctionCode(instance: string, name: string) {
+  return useLambdaMutation(instance, (code: LambdaCode) => lambda.updateCode(instance, name, code))
+}
+
+/** Invokes a function with an event; nothing to refresh, since invoking changes no setting. */
+export function useInvokeFunction(instance: string, name: string) {
+  return useMutation({
+    mutationFn: ({ event, qualifier }: { event: string; qualifier?: string }) =>
+      lambda.invoke(instance, name, event, qualifier),
+  })
+}
+
+export function useFunctionVersions(instance: string, name: string) {
+  return useQuery({
+    queryKey: lambdaKeys.versions(instance, name),
+    queryFn: () => lambda.listVersions(instance, name),
+  })
+}
+
+export function usePublishFunctionVersion(instance: string, name: string) {
+  return useLambdaMutation(instance, (description: string) =>
+    lambda.publishVersion(instance, name, description),
+  )
+}
+
+export function useFunctionAliases(instance: string, name: string) {
+  return useQuery({
+    queryKey: lambdaKeys.aliases(instance, name),
+    queryFn: () => lambda.listAliases(instance, name),
+  })
+}
+
+export function useCreateFunctionAlias(instance: string, name: string) {
+  return useLambdaMutation(
+    instance,
+    (alias: { name: string; version: string; description: string }) =>
+      lambda.createAlias(instance, name, alias),
+  )
+}
+
+export function useDeleteFunctionAlias(instance: string, name: string) {
+  return useLambdaMutation(instance, (alias: string) => lambda.deleteAlias(instance, name, alias))
+}
+
+/** A function's event source mappings; polled while one is changing state. */
+export function useEventSourceMappings(instance: string, name: string) {
+  return useQuery({
+    queryKey: lambdaKeys.mappings(instance, name),
+    queryFn: () => lambda.listEventSourceMappings(instance, name),
+    refetchInterval: (q) =>
+      q.state.data?.some((m) => lambdaMappingTransitions.includes(m.state))
+        ? lambdaSettlingPollMs
+        : false,
+  })
+}
+
+export function useCreateSqsMapping(instance: string, name: string) {
+  return useLambdaMutation(instance, ({ queueUrl, batchSize }: LambdaSqsMappingRequest) =>
+    lambda.createSqsMapping(instance, name, queueUrl, batchSize),
+  )
+}
+
+export function useSetMappingEnabled(instance: string) {
+  return useLambdaMutation(instance, ({ uuid, enabled }: { uuid: string; enabled: boolean }) =>
+    lambda.setMappingEnabled(instance, uuid, enabled),
+  )
+}
+
+export function useDeleteMapping(instance: string) {
+  return useLambdaMutation(instance, (uuid: string) => lambda.deleteMapping(instance, uuid))
+}
+
+/** Creates the basic Lambda execution role; IAM's views are refreshed too. */
+export function useCreateLambdaBasicRole(instance: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => lambda.createBasicRole(instance),
+    onSettled: () => qc.invalidateQueries({ queryKey: ["iam", instance] }),
+  })
+}
+
+/** Lets a function's role read SQS queues; IAM's views are refreshed too. */
+export function useGrantLambdaSqsAccess(instance: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (roleArn: string) => lambda.grantSqsAccess(instance, roleArn),
+    onSettled: () => qc.invalidateQueries({ queryKey: ["iam", instance] }),
   })
 }

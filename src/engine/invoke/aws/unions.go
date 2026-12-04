@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 
+	acmtypes "github.com/aws/aws-sdk-go-v2/service/acm/types"
 	cwtypes "github.com/aws/aws-sdk-go-v2/service/cloudwatch/types"
 	logstypes "github.com/aws/aws-sdk-go-v2/service/cloudwatchlogs/types"
 	cognitodocument "github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider/document"
@@ -96,12 +97,133 @@ var unions = newUnionTable(
 		&sestypes.SigningSchemeMemberDefaultScheme{},
 		&sestypes.SigningSchemeMemberSmimeScheme{},
 	),
+	unionOf[acmtypes.PrevalidationOptions](
+		&acmtypes.PrevalidationOptionsMemberDnsPrevalidation{},
+	),
+	unionOf[acmtypes.CertificateAuthority](
+		&acmtypes.CertificateAuthorityMemberPublicCertificateAuthority{},
+	),
+	unionOf[acmtypes.PrevalidationDetails](
+		&acmtypes.PrevalidationDetailsMemberDnsPrevalidation{},
+	),
+	unionOf[acmtypes.InventoryAggregateRequest](
+		&acmtypes.InventoryAggregateRequestMemberExpiryWindow{},
+		&acmtypes.InventoryAggregateRequestMemberHighestFindingSeverity{},
+		&acmtypes.InventoryAggregateRequestMemberInUse{},
+		&acmtypes.InventoryAggregateRequestMemberIssuanceType{},
+		&acmtypes.InventoryAggregateRequestMemberKeyAlgorithm{},
+		&acmtypes.InventoryAggregateRequestMemberRegion{},
+	),
+	unionOf[acmtypes.ValidationChallenge](
+		&acmtypes.ValidationChallengeMemberDnsValidationChallenge{},
+		&acmtypes.ValidationChallengeMemberEmailValidationChallenge{},
+	),
+	unionOf[acmtypes.FindingScope](
+		&acmtypes.FindingScopeMemberSeries{},
+	),
+	unionOf[acmtypes.InventoryRelatedResourceMetadata](
+		&acmtypes.InventoryRelatedResourceMetadataMemberAcmCertificate{},
+		&acmtypes.InventoryRelatedResourceMetadataMemberPcaCertificateAuthority{},
+	),
+	unionOf[acmtypes.UsageTarget](
+		&acmtypes.UsageTargetMemberArn{},
+		&acmtypes.UsageTargetMemberResourceIdentifier{},
+	),
+	unionOf[acmtypes.AgentUsageDetail](
+		&acmtypes.AgentUsageDetailMemberAutomation{},
+		&acmtypes.AgentUsageDetailMemberDiscovery{},
+	),
+	unionOf[acmtypes.CertificateFilterStatement](
+		&acmtypes.CertificateFilterStatementMemberAnd{},
+		&acmtypes.CertificateFilterStatementMemberFilter{},
+		&acmtypes.CertificateFilterStatementMemberNot{},
+		&acmtypes.CertificateFilterStatementMemberOr{},
+	),
+	unionOf[acmtypes.CertificateMetadata](
+		&acmtypes.CertificateMetadataMemberAcmCertificateMetadata{},
+	),
+	unionOf[acmtypes.GeneralName](
+		&acmtypes.GeneralNameMemberDirectoryName{},
+		&acmtypes.GeneralNameMemberDnsName{},
+		&acmtypes.GeneralNameMemberIpAddress{},
+		&acmtypes.GeneralNameMemberOtherName{},
+		&acmtypes.GeneralNameMemberRegisteredId{},
+		&acmtypes.GeneralNameMemberRfc822Name{},
+		&acmtypes.GeneralNameMemberUniformResourceIdentifier{},
+	),
+	unionOf[acmtypes.InventoryFilterStatement](
+		&acmtypes.InventoryFilterStatementMemberAnd{},
+		&acmtypes.InventoryFilterStatementMemberFilter{},
+		&acmtypes.InventoryFilterStatementMemberNot{},
+		&acmtypes.InventoryFilterStatementMemberOr{},
+	),
+	unionOf[ssmtypes.ConfigurationTargets](
+		&ssmtypes.ConfigurationTargetsMemberSubscriptions{},
+	),
+	unionOf[ssmtypes.GcpConfigurationTargets](
+		&ssmtypes.GcpConfigurationTargetsMemberProjects{},
+	),
+	unionOf[acmtypes.CertificateFilter](
+		&acmtypes.CertificateFilterMemberAcmCertificateMetadataFilter{},
+		&acmtypes.CertificateFilterMemberCertificateArn{},
+		&acmtypes.CertificateFilterMemberX509AttributeFilter{},
+	),
+	unionOf[acmtypes.InventoryFilterPredicate](
+		&acmtypes.InventoryFilterPredicateMemberAccountId{},
+		&acmtypes.InventoryFilterPredicateMemberAcmCertificateArn{},
+		&acmtypes.InventoryFilterPredicateMemberDomain{},
+		&acmtypes.InventoryFilterPredicateMemberHighestFindingSeverity{},
+		&acmtypes.InventoryFilterPredicateMemberIdentifier{},
+		&acmtypes.InventoryFilterPredicateMemberIssuanceType{},
+		&acmtypes.InventoryFilterPredicateMemberIssuer{},
+		&acmtypes.InventoryFilterPredicateMemberIssuerWords{},
+		&acmtypes.InventoryFilterPredicateMemberKeyAlgorithm{},
+		&acmtypes.InventoryFilterPredicateMemberMaterialType{},
+		&acmtypes.InventoryFilterPredicateMemberNotAfter{},
+		&acmtypes.InventoryFilterPredicateMemberPcaCertificateArn{},
+		&acmtypes.InventoryFilterPredicateMemberPcaCertificateAuthorityArn{},
+		&acmtypes.InventoryFilterPredicateMemberRegion{},
+		&acmtypes.InventoryFilterPredicateMemberRelatedResourceType{},
+		&acmtypes.InventoryFilterPredicateMemberSignatureAlgorithm{},
+		&acmtypes.InventoryFilterPredicateMemberUsageStatus{},
+	),
+	unionOf[acmtypes.AcmCertificateMetadataFilter](
+		&acmtypes.AcmCertificateMetadataFilterMemberAcmeAccountId{},
+		&acmtypes.AcmCertificateMetadataFilterMemberAcmeEndpointArn{},
+		&acmtypes.AcmCertificateMetadataFilterMemberCertificateKeyPairOrigin{},
+		&acmtypes.AcmCertificateMetadataFilterMemberExported{},
+		&acmtypes.AcmCertificateMetadataFilterMemberExportOption{},
+		&acmtypes.AcmCertificateMetadataFilterMemberInUse{},
+		&acmtypes.AcmCertificateMetadataFilterMemberManagedBy{},
+		&acmtypes.AcmCertificateMetadataFilterMemberRenewalStatus{},
+		&acmtypes.AcmCertificateMetadataFilterMemberRootHierarchyType{},
+		&acmtypes.AcmCertificateMetadataFilterMemberStatus{},
+		&acmtypes.AcmCertificateMetadataFilterMemberType{},
+		&acmtypes.AcmCertificateMetadataFilterMemberValidationMethod{},
+	),
+	unionOf[acmtypes.X509AttributeFilter](
+		&acmtypes.X509AttributeFilterMemberExtendedKeyUsage{},
+		&acmtypes.X509AttributeFilterMemberKeyAlgorithm{},
+		&acmtypes.X509AttributeFilterMemberKeyUsage{},
+		&acmtypes.X509AttributeFilterMemberNotAfter{},
+		&acmtypes.X509AttributeFilterMemberNotBefore{},
+		&acmtypes.X509AttributeFilterMemberSerialNumber{},
+		&acmtypes.X509AttributeFilterMemberSubject{},
+		&acmtypes.X509AttributeFilterMemberSubjectAlternativeName{},
+	),
+	unionOf[acmtypes.SubjectAlternativeNameFilter](
+		&acmtypes.SubjectAlternativeNameFilterMemberDnsName{},
+	),
+	unionOf[acmtypes.SubjectFilter](
+		&acmtypes.SubjectFilterMemberCommonName{},
+	),
 )
 
 // unknownUnionMemberTypes are the SDK's variants for a member it doesn't
 // know, which only arrive in output: one per service package with unions.
 // Each has a Tag (the member's name) and a Value (its raw JSON).
 var unknownUnionMemberTypes = map[reflect.Type]bool{
+	reflect.TypeFor[*acmtypes.UnknownUnionMember]():  true,
 	reflect.TypeFor[*cwtypes.UnknownUnionMember]():   true,
 	reflect.TypeFor[*iamtypes.UnknownUnionMember]():  true,
 	reflect.TypeFor[*logstypes.UnknownUnionMember](): true,

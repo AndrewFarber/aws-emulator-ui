@@ -16,7 +16,11 @@
     },
     "example.storage#Folder": {
       "type": "resource",
+      "read": { "target": "example.storage#GetFolder" },
       "operations": [{ "target": "example.storage#ListThings" }]
+    },
+    "example.storage#GetFolder": {
+      "type": "operation"
     },
     "example.storage#PutThing": {
       "type": "operation",

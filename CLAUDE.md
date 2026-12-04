@@ -6,14 +6,14 @@ Electron desktop app, both built on
 one Go engine; the app runs it as `slipwork-engine` and talks JSON-RPC over stdio. The services it
 knows: S3, SQS, SNS, Secrets Manager, SSM (Parameter Store in the app), KMS, EventBridge,
 CloudWatch Logs, X-Ray, CloudWatch (alarms and metrics), Route 53, IAM, STS, Cognito User Pools,
-SES (v2), ECR and CloudTrail.
+SES (v2), ECR, CloudTrail, Lambda, API Gateway v2 (HTTP APIs) and ACM.
 Adding one is a line in `extract.Folders`, a line in the invoker's `clients` (plus its SDK module,
 asked for first, and the `vendorHash` bump), any new unions or document types in `unions.go` (a
 test names them), `just catalog`, the service list in `catalogs_test.go`, and its own UI under
 `src/frontend/src/features/<service>/` (routes in `router.tsx`, an entry in `service-views.ts`, a
 step in the desktop smoke test); the engine's methods, the CLI and the app's catalog pages need no
-change. Lambda can't be added yet: its model's operation names are versioned
-(`CreateFunction20150331`), which the extractor rejects.
+change. The model loader finds a service's operations through its resources' lifecycle (`create`,
+`read`, `list`, …) too, as Lambda's model binds most of them that way.
 
 `slipwork cdk strip` copies a synthesized `cdk.out` without its custom resources, which the
 emulator can't run yet, for deploying with the official CDK CLI (`cdk`) through the emulator's

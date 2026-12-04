@@ -40,7 +40,9 @@ if (screenshots) mkdirSync(screenshots, { recursive: true })
 async function launchApp() {
   const launched = await electron.launch({
     executablePath: process.env.ELECTRON_PATH,
-    args: [appDir],
+    // Under Xvfb, Chromium can decide the window is occluded and stop drawing it, so a
+    // screenshot then waits forever. Keep it drawing, as a visible window would.
+    args: ["--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding", appDir],
     env: { ...process.env, HOME: home },
     timeout,
   })
@@ -620,6 +622,63 @@ await window.getByRole("option", { name: "smoke-bucket" }).click()
 await trailDialog.getByRole("button", { name: "Create", exact: true }).click()
 await window.getByRole("button", { name: "Start logging for trail smoke-trail" }).click()
 await window.getByRole("button", { name: "Stop logging for trail smoke-trail" }).waitFor()
+
+console.log("Lambda: create smoke-fn from inline Python with a basic role, run a test")
+await mainNav.getByRole("button", { name: "Lambda", exact: true }).click()
+await window.getByRole("heading", { name: "Lambda functions" }).waitFor()
+await window.getByRole("button", { name: "Create function" }).click()
+const fnDialog = window.getByRole("dialog")
+await fnDialog.getByLabel("Function name").fill("smoke-fn")
+await fnDialog.getByRole("button", { name: "Create basic execution role" }).click()
+await fnDialog.getByText("slipwork-lambda-role").first().waitFor()
+await fnDialog.getByRole("button", { name: "Create", exact: true }).click()
+await window.getByRole("heading", { name: "smoke-fn", exact: true }).waitFor()
+await window.getByRole("button", { name: "Run test" }).click()
+await window.getByText("Status 200").waitFor()
+await window
+  .getByText(/"hello": "world"/)
+  .first()
+  .waitFor()
+await window
+  .getByText(/Received event:/)
+  .first()
+  .waitFor()
+await shot("28-lambda")
+
+console.log("API Gateway: create an HTTP API, route GET /hello to smoke-fn, see the curl example")
+await mainNav.getByRole("button", { name: "API Gateway", exact: true }).click()
+await window.getByRole("heading", { name: "HTTP APIs", exact: true }).waitFor()
+await window.getByRole("button", { name: "Create HTTP API" }).click()
+await window.getByRole("dialog").getByLabel("Name", { exact: true }).fill("smoke-api")
+await window.getByRole("dialog").getByRole("button", { name: "Create", exact: true }).click()
+await window.getByRole("heading", { name: "smoke-api", exact: true }).waitFor()
+await window.getByRole("button", { name: "Add integration" }).click()
+const integrationDialog = window.getByRole("dialog")
+await integrationDialog.getByRole("combobox", { name: "Function" }).click()
+await window.getByRole("option", { name: "smoke-fn" }).click()
+await integrationDialog.getByRole("button", { name: "Add integration" }).click()
+await window.getByText("Added an integration").waitFor()
+await window.getByRole("button", { name: "Add route" }).click()
+await window.getByRole("dialog").getByLabel("Path").fill("/hello")
+await window.getByRole("dialog").getByRole("button", { name: "Save route" }).click()
+await window.getByRole("table", { name: "Routes" }).getByText("GET /hello").waitFor()
+await window
+  .getByText(/curl -k https:\/\/127\.0\.0\.1:\d+\/_aws\/execute-api\/[a-z0-9]+\/hello/)
+  .waitFor()
+await shot("27-apigateway")
+
+console.log(
+  "ACM: request a certificate in smoke.example.com, add its records to Route 53, see it issued",
+)
+await mainNav.getByRole("button", { name: "ACM", exact: true }).click()
+await window.getByRole("heading", { name: "Certificates", exact: true }).waitFor()
+await window.getByRole("button", { name: "Request certificate" }).click()
+await window.getByLabel("Domain name").fill("www.smoke.example.com")
+await window.getByRole("dialog").getByRole("button", { name: "Request", exact: true }).click()
+await window.getByRole("heading", { name: "www.smoke.example.com", exact: true }).waitFor()
+await window.getByRole("button", { name: "Add the records to Route 53" }).click()
+await window.getByText("Issued", { exact: true }).first().waitFor()
+await shot("26-acm")
 
 console.log("collapse every service in the left panel, then expand SQS again")
 await mainNav.getByRole("button", { name: "SQS", exact: true }).click()
