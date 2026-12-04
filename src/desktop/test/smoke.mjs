@@ -235,7 +235,7 @@ await window.getByLabel("Bucket", { exact: true }).fill("smoke-bucket")
 await window.getByRole("button", { name: "Call GetBucketMetadataTableConfiguration" }).click()
 await window.getByText("The instance doesn't implement this (501)").waitFor()
 
-console.log("SQS: create a queue, send a message, receive it and delete it")
+console.log("SQS: create a queue, send a message, show it (it stays available), delete it")
 await mainNav.getByRole("button", { name: "SQS", exact: true }).click()
 await window.getByRole("heading", { name: "SQS queues" }).waitFor()
 await window.getByRole("button", { name: "Create queue" }).click()
@@ -246,9 +246,23 @@ await window.getByRole("button", { name: "Send message" }).click()
 await window.getByLabel("Body").fill("hello from the smoke test")
 await window.getByRole("dialog").getByRole("button", { name: "Send", exact: true }).click()
 await window.getByText("Sent a message to smoke-queue").waitFor()
-await window.getByRole("button", { name: "Receive messages" }).click()
 const receivedList = window.getByRole("list", { name: "Received messages" })
+await window.getByRole("button", { name: "Show messages" }).click()
+await window.getByText("1 shown; still available.").waitFor()
 await receivedList.getByText("hello from the smoke test").waitFor()
+// Showing leaves the message available, unlike a consumer's receive.
+const count = (label) =>
+  window.locator('dl[aria-label="Messages"] > div', { hasText: label }).locator("dd")
+await window.waitForFunction(
+  ([available, inFlight]) =>
+    document.querySelector(available)?.textContent === "1" &&
+    document.querySelector(inFlight)?.textContent === "0",
+  [
+    'dl[aria-label="Messages"] > div:nth-child(1) dd',
+    'dl[aria-label="Messages"] > div:nth-child(2) dd',
+  ],
+)
+assert.equal(await count("Available").textContent(), "1")
 await shot("8-sqs")
 await receivedList.getByRole("button", { name: /^Delete message / }).click()
 await window.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click()

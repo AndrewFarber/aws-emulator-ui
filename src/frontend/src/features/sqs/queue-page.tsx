@@ -1,5 +1,5 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
-import { DownloadIcon, EraserIcon, InboxIcon } from "lucide-react"
+import { DownloadIcon, EraserIcon, EyeIcon, InboxIcon } from "lucide-react"
 import { useState } from "react"
 
 import type { Message, QueueDetails } from "@/api/client"
@@ -68,7 +68,7 @@ function QueueView({ instance, queue }: { instance: string; queue: string }) {
         </div>
       </div>
       <Counts details={details.data} />
-      <Messages instance={instance} url={url} />
+      <Messages instance={instance} url={url} visibilityTimeout={details.data.visibilityTimeout} />
     </div>
   )
 }
@@ -115,19 +115,37 @@ function PurgeButton({ instance, queue, url }: { instance: string; queue: string
   )
 }
 
+/** How the last batch of messages was read. */
+type Reading = "shown" | "received"
+
 /**
- * Receives messages on request, as a consumer would: they stay in the queue,
- * in flight, until deleted here or until their visibility times out.
+ * The queue's messages, on request. SQS can't look without receiving, so
+ * "Show messages" receives with a visibility timeout of 0: the messages stay
+ * available to every consumer. "Receive as a consumer" hides them, in flight,
+ * until they're deleted here or their timeout runs out. Either way each read
+ * counts as a receive, so nothing reads the queue unasked.
  */
-function Messages({ instance, url }: { instance: string; url: string }) {
-  const [visibility, setVisibility] = useState("30")
+function Messages({
+  instance,
+  url,
+  visibilityTimeout,
+}: {
+  instance: string
+  url: string
+  /** The queue's own default, which "Receive as a consumer" starts from. */
+  visibilityTimeout: number
+}) {
+  const [visibility, setVisibility] = useState(String(visibilityTimeout))
   const [received, setReceived] = useState<Message[] | undefined>(undefined)
+  const [reading, setReading] = useState<Reading>("shown")
   const receive = useReceiveMessages(instance, url)
   const remove = useDeleteMessage(instance, url)
 
-  const receiveNow = async () => {
+  const read = async (how: Reading) => {
     try {
-      setReceived(await receive.mutateAsync(Number(visibility) || 0))
+      const seconds = how === "shown" ? 0 : Number(visibility) || 0
+      setReceived(await receive.mutateAsync(seconds))
+      setReading(how)
     } catch {
       // shown below
     }
@@ -135,13 +153,17 @@ function Messages({ instance, url }: { instance: string; url: string }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-end gap-3">
-        <Button disabled={receive.isPending} onClick={receiveNow}>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button disabled={receive.isPending} onClick={() => read("shown")}>
+          <EyeIcon data-icon="inline-start" />
+          Show messages
+        </Button>
+        <Button variant="outline" disabled={receive.isPending} onClick={() => read("received")}>
           <DownloadIcon data-icon="inline-start" />
-          Receive messages
+          Receive as a consumer
         </Button>
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <label htmlFor="visibility-timeout">In flight for</label>
+          <label htmlFor="visibility-timeout">keeping them in flight for</label>
           <Input
             id="visibility-timeout"
             aria-label="Visibility timeout in seconds"
@@ -152,12 +174,16 @@ function Messages({ instance, url }: { instance: string; url: string }) {
             value={visibility}
             onValueChange={(value) => setVisibility(value)}
           />
-          <span>s (0 leaves them visible)</span>
+          <span>s</span>
         </div>
       </div>
+      <p className="text-xs text-muted-foreground">
+        Show messages reads up to 10 and leaves them available. Each read still counts as a receive,
+        which a dead-letter queue&apos;s redrive policy counts too.
+      </p>
       {receive.isError && (
         <Alert variant="destructive">
-          <AlertTitle>Couldn't receive messages</AlertTitle>
+          <AlertTitle>Couldn&apos;t read messages</AlertTitle>
           <AlertDescription>{errorMessage(receive.error)}</AlertDescription>
         </Alert>
       )}
@@ -167,10 +193,19 @@ function Messages({ instance, url }: { instance: string; url: string }) {
             <EmptyMedia variant="icon">
               <InboxIcon />
             </EmptyMedia>
-            <EmptyTitle>No messages to receive</EmptyTitle>
-            <EmptyDescription>Any others are in flight or delayed.</EmptyDescription>
+            <EmptyTitle>No messages available</EmptyTitle>
+            <EmptyDescription>
+              Messages in flight or delayed can&apos;t be read until they&apos;re available again.
+            </EmptyDescription>
           </EmptyHeader>
         </Empty>
+      )}
+      {received !== undefined && received.length > 0 && (
+        <p className="text-sm text-muted-foreground">
+          {reading === "shown"
+            ? `${received.length} shown; still available.`
+            : `${received.length} received; in flight until deleted or ${visibility || 0} s pass.`}
+        </p>
       )}
       <ul aria-label="Received messages" className="flex flex-col gap-3">
         {(received ?? []).map((message) => (
