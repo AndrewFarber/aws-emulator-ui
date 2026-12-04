@@ -14,7 +14,7 @@ import (
 
 	"github.com/aws/smithy-go"
 
-	"github.com/AndrewFarber/slipwork/internal/emulator"
+	"github.com/AndrewFarber/slipwork/src/engine/drivers/awsemulator"
 )
 
 const host = "127.0.0.1:9296"
@@ -111,7 +111,7 @@ func (f *fakeS3) DeleteObject(_ context.Context, bucket, key string) error {
 func newTestServer(t *testing.T, s3 S3, web *fstest.MapFS) http.Handler {
 	t.Helper()
 	opts := Options{
-		Emulator: emulator.NewSource(t.TempDir()),
+		Emulator: awsemulator.NewSource(t.TempDir()),
 		Port:     9297,
 		S3:       s3,
 		Hosts:    []string{host, "localhost:9296"},
@@ -262,7 +262,7 @@ func TestStatusWithoutEmulator(t *testing.T) {
 }
 
 func TestEmulatorS3NotRunning(t *testing.T) {
-	h := New(Options{Emulator: emulator.NewSource(t.TempDir()), Hosts: []string{host}})
+	h := New(Options{Emulator: awsemulator.NewSource(t.TempDir()), Hosts: []string{host}})
 	if rec := do(t, h, http.MethodGet, "/api/s3/buckets", nil); rec.Code != http.StatusServiceUnavailable {
 		t.Fatalf("got %d, want 503: %s", rec.Code, rec.Body)
 	}

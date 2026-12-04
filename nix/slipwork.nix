@@ -53,7 +53,8 @@ buildGoModule (finalAttrs: {
     fileset = lib.fileset.difference (lib.fileset.unions [
       ../go.mod
       ../go.sum
-      ../cmd
+      ../src/cli
+      ../src/engine
       ../internal
     ]) ../internal/web/dist;
   };
@@ -65,7 +66,7 @@ buildGoModule (finalAttrs: {
     cp -r ${web}/. internal/web/dist/
   '';
 
-  subPackages = [ "cmd/slipwork" ];
+  subPackages = [ "src/cli" ];
   env.CGO_ENABLED = 0;
   ldflags = [
     "-s"
@@ -74,8 +75,12 @@ buildGoModule (finalAttrs: {
   ];
 
   nativeBuildInputs = lib.optional (aws-emulator != null) makeWrapper;
+  # Go names the binary after its folder (src/cli); the command is `slipwork`.
   # A user's own aws-emulator on PATH wins; the pinned one is the fallback.
-  postInstall = lib.optionalString (aws-emulator != null) ''
+  postInstall = ''
+    mv $out/bin/cli $out/bin/slipwork
+  ''
+  + lib.optionalString (aws-emulator != null) ''
     wrapProgram $out/bin/slipwork --suffix PATH : ${lib.makeBinPath [ aws-emulator ]}
   '';
 

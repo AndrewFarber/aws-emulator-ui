@@ -32,12 +32,15 @@ If a change needs a concept or rule it doesn't have, stop and ask to change the 
 ## Layout
 
 - Go module at the repo root (`github.com/AndrewFarber/slipwork`; the repo is private, so build
-  from a clone, not `go install …@latest`); `go.mod` `ignore`s `examples/` and `node_modules`
-  - `cmd/slipwork/`: cobra commands only. Keep logic out of here.
-  - `internal/cdk/`: cloud-assembly handling (`strip.go` + tests)
-  - `internal/emulator/`: connection to an emulator (from its run folder `~/.aws/emulator/<port>`),
-    and `Process`, which runs one as a child of `slipwork ui` (`process_<os>.go` per platform)
-  - `internal/api/`: HTTP server for `slipwork ui`: JSON API under `/api/` (one file per service), SPA
+  from a clone, not `go install …@latest`); `go.mod` `ignore`s `examples/` and `src/frontend/`
+  - `src/cli/`: cobra commands only (`main` package; builds as `slipwork` with `-o`). Keep logic out of here.
+  - `src/engine/`: the engine (Phase 1 is building it; see the design doc's Engine tab)
+    - `cdk/`: cloud-assembly handling (`strip.go` + tests)
+    - `drivers/awsemulator/`: connection to an AWS Emulator instance (from its run folder
+      `~/.aws/emulator/<port>`), and `Process`, which runs one as a child process
+      (`process_<os>.go` per platform)
+  - `internal/api/`: HTTP server for `slipwork ui`: JSON API under `/api/` (one file per service), SPA.
+    Removed in Phase 1 step 8.
   - `internal/web/`: embeds the built frontend from `dist/` (gitignored except `.gitkeep`)
 - `src/frontend/`: React + Vite + Tailwind + shadcn/ui on UI SDK (`@ui-sdk/react`, beta)
   - `src/api/`: typed API client and TanStack Query hooks; types mirror the Go structs by hand
@@ -98,7 +101,7 @@ By hand, depending on the change:
 | Strip behavior, the deploy path, emulator process handling          | `just e2e` |
 | Go or frontend dependencies, anything in `nix/`                     | `just build` (catches a stale `vendorHash` or `npmDepsHash`) |
 | The UI                                                              | Check it in a browser against a throwaway emulator on a spare port (`aws-emulator -p <port>`, then `slipwork ui --emulator-port <port>`), never 9297 |
-| Security guards, instance ownership, file handling                  | Their specific tests (`internal/api/server_test.go`, `internal/emulator/process_test.go`), and name them in your summary |
+| Security guards, instance ownership, file handling                  | Their specific tests (`internal/api/server_test.go`, `src/engine/drivers/awsemulator/process_test.go`), and name them in your summary |
 | A new domain term or rule                                           | Ask first; then update `docs/ontology.md` |
 
 Every new behavior gets a test that fails without it; every bug fix starts with a failing test.
@@ -119,7 +122,7 @@ When reporting, list which checks ran and their results. Never claim a check you
 - **`slipwork ui` owns only the emulator it started.** It runs it as a child (own process group,
   `Pdeathsig` on Linux, so it dies even if slipwork is SIGKILLed) and stops it on exit. It never stops
   an emulator it didn't start, and won't start one on a busy port. Keep both rules and their tests
-  (`internal/emulator/process_test.go`). Always pass `--telemetry off`.
+  (`src/engine/drivers/awsemulator/process_test.go`). Always pass `--telemetry off`.
 - **Agent bridge** (`src/agent.ts`): agents see only UI SDK components, so make navigation a
   `Button`, not an `<a>`. Mark anything destructive `data-agent-confirm` (use `ConfirmButton`);
   with no `allow` callback the bridge then leaves it to a person.

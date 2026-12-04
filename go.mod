@@ -2,11 +2,11 @@ module github.com/AndrewFarber/slipwork
 
 go 1.27.0
 
-// Not Go code: keeps ./... out of installed npm packages and the example
-// app's virtualenv and synth output.
+// Not Go code: keeps ./... out of the TypeScript tree (and its installed npm
+// packages) and the example app's virtualenv and synth output.
 ignore (
 	./examples
-	./src/frontend/node_modules
+	./src/frontend
 )
 
 require (

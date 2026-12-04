@@ -16,8 +16,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AndrewFarber/slipwork/internal/emulator"
-	"github.com/AndrewFarber/slipwork/internal/emulator/emulatortest"
+	"github.com/AndrewFarber/slipwork/src/engine/drivers/awsemulator"
+	"github.com/AndrewFarber/slipwork/src/engine/drivers/awsemulator/emulatortest"
 )
 
 func TestMain(m *testing.M) {
@@ -26,7 +26,7 @@ func TestMain(m *testing.M) {
 }
 
 // newProcessServer serves the API with a Process that runs a fake emulator.
-func newProcessServer(t *testing.T) (http.Handler, *emulator.Process) {
+func newProcessServer(t *testing.T) (http.Handler, *awsemulator.Process) {
 	t.Helper()
 	script := emulatortest.Script(t, emulatortest.Options{})
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
@@ -35,10 +35,10 @@ func newProcessServer(t *testing.T) (http.Handler, *emulator.Process) {
 	}
 	port := ln.Addr().(*net.TCPAddr).Port
 	_ = ln.Close()
-	proc := emulator.NewProcess(script, port, func(context.Context) error { return nil })
+	proc := awsemulator.NewProcess(script, port, func(context.Context) error { return nil })
 	t.Cleanup(func() { _ = proc.Stop(context.Background()) })
 	return New(Options{
-		Emulator: emulator.NewSource(t.TempDir()),
+		Emulator: awsemulator.NewSource(t.TempDir()),
 		Port:     port,
 		Process:  proc,
 		S3:       newFakeS3(),
@@ -57,7 +57,7 @@ func statusOf(t *testing.T, h http.Handler) EmulatorStatus {
 
 func TestEmulatorStartStop(t *testing.T) {
 	h, proc := newProcessServer(t)
-	if st := statusOf(t, h); !st.CanStart || st.Managed.State != emulator.Stopped {
+	if st := statusOf(t, h); !st.CanStart || st.Managed.State != awsemulator.Stopped {
 		t.Fatalf("initial status: %+v", st)
 	}
 	if rec := do(t, h, http.MethodPost, "/api/emulator/stop", nil); rec.Code != http.StatusConflict {
@@ -67,10 +67,10 @@ func TestEmulatorStartStop(t *testing.T) {
 		t.Fatalf("start: %d %s", rec.Code, rec.Body)
 	}
 	deadline := time.Now().Add(5 * time.Second)
-	for proc.Status().State != emulator.Running && time.Now().Before(deadline) {
+	for proc.Status().State != awsemulator.Running && time.Now().Before(deadline) {
 		time.Sleep(20 * time.Millisecond)
 	}
-	if st := statusOf(t, h); st.Managed.State != emulator.Running || st.Managed.PID == 0 {
+	if st := statusOf(t, h); st.Managed.State != awsemulator.Running || st.Managed.PID == 0 {
 		t.Fatalf("after start: %+v", st.Managed)
 	}
 	if rec := do(t, h, http.MethodPost, "/api/emulator/start", nil); rec.Code != http.StatusConflict {
@@ -79,7 +79,7 @@ func TestEmulatorStartStop(t *testing.T) {
 	if rec := do(t, h, http.MethodPost, "/api/emulator/stop", nil); rec.Code != http.StatusOK {
 		t.Fatalf("stop: %d %s", rec.Code, rec.Body)
 	}
-	if st := statusOf(t, h); st.Managed.State != emulator.Stopped {
+	if st := statusOf(t, h); st.Managed.State != awsemulator.Stopped {
 		t.Fatalf("after stop: %+v", st.Managed)
 	}
 }
@@ -87,7 +87,7 @@ func TestEmulatorStartStop(t *testing.T) {
 func TestEmulatorStartIsCSRFGuarded(t *testing.T) {
 	h, proc := newProcessServer(t)
 	rec := do(t, h, http.MethodPost, "/api/emulator/start", nil, "Origin", "http://evil.example")
-	if rec.Code != http.StatusForbidden || proc.Status().State != emulator.Stopped {
+	if rec.Code != http.StatusForbidden || proc.Status().State != awsemulator.Stopped {
 		t.Fatalf("cross-origin start: got %d, state %s", rec.Code, proc.Status().State)
 	}
 }

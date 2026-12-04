@@ -6,7 +6,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/AndrewFarber/slipwork/internal/cdk"
+	"github.com/AndrewFarber/slipwork/src/engine/cdk"
 )
 
 func newCdkCmd() *cobra.Command {

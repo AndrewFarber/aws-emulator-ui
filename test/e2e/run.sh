@@ -31,7 +31,7 @@ WORK="$ROOT/.slipwork/test-$MODE"
 rm -rf "$WORK" && mkdir -p "$WORK"
 
 # Test the slipwork built from the current source.
-(cd "$ROOT" && go build -o "$WORK/slipwork" ./cmd/slipwork)
+(cd "$ROOT" && go build -o "$WORK/slipwork" ./src/cli)
 SLIPWORK="$WORK/slipwork"
 
 # Prove the path is Docker-free: any docker call fails.

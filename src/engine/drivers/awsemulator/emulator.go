@@ -1,6 +1,6 @@
-// Package emulator connects to a running AWS Emulator through the run folder it
+// Package awsemulator connects to a running AWS Emulator through the run folder it
 // writes for each port (~/.aws/emulator/<port>): endpoint, region, keys and CA.
-package emulator
+package awsemulator
 
 import (
 	"context"

@@ -92,12 +92,12 @@ Adding a value is a change to this file, never a side effect of other work.
 
 ## Rules
 
-Enforcement marked *planned* lands in Phase 1 steps 1 and 2, before most engine code.
+Rules marked *planned* get their check with the code they govern, in the Phase 1 step that builds it. The import rules are in `.config/golangci.yml` (depguard); `just verify` runs them.
 
 | #  | Rule | Enforced by |
 | -- | ---- | ----------- |
-| 1  | Only drivers touch a product's binary, run folder or health route. | depguard (planned) |
-| 2  | Only the invoker and the S3 file transfers send AWS calls. Nothing else builds an AWS SDK service client. | depguard on `aws-sdk-go-v2/service/*` (planned) |
+| 1  | Only drivers touch a product's binary, run folder or health route. | depguard `process-control`: only `drivers/` import `os/exec`. Run folders and health routes: test (planned) |
+| 2  | Only the invoker and the S3 file transfers send AWS calls. Nothing else builds an AWS SDK service client. | depguard `aws-calls`. `internal/api` is exempt until Phase 1 step 8 removes it |
 | 3  | Only the registry creates instances. | Unexported constructors, test (planned) |
 | 4  | Never stop an external instance. Never start an instance on a busy port. | Process tests (exist today) |
 | 5  | Coverage belongs to a release, never to an instance. An instance's coverage is its release's catalog plus observations. | Types: `Coverage` has no instance field |
@@ -108,7 +108,7 @@ Enforcement marked *planned* lands in Phase 1 steps 1 and 2, before most engine 
 | 10 | IDs are distinct types, built and parsed only in their own package (`instance.ParseID`, `model.ParseSchemaID`). | Types, lint (planned) |
 | 11 | The CLI and the app never decide support or read emulator files. They show what the engine returns. Wire types are generated, not written by hand. | depguard on `src/cli`, generated TS types (planned) |
 | 12 | Telemetry is off for every instance Slipwork starts. | Driver test |
-| 13 | Cloud-specific code (Smithy parsing, SigV4, the AWS SDK) lives only in packages named for the cloud or product, such as `clouds/aws`, `invoke/aws` and `drivers/awsemulator`. Core packages (`instance`, `model`, `catalog`, `rpc`, the engine itself) stay cloud-neutral: no core type or method mentions a cloud by name. | depguard (planned) |
+| 13 | Cloud-specific code (Smithy parsing, SigV4, the AWS SDK) lives only in packages named for the cloud or product, such as `clouds/aws`, `invoke/aws` and `drivers/awsemulator`. Core packages (`instance`, `model`, `catalog`, `rpc`, the engine itself) stay cloud-neutral: no core type or method mentions a cloud by name. | depguard `cloud-neutral-core` |
 
 ## Words
 
@@ -128,4 +128,4 @@ Use the terms above in identifiers, protocol fields, UI copy for developers, and
 | version (alone, for a product version) | release | A release is product plus version |
 | emulator (as a general term) | instance, product | Allowed for the AWS Emulator product (`drivers/awsemulator`) and in user-facing text |
 
-A vocabulary test over Go and TypeScript identifiers enforces this table (planned).
+`test/ontology/vocabulary_test.go` enforces this table on the names declared in the domain packages (`src/engine` itself, and its `instance`, `model`, `catalog`, `invoke`, `rpc` and `clouds` packages) and in the generated protocol types. General code, such as CDK assembly handling or React providers, keeps the ordinary programming meaning of words like "target" and "provider".

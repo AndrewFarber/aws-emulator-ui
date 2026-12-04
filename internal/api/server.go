@@ -10,18 +10,18 @@ import (
 	"net/http"
 	"slices"
 
-	"github.com/AndrewFarber/slipwork/internal/emulator"
+	"github.com/AndrewFarber/slipwork/src/engine/drivers/awsemulator"
 )
 
 // Options configures the server.
 type Options struct {
 	// Emulator is where the API sends requests.
-	Emulator *emulator.Source
+	Emulator *awsemulator.Source
 	// Port is the emulator's port, reported by /api/status.
 	Port int
 	// Process starts and stops an emulator tied to this server. Nil means the
 	// UI can only connect to one started some other way.
-	Process *emulator.Process
+	Process *awsemulator.Process
 	// S3 serves the /api/s3 routes. Nil means an S3 backed by Emulator.
 	S3 S3
 	// Web is the built frontend. Nil serves a page pointing at the Vite dev

@@ -27,7 +27,7 @@ With Go 1.27 or later. This build has no web UI embedded unless you run `just bu
 otherwise `slipwork ui` says how to build it:
 
 ```sh
-go build -o slipwork ./cmd/slipwork
+go build -o slipwork ./src/cli
 ```
 
 AWS ships `aws-emulator` natively for Linux (x86_64, arm64) only. On macOS, run the emulator

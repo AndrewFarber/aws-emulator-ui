@@ -16,8 +16,8 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/AndrewFarber/slipwork/internal/api"
-	"github.com/AndrewFarber/slipwork/internal/emulator"
 	"github.com/AndrewFarber/slipwork/internal/web"
+	"github.com/AndrewFarber/slipwork/src/engine/drivers/awsemulator"
 )
 
 func newUICmd() *cobra.Command {
@@ -43,7 +43,7 @@ With --dev, only the API is served; run the Vite dev server (just dev-web),
 which proxies /api/ here.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			dir, err := emulator.RunDir(emulatorPort)
+			dir, err := awsemulator.RunDir(emulatorPort)
 			if err != nil {
 				return err
 			}
@@ -61,11 +61,11 @@ which proxies /api/ here.`,
 			if err != nil {
 				return fmt.Errorf("listen on %s: %w", addr, err)
 			}
-			src := emulator.NewSource(dir)
+			src := awsemulator.NewSource(dir)
 			if emuBin == "" {
-				emuBin = emulator.FindBinary()
+				emuBin = awsemulator.FindBinary()
 			}
-			proc := emulator.NewProcess(emuBin, emulatorPort, func(ctx context.Context) error {
+			proc := awsemulator.NewProcess(emuBin, emulatorPort, func(ctx context.Context) error {
 				conn, err := src.Conn(ctx)
 				if err != nil {
 					return err
@@ -132,9 +132,9 @@ which proxies /api/ here.`,
 }
 
 // stopEmulator stops the emulator slipwork ui started, if it is running.
-func stopEmulator(cmd *cobra.Command, proc *emulator.Process) {
+func stopEmulator(cmd *cobra.Command, proc *awsemulator.Process) {
 	switch proc.Status().State {
-	case emulator.Starting, emulator.Running, emulator.Stopping:
+	case awsemulator.Starting, awsemulator.Running, awsemulator.Stopping:
 	default:
 		return
 	}

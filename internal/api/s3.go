@@ -15,7 +15,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/smithy-go"
 
-	"github.com/AndrewFarber/slipwork/internal/emulator"
+	"github.com/AndrewFarber/slipwork/src/engine/drivers/awsemulator"
 )
 
 // maxUpload is S3's limit for a single PUT.
@@ -182,7 +182,7 @@ func objectKey(w http.ResponseWriter, r *http.Request) (string, bool) {
 
 // writeAWSError maps an S3 or connection error to an HTTP response.
 func writeAWSError(w http.ResponseWriter, err error) {
-	if errors.Is(err, emulator.ErrNotRunning) {
+	if errors.Is(err, awsemulator.ErrNotRunning) {
 		writeError(w, http.StatusServiceUnavailable, err.Error())
 		return
 	}
@@ -212,11 +212,11 @@ func writeAWSError(w http.ResponseWriter, err error) {
 
 // emulatorS3 is S3 backed by the emulator.
 type emulatorS3 struct {
-	src *emulator.Source
+	src *awsemulator.Source
 }
 
 // NewEmulatorS3 returns an S3 that sends requests to the emulator src points at.
-func NewEmulatorS3(src *emulator.Source) S3 {
+func NewEmulatorS3(src *awsemulator.Source) S3 {
 	return emulatorS3{src: src}
 }
 

@@ -2,7 +2,7 @@
 
 // The fake emulator is a shell script, and the tests use Unix signals.
 
-package emulator
+package awsemulator
 
 import (
 	"bytes"
@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AndrewFarber/slipwork/internal/emulator/emulatortest"
+	"github.com/AndrewFarber/slipwork/src/engine/drivers/awsemulator/emulatortest"
 )
 
 func TestMain(m *testing.M) {

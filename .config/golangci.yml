@@ -3,6 +3,7 @@ version: "2"
 linters:
   # On top of the standard set (errcheck, govet, ineffassign, staticcheck, unused).
   enable:
+    - depguard # import rules from docs/ontology.md
     - errorlint # errors compared/wrapped correctly (errors.Is/As, %w)
     - gocritic # broad correctness and style checks
     - gosec # security
@@ -12,6 +13,37 @@ linters:
     - unconvert # unnecessary type conversions
     - usestdlibvars # http.MethodGet etc. instead of literals
   settings:
+    # Each rule enforces a rule in docs/ontology.md, named in its desc.
+    depguard:
+      rules:
+        aws-calls:
+          files:
+            - $all
+            - "!**/src/engine/invoke/aws/**"
+            - "!**/src/engine/clouds/aws/**"
+            # Temporary: the HTTP server is removed in Phase 1 step 8.
+            - "!**/internal/api/**"
+          deny:
+            - pkg: github.com/aws/aws-sdk-go-v2/service
+              desc: only invoke/aws sends AWS calls (ontology rule 2)
+        process-control:
+          files:
+            - $all
+            - "!**/src/engine/drivers/**"
+          deny:
+            - pkg: os/exec
+              desc: only drivers run a product's binary (ontology rule 1)
+        cloud-neutral-core:
+          files:
+            - "**/src/engine/*.go"
+            - "**/src/engine/instance/**"
+            - "**/src/engine/model/*.go"
+            - "**/src/engine/catalog/**"
+            - "**/src/engine/rpc/**"
+            - "**/src/engine/invoke/*.go"
+          deny:
+            - pkg: github.com/aws
+              desc: core packages stay cloud-neutral (ontology rule 13)
     errcheck:
       # CLI output to stdout/stderr: nothing useful to do if a write fails.
       exclude-functions:

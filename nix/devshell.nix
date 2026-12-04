@@ -12,7 +12,7 @@ let
     set -euo pipefail
     root="$(git rev-parse --show-toplevel)"
     bin="$root/.slipwork/bin/slipwork"
-    (cd "$root" && go build -o "$bin" ./cmd/slipwork)
+    (cd "$root" && go build -o "$bin" ./src/cli)
     exec "$bin" "$@"
   '';
 in
