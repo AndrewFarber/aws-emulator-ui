@@ -39,6 +39,11 @@ jobs:
         env:
           EMULATOR: ${{ inputs.emulator }}
         run: jq . <<<"$EMULATOR" >nix/aws-emulator.json
+      # A new release needs its own catalog, extracted from its tagged source;
+      # a test fails if the pinned release has none.
+      - name: Extract the candidate's catalog
+        if: inputs.emulator != ''
+        run: nix develop -c just catalog
       - name: Apply candidate flake.lock
         if: inputs.lock != ''
         env:

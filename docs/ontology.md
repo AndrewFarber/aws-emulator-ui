@@ -101,12 +101,12 @@ Rules marked *planned* get their check with the code they govern, in the Phase 1
 | 3  | Only the registry creates instances. | Unexported constructors, test (planned) |
 | 4  | Never stop an external instance. Never start an instance on a busy port. | Tests: `instance/registry_test.go`, `drivers/awsemulator/driver_test.go`, `process_test.go` |
 | 5  | Coverage belongs to a release, never to an instance. An instance's coverage is its release's catalog plus observations. | Types: `Coverage` has no instance field |
-| 6  | An instance's release is `known` when read from the instance; otherwise `assumed`: the latest release of its product that has a catalog, always shown as assumed; otherwise `unknown`, and every level is `unknown`. | Test on release resolution (planned) |
+| 6  | An instance's release is `known` when read from the instance; otherwise `assumed`: the latest release of its product that has a catalog, always shown as assumed; otherwise `unknown`, and every level is `unknown`. | Tests: `catalog/store_test.go` (`TestResolve*`), `catalog_methods_test.go` |
 | 7  | Observations are keyed by release when it is `known`, and by instance when it is `assumed` or `unknown`. | Tests: `invoke/caller_test.go`, `invoke/aws/emulator_test.go` |
-| 8  | An observation only lowers a level: to `none`, or to `partial` when the 501 names a header or parameter. | Test (planned) |
-| 9  | Schemas, operations and services come from the release's own models. Never from another release or an outside AWS model. | Catalog extractor test (planned) |
+| 8  | An observation only lowers a level: to `none`, or to `partial` when the 501 names a header or parameter. | Tests: `catalog/store_test.go` (`TestObservationsOnlyLowerLevels`, `TestApplyFromUnknown`) |
+| 9  | Schemas, operations and services come from the release's own models. Never from another release or an outside AWS model. | Tests: `model/smithy/load_test.go` (refuses a shape outside the documents), `catalog/store_test.go` (`TestServiceComesFromTheReleaseItself`), `drivers/awsemulator/extract/extract_test.go` |
 | 10 | IDs are distinct types, built and parsed only in their own package (`instance.ParseID`, `model.ParseSchemaID`). | Types, lint (planned) |
-| 11 | The CLI and the app never decide support or read emulator files. They show what the engine returns. Wire types are generated, not written by hand. | depguard on `src/cli`, generated TS types (planned) |
+| 11 | The CLI and the app never decide support or read emulator files. They show what the engine returns. Wire types are generated, not written by hand. | Generated TS types (`typegen_test.go` fails while they are stale); depguard on `src/cli` (planned) |
 | 12 | Telemetry is off for every instance Slipwork starts. | Driver test |
 | 13 | Cloud-specific code (Smithy parsing, SigV4, the AWS SDK) lives only in packages named for the cloud or product, such as `clouds/aws`, `invoke/aws` and `drivers/awsemulator`. Core packages (`instance`, `model`, `catalog`, `rpc`, the engine itself) stay cloud-neutral: no core type or method mentions a cloud by name. | depguard `cloud-neutral-core` |
 

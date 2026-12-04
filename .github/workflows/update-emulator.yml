@@ -2,7 +2,8 @@ name: update-emulator
 
 # Daily: pin the latest AWS Emulator release (signature-checked by
 # scripts/update-aws-emulator.sh, the same as `just update-emulator`), build
-# it and run the e2e suite against it, then commit nix/aws-emulator.json.
+# it and run the e2e suite against it, then commit nix/aws-emulator.json with
+# the release's catalog (`just catalog`, extracted from its tagged source).
 
 on:
   schedule:
@@ -64,6 +65,9 @@ jobs:
         with:
           ref: main
 
+      # `just catalog` runs in the dev shell.
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+
       - name: Commit new version
         env:
           EMULATOR: ${{ needs.check.outputs.emulator }}
@@ -81,7 +85,11 @@ jobs:
             echo "main already has this version; nothing to commit"
             exit 0
           fi
+          # The same extraction the build checked: it is deterministic, from
+          # the release's tag.
+          nix develop -c just catalog
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -am "aws-emulator: $VERSION"
+          git add nix/aws-emulator.json src/engine/drivers/awsemulator/catalogs
+          git commit -m "aws-emulator: $VERSION"
           git push
