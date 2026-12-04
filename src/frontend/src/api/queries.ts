@@ -2,16 +2,24 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 
 import {
   type AlarmState,
+  type AssumeRoleRequest,
   cloudWatch,
+  cognito,
   engine,
   eventBridge,
+  type IamPrincipal,
+  iam,
   type KeySpec,
   type KeyUsage,
   kms,
   logs,
   type MetricDataQuery,
   type NewAlarm,
+  type NewAppClient,
   type NewDatapoint,
+  type NewPasswordRequest,
+  type NewPoolUser,
+  type NewUserPool,
   type ParameterType,
   type RecordInput,
   type RecordType,
@@ -19,12 +27,14 @@ import {
   type Rule,
   route53,
   type SecretDeletion,
+  type SignInRequest,
   s3,
   secretsManager,
   services,
   sns,
   sqs,
   ssm,
+  sts,
   targetId,
   xray,
 } from "./client"
@@ -1161,5 +1171,479 @@ export function usePutTraceSegments(instance: string) {
   return useMutation({
     mutationFn: (documents: string[]) => xray.putTraceSegments(instance, documents),
     onSettled: () => qc.invalidateQueries({ queryKey: xrayKeys.all(instance) }),
+  })
+}
+
+// --- STS ---
+
+const stsKeys = {
+  callerIdentity: (instance: string) => ["sts", instance, "caller-identity"] as const,
+  roles: (instance: string) => ["sts", instance, "roles"] as const,
+}
+
+/** Who the instance's calls are signed as. */
+export function useCallerIdentity(instance: string) {
+  return useQuery({
+    queryKey: stsKeys.callerIdentity(instance),
+    queryFn: () => sts.getCallerIdentity(instance),
+  })
+}
+
+/** The IAM roles a person can pick to assume. */
+export function useAssumableRoles(instance: string) {
+  return useQuery({
+    queryKey: stsKeys.roles(instance),
+    queryFn: () => sts.listRoles(instance),
+  })
+}
+
+/**
+ * Assumes a role when a person asks. A mutation with gcTime 0, so the
+ * credentials never reach the query cache; the page copies them into local
+ * state and resets the mutation.
+ */
+export function useAssumeRole(instance: string) {
+  return useMutation({
+    mutationFn: (request: AssumeRoleRequest) => sts.assumeRole(instance, request),
+    gcTime: 0,
+  })
+}
+
+/** Gets a session token when a person asks; kept out of the cache like useAssumeRole. */
+export function useGetSessionToken(instance: string) {
+  return useMutation({
+    mutationFn: (durationSeconds: number) => sts.getSessionToken(instance, durationSeconds),
+    gcTime: 0,
+  })
+}
+
+/** Looks up the account an access key ID belongs to. */
+export function useGetAccessKeyInfo(instance: string) {
+  return useMutation({
+    mutationFn: (accessKeyId: string) => sts.getAccessKeyInfo(instance, accessKeyId),
+  })
+}
+
+/** Decodes an encoded authorization failure message. */
+export function useDecodeAuthorizationMessage(instance: string) {
+  return useMutation({
+    mutationFn: (message: string) => sts.decodeAuthorizationMessage(instance, message),
+    gcTime: 0,
+  })
+}
+
+// --- IAM ---
+
+const iamKeys = {
+  all: (instance: string) => ["iam", instance] as const,
+  account: (instance: string) => ["iam", instance, "account"] as const,
+  users: (instance: string) => ["iam", instance, "users"] as const,
+  user: (instance: string, user: string) => ["iam", instance, "user", user] as const,
+  accessKeys: (instance: string, user: string) => ["iam", instance, "accessKeys", user] as const,
+  groups: (instance: string, user: string) => ["iam", instance, "groups", user] as const,
+  roles: (instance: string) => ["iam", instance, "roles"] as const,
+  role: (instance: string, role: string) => ["iam", instance, "role", role] as const,
+  policies: (instance: string, includeAwsManaged: boolean) =>
+    ["iam", instance, "policies", includeAwsManaged] as const,
+  policy: (instance: string, name: string) => ["iam", instance, "policy", name] as const,
+  versions: (instance: string, arn: string) => ["iam", instance, "versions", arn] as const,
+  document: (instance: string, arn: string, version: string) =>
+    ["iam", instance, "document", arn, version] as const,
+  entities: (instance: string, arn: string) => ["iam", instance, "entities", arn] as const,
+  attached: (instance: string, principal: IamPrincipal) =>
+    ["iam", instance, "attached", principal.type, principal.name] as const,
+  inline: (instance: string, principal: IamPrincipal) =>
+    ["iam", instance, "inline", principal.type, principal.name] as const,
+  inlineDocument: (instance: string, principal: IamPrincipal, policy: string) =>
+    ["iam", instance, "inlineDocument", principal.type, principal.name, policy] as const,
+}
+
+/** The account the instance runs as; it doesn't change while it runs. */
+export function useIamAccountId(instance: string) {
+  return useQuery({
+    queryKey: iamKeys.account(instance),
+    queryFn: () => iam.accountId(instance),
+    staleTime: Number.POSITIVE_INFINITY,
+  })
+}
+
+export function useIamUsers(instance: string) {
+  return useQuery({ queryKey: iamKeys.users(instance), queryFn: () => iam.listUsers(instance) })
+}
+
+export function useIamUser(instance: string, user: string) {
+  return useQuery({
+    queryKey: iamKeys.user(instance, user),
+    queryFn: () => iam.getUser(instance, user),
+  })
+}
+
+export function useAccessKeys(instance: string, user: string) {
+  return useQuery({
+    queryKey: iamKeys.accessKeys(instance, user),
+    queryFn: () => iam.listAccessKeys(instance, user),
+  })
+}
+
+export function useGroupsForUser(instance: string, user: string) {
+  return useQuery({
+    queryKey: iamKeys.groups(instance, user),
+    queryFn: () => iam.listGroupsForUser(instance, user),
+  })
+}
+
+/** Every IAM role in the instance, by name. */
+export function useRoles(instance: string) {
+  return useQuery({ queryKey: iamKeys.roles(instance), queryFn: () => iam.listRoles(instance) })
+}
+
+export function useIamRole(instance: string, role: string) {
+  return useQuery({
+    queryKey: iamKeys.role(instance, role),
+    queryFn: () => iam.getRole(instance, role),
+  })
+}
+
+/** Managed policies: this account's, plus AWS's when asked. */
+export function useIamPolicies(instance: string, includeAwsManaged: boolean) {
+  return useQuery({
+    queryKey: iamKeys.policies(instance, includeAwsManaged),
+    queryFn: () => iam.listPolicies(instance, includeAwsManaged),
+  })
+}
+
+/** A managed policy by name. */
+export function useIamPolicy(instance: string, name: string) {
+  return useQuery({
+    queryKey: iamKeys.policy(instance, name),
+    queryFn: () => iam.findPolicy(instance, name),
+  })
+}
+
+export function usePolicyVersions(instance: string, arn: string) {
+  return useQuery({
+    queryKey: iamKeys.versions(instance, arn),
+    queryFn: () => iam.listPolicyVersions(instance, arn),
+  })
+}
+
+export function usePolicyDocument(instance: string, arn: string, version: string) {
+  return useQuery({
+    queryKey: iamKeys.document(instance, arn, version),
+    queryFn: () => iam.getPolicyDocument(instance, arn, version),
+  })
+}
+
+export function usePolicyEntities(instance: string, arn: string) {
+  return useQuery({
+    queryKey: iamKeys.entities(instance, arn),
+    queryFn: () => iam.listEntitiesForPolicy(instance, arn),
+  })
+}
+
+export function useAttachedPolicies(instance: string, principal: IamPrincipal) {
+  return useQuery({
+    queryKey: iamKeys.attached(instance, principal),
+    queryFn: () => iam.listAttachedPolicies(instance, principal),
+  })
+}
+
+export function useInlinePolicies(instance: string, principal: IamPrincipal) {
+  return useQuery({
+    queryKey: iamKeys.inline(instance, principal),
+    queryFn: () => iam.listInlinePolicies(instance, principal),
+  })
+}
+
+export function useInlinePolicyDocument(instance: string, principal: IamPrincipal, policy: string) {
+  return useQuery({
+    queryKey: iamKeys.inlineDocument(instance, principal, policy),
+    queryFn: () => iam.getInlinePolicy(instance, principal, policy),
+  })
+}
+
+/** Any change in IAM refreshes every IAM view of the instance. */
+function useIamMutation<T, R>(instance: string, mutationFn: (variables: T) => Promise<R>) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn,
+    onSettled: () => qc.invalidateQueries({ queryKey: iamKeys.all(instance) }),
+  })
+}
+
+export function useCreateIamUser(instance: string) {
+  return useIamMutation(instance, (user: { name: string; path?: string }) =>
+    iam.createUser(instance, user),
+  )
+}
+
+export function useDeleteIamUser(instance: string) {
+  return useIamMutation(
+    instance,
+    ({ user, removeAccess }: { user: string; removeAccess: boolean }) =>
+      iam.deleteUser(instance, user, removeAccess),
+  )
+}
+
+/** Creates an access key; gcTime 0 drops its secret once the dialog lets go of it. */
+export function useCreateAccessKey(instance: string, user: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => iam.createAccessKey(instance, user),
+    gcTime: 0,
+    onSettled: () => qc.invalidateQueries({ queryKey: iamKeys.accessKeys(instance, user) }),
+  })
+}
+
+export function useUpdateAccessKey(instance: string, user: string) {
+  return useIamMutation(instance, ({ key, status }: { key: string; status: string }) =>
+    iam.updateAccessKey(instance, user, key, status),
+  )
+}
+
+export function useDeleteAccessKey(instance: string, user: string) {
+  return useIamMutation(instance, (key: string) => iam.deleteAccessKey(instance, user, key))
+}
+
+export function useCreateRole(instance: string) {
+  return useIamMutation(
+    instance,
+    (role: { name: string; description?: string; trustPolicy: string }) =>
+      iam.createRole(instance, role),
+  )
+}
+
+export function useUpdateTrustPolicy(instance: string, role: string) {
+  return useIamMutation(instance, (trustPolicy: string) =>
+    iam.updateTrustPolicy(instance, role, trustPolicy),
+  )
+}
+
+export function useDeleteRole(instance: string) {
+  return useIamMutation(
+    instance,
+    ({ role, removeAccess }: { role: string; removeAccess: boolean }) =>
+      iam.deleteRole(instance, role, removeAccess),
+  )
+}
+
+export function useCreateIamPolicy(instance: string) {
+  return useIamMutation(
+    instance,
+    (policy: { name: string; description?: string; document: string }) =>
+      iam.createPolicy(instance, policy),
+  )
+}
+
+export function useDeleteIamPolicy(instance: string) {
+  return useIamMutation(instance, ({ arn, removeAll }: { arn: string; removeAll: boolean }) =>
+    iam.deletePolicy(instance, arn, removeAll),
+  )
+}
+
+export function useCreatePolicyVersion(instance: string, arn: string) {
+  return useIamMutation(
+    instance,
+    ({ document, setAsDefault }: { document: string; setAsDefault: boolean }) =>
+      iam.createPolicyVersion(instance, arn, document, setAsDefault),
+  )
+}
+
+export function useSetDefaultPolicyVersion(instance: string, arn: string) {
+  return useIamMutation(instance, (version: string) =>
+    iam.setDefaultPolicyVersion(instance, arn, version),
+  )
+}
+
+export function useDeletePolicyVersion(instance: string, arn: string) {
+  return useIamMutation(instance, (version: string) =>
+    iam.deletePolicyVersion(instance, arn, version),
+  )
+}
+
+export function useAttachPolicy(instance: string, principal: IamPrincipal) {
+  return useIamMutation(instance, (arn: string) => iam.attachPolicy(instance, principal, arn))
+}
+
+export function useDetachPolicy(instance: string, principal: IamPrincipal) {
+  return useIamMutation(instance, (arn: string) => iam.detachPolicy(instance, principal, arn))
+}
+
+export function usePutInlinePolicy(instance: string, principal: IamPrincipal) {
+  return useIamMutation(instance, ({ policy, document }: { policy: string; document: string }) =>
+    iam.putInlinePolicy(instance, principal, policy, document),
+  )
+}
+
+export function useDeleteInlinePolicy(instance: string, principal: IamPrincipal) {
+  return useIamMutation(instance, (policy: string) =>
+    iam.deleteInlinePolicy(instance, principal, policy),
+  )
+}
+
+/** Runs the policy simulator; it changes nothing, so nothing refreshes. */
+export function useSimulatePolicy(instance: string, principalArn: string) {
+  return useMutation({
+    mutationFn: ({ actions, resource }: { actions: string[]; resource: string }) =>
+      iam.simulate(instance, principalArn, actions, resource),
+  })
+}
+
+// --- Cognito ---
+
+const cognitoKeys = {
+  all: (instance: string) => ["cognito", instance] as const,
+  pools: (instance: string) => ["cognito", instance, "pools"] as const,
+  pool: (instance: string, pool: string) => ["cognito", instance, "pool", pool] as const,
+  users: (instance: string, pool: string) => ["cognito", instance, "users", pool] as const,
+  groups: (instance: string, pool: string) => ["cognito", instance, "groups", pool] as const,
+  members: (instance: string, pool: string, group: string) =>
+    ["cognito", instance, "members", pool, group] as const,
+  clients: (instance: string, pool: string) => ["cognito", instance, "clients", pool] as const,
+}
+
+/** Every user pool of the instance. */
+export function useUserPools(instance: string) {
+  return useQuery({
+    queryKey: cognitoKeys.pools(instance),
+    queryFn: () => cognito.listUserPools(instance),
+  })
+}
+
+/** A user pool's details. */
+export function useUserPool(instance: string, pool: string) {
+  return useQuery({
+    queryKey: cognitoKeys.pool(instance, pool),
+    queryFn: () => cognito.describeUserPool(instance, pool),
+  })
+}
+
+/** Every user in a pool. */
+export function usePoolUsers(instance: string, pool: string) {
+  return useQuery({
+    queryKey: cognitoKeys.users(instance, pool),
+    queryFn: () => cognito.listUsers(instance, pool),
+  })
+}
+
+/** Every group in a pool. */
+export function usePoolGroups(instance: string, pool: string) {
+  return useQuery({
+    queryKey: cognitoKeys.groups(instance, pool),
+    queryFn: () => cognito.listGroups(instance, pool),
+  })
+}
+
+/** The users in one group. */
+export function useGroupMembers(instance: string, pool: string, group: string) {
+  return useQuery({
+    queryKey: cognitoKeys.members(instance, pool, group),
+    queryFn: () => cognito.listUsersInGroup(instance, pool, group),
+  })
+}
+
+/** A pool's app clients, without their secrets. */
+export function useAppClients(instance: string, pool: string) {
+  return useQuery({
+    queryKey: cognitoKeys.clients(instance, pool),
+    queryFn: () => cognito.listAppClients(instance, pool),
+  })
+}
+
+/** Any change in Cognito refreshes every Cognito view of the instance. */
+function useCognitoMutation<T, R>(instance: string, mutationFn: (variables: T) => Promise<R>) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn,
+    onSettled: () => qc.invalidateQueries({ queryKey: cognitoKeys.all(instance) }),
+  })
+}
+
+/** Creates a user pool; resolves to its ID. */
+export function useCreateUserPool(instance: string) {
+  return useCognitoMutation(instance, (pool: NewUserPool) => cognito.createUserPool(instance, pool))
+}
+
+export function useDeleteUserPool(instance: string) {
+  return useCognitoMutation(instance, (pool: string) => cognito.deleteUserPool(instance, pool))
+}
+
+export function useCreatePoolUser(instance: string, pool: string) {
+  return useCognitoMutation(instance, (user: NewPoolUser) =>
+    cognito.createUser(instance, pool, user),
+  )
+}
+
+export function useSetUserPassword(instance: string, pool: string) {
+  return useCognitoMutation(
+    instance,
+    (change: { username: string; password: string; permanent: boolean }) =>
+      cognito.setUserPassword(instance, pool, change.username, change.password, change.permanent),
+  )
+}
+
+export function useSetUserEnabled(instance: string, pool: string) {
+  return useCognitoMutation(instance, (change: { username: string; enabled: boolean }) =>
+    cognito.setUserEnabled(instance, pool, change.username, change.enabled),
+  )
+}
+
+export function useDeletePoolUser(instance: string, pool: string) {
+  return useCognitoMutation(instance, (username: string) =>
+    cognito.deleteUser(instance, pool, username),
+  )
+}
+
+export function useCreatePoolGroup(instance: string, pool: string) {
+  return useCognitoMutation(instance, (group: { name: string; description?: string }) =>
+    cognito.createGroup(instance, pool, group),
+  )
+}
+
+export function useDeletePoolGroup(instance: string, pool: string) {
+  return useCognitoMutation(instance, (group: string) => cognito.deleteGroup(instance, pool, group))
+}
+
+export function useAddUserToGroup(instance: string, pool: string, group: string) {
+  return useCognitoMutation(instance, (username: string) =>
+    cognito.addUserToGroup(instance, pool, group, username),
+  )
+}
+
+export function useRemoveUserFromGroup(instance: string, pool: string, group: string) {
+  return useCognitoMutation(instance, (username: string) =>
+    cognito.removeUserFromGroup(instance, pool, group, username),
+  )
+}
+
+/** Creates an app client; resolves to its ID. */
+export function useCreateAppClient(instance: string, pool: string) {
+  return useCognitoMutation(instance, (client: NewAppClient) =>
+    cognito.createAppClient(instance, pool, client),
+  )
+}
+
+export function useDeleteAppClient(instance: string, pool: string) {
+  return useCognitoMutation(instance, (clientId: string) =>
+    cognito.deleteAppClient(instance, pool, clientId),
+  )
+}
+
+/**
+ * Signs in. A mutation, so nothing runs on its own; gcTime 0 drops the
+ * outcome (tokens included) as soon as no one observes it.
+ */
+export function useCognitoSignIn(instance: string) {
+  return useMutation({
+    mutationFn: (request: SignInRequest) => cognito.signIn(instance, request),
+    gcTime: 0,
+  })
+}
+
+/** Answers a NEW_PASSWORD_REQUIRED challenge; like signing in, its outcome isn't kept. */
+export function useCognitoNewPassword(instance: string) {
+  return useMutation({
+    mutationFn: (request: NewPasswordRequest) => cognito.setNewPassword(instance, request),
+    gcTime: 0,
   })
 }

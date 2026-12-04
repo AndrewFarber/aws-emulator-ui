@@ -8,8 +8,16 @@ import { AlarmsPage } from "@/features/cloudwatch/alarms-page"
 import { MetricsPage } from "@/features/cloudwatch/metrics-page"
 import { LogGroupPage } from "@/features/cloudwatchlogs/log-group-page"
 import { LogGroupsPage } from "@/features/cloudwatchlogs/log-groups-page"
+import { UserPoolPage } from "@/features/cognito/user-pool-page"
+import { UserPoolsPage } from "@/features/cognito/user-pools-page"
 import { BusPage } from "@/features/eventbridge/bus-page"
 import { BusesPage } from "@/features/eventbridge/buses-page"
+import { PoliciesPage } from "@/features/iam/policies-page"
+import { PolicyPage } from "@/features/iam/policy-page"
+import { RolePage } from "@/features/iam/role-page"
+import { RolesPage } from "@/features/iam/roles-page"
+import { UserPage } from "@/features/iam/user-page"
+import { UsersPage } from "@/features/iam/users-page"
 import { InstancesPage } from "@/features/instances/instances-page"
 import { KeyPage } from "@/features/kms/key-page"
 import { KeysPage } from "@/features/kms/keys-page"
@@ -25,6 +33,7 @@ import { TopicsPage } from "@/features/sns/topics-page"
 import { QueuePage } from "@/features/sqs/queue-page"
 import { QueuesPage } from "@/features/sqs/queues-page"
 import { ParametersPage } from "@/features/ssm/parameters-page"
+import { IdentityPage } from "@/features/sts/identity-page"
 import { TracePage } from "@/features/xray/trace-page"
 import { TracesPage } from "@/features/xray/traces-page"
 
@@ -205,6 +214,60 @@ const hostedZoneRoute = createRoute({
   component: HostedZonePage,
 })
 
+const iamUsersRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/iam/users",
+  component: UsersPage,
+})
+
+const iamUserRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/iam/users/$user",
+  component: UserPage,
+})
+
+const iamRolesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/iam/roles",
+  component: RolesPage,
+})
+
+const iamRoleRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/iam/roles/$role",
+  component: RolePage,
+})
+
+const iamPoliciesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/iam/policies",
+  component: PoliciesPage,
+})
+
+const iamPolicyRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/iam/policies/$policy",
+  component: PolicyPage,
+})
+
+const stsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/sts",
+  component: IdentityPage,
+})
+
+const userPoolsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/cognito",
+  component: UserPoolsPage,
+})
+
+const userPoolRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/cognito/$pool",
+  component: UserPoolPage,
+})
+
 const catalogRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/catalog",
@@ -252,6 +315,15 @@ const routeTree = rootRoute.addChildren([
   metricsRoute,
   hostedZonesRoute,
   hostedZoneRoute,
+  iamUsersRoute,
+  iamUserRoute,
+  iamRolesRoute,
+  iamRoleRoute,
+  iamPoliciesRoute,
+  iamPolicyRoute,
+  stsRoute,
+  userPoolsRoute,
+  userPoolRoute,
 ])
 
 export const router = createRouter({ routeTree })

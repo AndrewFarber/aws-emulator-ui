@@ -3,13 +3,16 @@ import {
   AlarmClockIcon,
   BellIcon,
   DatabaseIcon,
+  FingerprintIcon,
   GlobeIcon,
   InboxIcon,
   KeyRoundIcon,
   LockIcon,
   type LucideIcon,
   ScrollTextIcon,
+  ShieldIcon,
   SlidersHorizontalIcon,
+  UsersIcon,
   WorkflowIcon,
 } from "lucide-react"
 
@@ -18,6 +21,11 @@ export interface ServicePage {
   label: string
   /** The route that opens it; routes under it count as this page too. */
   path:
+    | "/iam/users"
+    | "/iam/roles"
+    | "/iam/policies"
+    | "/sts"
+    | "/cognito"
     | "/s3"
     | "/sqs"
     | "/sns"
@@ -114,5 +122,27 @@ export const serviceViews: ServiceView[] = [
     label: "Route 53",
     icon: GlobeIcon,
     pages: [{ label: "Hosted zones", path: "/route53" }],
+  },
+  {
+    service: "iam",
+    label: "IAM",
+    icon: ShieldIcon,
+    pages: [
+      { label: "Users", path: "/iam/users" },
+      { label: "Roles", path: "/iam/roles" },
+      { label: "Policies", path: "/iam/policies" },
+    ],
+  },
+  {
+    service: "sts",
+    label: "STS",
+    icon: FingerprintIcon,
+    pages: [{ label: "Caller identity", path: "/sts" }],
+  },
+  {
+    service: "cognitoidentityprovider",
+    label: "Cognito",
+    icon: UsersIcon,
+    pages: [{ label: "User pools", path: "/cognito" }],
   },
 ]

@@ -1145,6 +1145,930 @@
    ]
   },
   {
+   "service": "cognitoidentityprovider",
+   "name": "Amazon Cognito Identity Provider",
+   "operations": [
+    {
+     "operation": "AddCustomAttributes",
+     "level": "works",
+     "notes": "APPENDS schema attributes to a stored user pool.",
+     "tests": 0
+    },
+    {
+     "operation": "AddUserPoolClientSecret",
+     "level": "works",
+     "notes": "Stores one more client secret on an existing app client — the one the request supplied, or one this emulator generated — and answers with the STORED secret's descriptor.",
+     "tests": 0
+    },
+    {
+     "operation": "AdminAddUserToGroup",
+     "level": "works",
+     "notes": "Records membership of a stored user in a stored group of a stored user pool.",
+     "tests": 0
+    },
+    {
+     "operation": "AdminConfirmSignUp",
+     "level": "works",
+     "notes": "Sets a signed-up user's account active without a confirmation code, for a pool \"that requires confirmation of new user accounts before they can sign in\".",
+     "tests": 0
+    },
+    {
+     "operation": "AdminCreateUser",
+     "level": "works",
+     "notes": "Creates a user in a user pool: stores the user with a generated `sub`, in `FORCE_CHANGE_PASSWORD` state, and answers with the STORED user.",
+     "tests": 0
+    },
+    {
+     "operation": "AdminDeleteSoftwareToken",
+     "level": "works",
+     "notes": "Deletes the time-based one-time password (TOTP) authenticator a user of a pool registered, administratively: the registration, the private key an association minted for it and the activated `SOFTWARE_TOKEN_MFA` setting all go, so from here the user can no longer sign in with TOTP MFA and can set a fresh authenticator up with `AssociateSoftwareToken`.",
+     "tests": 0
+    },
+    {
+     "operation": "AdminDeleteUser",
+     "level": "works",
+     "notes": "Deletes a stored user, with the challenge sessions and passkey registrations that could still sign it in, so a later `AdminGetUser` for that user answers `UserNotFoundException` — as does a self-service call made with an access token that was issued to it.",
+     "tests": 0
+    },
+    {
+     "operation": "AdminDeleteUserAttributes",
+     "level": "works",
+     "notes": "An administrator gives up attributes of a user's profile: the `UserPoolId` and `Username` in the body name the STORED user, and every name the request lists is removed from it, together with the verified flag of a value that is gone.",
+     "tests": 0
+    },
+    {
+     "operation": "AdminDisableProviderForUser",
+     "level": "works",
+     "notes": "Prevents the identity the request names from signing in: an external IdP identity's link to a local profile is removed, and for the native `Cognito` provider the local profile's password sign-in is withdrawn.",
+     "tests": 0
+    },
+    {
+     "operation": "AdminDisableUser",
+     "level": "works",
+     "notes": "Deactivates the stored user the request names: its `Enabled` flag is cleared and every token this emulator issued to it is revoked, so a later read reports the stored flag and no held token authorizes a request.",
+     "tests": 0
+    },
+    {
+     "operation": "AdminEnableUser",
+     "level": "works",
+     "notes": "Activates sign-in for the stored user the request names: its `Enabled` flag is set, so a later read reports the stored flag.",
+     "tests": 0
+    },
+    {
+     "operation": "AdminForgetDevice",
+     "level": "works",
+     "notes": "Forgets one device of a user of the named pool: the stored device is removed, so a later read of it finds nothing and a later sign-in from it is a sign-in from a device the pool does not recognise.",
+     "tests": 0
+    },
+    {
+     "operation": "AdminGetDevice",
+     "level": "works",
+     "notes": "Reports one device of a user of the named pool, rendered from the stored device: its key, the metadata its `ConfirmDevice` registered, and its create / last-modified / last-authenticated instants.",
+     "tests": 0
+    },
+    {
+     "operation": "AdminGetUser",
+     "level": "works",
+     "notes": "Reports a stored user: exactly what `AdminCreateUser` stored plus every later mutation.",
+     "tests": 0
+    },
+    {
+     "operation": "AdminGetUserAuthFactors",
+     "level": "works",
+     "notes": "The authentication options of one user of a pool, named administratively: the `UserPoolId` names the STORED pool and `Username` the STORED user of it (`crate::state::UserPool::user`, which resolves a username, a `sub` or a sign-in name of the pool), and the MFA settings and the choice-based (`USER_AUTH`) authentication factors are computed from that pool and that user — the same computation the self-service `GetUserAuthFactors` reports for the signed-in user.",
+     "tests": 0
+    },
+    {
+     "operation": "AdminInitiateAuth",
+     "level": "works",
+     "notes": "Signs a user in as an administrator.",
+     "tests": 0
+    },
+    {
+     "operation": "AdminLinkProviderForUser",
+     "level": "works",
+     "notes": "Links a federated `SourceUser` identity to the local `DestinationUser` profile it resolves to: the link is stored on that profile, so a later de-link or read sees it.",
+     "tests": 0
+    },
+    {
+     "operation": "AdminListDevices",
+     "level": "works",
+     "notes": "Lists the confirmed devices of a user of the named pool, rendered from the stored devices in ascending device-key order and paged with an opaque `PaginationToken`.",
+     "tests": 0
+    },
+    {
+     "operation": "AdminListGroupsForUser",
+     "level": "works",
+     "notes": "Reports the groups of `UserPoolId` that the stored user `Username` belongs to, a page at a time.",
+     "tests": 0
+    },
+    {
+     "operation": "AdminListUserAuthEvents",
+     "level": "works",
+     "notes": "Reports the threat-protection event history of one user of one pool: the events the pool LOGGED about what was attempted against it, most recent first, in pages of `MaxResults`.",
+     "tests": 0
+    },
+    {
+     "operation": "AdminListUserSessions",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "AdminRemoveUserFromGroup",
+     "level": "works",
+     "notes": "Drops membership of a group from a stored user of a stored user pool.",
+     "tests": 0
+    },
+    {
+     "operation": "AdminResetUserPassword",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 0
+    },
+    {
+     "operation": "AdminRespondToAuthChallenge",
+     "level": "works",
+     "notes": "Answers the challenge a stored `AdminInitiateAuth` session is waiting on.",
+     "tests": 0
+    },
+    {
+     "operation": "AdminRevokeUserSession",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "AdminSetUserMFAPreference",
+     "level": "works",
+     "notes": "An administrator sets ONE user's MFA preference: which of the factors the user holds are activated, and which single one is preferred.",
+     "tests": 0
+    },
+    {
+     "operation": "AdminSetUserPassword",
+     "level": "works",
+     "notes": "Sets a user's password: stores it on the stored user and moves the user to `CONFIRMED` when the password is permanent.",
+     "tests": 0
+    },
+    {
+     "operation": "AdminSetUserSettings",
+     "level": "works",
+     "notes": "One user's SMS MFA configuration, written by an administrator: the request names the pool and the user, and the submitted `MFAOptions` REPLACE the configuration that stored user held, so a later read of the same user through `AdminGetUser` or the user's own `GetUser` renders exactly what was written and an empty list leaves the user with no MFA option at all.",
+     "tests": 0
+    },
+    {
+     "operation": "AdminUpdateAuthEventFeedback",
+     "level": "works",
+     "notes": "Records an administrator's verdict on one event of a user's threat-protection history: the feedback a later `AdminListUserAuthEvents` reports as that event's `EventFeedback`.",
+     "tests": 0
+    },
+    {
+     "operation": "AdminUpdateDeviceStatus",
+     "level": "works",
+     "notes": "Records the remembered status of one device of a user of the named pool: `DeviceRememberedStatus` is what the device is set to, and a later read of the device renders what this call stored.",
+     "tests": 0
+    },
+    {
+     "operation": "AdminUpdateUserAttributes",
+     "level": "works",
+     "notes": "Writes the attributes an administrator submitted onto the STORED user of the named pool.",
+     "tests": 0
+    },
+    {
+     "operation": "AdminUserGlobalSignOut",
+     "level": "works",
+     "notes": "Signs the stored user the request names out everywhere: every token this emulator issued to it — access, id and refresh alike — is revoked, so no token its holder still has authorizes a later request and no held refresh token mints a new one.",
+     "tests": 0
+    },
+    {
+     "operation": "AssociateSoftwareToken",
+     "level": "works",
+     "notes": "Begins the setup of a user's time-based one-time password (TOTP) authenticator: it mints the private key that authenticator is provisioned with, stores it as the key the registration of a presented code is checked against, and hands it back as `SecretCode`.",
+     "tests": 0
+    },
+    {
+     "operation": "CancelPointInTimeRecovery",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "ChangePassword",
+     "level": "works",
+     "notes": "The signed-in user's own password change: the `AccessToken` names the user, the `PreviousPassword` has to be the one that user holds, and the `ProposedPassword` becomes the password it signs in with from then on — stored, so every later sign-in and read of the same user sees it.",
+     "tests": 0
+    },
+    {
+     "operation": "CompleteWebAuthnRegistration",
+     "level": "works",
+     "notes": "The passkey registration a signed-in user COMPLETES: the response the user's passkey provider produced is resolved against the registration `crate::ops::start_web_authn_registration` stored, by the challenge the response's collected client data carries, and a response that verifies registers one passkey credential to the STORED user — its credential id, the transports and attachment the authenticator reported, and the relying party the registration was started under.",
+     "tests": 0
+    },
+    {
+     "operation": "ConfirmDevice",
+     "level": "works",
+     "notes": "Confirms the device a sign-in minted a `DeviceKey` for: the device of the signed-in user the presented access token names is marked confirmed, which is what makes the user pool report it, and remembered unless the pool's `DeviceOnlyRememberedOnUserPrompt` asks for the user's own answer first — which is exactly what `UserConfirmationNecessary` reports back.",
+     "tests": 0
+    },
+    {
+     "operation": "ConfirmForgotPassword",
+     "level": "works",
+     "notes": "Accepts the password-reset code `ForgotPassword` sent and sets the new password the user chose.",
+     "tests": 0
+    },
+    {
+     "operation": "ConfirmSignUp",
+     "level": "works",
+     "notes": "Accepts the confirmation code a sign-up sent and makes the user's account active.",
+     "tests": 0
+    },
+    {
+     "operation": "CreateCIMDPolicy",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "CreateGroup",
+     "level": "works",
+     "notes": "Creates a group in a stored user pool and returns the STORED group, so a later `GetGroup` renders the same resource.",
+     "tests": 0
+    },
+    {
+     "operation": "CreateIdentityProvider",
+     "level": "works",
+     "notes": "Stores a third-party identity provider (IdP) configuration in a stored user pool, keyed by its `ProviderName`, and returns the STORED provider, so a later `DescribeIdentityProvider` renders the same resource.",
+     "tests": 0
+    },
+    {
+     "operation": "CreateManagedLoginBranding",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 0
+    },
+    {
+     "operation": "CreateResourceServer",
+     "level": "works",
+     "notes": "Stores an OAuth 2.0 resource server in a stored user pool, keyed by its `Identifier`, and returns the STORED resource server, so a later `DescribeResourceServer` renders the same resource.",
+     "tests": 0
+    },
+    {
+     "operation": "CreateTerms",
+     "level": "works",
+     "notes": "Stores one set of terms documents for an app client of a stored user pool and returns the STORED resource, so a later `DescribeTerms` renders the same thing.",
+     "tests": 0
+    },
+    {
+     "operation": "CreateUserImportJob",
+     "level": "works",
+     "notes": "Stores a user import job in a stored user pool under a freshly minted `JobId`, and returns the STORED job, so a later `DescribeUserImportJob` renders the same resource.",
+     "tests": 0
+    },
+    {
+     "operation": "CreateUserPool",
+     "level": "works",
+     "notes": "Mints a `UserPoolId`, stores the pool with every configuration default filled in, and answers with the STORED pool.",
+     "tests": 0
+    },
+    {
+     "operation": "CreateUserPoolClient",
+     "level": "works",
+     "notes": "Mints a `ClientId` (and a `ClientSecret` when asked for one), stores the app client on its user pool, and answers with the STORED client.",
+     "tests": 0
+    },
+    {
+     "operation": "CreateUserPoolDomain",
+     "level": "works",
+     "notes": "Creates the user pool domain that hosts this pool's managed login pages: a prefix domain when the request carries no `CustomDomainConfig`, a custom domain when it does.",
+     "tests": 0
+    },
+    {
+     "operation": "CreateUserPoolReplica",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteCIMDPolicy",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteGroup",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteIdentityProvider",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteManagedLoginBranding",
+     "level": "works",
+     "notes": "Removes the stored style, so the app client it was linked to has none, and serializes overlapping modifications of ONE style with `UpdateManagedLoginBranding`: whichever of the two claims the style first wins and the other is refused with the modelled `ConcurrentModificationException`, or with the not-found refusal once the style is gone.",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteResourceServer",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteTerms",
+     "level": "works",
+     "notes": "Removes one stored set of terms documents of a user pool, named by the `TermsId` `CreateTerms` minted, so every later read of it — by id, or through its app client — no longer finds it and its name is free for that app client again.",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteUser",
+     "level": "works",
+     "notes": "Deletes the stored user the presented `AccessToken` was issued to, with the challenge sessions and passkey registrations that could still sign it in, so a later read of that user — through this very token or through an administrative call — answers the error for a user that is gone.",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteUserAttributes",
+     "level": "works",
+     "notes": "The signed-in user gives up attributes of its own profile: the `AccessToken` the sign-in issued is what names the user, resolved through `crate::state::ComAmazonawsCognitoidentityproviderAwscognitoidentityproviderserviceState::signed_in_user`, and every name the request lists is removed from that STORED user, together with the verified flag of a value that is gone.",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteUserPool",
+     "level": "works",
+     "notes": "Deletes a stored user pool with the clients and users it owns, so a later `CreateUserPoolClient` or `AdminCreateUser` for it answers `ResourceNotFoundException`.",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteUserPoolClient",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteUserPoolClientSecret",
+     "level": "works",
+     "notes": "Drops one stored client secret from an app client of a user pool, leaving every other secret the client holds active — and refusing the one secret that is the client's last.",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteUserPoolDomain",
+     "level": "works",
+     "notes": "Given a user pool ID and domain identifier, deletes a user pool domain.",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteUserPoolReplica",
+     "level": "works",
+     "notes": "Implemented: this operation starts the deletion of a stored secondary replica of a user pool, and `ListUserPoolReplicas` renders what it stored.",
+     "tests": 0
+    },
+    {
+     "operation": "DeleteWebAuthnCredential",
+     "level": "works",
+     "notes": "Deletes ONE registered passkey credential of the user that `AccessToken` names, identified by `CredentialId`.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeCIMDPolicy",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeIdentityProvider",
+     "level": "works",
+     "notes": "Renders the STORED identity provider a user pool holds under `ProviderName`, changing nothing.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeManagedLoginBranding",
+     "level": "works",
+     "notes": "Serves both views of the stored style: the CUSTOMIZED view, which is the stored style alone, and the MERGED view (`ReturnMergedResources` true), which is the stored style over the branding options this service manages for a style that customizes none of them.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeManagedLoginBrandingByClient",
+     "level": "works",
+     "notes": "Reads the style assigned to an app client of the named pool, in the same two views `DescribeManagedLoginBranding` serves: the CUSTOMIZED view is the stored style alone, and the MERGED view (`ReturnMergedResources` true) is the stored style over the branding options this service manages for a style that customizes none of them.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribePointInTimeRecovery",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeResourceServer",
+     "level": "works",
+     "notes": "Renders the STORED resource server a pool holds under `Identifier`, so this read answers exactly what `CreateResourceServer` stored and changes nothing.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeRiskConfiguration",
+     "level": "works",
+     "notes": "Reports the threat-protection (risk) configuration stored at the level the request names — one user pool, or one app client of it — rendered from what is stored, and reports NO configuration for a level that has never had one written.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeTerms",
+     "level": "works",
+     "notes": "Renders the terms documents a `TermsId` names in the stored user pool, exactly as `CreateTerms` stored them.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeTermsByClient",
+     "level": "works",
+     "notes": "Resolves one stored set of terms documents by the app client that holds it and the document type's name, and renders what is STORED: this read changes nothing a later caller sees.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeUserImportJob",
+     "level": "works",
+     "notes": "Renders the STORED user import job the request names, with the `Status` the clock puts it in at that instant.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeUserPool",
+     "level": "works",
+     "notes": "Reports a stored user pool: exactly what `CreateUserPool` stored.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeUserPoolClient",
+     "level": "works",
+     "notes": "Reports a stored app client: exactly what `CreateUserPoolClient` stored.",
+     "tests": 0
+    },
+    {
+     "operation": "DescribeUserPoolDomain",
+     "level": "works",
+     "notes": "Renders the STORED user pool domain the request names.",
+     "tests": 0
+    },
+    {
+     "operation": "ForgetDevice",
+     "level": "works",
+     "notes": "Forgets one device of the signed-in user the presented access token names: the stored device is removed, so a later read of it finds nothing and a later sign-in from it is a sign-in from a device the pool does not recognise.",
+     "tests": 0
+    },
+    {
+     "operation": "ForgotPassword",
+     "level": "works",
+     "notes": "Sends a password-reset code to the user an app client names, and reports where that code went.",
+     "tests": 0
+    },
+    {
+     "operation": "GetCSVHeader",
+     "level": "works",
+     "notes": "Renders the CSV header of the STORED user pool the request names: one column per attribute of the pool's schema a user import can carry, in the order Amazon Cognito's import template lists them, then the columns that format adds.",
+     "tests": 0
+    },
+    {
+     "operation": "GetClientToken",
+     "level": "works",
+     "notes": "The OAuth 2.0 client-credentials grant of a user pool: the app client the request names authenticates with its own stored secret and gets back ONE signed access token, issued to that app client rather than to any user.",
+     "tests": 0
+    },
+    {
+     "operation": "GetDerivedToken",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "GetDevice",
+     "level": "works",
+     "notes": "Reports the REMEMBERED device of the signed-in user the presented access token names, rendered from the stored device: its key, the metadata its `ConfirmDevice` registered, and its create / last-modified / last-authenticated instants.",
+     "tests": 0
+    },
+    {
+     "operation": "GetGroup",
+     "level": "works",
+     "notes": "Reports a stored group of a user pool: exactly what `CreateGroup` stored.",
+     "tests": 0
+    },
+    {
+     "operation": "GetIdentityProviderByIdentifier",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 0
+    },
+    {
+     "operation": "GetLogDeliveryConfiguration",
+     "level": "works",
+     "notes": "A pure read: it renders the `LogConfigurations` the pool stores, and the pool's logging configuration is unchanged by reading it.",
+     "tests": 0
+    },
+    {
+     "operation": "GetProvisionedLimit",
+     "level": "works",
+     "notes": "Reports the limit this account holds for the API category a limit definition identifies: the rate the category includes at no additional cost, and the rate the account has PROVISIONED for it, which a previous `UpdateProvisionedLimit` stored.",
+     "tests": 0
+    },
+    {
+     "operation": "GetSigningCertificate",
+     "level": "works",
+     "notes": "Reports the stored SAML 2.0 signing certificate of the user pool the request names: the certificate was issued to that pool when the pool was created and is rendered here, so repeated reads of one pool answer one certificate and a pool this service does not hold is refused.",
+     "tests": 0
+    },
+    {
+     "operation": "GetTokensFromRefreshToken",
+     "level": "works",
+     "notes": "Exchanges a refresh token this emulator issued for fresh tokens of the user that token was issued to (this operation is `@optionalAuth`): the app client's `ClientId` names the user pool, since this operation models no `UserPoolId`, and every refusal is read off the stored token record, the stored app client and the stored user.",
+     "tests": 0
+    },
+    {
+     "operation": "GetUICustomization",
+     "level": "works",
+     "notes": "Reports the classic hosted UI branding in force for one app client of a user pool, or for the pool itself, rendered from what `SetUICustomization` stored.",
+     "tests": 0
+    },
+    {
+     "operation": "GetUser",
+     "level": "works",
+     "notes": "The signed-in user's own profile: the `AccessToken` the sign-in issued is what names the user, resolved through `crate::state::ComAmazonawsCognitoidentityproviderAwscognitoidentityproviderserviceState::signed_in_user`, and the attributes, MFA options and MFA settings are rendered from the STORED user.",
+     "tests": 0
+    },
+    {
+     "operation": "GetUserAttributeVerificationCode",
+     "level": "works",
+     "notes": "Sends a verification code for ONE attribute of the user an access token identifies, and reports where that code went.",
+     "tests": 0
+    },
+    {
+     "operation": "GetUserAuthFactors",
+     "level": "works",
+     "notes": "The authentication options of the signed-in user: the `AccessToken` the sign-in issued is what names the user, resolved through `crate::state::ComAmazonawsCognitoidentityproviderAwscognitoidentityproviderserviceState::signed_in_user`, and the MFA settings and the choice-based (`USER_AUTH`) authentication factors are computed from the STORED pool and the STORED user.",
+     "tests": 0
+    },
+    {
+     "operation": "GetUserPoolClientSessionConfiguration",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "GetUserPoolMfaConfig",
+     "level": "works",
+     "notes": "Reports the MFA and passkey configuration of one user pool, rendered from what the pool holds.",
+     "tests": 0
+    },
+    {
+     "operation": "GetUserPoolSessionConfiguration",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "GlobalSignOut",
+     "level": "works",
+     "notes": "The signed-in user signs ITSELF out: the `AccessToken` the sign-in issued names the user, and every token this emulator issued to that user — access, id and refresh alike — is revoked, so no token a caller still holds authorizes a later request and no refresh token it holds mints a new one.",
+     "tests": 0
+    },
+    {
+     "operation": "InitiateAuth",
+     "level": "works",
+     "notes": "Signs a user in without credentials of its own (this operation is `@optionalAuth`): `AuthFlow=USER_PASSWORD_AUTH` verifies the stored password and issues the token triple, `REFRESH_TOKEN_AUTH` / `REFRESH_TOKEN` exchange a refresh token this emulator issued for a fresh access and id token, and a user that still has to change its password gets the `NEW_PASSWORD_REQUIRED` challenge with a persisted `Session`.",
+     "tests": 0
+    },
+    {
+     "operation": "InitiatePointInTimeRecovery",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "ListCIMDPolicies",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "ListClientMetadataURLs",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "ListDevices",
+     "level": "works",
+     "notes": "Reports the devices registered to the user that `AccessToken` names, a page at a time.",
+     "tests": 0
+    },
+    {
+     "operation": "ListGroups",
+     "level": "works",
+     "notes": "Reports, from stored state, the groups of the user pool named by `UserPoolId`: each entry rendered from the STORED group, in ascending group-name order, a page of at most `Limit` entries at a time, where a non-final page's `NextToken` resumes the listing strictly after the last group that page served.",
+     "tests": 0
+    },
+    {
+     "operation": "ListIdentityProviders",
+     "level": "works",
+     "notes": "Reports, from stored state, the third-party identity providers of the user pool named by `UserPoolId`: each entry rendered from the STORED provider, in ascending provider-name order, a page of at most `MaxResults` entries at a time, where a non-final page's `NextToken` resumes the listing strictly after the last provider that page served.",
+     "tests": 0
+    },
+    {
+     "operation": "ListPointInTimeRecoveries",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "ListResourceServers",
+     "level": "works",
+     "notes": "Reports the resource servers STORED in the named user pool, a page at a time: this is a reporting operation and writes nothing.",
+     "tests": 0
+    },
+    {
+     "operation": "ListTagsForResource",
+     "level": "works",
+     "notes": "Reports the tags stored on the user pool the request's `ResourceArn` names, as an EMPTY map when that pool carries none: `Tags` is \"The tags that are assigned to the user pool\", and a pool nothing has tagged is assigned no tags rather than unknown ones.",
+     "tests": 0
+    },
+    {
+     "operation": "ListTerms",
+     "level": "works",
+     "notes": "Reports a page of the terms documents STORED in one user pool, every app client's together, as the summary view `TermsDescriptionType` declares.",
+     "tests": 0
+    },
+    {
+     "operation": "ListUserImportJobs",
+     "level": "works",
+     "notes": "Renders one page of the STORED user import jobs of a stored user pool, each with the `Status` the clock puts it in at that instant.",
+     "tests": 0
+    },
+    {
+     "operation": "ListUserPoolClientSecrets",
+     "level": "works",
+     "notes": "Reports the client secrets an app client of a user pool holds, rendered from the STORED secrets and never carrying a secret's value.",
+     "tests": 0
+    },
+    {
+     "operation": "ListUserPoolClients",
+     "level": "works",
+     "notes": "Reports, from stored state, the app clients of the user pool the request names — one `UserPoolClientDescription` per stored client, in ascending `ClientId` order, a page at a time.",
+     "tests": 0
+    },
+    {
+     "operation": "ListUserPoolReplicas",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 0
+    },
+    {
+     "operation": "ListUserPools",
+     "level": "works",
+     "notes": "REPORTS every stored user pool as a short description, in ascending `UserPoolId` order, a page of at most `MaxResults` entries at a time.",
+     "tests": 0
+    },
+    {
+     "operation": "ListUserSessions",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "ListUsers",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 0
+    },
+    {
+     "operation": "ListUsersInGroup",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 0
+    },
+    {
+     "operation": "ListWebAuthnCredentials",
+     "level": "works",
+     "notes": "Reports the passkey credentials registered to the user that `AccessToken` names, a page at a time.",
+     "tests": 0
+    },
+    {
+     "operation": "ResendConfirmationCode",
+     "level": "works",
+     "notes": "Re-sends the code that confirms a new user's sign-up, and reports where it went.",
+     "tests": 0
+    },
+    {
+     "operation": "RespondToAuthChallenge",
+     "level": "works",
+     "notes": "Answers the challenge an `InitiateAuth` left outstanding, for the two challenges it starts with a session: the email one-time password, and the new password a user created with a temporary one owes.",
+     "tests": 0
+    },
+    {
+     "operation": "RevokeToken",
+     "level": "works",
+     "notes": "Revokes the refresh token the request names together with every token of the sign-in it belongs to (this operation is `@optionalAuth`): the app client's `ClientId` names the user pool, since this operation models no `UserPoolId`, and the token is resolved against the record this emulator wrote when it issued it.",
+     "tests": 0
+    },
+    {
+     "operation": "RevokeUserSession",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "SetLogDeliveryConfiguration",
+     "level": "works",
+     "notes": "This call SETS the whole collection: the pool's stored `LogConfigurations` become the ones the request carries, so an empty collection is a clear and a configuration the request leaves out is one the pool no longer has.",
+     "tests": 0
+    },
+    {
+     "operation": "SetRiskConfiguration",
+     "level": "works",
+     "notes": "Sets the threat-protection (risk) configuration of one user pool, or of one app client of it, and answers the configuration that level holds afterwards, read back from what was stored.",
+     "tests": 0
+    },
+    {
+     "operation": "SetUICustomization",
+     "level": "works",
+     "notes": "Stores the classic hosted UI branding of one user pool, or of one app client of it, keeping every value the request leaves out, and answers the configuration that level holds afterwards, read back from what was stored.",
+     "tests": 0
+    },
+    {
+     "operation": "SetUserMFAPreference",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 0
+    },
+    {
+     "operation": "SetUserPoolClientSessionConfiguration",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "SetUserPoolMfaConfig",
+     "level": "works",
+     "notes": "Sets the MFA and passkey configuration of one user pool and answers the configuration the pool holds afterwards, read back from what was stored.",
+     "tests": 0
+    },
+    {
+     "operation": "SetUserPoolSessionConfiguration",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "SetUserSettings",
+     "level": "works",
+     "notes": "The signed-in user's own SMS MFA configuration: the `AccessToken` the sign-in issued names the user, resolved through `crate::state::ComAmazonawsCognitoidentityproviderAwscognitoidentityproviderserviceState::signed_in_user`, and the submitted `MFAOptions` REPLACE the configuration that user held, so a later read of the same user through `GetUser` or `AdminGetUser` renders exactly what was written and an empty list leaves the user with no MFA option at all.",
+     "tests": 0
+    },
+    {
+     "operation": "SignUp",
+     "level": "works",
+     "notes": "Registers a user with an app client: the `ClientId` resolves the stored app client and the pool that holds it, a client that holds a client secret is proved by the request's `SecretHash`, the proposed password is checked against THAT pool's password policy, the attributes against its schema, and the user is stored `UNCONFIRMED` with a freshly minted `sub` — which is the `UserSub` the response carries and what `AdminGetUser` reads back.",
+     "tests": 0
+    },
+    {
+     "operation": "StartPointInTimeRecovery",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "StartUserImportJob",
+     "level": "works",
+     "notes": "Starts the STORED user import job the request names: it IMPORTS the CSV file uploaded to the job's `PreSignedUrl` — the object this service reads back from the store that address names — creating one user of the pool per row it can place, and returns the stored job, so a later `DescribeUserImportJob` renders the same resource.",
+     "tests": 0
+    },
+    {
+     "operation": "StartWebAuthnRegistration",
+     "level": "works",
+     "notes": "The passkey registration a signed-in user starts: the `AccessToken` the sign-in issued is what names the user, resolved through `crate::state::ComAmazonawsCognitoidentityproviderAwscognitoidentityproviderserviceState::signed_in_user`, and the credential creation options this call answers are rendered from the STORED pool and the STORED user — the relying party in force, the pool's user-verification requirement, the user's own name and handle, and the passkeys it has already registered.",
+     "tests": 0
+    },
+    {
+     "operation": "StopUserImportJob",
+     "level": "works",
+     "notes": "Stops the STORED user import job the request names and returns the stored job, so a later `DescribeUserImportJob` renders the same resource: a stopped job is `Stopping` and the clock makes its `Stopped` move due a moment later.",
+     "tests": 0
+    },
+    {
+     "operation": "TagResource",
+     "level": "works",
+     "notes": "ASSIGNS the tags the request carries to the user pool its `ResourceArn` names and PERSISTS them, so every later read of that pool renders what this call stored.",
+     "tests": 0
+    },
+    {
+     "operation": "UntagResource",
+     "level": "works",
+     "notes": "REMOVES the tags the request's `TagKeys` names from the user pool its `ResourceArn` names, and PERSISTS the removal: every later read of that pool renders what is left.",
+     "tests": 0
+    },
+    {
+     "operation": "UpdateAuthEventFeedback",
+     "level": "works",
+     "notes": "Records a USER's own verdict on one event of its threat-protection history, authorized by the `FeedbackToken` Amazon Cognito minted for that event: the feedback a later `AdminListUserAuthEvents` reports as that event's `EventFeedback`.",
+     "tests": 0
+    },
+    {
+     "operation": "UpdateCIMDPolicy",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "UpdateClientMetadataURLState",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "UpdateDeviceStatus",
+     "level": "works",
+     "notes": "Records the remembered status of one device of the signed-in user the presented access token names: `DeviceRememberedStatus` is the answer the user gave the \"Remember me on this device\" prompt, and a later read of the device renders what this call stored.",
+     "tests": 0
+    },
+    {
+     "operation": "UpdateGroup",
+     "level": "works",
+     "notes": "Updates a stored group's precedence, IAM role and description, and returns the STORED group, so a later `GetGroup` renders the same resource.",
+     "tests": 0
+    },
+    {
+     "operation": "UpdateIdentityProvider",
+     "level": "works",
+     "notes": "Modifies a stored identity provider's configuration and returns the STORED provider, so a later `DescribeIdentityProvider` renders the same resource.",
+     "tests": 0
+    },
+    {
+     "operation": "UpdateManagedLoginBranding",
+     "level": "works",
+     "notes": "Applies the request's branding options to the stored style, preserving every option the request does not name, and serializes overlapping modifications of ONE style: a modification that arrives while another is applying the same style is refused with the modelled `ConcurrentModificationException`.",
+     "tests": 0
+    },
+    {
+     "operation": "UpdateProvisionedLimit",
+     "level": "works",
+     "notes": "Sets the provisioned request rate this account holds for the API category a limit definition identifies, and reports the limit as it now stands.",
+     "tests": 0
+    },
+    {
+     "operation": "UpdateResourceServer",
+     "level": "works",
+     "notes": "Replaces the `Name` and the custom scopes of a STORED resource server of a stored user pool and returns the stored record, so a later `DescribeResourceServer` renders the same resource.",
+     "tests": 0
+    },
+    {
+     "operation": "UpdateTerms",
+     "level": "works",
+     "notes": "Modifies one STORED set of terms documents of a user pool, named by its `TermsId`, and returns the stored record, so a later `DescribeTerms` renders the same thing.",
+     "tests": 0
+    },
+    {
+     "operation": "UpdateUserAttributes",
+     "level": "works",
+     "notes": "Writes the attributes the signed-in user submitted onto that user's STORED record, and reports where a verification message for a new email address or phone number was sent.",
+     "tests": 0
+    },
+    {
+     "operation": "UpdateUserPool",
+     "level": "works",
+     "notes": "REPLACES the updatable configuration of a stored user pool: every member this operation's input models is written as sent, and a member the request leaves out goes back to the service default rather than keeping the value the pool held — \"If you don't provide a value for an attribute, Amazon Cognito sets it to its default value\" (this operation's own documentation, below).",
+     "tests": 0
+    },
+    {
+     "operation": "UpdateUserPoolClient",
+     "level": "works",
+     "notes": "Updates the configuration of one app client of a user pool: every member this operation's input models is REPLACED (by the request's value, or by the service default when the request carries none), and the updated app client is rendered from what is stored.",
+     "tests": 0
+    },
+    {
+     "operation": "UpdateUserPoolDomain",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 0
+    },
+    {
+     "operation": "UpdateUserPoolReplica",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 0
+    },
+    {
+     "operation": "VerifySoftwareToken",
+     "level": "works",
+     "notes": "Completes the setup `AssociateSoftwareToken` began: it checks the presented one-time password against the private key that association stored for the user and, when the authenticator emits it, marks the user's software token MFA status as verified and records that password's time step as SPENT, so no challenge response signs the user in with it afterwards.",
+     "tests": 0
+    },
+    {
+     "operation": "VerifyUserAttribute",
+     "level": "works",
+     "notes": "Accepts the verification code sent for ONE attribute of the user an access token identifies, and confirms the value that code was sent to.",
+     "tests": 0
+    }
+   ]
+  },
+  {
    "service": "eventbridge",
    "name": "Amazon EventBridge",
    "operations": [
@@ -1489,6 +2413,1158 @@
      "level": "works",
      "notes": "Writes an event bus's mutable configuration into `crate::state` and reports the stored record back.",
      "tests": 0
+    }
+   ]
+  },
+  {
+   "service": "iam",
+   "name": "AWS Identity and Access Management",
+   "operations": [
+    {
+     "operation": "AcceptDelegationRequest",
+     "level": "works",
+     "notes": "## What this operation answers on the wire",
+     "tests": 4
+    },
+    {
+     "operation": "AcquireRole",
+     "level": "works",
+     "notes": "## What this operation answers on the wire",
+     "tests": 10
+    },
+    {
+     "operation": "AddClientIDToOpenIDConnectProvider",
+     "level": "works",
+     "notes": "Registers one more client ID (audience) on the OIDC provider the request's ARN names, so `GetOpenIDConnectProvider` reports it beside the ones already registered.",
+     "tests": 11
+    },
+    {
+     "operation": "AddRoleToInstanceProfile",
+     "level": "works",
+     "notes": "Puts the named role on the named instance profile in the shared IAM store, so a later `GetInstanceProfile` reports it. \"An instance profile can contain only one role, and this quota cannot be increased\", and neither the profile nor the role may be one the account does not hold.",
+     "tests": 685
+    },
+    {
+     "operation": "AddUserToGroup",
+     "level": "works",
+     "notes": "Makes the user a member of the group: the membership `crate::state::group_members` holds, which `GetGroup` reports as the group's users and which puts the group's own policies in force on the user.",
+     "tests": 25
+    },
+    {
+     "operation": "AssociateDelegationRequest",
+     "level": "works",
+     "notes": "## What this operation answers on the wire",
+     "tests": 4
+    },
+    {
+     "operation": "AttachGroupPolicy",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 16
+    },
+    {
+     "operation": "AttachRolePolicy",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 3849
+    },
+    {
+     "operation": "AttachUserPolicy",
+     "level": "partial",
+     "notes": "## Shape of an operation",
+     "tests": 39,
+     "issues": [
+      {
+       "id": "20261130T123411Z-iam-3-causes-attachuserpolicy-refuses-the-published-iamuserchangepassword.md",
+       "title": "3 causes — AttachUserPolicy refuses the published IAMUserChangePassword policy with 404 NoSuchEntity, minted access-key ids are EMULATOR-prefixed instead of AKIA, and the ListRoles implicit-deny message carries an authorization-details trailer AWS does not send"
+      }
+     ]
+    },
+    {
+     "operation": "ChangePassword",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 12
+    },
+    {
+     "operation": "CreateAccessKey",
+     "level": "partial",
+     "notes": "## Shape of an operation",
+     "tests": 256,
+     "issues": [
+      {
+       "id": "20261125T143516Z-iam-minted-access-key-ids-carry-an-emulator.md",
+       "title": "minted access-key ids carry an EMULATOR prefix instead of AWS's AKIA access-key-id form"
+      }
+     ]
+    },
+    {
+     "operation": "CreateAccountAlias",
+     "level": "works",
+     "notes": "Sets the one alias the account holds.",
+     "tests": 10
+    },
+    {
+     "operation": "CreateDelegationRequest",
+     "level": "works",
+     "notes": "## What this operation answers on the wire",
+     "tests": 4
+    },
+    {
+     "operation": "CreateGroup",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 69
+    },
+    {
+     "operation": "CreateInstanceProfile",
+     "level": "works",
+     "notes": "An instance profile created here is persisted in this service's state and is what `GetInstanceProfile` reports.",
+     "tests": 706
+    },
+    {
+     "operation": "CreateLoginProfile",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 14
+    },
+    {
+     "operation": "CreateOpenIDConnectProvider",
+     "level": "works",
+     "notes": "Registers an OIDC identity provider under the account: the provider is named by its URL, its ARN is derived from that URL, and the record this writes is what `GetOpenIDConnectProvider` reports.",
+     "tests": 58
+    },
+    {
+     "operation": "CreatePolicy",
+     "level": "works",
+     "notes": "A managed policy created here is persisted in this service's state, with its first version (`v1`) holding the document the request carried, and read back by `GetPolicy`.",
+     "tests": 149
+    },
+    {
+     "operation": "CreatePolicyVersion",
+     "level": "works",
+     "notes": "Creates a new version of a managed policy the ACCOUNT holds, from the document the request carries, and optionally makes that version the policy's default.",
+     "tests": 25
+    },
+    {
+     "operation": "CreateRole",
+     "level": "partial",
+     "notes": "A role created here is persisted in this service's state and read back by `GetRole`.",
+     "tests": 11958,
+     "issues": [
+      {
+       "id": "20261127T173710Z-iam-five-refusals-the-control-plane-never-performs.md",
+       "title": "five refusals the control plane never performs — unknown AWS-managed PolicyArn attaches, reserved service-role path/name prefix accepted, NotPrincipal accepted in a trust policy, DeleteUser not blocked by dependents, and iam:PassedToService ignored"
+      }
+     ]
+    },
+    {
+     "operation": "CreateSAMLProvider",
+     "level": "works",
+     "notes": "Registers a SAML 2.0 identity provider under the account: the provider is named by its `Name`, its ARN is derived from that name, the metadata document it carries is what its expiration is read from, and the record this writes is what `GetSAMLProvider` reports.",
+     "tests": 28
+    },
+    {
+     "operation": "CreateServiceLinkedRole",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 285
+    },
+    {
+     "operation": "CreateServiceSpecificCredential",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 37
+    },
+    {
+     "operation": "CreateUser",
+     "level": "partial",
+     "notes": "## Shape of an operation",
+     "tests": 479,
+     "issues": [
+      {
+       "id": "20261126T120630Z-iam-the-identity-based-accessdenied-message-for-an.md",
+       "title": "the identity-based AccessDenied message for an assumed-role session omits AWS's authorization-details trailer, so the session-policy-intersection check still fails after the session-policy branch was fixed (1 cause)"
+      }
+     ]
+    },
+    {
+     "operation": "CreateVirtualMFADevice",
+     "level": "works",
+     "notes": "Creates a virtual MFA device for the account: \"after creating the virtual MFA, use EnableMFADevice to attach the MFA device to an IAM user\", so the device this operation records is held by the ACCOUNT and assigned to nobody until that call.",
+     "tests": 37
+    },
+    {
+     "operation": "DeactivateMFADevice",
+     "level": "works",
+     "notes": "## What this operation answers on the wire",
+     "tests": 22
+    },
+    {
+     "operation": "DeleteAccessKey",
+     "level": "works",
+     "notes": "Deletes one of an IAM user's long-term credentials: the key id is dropped from this service's access-key store, so nothing resolves a caller through it any more, and the credential itself is withdrawn from the emulator's credential store, so a request presenting it is refused.",
+     "tests": 257
+    },
+    {
+     "operation": "DeleteAccountAlias",
+     "level": "works",
+     "notes": "Clears the alias the account holds.",
+     "tests": 11
+    },
+    {
+     "operation": "DeleteAccountPasswordPolicy",
+     "level": "works",
+     "notes": "HAND-AUTHORED: the scaffold op-stub generator declined to emit a stub for this operation because its input is `smithy.api#Unit`, which it does not type yet (see `src/ops/SKIPPED_STUBS.md`), so the operation was left modeled-but-unwired and the framework answered it from the unroutable-operation path — an awsQuery `InvalidAction`, which tells a client the API does not exist rather than naming one of the conditions this operation models.",
+     "tests": 10
+    },
+    {
+     "operation": "DeleteGroup",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 70
+    },
+    {
+     "operation": "DeleteGroupPolicy",
+     "level": "works",
+     "notes": "Removes the inline policy the request names from the group it names, so the document `PutGroupPolicy` embedded is gone: `GetGroupPolicy` stops resolving it, `ListGroupPolicies` stops reporting it, and it no longer holds the group back from `DeleteGroup`.",
+     "tests": 17
+    },
+    {
+     "operation": "DeleteInstanceProfile",
+     "level": "works",
+     "notes": "Removes the stored instance profile named by the request, so `GetInstanceProfile` stops resolving it.",
+     "tests": 705
+    },
+    {
+     "operation": "DeleteLoginProfile",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 24
+    },
+    {
+     "operation": "DeleteOpenIDConnectProvider",
+     "level": "works",
+     "notes": "Forgets a held IAM OpenID Connect provider, with the client IDs, thumbprints and tags held on it, and refuses an `OpenIDConnectProviderArn` the account holds no provider under with `404` `NoSuchEntity` — the answer measured for that request, against this operation's own doc claim that it \"is idempotent; it does not fail or return an error if you call the operation for a provider that does not exist\".",
+     "tests": 57
+    },
+    {
+     "operation": "DeletePolicy",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 159
+    },
+    {
+     "operation": "DeletePolicyVersion",
+     "level": "works",
+     "notes": "Removes ONE version from a managed policy the ACCOUNT holds, leaving every other version of that policy, and the policy itself, exactly as they were.",
+     "tests": 29
+    },
+    {
+     "operation": "DeleteRole",
+     "level": "works",
+     "notes": "Removes the stored role named by the request, so `GetRole` stops resolving it.",
+     "tests": 11894
+    },
+    {
+     "operation": "DeleteRolePermissionsBoundary",
+     "level": "works",
+     "notes": "Clears the permissions boundary of the role the request names, so `GetRole` stops reporting one for it.",
+     "tests": 33
+    },
+    {
+     "operation": "DeleteRolePolicy",
+     "level": "works",
+     "notes": "Removes the inline policy the request names from the role it names, so the document `PutRolePolicy` embedded is gone: `GetRolePolicy` stops resolving it and it no longer holds the role back from `DeleteRole`.",
+     "tests": 6562
+    },
+    {
+     "operation": "DeleteSAMLProvider",
+     "level": "works",
+     "notes": "Removes the SAML 2.0 identity provider the account holds under the ARN the request names, so no later read reports it and its name is free to be created again.",
+     "tests": 28
+    },
+    {
+     "operation": "DeleteSSHPublicKey",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 20
+    },
+    {
+     "operation": "DeleteServerCertificate",
+     "level": "works",
+     "notes": "Removes the server certificate the account holds under the name the request gives, so no later read reports it, its tags go with it, and the name is free to be uploaded again.",
+     "tests": 17
+    },
+    {
+     "operation": "DeleteServiceLinkedRole",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 18
+    },
+    {
+     "operation": "DeleteServiceSpecificCredential",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 36
+    },
+    {
+     "operation": "DeleteSigningCertificate",
+     "level": "works",
+     "notes": "Removes ONE signing certificate the account holds for an IAM user — the record `UploadSigningCertificate` wrote — so `ListSigningCertificates` no longer reports it.",
+     "tests": 10
+    },
+    {
+     "operation": "DeleteUser",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 484
+    },
+    {
+     "operation": "DeleteUserPermissionsBoundary",
+     "level": "works",
+     "notes": "Clears the permissions boundary of the user the request names, so `GetUser` stops reporting one for it.",
+     "tests": 31
+    },
+    {
+     "operation": "DeleteUserPolicy",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 240
+    },
+    {
+     "operation": "DeleteVirtualMFADevice",
+     "level": "works",
+     "notes": "## What this operation answers on the wire",
+     "tests": 37
+    },
+    {
+     "operation": "DetachGroupPolicy",
+     "level": "works",
+     "notes": "Removes the attachment of the managed policy the request's `PolicyArn` names from the group it names, so `ListAttachedGroupPolicies` stops reporting it and `DeleteGroup`'s conflict guard stops counting it.",
+     "tests": 17
+    },
+    {
+     "operation": "DetachRolePolicy",
+     "level": "works",
+     "notes": "Removes the managed policy the request's `PolicyArn` names from the role it names, so the attachment `AttachRolePolicy` recorded is gone: `ListAttachedRolePolicies` stops reporting it and it no longer holds the role back from `DeleteRole`.",
+     "tests": 3986
+    },
+    {
+     "operation": "DetachUserPolicy",
+     "level": "works",
+     "notes": "Removes the attachment of the managed policy the request's `PolicyArn` names from the user it names, so `ListAttachedUserPolicies` stops reporting it and `DeleteUser`'s conflict guard stops counting it.",
+     "tests": 74
+    },
+    {
+     "operation": "DisableOrganizationsRootCredentialsManagement",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "DisableOrganizationsRootSessions",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "DisableOutboundWebIdentityFederation",
+     "level": "works",
+     "notes": "HAND-AUTHORED: the scaffold op-stub generator declined to emit a stub for this operation because its input is `smithy.api#Unit`, which it does not type yet (see `src/ops/SKIPPED_STUBS.md`), so the operation was left modeled-but-unwired and the framework answered it from the unroutable-operation path — an awsQuery `InvalidAction`, which tells a client the API does not exist rather than naming the condition this operation models.",
+     "tests": 18
+    },
+    {
+     "operation": "EnableMFADevice",
+     "level": "partial",
+     "notes": "Enables one of the account's virtual MFA devices for an IAM user, once the two pass codes the request presents prove the sender holds that device.",
+     "tests": 24,
+     "issues": [
+      {
+       "id": "20261027T214234Z-iam-6-net-new-behavioral-root-causes-enablemfadevice.md",
+       "title": "6 net-new behavioral root causes — EnableMFADevice is a 501 scaffold stub, three refusal messages are emulator prose, CreateRole accepts a trust statement with no Effect, and S3 DeleteObject is never IAM-authorized"
+      }
+     ]
+    },
+    {
+     "operation": "EnableOrganizationsRootCredentialsManagement",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "EnableOrganizationsRootSessions",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "EnableOutboundWebIdentityFederation",
+     "level": "works",
+     "notes": "HAND-AUTHORED: the scaffold op-stub generator declined to emit a stub for this operation because its input is `smithy.api#Unit`, which it does not type yet (see `src/ops/SKIPPED_STUBS.md`), so the operation was left modeled-but-unwired and the framework answered it from the unroutable-operation path — an awsQuery `InvalidAction`, which tells a client the API does not exist rather than naming one of the conditions this operation models.",
+     "tests": 18
+    },
+    {
+     "operation": "GenerateCredentialReport",
+     "level": "works",
+     "notes": "HAND-AUTHORED: the scaffold op-stub generator declined to emit a stub for this operation because its input is `smithy.api#Unit`, which it does not type yet (see `src/ops/SKIPPED_STUBS.md`), so the operation was left modeled-but-unwired and the framework answered it from the unroutable-operation path — an awsQuery `InvalidAction`, which tells a client the API does not exist rather than naming a modelled condition.",
+     "tests": 8
+    },
+    {
+     "operation": "GenerateOrganizationsAccessReport",
+     "level": "works",
+     "notes": "## What this operation answers on the wire",
+     "tests": 1
+    },
+    {
+     "operation": "GenerateServiceLastAccessedDetails",
+     "level": "works",
+     "notes": "Records the service-last-accessed report the request's `Arn` asks for and answers the `JobId` that report is read back by (`GetServiceLastAccessedDetails`, `GetServiceLastAccessedDetailsWithEntities`).",
+     "tests": 9
+    },
+    {
+     "operation": "GetAccessKeyLastUsed",
+     "level": "works",
+     "notes": "Reports when an access key the account holds was last USED to make a signed call, and which service and Region that call went to, beside the name of the IAM user that owns the key.",
+     "tests": 4
+    },
+    {
+     "operation": "GetAccountAuthorizationDetails",
+     "level": "works",
+     "notes": "It reports the account's IAM configuration — every user, group, role and managed policy the account can see, each with the inline and managed policies attached to it — read from `crate::state`, and writes nothing.",
+     "tests": 5
+    },
+    {
+     "operation": "GetAccountPasswordPolicy",
+     "level": "works",
+     "notes": "HAND-AUTHORED: the scaffold op-stub generator declined to emit a stub for this operation because its input is `smithy.api#Unit`, which it does not type yet (see `src/ops/SKIPPED_STUBS.md`), so the operation was left modeled-but-unwired and the framework answered it from the unroutable-operation path — an awsQuery `InvalidAction`, which tells a client the API does not exist rather than naming one of the conditions this operation models.",
+     "tests": 12
+    },
+    {
+     "operation": "GetAccountProperties",
+     "level": "works",
+     "notes": "This operation reports the account-level properties the account has persisted; `PutAccountProperties` is what writes them.",
+     "tests": 11
+    },
+    {
+     "operation": "GetAccountSummary",
+     "level": "works",
+     "notes": "HAND-AUTHORED: the scaffold op-stub generator declined to emit a stub for this operation because its input is `smithy.api#Unit`, which it does not type yet (see `src/ops/SKIPPED_STUBS.md`), so the operation was left modeled-but-unwired and the framework answered it from the unroutable-operation path — an awsQuery `InvalidAction`, which tells a client the API does not exist rather than reporting the account.",
+     "tests": 14
+    },
+    {
+     "operation": "GetContextKeysForCustomPolicy",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 5
+    },
+    {
+     "operation": "GetContextKeysForPrincipalPolicy",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 6
+    },
+    {
+     "operation": "GetCredentialReport",
+     "level": "works",
+     "notes": "HAND-AUTHORED: the scaffold op-stub generator declined to emit a stub for this operation because its input is `smithy.api#Unit`, which it does not type yet (see `src/ops/SKIPPED_STUBS.md`), so the operation was left modeled-but-unwired and the framework answered it from the unroutable-operation path — an awsQuery `InvalidAction`, which tells a client the API does not exist rather than naming one of the conditions this operation models.",
+     "tests": 8
+    },
+    {
+     "operation": "GetDelegationRequest",
+     "level": "works",
+     "notes": "## What this operation answers on the wire",
+     "tests": 6
+    },
+    {
+     "operation": "GetGroup",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 40
+    },
+    {
+     "operation": "GetGroupPolicy",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 13
+    },
+    {
+     "operation": "GetHumanReadableSummary",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 6
+    },
+    {
+     "operation": "GetInstanceProfile",
+     "level": "works",
+     "notes": "This is the reporting half of `CreateInstanceProfile` — it reports the instance profile this service's state holds under the name the request gives, and `NoSuchEntityException` when it holds none.",
+     "tests": 220
+    },
+    {
+     "operation": "GetLoginProfile",
+     "level": "works",
+     "notes": "## Shape of an operation ## Shape of an operation",
+     "tests": 24
+    },
+    {
+     "operation": "GetMFADevice",
+     "level": "works",
+     "notes": "Reports ONE MFA device of a user, and only a FIDO security key: \"for this API, we only accept FIDO security key ARNs\" (`GetMFADeviceRequest$SerialNumber`).",
+     "tests": 5
+    },
+    {
+     "operation": "GetOpenIDConnectProvider",
+     "level": "partial",
+     "notes": "The reporting half of `CreateOpenIDConnectProvider`: a pure read of the provider record the create persisted, resolved by the ARN that create derived.",
+     "tests": 34,
+     "issues": [
+      {
+       "id": "20261202T141841Z-iam-identity-provider-read-paths-answer-with-values.md",
+       "title": "identity-provider read paths answer with values AWS would not serve"
+      }
+     ]
+    },
+    {
+     "operation": "GetOrganizationsAccessReport",
+     "level": "works",
+     "notes": "Reports the Organizations service-last-accessed report job the request's `JobId` names: its creation instant, its `JobStatus` — `IN_PROGRESS` until the generation is due, `COMPLETED` from then on, with that instant as the `JobCompletionDate` — and the access details the report holds. \"To call this operation, you must be signed in to the management account in your organization\", so a caller whose account is not one is refused `AccessDenied` before the job is read; a `JobId` the account has no report job under is a `NoSuchEntityException`.",
+     "tests": 1
+    },
+    {
+     "operation": "GetOutboundWebIdentityFederationInfo",
+     "level": "works",
+     "notes": "HAND-AUTHORED: the scaffold op-stub generator declined to emit a stub for this operation because its input is `smithy.api#Unit`, which it does not type yet (see `src/ops/SKIPPED_STUBS.md`), so the operation was left modeled-but-unwired and the framework answered it from the unroutable-operation path — an awsQuery `InvalidAction`, which tells a client the API does not exist rather than naming one of the conditions this operation models.",
+     "tests": 19
+    },
+    {
+     "operation": "GetPolicy",
+     "level": "works",
+     "notes": "It reports the managed policy the request's ARN names — the account's own (`CreatePolicy`'s record in `crate::state`) or AWS's — and writes nothing.",
+     "tests": 79
+    },
+    {
+     "operation": "GetPolicyVersion",
+     "level": "works",
+     "notes": "It reports ONE version of the managed policy the request's ARN names — the account's own (`CreatePolicy`'s record in `crate::state`) or AWS's — including that version's policy document, and writes nothing.",
+     "tests": 42
+    },
+    {
+     "operation": "GetRole",
+     "level": "partial",
+     "notes": "## Shape of an operation",
+     "tests": 1317,
+     "issues": [
+      {
+       "id": "20261128T135955Z-iam-role-trust-policy-documents-are-re-serialized.md",
+       "title": "role trust-policy documents are re-serialized from parsed JSON instead of returned as stored"
+      }
+     ]
+    },
+    {
+     "operation": "GetRolePolicy",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 197
+    },
+    {
+     "operation": "GetRoleTemplateVersion",
+     "level": "works",
+     "notes": "## What this operation answers on the wire",
+     "tests": 9
+    },
+    {
+     "operation": "GetSAMLProvider",
+     "level": "works",
+     "notes": "Reports the SAML 2.0 identity provider the account holds under the ARN the request names: the metadata document `CreateSAMLProvider` stored, the instants it was created and stops being valid, its encryption setting, the metadata of the private keys uploaded for it, and its tags.",
+     "tests": 15
+    },
+    {
+     "operation": "GetSSHPublicKey",
+     "level": "works",
+     "notes": "Reports ONE SSH public key the named IAM user holds, with its body written in the encoding the request asks for: \"specifies the public key encoding format to use in the response.",
+     "tests": 11
+    },
+    {
+     "operation": "GetServerCertificate",
+     "level": "works",
+     "notes": "Reports one server certificate the account holds: the record `UploadServerCertificate` wrote, resolved by the name that upload gave it.",
+     "tests": 11
+    },
+    {
+     "operation": "GetServiceLastAccessedDetails",
+     "level": "works",
+     "notes": "Serves the service-last-accessed report the request's `JobId` names: the status of its generation, and — once that generation is due — one entry per service the report's resource can reach through its permissions policies, sorted by service namespace, one page at a time.",
+     "tests": 9
+    },
+    {
+     "operation": "GetServiceLastAccessedDetailsWithEntities",
+     "level": "works",
+     "notes": "Serves the status of the report job the request's `JobId` names and, for the one service its `ServiceNamespace` names, the entities (users or roles) that could have used the report resource's permissions to reach that service.",
+     "tests": 5
+    },
+    {
+     "operation": "GetServiceLinkedRoleDeletionStatus",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 9
+    },
+    {
+     "operation": "GetUser",
+     "level": "partial",
+     "notes": "Reports the IAM user record the request addresses — named, or the user the signing access key belongs to.",
+     "tests": 162,
+     "issues": [
+      {
+       "id": "20261102T091623Z-iam-10-net-new-refusal-message-conflict-precedence.md",
+       "title": "10 net-new refusal-message, conflict-precedence and condition-evaluation divergences"
+      }
+     ]
+    },
+    {
+     "operation": "GetUserPolicy",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 35
+    },
+    {
+     "operation": "ListAccessKeys",
+     "level": "works",
+     "notes": "Reports the metadata of the access keys held by the IAM user the request names (or, with no `UserName`, the user the signing key resolves to), paged by `Marker`/ `MaxItems`.",
+     "tests": 127
+    },
+    {
+     "operation": "ListAccountAliases",
+     "level": "works",
+     "notes": "Lists the alias the account holds.",
+     "tests": 12
+    },
+    {
+     "operation": "ListAttachedGroupPolicies",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 17
+    },
+    {
+     "operation": "ListAttachedRolePolicies",
+     "level": "partial",
+     "notes": "## Shape of an operation",
+     "tests": 1012,
+     "issues": [
+      {
+       "id": "20261130T192305Z-iam-role-attached-policy-listing-and-policy-simulation.md",
+       "title": "role attached-policy listing and policy simulation answer with wrong values"
+      }
+     ]
+    },
+    {
+     "operation": "ListAttachedUserPolicies",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 63
+    },
+    {
+     "operation": "ListDelegationRequests",
+     "level": "works",
+     "notes": "## What this operation answers on the wire",
+     "tests": 6
+    },
+    {
+     "operation": "ListEntitiesForPolicy",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 13
+    },
+    {
+     "operation": "ListGroupPolicies",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 13
+    },
+    {
+     "operation": "ListGroups",
+     "level": "partial",
+     "notes": "## Shape of an operation",
+     "tests": 14,
+     "issues": [
+      {
+       "id": "20261126T141645Z-iam-2-net-new-causes-the-accessdenied-authorization.md",
+       "title": "2 net-new causes — the AccessDenied authorization-details trailer is appended to seven denials whose recordings carry none, and minted IAM unique ids/access-key ids are EMULATOR-prefixed instead of AWS's AKIA form"
+      }
+     ]
+    },
+    {
+     "operation": "ListGroupsForUser",
+     "level": "works",
+     "notes": "Reports the groups the IAM user the request names belongs to, in the group collection's own key order and paged by `Marker`/`MaxItems`.",
+     "tests": 48
+    },
+    {
+     "operation": "ListInstanceProfileTags",
+     "level": "works",
+     "notes": "Reports the tags attached to the IAM instance profile the request names, sorted by tag key and paged by `Marker`/`MaxItems`.",
+     "tests": 13
+    },
+    {
+     "operation": "ListInstanceProfiles",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 11
+    },
+    {
+     "operation": "ListInstanceProfilesForRole",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 18
+    },
+    {
+     "operation": "ListMFADeviceTags",
+     "level": "works",
+     "notes": "Reports the tags one virtual MFA device holds: \"lists the tags that are attached to the specified IAM virtual multi-factor authentication (MFA) device.",
+     "tests": 13
+    },
+    {
+     "operation": "ListMFADevices",
+     "level": "works",
+     "notes": "## What this operation answers on the wire",
+     "tests": 18
+    },
+    {
+     "operation": "ListOpenIDConnectProviderTags",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 10
+    },
+    {
+     "operation": "ListOpenIDConnectProviders",
+     "level": "works",
+     "notes": "Reports every IAM OpenID Connect provider resource object the account holds, each as the subset of its attributes `OpenIDConnectProviderListEntry` carries: the ARN that names it.",
+     "tests": 10
+    },
+    {
+     "operation": "ListOrganizationsFeatures",
+     "level": "works",
+     "notes": "Reports the centralized root access features enabled for the organization the account belongs to: the organization's id and the `FeatureType` values currently enabled for it, which `EnableOrganizationsRootCredentialsManagement` and `EnableOrganizationsRootSessions` turn on and their `Disable` counterparts turn off.",
+     "tests": 2
+    },
+    {
+     "operation": "ListPolicies",
+     "level": "partial",
+     "notes": "Lists the managed policies the account can see — its own and AWS's — filtered by scope, path prefix, attachment and usage, and paged with `MaxItems`/`Marker`.",
+     "tests": 24,
+     "issues": [
+      {
+       "id": "20261130T192305Z-iam-bundled-aws-managed-policy-and-service-namespace.md",
+       "title": "bundled AWS-managed-policy and service-namespace reference catalogs carry wrong metadata"
+      }
+     ]
+    },
+    {
+     "operation": "ListPoliciesGrantingServiceAccess",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 6
+    },
+    {
+     "operation": "ListPolicyTags",
+     "level": "works",
+     "notes": "Reports the tags attached to the managed policy the request's `PolicyArn` names, sorted by tag key and paged by `Marker`/`MaxItems`.",
+     "tests": 14
+    },
+    {
+     "operation": "ListPolicyVersions",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 28
+    },
+    {
+     "operation": "ListRolePolicies",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 1953
+    },
+    {
+     "operation": "ListRoleTags",
+     "level": "works",
+     "notes": "Reports the tags attached to the IAM role the request names, sorted by tag key and paged by `Marker`/`MaxItems`.",
+     "tests": 15
+    },
+    {
+     "operation": "ListRoles",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 147
+    },
+    {
+     "operation": "ListSAMLProviderTags",
+     "level": "works",
+     "notes": "Reports the tags attached to the SAML 2.0 identity provider the request's ARN names, sorted by tag key and paged by `Marker`/`MaxItems`.",
+     "tests": 9
+    },
+    {
+     "operation": "ListSAMLProviders",
+     "level": "works",
+     "notes": "Reports every SAML provider resource object the account holds, each as the subset of its attributes `SAMLProviderListEntry` carries: the ARN that names it and its two instants.",
+     "tests": 6
+    },
+    {
+     "operation": "ListSSHPublicKeys",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 15
+    },
+    {
+     "operation": "ListServerCertificateTags",
+     "level": "works",
+     "notes": "Reports the tags attached to the IAM server certificate the request's name addresses, sorted by tag key and paged by `Marker`/`MaxItems`.",
+     "tests": 8
+    },
+    {
+     "operation": "ListServerCertificates",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 5
+    },
+    {
+     "operation": "ListServiceSpecificCredentials",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 19
+    },
+    {
+     "operation": "ListSigningCertificates",
+     "level": "works",
+     "notes": "Reports the signing certificates one IAM user holds, a page at a time: the records `UploadSigningCertificate` wrote and `UpdateSigningCertificate` moved, in the total order of their ids, with an opaque marker when a page does not exhaust them.",
+     "tests": 10
+    },
+    {
+     "operation": "ListUserPolicies",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 105
+    },
+    {
+     "operation": "ListUserTags",
+     "level": "works",
+     "notes": "Reports the tags attached to the IAM user the request names, sorted by tag key and paged by `Marker`/`MaxItems`.",
+     "tests": 37
+    },
+    {
+     "operation": "ListUsers",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 29
+    },
+    {
+     "operation": "ListVirtualMFADevices",
+     "level": "works",
+     "notes": "Reports the virtual MFA devices the ACCOUNT holds — the ones `CreateVirtualMFADevice` recorded — narrowed by whether a user holds each (`$AssignmentStatus`) and paged over the serial numbers they are keyed by.",
+     "tests": 9
+    },
+    {
+     "operation": "PutAccountProperties",
+     "level": "works",
+     "notes": "This operation persists the account-level properties `GetAccountProperties` reports.",
+     "tests": 10
+    },
+    {
+     "operation": "PutGroupPolicy",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 17
+    },
+    {
+     "operation": "PutRolePermissionsBoundary",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 16
+    },
+    {
+     "operation": "PutRolePolicy",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 6470
+    },
+    {
+     "operation": "PutUserPermissionsBoundary",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 17
+    },
+    {
+     "operation": "PutUserPolicy",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 219
+    },
+    {
+     "operation": "RejectDelegationRequest",
+     "level": "works",
+     "notes": "## What this operation answers on the wire",
+     "tests": 3
+    },
+    {
+     "operation": "RemoveClientIDFromOpenIDConnectProvider",
+     "level": "works",
+     "notes": "Takes one client ID out of the `ClientIDList` the named OIDC provider holds, so a later `GetOpenIDConnectProvider` no longer reports it while every other registered client ID keeps its position.",
+     "tests": 8
+    },
+    {
+     "operation": "RemoveRoleFromInstanceProfile",
+     "level": "works",
+     "notes": "Clears the binding `AddRoleToInstanceProfile` wrote, so a later `GetInstanceProfile` reports no role and `DeleteRole`'s conflict guard — which reads the same binding — no longer counts the profile against the role.",
+     "tests": 684
+    },
+    {
+     "operation": "RemoveUserFromGroup",
+     "level": "works",
+     "notes": "Removes the membership that makes the named user a member of the named group, so `GetGroup` stops reporting the user and `ListGroupsForUser` stops reporting the group.",
+     "tests": 58
+    },
+    {
+     "operation": "ResetServiceSpecificCredential",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 4
+    },
+    {
+     "operation": "ResyncMFADevice",
+     "level": "works",
+     "notes": "## What this operation answers on the wire",
+     "tests": 8
+    },
+    {
+     "operation": "SendDelegationToken",
+     "level": "works",
+     "notes": "## What this operation answers on the wire",
+     "tests": 3
+    },
+    {
+     "operation": "SetDefaultPolicyVersion",
+     "level": "works",
+     "notes": "Makes a version the ACCOUNT's own managed policy already carries that policy's default (operative) version, so the version in effect for every entity the policy is attached to changes with it.",
+     "tests": 7
+    },
+    {
+     "operation": "SetSecurityTokenServicePreferences",
+     "level": "works",
+     "notes": "## What this operation answers on the wire",
+     "tests": 7
+    },
+    {
+     "operation": "SimulateCustomPolicy",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 16
+    },
+    {
+     "operation": "SimulatePrincipalPolicy",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 85
+    },
+    {
+     "operation": "TagInstanceProfile",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 14
+    },
+    {
+     "operation": "TagMFADevice",
+     "level": "works",
+     "notes": "Attaches tags to one virtual MFA device the account holds: \"adds one or more tags to an IAM virtual multi-factor authentication (MFA) device.",
+     "tests": 13
+    },
+    {
+     "operation": "TagOpenIDConnectProvider",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 10
+    },
+    {
+     "operation": "TagPolicy",
+     "level": "works",
+     "notes": "The tags supplied here are merged into the persisted customer managed policy in this service's state and read back by `GetPolicy`, after the calling principal's identity-based policies are checked for the action.",
+     "tests": 15
+    },
+    {
+     "operation": "TagRole",
+     "level": "works",
+     "notes": "The tags supplied here are merged into the persisted role in this service's state and read back by `GetRole`.",
+     "tests": 27
+    },
+    {
+     "operation": "TagSAMLProvider",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 8
+    },
+    {
+     "operation": "TagServerCertificate",
+     "level": "works",
+     "notes": "Adds or overwrites the tags of the server certificate the request names, so the merged set is what `GetServerCertificate` and `ListServerCertificateTags` report afterwards.",
+     "tests": 7
+    },
+    {
+     "operation": "TagUser",
+     "level": "works",
+     "notes": "The tags supplied here are merged into the persisted user in this service's state and read back by `GetUser`, after the calling principal's identity-based policies are checked for the action — against a request context carrying the tags this call writes, so a grant conditioned on them decides it.",
+     "tests": 23
+    },
+    {
+     "operation": "UntagInstanceProfile",
+     "level": "works",
+     "notes": "The call is decided against the caller's identity-based policies first (`crate::state::authorization::authorize_written`, handed the keys this request removes), and only then are the tag keys named here dropped from the persisted instance profile in this service's state, what remains being read back by `GetInstanceProfile` and `ListInstanceProfileTags`.",
+     "tests": 8
+    },
+    {
+     "operation": "UntagMFADevice",
+     "level": "works",
+     "notes": "\"Removes the specified tags from the IAM virtual multi-factor authentication (MFA) device\": each tag the device holds whose key the request names is dropped, and every other one keeps its value.",
+     "tests": 9
+    },
+    {
+     "operation": "UntagOpenIDConnectProvider",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 7
+    },
+    {
+     "operation": "UntagPolicy",
+     "level": "works",
+     "notes": "The tags whose keys this call names are dropped from the persisted customer managed policy in this service's state and the remaining set is read back by `GetPolicy` and `ListPolicyTags`.",
+     "tests": 8
+    },
+    {
+     "operation": "UntagRole",
+     "level": "works",
+     "notes": "The tag keys named here are dropped from the persisted role in this service's state, and what remains is read back by `GetRole`.",
+     "tests": 6
+    },
+    {
+     "operation": "UntagSAMLProvider",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 7
+    },
+    {
+     "operation": "UntagServerCertificate",
+     "level": "works",
+     "notes": "Drops from the named server certificate's persisted tag set exactly the tags whose keys the request names, so the surviving set is what `GetServerCertificate` and `ListServerCertificateTags` report afterwards.",
+     "tests": 6
+    },
+    {
+     "operation": "UntagUser",
+     "level": "works",
+     "notes": "The tag keys named here are dropped from the persisted user in this service's state, and what remains is read back by `GetUser` and `ListUserTags` — after the calling principal's identity-based policies are checked for the action, against a request context carrying the keys this call removes.",
+     "tests": 11
+    },
+    {
+     "operation": "UpdateAccessKey",
+     "level": "works",
+     "notes": "Moves one of an IAM user's long-term access keys to the status the request names: the stored `statusType` of that key is replaced, so every later read of the key (`ListAccessKeys`) reports the new status, and nothing else about the key changes.",
+     "tests": 14
+    },
+    {
+     "operation": "UpdateAccountPasswordPolicy",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 12
+    },
+    {
+     "operation": "UpdateAssumeRolePolicy",
+     "level": "works",
+     "notes": "Replaces the trust policy held on the account's own record of a role, so a later `GetRole` (and every other reader of that record) reports the document this call stored, verbatim.",
+     "tests": 49
+    },
+    {
+     "operation": "UpdateDelegationRequest",
+     "level": "works",
+     "notes": "## What this operation answers on the wire",
+     "tests": 2
+    },
+    {
+     "operation": "UpdateGroup",
+     "level": "works",
+     "notes": "Renames and/or re-paths the stored group the request names: the SAME group keeps the id and create date its create minted, carries the name and path the request leaves it under, and takes the ARN those two spell — and every record this service keys by the group's name (its memberships, its embedded policies, its policy attachments) follows the rename with it.",
+     "tests": 8
+    },
+    {
+     "operation": "UpdateLoginProfile",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 6
+    },
+    {
+     "operation": "UpdateOpenIDConnectProviderThumbprint",
+     "level": "works",
+     "notes": "REPLACES the thumbprint list of the OIDC provider the request's ARN names — \"the list that you pass with this operation completely replaces the existing list of thumbprints. (The lists are not merged.)\" — so `GetOpenIDConnectProvider` reports exactly the thumbprints the request carried.",
+     "tests": 6
+    },
+    {
+     "operation": "UpdateRole",
+     "level": "works",
+     "notes": "Changes the description and the maximum session duration held on the account's own record of a role, so a later `GetRole` (and every other reader of that record) reports what this call stored.",
+     "tests": 12
+    },
+    {
+     "operation": "UpdateRoleDescription",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 9
+    },
+    {
+     "operation": "UpdateSAMLProvider",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 9
+    },
+    {
+     "operation": "UpdateSSHPublicKey",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 8
+    },
+    {
+     "operation": "UpdateServerCertificate",
+     "level": "works",
+     "notes": "Renames and/or re-paths the stored server certificate the request names: the SAME certificate keeps the id its upload minted, the instant it was uploaded and the PEM material and tags it holds, carries the name and path the request leaves it under, and takes the ARN those two spell.",
+     "tests": 5
+    },
+    {
+     "operation": "UpdateServiceSpecificCredential",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 7
+    },
+    {
+     "operation": "UpdateSigningCertificate",
+     "level": "works",
+     "notes": "Moves ONE signing certificate's status between the values `statusType` declares, leaving every other member of the record `UploadSigningCertificate` wrote as the account holds it.",
+     "tests": 8
+    },
+    {
+     "operation": "UpdateUser",
+     "level": "works",
+     "notes": "Moves the user the request names to a new name, a new path, or both, keeping the user it already is: \"the user's unique identifier remains the same\", so its `UserId`, its credentials, its policies, its group memberships and its console password travel with it, while the ARN — built from the path and the name — follows the new values.",
+     "tests": 10
+    },
+    {
+     "operation": "UploadSSHPublicKey",
+     "level": "works",
+     "notes": "## Shape of an operation",
+     "tests": 23
+    },
+    {
+     "operation": "UploadServerCertificate",
+     "level": "works",
+     "notes": "Stores a server certificate under the account: the certificate is named by its `ServerCertificateName`, its ARN is derived from that name and its path, the PEM body it carries is what its expiration is read from, and the record this writes is what `GetServerCertificate` reports.",
+     "tests": 18
+    },
+    {
+     "operation": "UploadSigningCertificate",
+     "level": "works",
+     "notes": "Stores an X.509 signing certificate under one IAM user: the certificate is named by an id minted here, its body is kept verbatim, its status starts out `Active`, and the record this writes is what `ListSigningCertificates` reports, `UpdateSigningCertificate` moves and `DeleteSigningCertificate` removes.",
+     "tests": 13
     }
    ]
   },
@@ -4917,6 +6993,140 @@
      "level": "works",
      "notes": "\"Validates the configuration and connectivity of a cloud connector\": the findings a validation of the connector a `CloudConnectorId` names reports, read out of what the connector persisted and what IAM answers about the role it holds.",
      "tests": 6
+    }
+   ]
+  },
+  {
+   "service": "sts",
+   "name": "AWS Security Token Service",
+   "operations": [
+    {
+     "operation": "AssumeRole",
+     "level": "partial",
+     "notes": "Mints a role session: a NEW credential from the emulator's credential store, kept in this service's session registry under the access key id it was minted with, so `GetCallerIdentity` signed with it reports the assumed-role identity and `GetAccessKeyInfo` reports the role's account.",
+     "tests": 664,
+     "issues": [
+      {
+       "id": "20261025T131636Z-sts-session-revocation-is-a-no-op-an.md",
+       "title": "session revocation is a no-op — an explicit Deny conditioned on aws:TokenIssueTime (the AWSRevokeOlderSessions lever) never refuses an already-issued session's downstream call"
+      },
+      {
+       "id": "20261027T130805Z-sts-5-net-new-behavioral-root-causes-temporary.md",
+       "title": "5 net-new behavioral root causes — temporary credentials are not ASIA-class, session tags never reach aws:PrincipalTag, role-chain transitive-tag and SourceIdentity legs never converge, and presigned GetCallerIdentity is expired with SignatureDoesNotMatch"
+      }
+     ]
+    },
+    {
+     "operation": "AssumeRoleWithSAML",
+     "level": "works",
+     "notes": "Federates a SAML 2.0 identity into a role session: the presented authentication response is VERIFIED against the keys the SAML provider the request names publishes in IAM and, when the provider really issued it, exchanged for a session of the role the request names — recorded in this service's registry like every other session, so `GetCallerIdentity` under the credential reports the assumed-role identity.",
+     "tests": 11
+    },
+    {
+     "operation": "AssumeRoleWithWebIdentity",
+     "level": "partial",
+     "notes": "Federates a web identity into a role session: the presented token is VERIFIED and, when the provider the account registered for its issuer really issued it, exchanged for a session of the role the request names — recorded in this service's registry like every other session, so `GetCallerIdentity` under the credential reports the assumed-role identity.",
+     "tests": 27,
+     "issues": [
+      {
+       "id": "20261029T182307Z-sts-3-net-new-behavioral-root-causes-the.md",
+       "title": "3 net-new behavioral root causes — the deleted-OIDC-provider refusal is emulator prose, aws:userid is the bare RoleId without the session name, and aws:PrincipalArn never decides anything"
+      }
+     ]
+    },
+    {
+     "operation": "AssumeRoot",
+     "level": "works",
+     "notes": "Launches a PRIVILEGED ROOT session on a member account of the caller's organization: a credential that speaks for that account's root user, scoped to the AWS-managed task policy the request names.",
+     "tests": 3
+    },
+    {
+     "operation": "DecodeAuthorizationMessage",
+     "level": "partial",
+     "notes": "Decodes an encoded authorization message this account issued: the opaque blob an authorization failure hands a caller names a decision recorded in this service's registry, and this operation answers that decision's document.",
+     "tests": 9,
+     "issues": [
+      {
+       "id": "20261127T102610Z-sts-a-correctly-signed-query-request-that-carries.md",
+       "title": "a correctly signed Query request that carries an HTTP Origin header is refused 403 SignatureDoesNotMatch"
+      }
+     ]
+    },
+    {
+     "operation": "GetAccessKeyInfo",
+     "level": "works",
+     "notes": "Reports the account an access key id belongs to, read from this service's session registry: the account of the session that key was minted for — the role's account for an `AssumeRole` session, the caller's for a `GetSessionToken` or `GetFederationToken` one.",
+     "tests": 8
+    },
+    {
+     "operation": "GetCallerIdentity",
+     "level": "works",
+     "notes": "Reports the identity the request's credential speaks for: the access key id in the request's SigV4 `Credential=` scope is looked up in this service's session registry, so a request signed with a credential `AssumeRole` / `GetSessionToken` / `GetFederationToken` minted reports THAT session's identity, and one signed with a long-term key reports the ambient identity.",
+     "tests": 5249
+    },
+    {
+     "operation": "GetCertificate",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "GetDelegatedAccessToken",
+     "level": "works",
+     "notes": "Exchanges a trade-in token for credentials of the principal that token stands for.",
+     "tests": 4
+    },
+    {
+     "operation": "GetFederationToken",
+     "level": "partial",
+     "notes": "Mints a session credential for a federated user: a NEW credential from the emulator's credential store, recorded in this service's session registry against the federated user it names, so `GetCallerIdentity` signed with it reports `<account>:<Name>` and the federated-user ARN.",
+     "tests": 26,
+     "issues": [
+      {
+       "id": "20261113T073604Z-sts-a-getfederationtoken-session-policy-refusal-is-attributed.md",
+       "title": "a GetFederationToken session-policy refusal is attributed to \"no identity-based policy\" instead of \"no session policy\", so the AccessDenied message for a federated-user session is wrong"
+      }
+     ]
+    },
+    {
+     "operation": "GetScopedCredentials",
+     "level": "works",
+     "notes": "The scope-down of the CALLING session: this operation vends another credential for the session its caller presented, narrowed by one more scope down policy and lasting no longer than that session has left.",
+     "tests": 0
+    },
+    {
+     "operation": "GetSessionToken",
+     "level": "partial",
+     "notes": "Mints a session credential for the identity that called it: a NEW credential from the emulator's credential store, recorded in this service's session registry against the CALLER's own identity, so `GetCallerIdentity` signed with it reports the original caller rather than an assumed role.",
+     "tests": 27,
+     "issues": [
+      {
+       "id": "20261115T051545Z-sts-getsessiontoken-mints-an-emul-class-accesskeyid-instead.md",
+       "title": "GetSessionToken mints an EMUL-class AccessKeyId instead of an STS temporary ASIA key id"
+      },
+      {
+       "id": "20261122T123340Z-sts-2-net-new-causes-getsessiontoken-and-getfederationtoken.md",
+       "title": "2 net-new causes — GetSessionToken and GetFederationToken mint EMULATOR-class AccessKeyIds instead of the ASIA temporary-credential class at the input-boundary values"
+      }
+     ]
+    },
+    {
+     "operation": "GetTrustBundles",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
+    },
+    {
+     "operation": "GetWebIdentityToken",
+     "level": "works",
+     "notes": "Vends a signed JSON Web Token for the identity that called it, against the OUTBOUND web identity issuer the account was given when it enabled the feature.",
+     "tests": 14
+    },
+    {
+     "operation": "IssueWorkloadIdentityContext",
+     "level": "none",
+     "notes": "A scaffolded stub: the emulator answers 501 NotImplemented.",
+     "tests": 0
     }
    ]
   },

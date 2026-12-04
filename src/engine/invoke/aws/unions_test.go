@@ -9,6 +9,8 @@ import (
 	"testing"
 
 	awssdk "github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider"
+	cognitodocument "github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider/document"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
 	"github.com/aws/aws-sdk-go-v2/service/ssm"
@@ -137,6 +139,36 @@ func TestEncodeOutputWritesAnUnknownMemberOfAnyService(t *testing.T) {
 	}
 }
 
+func TestDecodeInputReadsADocumentAsAnyJSON(t *testing.T) {
+	var input cognitoidentityprovider.CompleteWebAuthnRegistrationInput
+	raw := json.RawMessage(`{"AccessToken":"t","Credential":{"id":"abc","response":{"n":1}}}`)
+
+	if err := decodeInput(raw, &input); err != nil {
+		t.Fatal(err)
+	}
+
+	credential, err := input.Credential.MarshalSmithyDocument()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(credential) != `{"id":"abc","response":{"n":1}}` {
+		t.Errorf("Credential = %s, want the JSON sent", credential)
+	}
+}
+
+func TestEncodeValueWritesADocumentAsItsJSON(t *testing.T) {
+	value := cognitodocument.NewLazyDocument(map[string]any{"id": "abc"})
+
+	encoded, err := json.Marshal(unions.encodeValue(reflect.ValueOf(&value).Elem()))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if string(encoded) != `{"id":"abc"}` {
+		t.Errorf("encoded = %s, want {\"id\":\"abc\"}", encoded)
+	}
+}
+
 func TestUnionsRoundTrip(t *testing.T) {
 	raw := `{"Id":"m","Filter":{"And":{"AccessPointArn":null,"Prefix":"a/","Tags":null}}}`
 	var configuration types.MetricsConfiguration
@@ -175,6 +207,9 @@ func TestUnionsCoverEveryOperation(t *testing.T) {
 		switch typ.Kind() {
 		case reflect.Interface:
 			if typ.Implements(readerType) {
+				return nil
+			}
+			if _, isDocument := documents[typ]; isDocument {
 				return nil
 			}
 			if _, found := unions.byInterface[typ]; !found {

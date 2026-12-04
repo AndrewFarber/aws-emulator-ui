@@ -11,6 +11,8 @@ import (
 
 	cwtypes "github.com/aws/aws-sdk-go-v2/service/cloudwatch/types"
 	logstypes "github.com/aws/aws-sdk-go-v2/service/cloudwatchlogs/types"
+	cognitodocument "github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider/document"
+	iamtypes "github.com/aws/aws-sdk-go-v2/service/iam/types"
 	s3types "github.com/aws/aws-sdk-go-v2/service/s3/types"
 	ssmtypes "github.com/aws/aws-sdk-go-v2/service/ssm/types"
 	xraytypes "github.com/aws/aws-sdk-go-v2/service/xray/types"
@@ -77,6 +79,18 @@ var unions = newUnionTable(
 		&cwtypes.EvaluationWindowMemberSlidingWindow{},
 		&cwtypes.EvaluationWindowMemberWallClockWindow{},
 	),
+	unionOf[iamtypes.WorkloadIdentityOutboundSignerConfiguration](
+		&iamtypes.WorkloadIdentityOutboundSignerConfigurationMemberX509{},
+	),
+	unionOf[iamtypes.WorkloadIdentityOutboundSignerDetailConfiguration](
+		&iamtypes.WorkloadIdentityOutboundSignerDetailConfigurationMemberJwt{},
+		&iamtypes.WorkloadIdentityOutboundSignerDetailConfigurationMemberX509{},
+	),
+	unionOf[iamtypes.PolicyIdentifier](
+		&iamtypes.PolicyIdentifierMemberInlinePolicyIdentifier{},
+		&iamtypes.PolicyIdentifierMemberPolicyArn{},
+		&iamtypes.PolicyIdentifierMemberPolicyType{},
+	),
 )
 
 // unknownUnionMemberTypes are the SDK's variants for a member it doesn't
@@ -84,10 +98,24 @@ var unions = newUnionTable(
 // Each has a Tag (the member's name) and a Value (its raw JSON).
 var unknownUnionMemberTypes = map[reflect.Type]bool{
 	reflect.TypeFor[*cwtypes.UnknownUnionMember]():   true,
+	reflect.TypeFor[*iamtypes.UnknownUnionMember]():  true,
 	reflect.TypeFor[*logstypes.UnknownUnionMember](): true,
 	reflect.TypeFor[*s3types.UnknownUnionMember]():   true,
 	reflect.TypeFor[*ssmtypes.UnknownUnionMember]():  true,
 	reflect.TypeFor[*xraytypes.UnknownUnionMember](): true,
+}
+
+// documents lists the SDK's document types, its way of carrying any JSON
+// value, one per service package that has them, with the constructor that
+// wraps a decoded value. Like unions, they are interfaces: a test checks
+// every interface an operation reaches is one or the other.
+var documents = map[reflect.Type]func(value any) any{
+	reflect.TypeFor[cognitodocument.Interface](): func(value any) any { return cognitodocument.NewLazyDocument(value) },
+}
+
+// smithyDocument is what every document type can do: write its JSON.
+type smithyDocument interface {
+	MarshalSmithyDocument() ([]byte, error)
 }
 
 // union is one union: its interface type and its variants by member name.
@@ -149,7 +177,9 @@ func (u *unionTable) reachesLocked(t reflect.Type, visiting map[reflect.Type]boo
 	reaches := false
 	switch t.Kind() {
 	case reflect.Interface:
-		_, reaches = u.byInterface[t]
+		_, isDocument := documents[t]
+		_, isUnion := u.byInterface[t]
+		reaches = isDocument || isUnion
 	case reflect.Pointer, reflect.Slice, reflect.Array, reflect.Map:
 		reaches = u.reachesLocked(t.Elem(), visiting)
 	case reflect.Struct:
@@ -215,6 +245,9 @@ func (u *unionTable) decodeValue(raw json.RawMessage, into reflect.Value, path s
 		into.Set(decoded)
 		return nil
 	case reflect.Interface:
+		if newDocument, isDocument := documents[into.Type()]; isDocument {
+			return decodeDocument(raw, into, newDocument, path)
+		}
 		return u.decodeUnion(raw, into, path)
 	default:
 		return decodeStrict(raw, into.Addr().Interface(), path)
@@ -238,6 +271,37 @@ func (u *unionTable) decodeStruct(raw json.RawMessage, into reflect.Value, path 
 		}
 	}
 	return nil
+}
+
+// decodeDocument decodes any JSON value into a document.
+func decodeDocument(raw json.RawMessage, into reflect.Value, newDocument func(any) any, path string) error {
+	var value any
+	if err := decodeStrict(raw, &value, path); err != nil {
+		return err
+	}
+	into.Set(reflect.ValueOf(newDocument(value)))
+	return nil
+}
+
+// encodeDocument returns a document's JSON value. A document that can't
+// write itself is written as null rather than failing the whole output.
+func encodeDocument(value reflect.Value) any {
+	if value.IsNil() {
+		return nil
+	}
+	document, ok := value.Interface().(smithyDocument)
+	if !ok {
+		return nil
+	}
+	encoded, err := document.MarshalSmithyDocument()
+	if err != nil {
+		return nil
+	}
+	var decoded any
+	if err := json.Unmarshal(encoded, &decoded); err != nil {
+		return nil
+	}
+	return decoded
 }
 
 // decodeUnion decodes {"Member": value} into the union's variant for Member.
@@ -312,6 +376,9 @@ func (u *unionTable) encodeValue(value reflect.Value) any {
 		}
 		return entries
 	case reflect.Interface:
+		if _, isDocument := documents[value.Type()]; isDocument {
+			return encodeDocument(value)
+		}
 		return u.encodeUnion(value)
 	default:
 		return value.Interface()

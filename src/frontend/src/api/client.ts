@@ -2651,3 +2651,1298 @@ function toTraceServiceEdge(edge: {
     averageSeconds: calls > 0 ? totalSeconds / calls : undefined,
   }
 }
+
+// --- STS ---
+
+/** Who the instance's calls are signed as, from GetCallerIdentity. */
+export type CallerIdentity = { account: string; arn: string; userId: string }
+
+/** A role that can be picked to assume, from IAM's ListRoles. */
+export type AssumableRole = { name: string; arn: string; path: string }
+
+/**
+ * Temporary credentials. The secret access key and session token must stay
+ * in a component's local state: never in the query cache.
+ */
+export type TemporaryCredentials = {
+  accessKeyId: string
+  secretAccessKey: string
+  sessionToken: string
+  expiration?: string
+}
+
+/** A role session, from AssumeRole. */
+export type AssumedRole = {
+  arn: string
+  assumedRoleId: string
+  credentials: TemporaryCredentials
+}
+
+/** What AssumeRole needs: the role, a session name, a lifetime and an optional session policy. */
+export type AssumeRoleRequest = {
+  roleArn: string
+  sessionName: string
+  durationSeconds: number
+  /** A session policy document (JSON), which narrows what the session may do. */
+  policy?: string
+}
+
+// The parts of STS's (and IAM's ListRoles') outputs the UI reads, as the
+// engine encodes them: member names as keys, timestamps as ISO strings.
+type StsGetCallerIdentityOutput = { Account: string; Arn: string; UserId: string }
+type StsCredentials = {
+  AccessKeyId: string
+  SecretAccessKey: string
+  SessionToken: string
+  Expiration: string | null
+}
+type StsAssumeRoleOutput = {
+  AssumedRoleUser: { Arn: string; AssumedRoleId: string }
+  Credentials: StsCredentials
+}
+type StsGetSessionTokenOutput = { Credentials: StsCredentials }
+type StsListRolesOutput = {
+  Roles: { RoleName: string; Arn: string; Path: string }[] | null
+  IsTruncated: boolean | null
+  Marker: string | null
+}
+
+/** Temporary credentials in the UI's shape. */
+function toTemporaryCredentials(credentials: StsCredentials): TemporaryCredentials {
+  return {
+    accessKeyId: credentials.AccessKeyId,
+    secretAccessKey: credentials.SecretAccessKey,
+    sessionToken: credentials.SessionToken,
+    expiration: credentials.Expiration ?? undefined,
+  }
+}
+
+export const sts = {
+  /** The account, ARN and user ID the instance's calls are signed as. */
+  getCallerIdentity: async (instance: string): Promise<CallerIdentity> => {
+    const output = await call<StsGetCallerIdentityOutput>(instance, "sts", "GetCallerIdentity")
+    return { account: output.Account, arn: output.Arn, userId: output.UserId }
+  },
+
+  /** Every IAM role, by name, following the list's pages. */
+  listRoles: async (instance: string): Promise<AssumableRole[]> => {
+    const roles: AssumableRole[] = []
+    let marker: string | undefined
+    do {
+      const output: StsListRolesOutput = await call(instance, "iam", "ListRoles", {
+        MaxItems: 100,
+        ...(marker ? { Marker: marker } : {}),
+      })
+      for (const role of output.Roles ?? []) {
+        roles.push({ name: role.RoleName, arn: role.Arn, path: role.Path })
+      }
+      marker = output.IsTruncated ? (output.Marker ?? undefined) : undefined
+    } while (marker)
+    return roles.sort((a, b) => a.name.localeCompare(b.name))
+  },
+
+  /** Starts a role session and returns its temporary credentials. */
+  assumeRole: async (instance: string, request: AssumeRoleRequest): Promise<AssumedRole> => {
+    const output = await call<StsAssumeRoleOutput>(instance, "sts", "AssumeRole", {
+      RoleArn: request.roleArn,
+      RoleSessionName: request.sessionName,
+      DurationSeconds: request.durationSeconds,
+      ...(request.policy ? { Policy: request.policy } : {}),
+    })
+    return {
+      arn: output.AssumedRoleUser.Arn,
+      assumedRoleId: output.AssumedRoleUser.AssumedRoleId,
+      credentials: toTemporaryCredentials(output.Credentials),
+    }
+  },
+
+  /** Temporary credentials for the caller itself. */
+  getSessionToken: async (
+    instance: string,
+    durationSeconds: number,
+  ): Promise<TemporaryCredentials> => {
+    const output = await call<StsGetSessionTokenOutput>(instance, "sts", "GetSessionToken", {
+      DurationSeconds: durationSeconds,
+    })
+    return toTemporaryCredentials(output.Credentials)
+  },
+
+  /** The account an access key ID belongs to. */
+  getAccessKeyInfo: async (instance: string, accessKeyId: string): Promise<string> => {
+    const output = await call<{ Account: string }>(instance, "sts", "GetAccessKeyInfo", {
+      AccessKeyId: accessKeyId,
+    })
+    return output.Account
+  },
+
+  /** The decision document an encoded authorization failure message stands for. */
+  decodeAuthorizationMessage: async (instance: string, message: string): Promise<string> => {
+    const output = await call<{ DecodedMessage: string }>(
+      instance,
+      "sts",
+      "DecodeAuthorizationMessage",
+      { EncodedMessage: message },
+    )
+    return output.DecodedMessage
+  },
+}
+
+// --- IAM ---
+
+/** A user, as the list and its page show it. */
+export type IamUser = {
+  name: string
+  id: string
+  arn: string
+  path: string
+  created?: string
+}
+
+/** A role, with its trust policy decoded and pretty-printed. */
+export type IamRole = {
+  name: string
+  id: string
+  arn: string
+  path: string
+  description?: string
+  created?: string
+  maxSessionSeconds?: number
+  /** Who may assume the role: the assume-role policy document, as readable JSON. */
+  trustPolicy: string
+}
+
+/** A managed policy: customer managed (this account's) or AWS managed. */
+export type IamPolicy = {
+  name: string
+  id: string
+  arn: string
+  path: string
+  description?: string
+  defaultVersion: string
+  attachmentCount: number
+  /** Whether AWS manages the policy, so it can be attached but not changed. */
+  awsManaged: boolean
+  created?: string
+  updated?: string
+}
+
+/** An access key, without its secret: AWS shows the secret only when the key is made. */
+export type AccessKey = { id: string; status: string; created?: string }
+
+/** A new access key with its secret, which can't be read again later. */
+export type NewAccessKey = { id: string; secret: string }
+
+/** A managed policy attached to a user or role. */
+export type AttachedPolicy = { name: string; arn: string }
+
+/** One version of a managed policy. */
+export type PolicyVersion = { id: string; isDefault: boolean; created?: string }
+
+/** The users, roles and groups a managed policy is attached to, by name. */
+export type PolicyEntities = { users: string[]; roles: string[]; groups: string[] }
+
+/** One action and resource the policy simulator evaluated. */
+export type SimulationResult = {
+  action: string
+  resource: string
+  /** allowed, explicitDeny or implicitDeny. */
+  decision: string
+  /** The IDs of the policies whose statements decided it. */
+  matchedPolicies: string[]
+}
+
+/** A user or a role: who policies are attached to and put in. */
+export type IamPrincipal = { type: "user" | "role"; name: string }
+
+// The parts of IAM's outputs the UI reads, as the engine encodes them.
+type IamUserJson = {
+  UserName: string
+  UserId: string
+  Arn: string
+  Path: string | null
+  CreateDate: string | null
+}
+type IamRoleJson = {
+  RoleName: string
+  RoleId: string
+  Arn: string
+  Path: string | null
+  Description: string | null
+  CreateDate: string | null
+  MaxSessionDuration: number | null
+  AssumeRolePolicyDocument: string | null
+}
+type IamPolicyJson = {
+  PolicyName: string
+  PolicyId: string
+  Arn: string
+  Path: string | null
+  Description: string | null
+  DefaultVersionId: string | null
+  AttachmentCount: number | null
+  CreateDate: string | null
+  UpdateDate: string | null
+}
+type IamPolicyVersionJson = {
+  VersionId: string
+  IsDefaultVersion: boolean | null
+  CreateDate: string | null
+  Document: string | null
+}
+/** Every IAM list output pages with these. */
+type IamPagedJson = { IsTruncated: boolean | null; Marker: string | null }
+
+/** The operations and member name that differ between a user and a role. */
+const principalOperations = {
+  user: {
+    nameMember: "UserName",
+    listAttached: "ListAttachedUserPolicies",
+    attach: "AttachUserPolicy",
+    detach: "DetachUserPolicy",
+    listInline: "ListUserPolicies",
+    getInline: "GetUserPolicy",
+    putInline: "PutUserPolicy",
+    deleteInline: "DeleteUserPolicy",
+  },
+  role: {
+    nameMember: "RoleName",
+    listAttached: "ListAttachedRolePolicies",
+    attach: "AttachRolePolicy",
+    detach: "DetachRolePolicy",
+    listInline: "ListRolePolicies",
+    getInline: "GetRolePolicy",
+    putInline: "PutRolePolicy",
+    deleteInline: "DeleteRolePolicy",
+  },
+} as const
+
+/** The input member that names a principal, such as { UserName: "app" }. */
+function principalInput(principal: IamPrincipal): Record<string, string> {
+  return { [principalOperations[principal.type].nameMember]: principal.name }
+}
+
+/** Calls an IAM list operation page by page and gathers each page's items. */
+async function listIamPages<O extends IamPagedJson, T>(
+  instance: string,
+  operation: string,
+  input: object,
+  items: (output: O) => T[] | null,
+): Promise<T[]> {
+  const all: T[] = []
+  let marker: string | undefined
+  do {
+    const output: O = await call(instance, "iam", operation, {
+      ...input,
+      ...(marker ? { Marker: marker } : {}),
+    })
+    all.push(...(items(output) ?? []))
+    marker = output.IsTruncated ? (output.Marker ?? undefined) : undefined
+  } while (marker)
+  return all
+}
+
+/**
+ * A policy document as readable JSON. IAM returns documents URL-encoded, so
+ * this decodes them first; text that isn't JSON comes back as it is.
+ */
+export function readablePolicyDocument(document: string): string {
+  let text = document
+  try {
+    text = decodeURIComponent(document)
+  } catch {
+    // Not URL-encoded after all; keep it as it is.
+  }
+  try {
+    return JSON.stringify(JSON.parse(text), null, 2)
+  } catch {
+    return text
+  }
+}
+
+function toIamUser(u: IamUserJson): IamUser {
+  return {
+    name: u.UserName,
+    id: u.UserId,
+    arn: u.Arn,
+    path: u.Path ?? "/",
+    created: u.CreateDate ?? undefined,
+  }
+}
+
+function toIamRole(r: IamRoleJson): IamRole {
+  return {
+    name: r.RoleName,
+    id: r.RoleId,
+    arn: r.Arn,
+    path: r.Path ?? "/",
+    description: r.Description || undefined,
+    created: r.CreateDate ?? undefined,
+    maxSessionSeconds: r.MaxSessionDuration ?? undefined,
+    trustPolicy: readablePolicyDocument(r.AssumeRolePolicyDocument ?? ""),
+  }
+}
+
+function toIamPolicy(p: IamPolicyJson): IamPolicy {
+  return {
+    name: p.PolicyName,
+    id: p.PolicyId,
+    arn: p.Arn,
+    path: p.Path ?? "/",
+    description: p.Description || undefined,
+    defaultVersion: p.DefaultVersionId ?? "",
+    attachmentCount: p.AttachmentCount ?? 0,
+    awsManaged: p.Arn.startsWith("arn:aws:iam::aws:"),
+    created: p.CreateDate ?? undefined,
+    updated: p.UpdateDate ?? undefined,
+  }
+}
+
+/** Managed policies of one scope: Local (this account's) or AWS. */
+async function listPoliciesInScope(instance: string, scope: "Local" | "AWS") {
+  const policies = await listIamPages(
+    instance,
+    "ListPolicies",
+    { Scope: scope },
+    (o: IamPagedJson & { Policies: IamPolicyJson[] | null }) => o.Policies,
+  )
+  return policies.map(toIamPolicy).sort((a, b) => a.name.localeCompare(b.name))
+}
+
+export const iam = {
+  /** The account the instance runs as, from the calling user's ARN. */
+  accountId: async (instance: string): Promise<string> => {
+    const output = await call<{ User: IamUserJson }>(instance, "iam", "GetUser", {})
+    // An ARN is arn:partition:service:region:account:resource.
+    return output.User.Arn.split(":")[4] ?? ""
+  },
+
+  /** Every user, by name. */
+  listUsers: async (instance: string): Promise<IamUser[]> => {
+    const users = await listIamPages(
+      instance,
+      "ListUsers",
+      {},
+      (o: IamPagedJson & { Users: IamUserJson[] | null }) => o.Users,
+    )
+    return users.map(toIamUser).sort((a, b) => a.name.localeCompare(b.name))
+  },
+
+  getUser: async (instance: string, user: string): Promise<IamUser> => {
+    const output = await call<{ User: IamUserJson }>(instance, "iam", "GetUser", { UserName: user })
+    return toIamUser(output.User)
+  },
+
+  /** Creates a user; no path means AWS's default, /. */
+  createUser: (instance: string, user: { name: string; path?: string }) =>
+    call(instance, "iam", "CreateUser", {
+      UserName: user.name,
+      ...(user.path ? { Path: user.path } : {}),
+    }),
+
+  /**
+   * Deletes a user. AWS refuses while it has access keys, policies or groups,
+   * so with removeAccess this removes those first.
+   */
+  deleteUser: async (instance: string, user: string, removeAccess: boolean) => {
+    if (removeAccess) {
+      const principal: IamPrincipal = { type: "user", name: user }
+      for (const key of await iam.listAccessKeys(instance, user)) {
+        await iam.deleteAccessKey(instance, user, key.id)
+      }
+      await iam.removePolicies(instance, principal)
+      for (const group of await iam.listGroupsForUser(instance, user)) {
+        await call(instance, "iam", "RemoveUserFromGroup", { UserName: user, GroupName: group })
+      }
+    }
+    await call(instance, "iam", "DeleteUser", { UserName: user })
+  },
+
+  /** The names of the groups a user belongs to. */
+  listGroupsForUser: async (instance: string, user: string): Promise<string[]> => {
+    const groups = await listIamPages(
+      instance,
+      "ListGroupsForUser",
+      { UserName: user },
+      (o: IamPagedJson & { Groups: { GroupName: string }[] | null }) => o.Groups,
+    )
+    return groups.map((g) => g.GroupName).sort()
+  },
+
+  listAccessKeys: async (instance: string, user: string): Promise<AccessKey[]> => {
+    type IamAccessKeyJson = {
+      AccessKeyId: string
+      Status: string | null
+      CreateDate: string | null
+    }
+    const keys = await listIamPages(
+      instance,
+      "ListAccessKeys",
+      { UserName: user },
+      (o: IamPagedJson & { AccessKeyMetadata: IamAccessKeyJson[] | null }) => o.AccessKeyMetadata,
+    )
+    return keys.map((k) => ({
+      id: k.AccessKeyId,
+      status: k.Status ?? "",
+      created: k.CreateDate ?? undefined,
+    }))
+  },
+
+  /** Creates an access key and returns its secret, which AWS shows only this once. */
+  createAccessKey: async (instance: string, user: string): Promise<NewAccessKey> => {
+    const output = await call<{ AccessKey: { AccessKeyId: string; SecretAccessKey: string } }>(
+      instance,
+      "iam",
+      "CreateAccessKey",
+      { UserName: user },
+    )
+    return { id: output.AccessKey.AccessKeyId, secret: output.AccessKey.SecretAccessKey }
+  },
+
+  /** Makes an access key Active or Inactive. */
+  updateAccessKey: (instance: string, user: string, key: string, status: string) =>
+    call(instance, "iam", "UpdateAccessKey", { UserName: user, AccessKeyId: key, Status: status }),
+
+  deleteAccessKey: (instance: string, user: string, key: string) =>
+    call(instance, "iam", "DeleteAccessKey", { UserName: user, AccessKeyId: key }),
+
+  /** Every role, by name. */
+  listRoles: async (instance: string): Promise<IamRole[]> => {
+    const roles = await listIamPages(
+      instance,
+      "ListRoles",
+      {},
+      (o: IamPagedJson & { Roles: IamRoleJson[] | null }) => o.Roles,
+    )
+    return roles.map(toIamRole).sort((a, b) => a.name.localeCompare(b.name))
+  },
+
+  getRole: async (instance: string, role: string): Promise<IamRole> => {
+    const output = await call<{ Role: IamRoleJson }>(instance, "iam", "GetRole", { RoleName: role })
+    return toIamRole(output.Role)
+  },
+
+  /** Creates a role that the principals in its trust policy may assume. */
+  createRole: (
+    instance: string,
+    role: { name: string; description?: string; trustPolicy: string },
+  ) =>
+    call(instance, "iam", "CreateRole", {
+      RoleName: role.name,
+      AssumeRolePolicyDocument: role.trustPolicy,
+      ...(role.description ? { Description: role.description } : {}),
+    }),
+
+  /** Replaces who may assume a role. */
+  updateTrustPolicy: (instance: string, role: string, trustPolicy: string) =>
+    call(instance, "iam", "UpdateAssumeRolePolicy", {
+      RoleName: role,
+      PolicyDocument: trustPolicy,
+    }),
+
+  /**
+   * Deletes a role. AWS refuses while it has policies or is in an instance
+   * profile, so with removeAccess this removes those first.
+   */
+  deleteRole: async (instance: string, role: string, removeAccess: boolean) => {
+    if (removeAccess) {
+      await iam.removePolicies(instance, { type: "role", name: role })
+      const profiles = await listIamPages(
+        instance,
+        "ListInstanceProfilesForRole",
+        { RoleName: role },
+        (o: IamPagedJson & { InstanceProfiles: { InstanceProfileName: string }[] | null }) =>
+          o.InstanceProfiles,
+      )
+      for (const profile of profiles) {
+        await call(instance, "iam", "RemoveRoleFromInstanceProfile", {
+          RoleName: role,
+          InstanceProfileName: profile.InstanceProfileName,
+        })
+      }
+    }
+    await call(instance, "iam", "DeleteRole", { RoleName: role })
+  },
+
+  /** Managed policies: this account's, and AWS's too when asked. */
+  listPolicies: async (instance: string, includeAwsManaged: boolean): Promise<IamPolicy[]> => {
+    const local = await listPoliciesInScope(instance, "Local")
+    if (!includeAwsManaged) return local
+    const aws = await listPoliciesInScope(instance, "AWS")
+    return [...local, ...aws]
+  },
+
+  /** A managed policy by name: this account's first, else AWS's. */
+  findPolicy: async (instance: string, name: string): Promise<IamPolicy> => {
+    const local = await listPoliciesInScope(instance, "Local")
+    const found =
+      local.find((p) => p.name === name) ??
+      (await listPoliciesInScope(instance, "AWS")).find((p) => p.name === name)
+    if (!found) {
+      throw new Error(`No managed policy is named ${name}.`)
+    }
+    // GetPolicy has the description, which ListPolicies leaves out.
+    const output = await call<{ Policy: IamPolicyJson }>(instance, "iam", "GetPolicy", {
+      PolicyArn: found.arn,
+    })
+    return toIamPolicy(output.Policy)
+  },
+
+  /** Creates a customer managed policy from a JSON document. */
+  createPolicy: (
+    instance: string,
+    policy: { name: string; description?: string; document: string },
+  ) =>
+    call(instance, "iam", "CreatePolicy", {
+      PolicyName: policy.name,
+      PolicyDocument: policy.document,
+      ...(policy.description ? { Description: policy.description } : {}),
+    }),
+
+  /**
+   * Deletes a managed policy. AWS refuses while it's attached or has versions
+   * besides the default, so with removeAll this detaches it and deletes those first.
+   */
+  deletePolicy: async (instance: string, arn: string, removeAll: boolean) => {
+    if (removeAll) {
+      const entities = await iam.listEntitiesForPolicy(instance, arn)
+      for (const user of entities.users) {
+        await call(instance, "iam", "DetachUserPolicy", { UserName: user, PolicyArn: arn })
+      }
+      for (const role of entities.roles) {
+        await call(instance, "iam", "DetachRolePolicy", { RoleName: role, PolicyArn: arn })
+      }
+      for (const group of entities.groups) {
+        await call(instance, "iam", "DetachGroupPolicy", { GroupName: group, PolicyArn: arn })
+      }
+      for (const version of await iam.listPolicyVersions(instance, arn)) {
+        if (!version.isDefault) {
+          await iam.deletePolicyVersion(instance, arn, version.id)
+        }
+      }
+    }
+    await call(instance, "iam", "DeletePolicy", { PolicyArn: arn })
+  },
+
+  /** A managed policy's versions, newest first. */
+  listPolicyVersions: async (instance: string, arn: string): Promise<PolicyVersion[]> => {
+    const versions = await listIamPages(
+      instance,
+      "ListPolicyVersions",
+      { PolicyArn: arn },
+      (o: IamPagedJson & { Versions: IamPolicyVersionJson[] | null }) => o.Versions,
+    )
+    return versions.map((v) => ({
+      id: v.VersionId,
+      isDefault: v.IsDefaultVersion ?? false,
+      created: v.CreateDate ?? undefined,
+    }))
+  },
+
+  /** One version's document, as readable JSON. */
+  getPolicyDocument: async (instance: string, arn: string, version: string): Promise<string> => {
+    const output = await call<{ PolicyVersion: IamPolicyVersionJson }>(
+      instance,
+      "iam",
+      "GetPolicyVersion",
+      { PolicyArn: arn, VersionId: version },
+    )
+    return readablePolicyDocument(output.PolicyVersion.Document ?? "")
+  },
+
+  /** Adds a version to a managed policy; AWS keeps at most five. */
+  createPolicyVersion: (instance: string, arn: string, document: string, setAsDefault: boolean) =>
+    call(instance, "iam", "CreatePolicyVersion", {
+      PolicyArn: arn,
+      PolicyDocument: document,
+      SetAsDefault: setAsDefault,
+    }),
+
+  setDefaultPolicyVersion: (instance: string, arn: string, version: string) =>
+    call(instance, "iam", "SetDefaultPolicyVersion", { PolicyArn: arn, VersionId: version }),
+
+  deletePolicyVersion: (instance: string, arn: string, version: string) =>
+    call(instance, "iam", "DeletePolicyVersion", { PolicyArn: arn, VersionId: version }),
+
+  /** Who a managed policy is attached to. */
+  listEntitiesForPolicy: async (instance: string, arn: string): Promise<PolicyEntities> => {
+    const entities: PolicyEntities = { users: [], roles: [], groups: [] }
+    let marker: string | undefined
+    do {
+      const output: IamPagedJson & {
+        PolicyUsers: { UserName: string }[] | null
+        PolicyRoles: { RoleName: string }[] | null
+        PolicyGroups: { GroupName: string }[] | null
+      } = await call(instance, "iam", "ListEntitiesForPolicy", {
+        PolicyArn: arn,
+        ...(marker ? { Marker: marker } : {}),
+      })
+      for (const u of output.PolicyUsers ?? []) entities.users.push(u.UserName)
+      for (const r of output.PolicyRoles ?? []) entities.roles.push(r.RoleName)
+      for (const g of output.PolicyGroups ?? []) entities.groups.push(g.GroupName)
+      marker = output.IsTruncated ? (output.Marker ?? undefined) : undefined
+    } while (marker)
+    return entities
+  },
+
+  /** The managed policies attached to a user or role. */
+  listAttachedPolicies: async (
+    instance: string,
+    principal: IamPrincipal,
+  ): Promise<AttachedPolicy[]> => {
+    const attached = await listIamPages(
+      instance,
+      principalOperations[principal.type].listAttached,
+      principalInput(principal),
+      (
+        o: IamPagedJson & { AttachedPolicies: { PolicyName: string; PolicyArn: string }[] | null },
+      ) => o.AttachedPolicies,
+    )
+    return attached.map((p) => ({ name: p.PolicyName, arn: p.PolicyArn }))
+  },
+
+  attachPolicy: (instance: string, principal: IamPrincipal, arn: string) =>
+    call(instance, "iam", principalOperations[principal.type].attach, {
+      ...principalInput(principal),
+      PolicyArn: arn,
+    }),
+
+  detachPolicy: (instance: string, principal: IamPrincipal, arn: string) =>
+    call(instance, "iam", principalOperations[principal.type].detach, {
+      ...principalInput(principal),
+      PolicyArn: arn,
+    }),
+
+  /** The names of a user's or role's inline policies. */
+  listInlinePolicies: async (instance: string, principal: IamPrincipal): Promise<string[]> => {
+    const names = await listIamPages(
+      instance,
+      principalOperations[principal.type].listInline,
+      principalInput(principal),
+      (o: IamPagedJson & { PolicyNames: string[] | null }) => o.PolicyNames,
+    )
+    return names.sort()
+  },
+
+  /** An inline policy's document, as readable JSON. */
+  getInlinePolicy: async (
+    instance: string,
+    principal: IamPrincipal,
+    policy: string,
+  ): Promise<string> => {
+    const output = await call<{ PolicyDocument: string }>(
+      instance,
+      "iam",
+      principalOperations[principal.type].getInline,
+      { ...principalInput(principal), PolicyName: policy },
+    )
+    return readablePolicyDocument(output.PolicyDocument)
+  },
+
+  /** Creates or replaces an inline policy. */
+  putInlinePolicy: (instance: string, principal: IamPrincipal, policy: string, document: string) =>
+    call(instance, "iam", principalOperations[principal.type].putInline, {
+      ...principalInput(principal),
+      PolicyName: policy,
+      PolicyDocument: document,
+    }),
+
+  deleteInlinePolicy: (instance: string, principal: IamPrincipal, policy: string) =>
+    call(instance, "iam", principalOperations[principal.type].deleteInline, {
+      ...principalInput(principal),
+      PolicyName: policy,
+    }),
+
+  /** Detaches every managed policy from a user or role and deletes its inline ones. */
+  removePolicies: async (instance: string, principal: IamPrincipal) => {
+    for (const policy of await iam.listAttachedPolicies(instance, principal)) {
+      await iam.detachPolicy(instance, principal, policy.arn)
+    }
+    for (const policy of await iam.listInlinePolicies(instance, principal)) {
+      await iam.deleteInlinePolicy(instance, principal, policy)
+    }
+  },
+
+  /** Asks whether a user or role may perform actions on a resource, from its policies. */
+  simulate: async (
+    instance: string,
+    principalArn: string,
+    actions: string[],
+    resource: string,
+  ): Promise<SimulationResult[]> => {
+    type IamSimulationJson = {
+      EvalActionName: string
+      EvalResourceName: string | null
+      EvalDecision: string
+      MatchedStatements: { SourcePolicyId: string | null }[] | null
+    }
+    const results = await listIamPages(
+      instance,
+      "SimulatePrincipalPolicy",
+      { PolicySourceArn: principalArn, ActionNames: actions, ResourceArns: [resource] },
+      (o: IamPagedJson & { EvaluationResults: IamSimulationJson[] | null }) => o.EvaluationResults,
+    )
+    return results.map((r) => ({
+      action: r.EvalActionName,
+      resource: r.EvalResourceName ?? resource,
+      decision: r.EvalDecision,
+      matchedPolicies: (r.MatchedStatements ?? []).flatMap((s) =>
+        s.SourcePolicyId ? [s.SourcePolicyId] : [],
+      ),
+    }))
+  },
+}
+
+// --- Cognito ---
+
+/** The service ID of Cognito user pools. */
+const cognitoService = "cognitoidentityprovider"
+
+/** The page size Cognito's list operations allow at most. */
+const cognitoPageSize = 60
+
+/** How people sign in to a user pool: with a username, or with their email address as one. */
+export type SignInWith = "username" | "email"
+
+/** A user pool, as the list shows it. */
+export type UserPool = { id: string; name: string; created?: string }
+
+/** The rules a pool's passwords must follow. */
+export type PasswordPolicy = {
+  minimumLength: number
+  requireUppercase: boolean
+  requireLowercase: boolean
+  requireNumbers: boolean
+  requireSymbols: boolean
+}
+
+/** A user pool's details, from DescribeUserPool. */
+export type UserPoolDetails = UserPool & {
+  arn?: string
+  signInWith: SignInWith
+  passwordPolicy?: PasswordPolicy
+  estimatedUsers?: number
+}
+
+/** What creating a user pool asks for. */
+export type NewUserPool = { name: string; signInWith: SignInWith; passwordPolicy: PasswordPolicy }
+
+/** A user attribute, such as `email` or `sub`. */
+export type UserAttribute = { name: string; value: string }
+
+/** A user in a user pool. */
+export type PoolUser = {
+  /** The username Cognito knows the user by; a UUID when people sign in with email. */
+  username: string
+  status: string
+  enabled: boolean
+  email?: string
+  created?: string
+  attributes: UserAttribute[]
+}
+
+/** What creating a user asks for; no temporary password means Cognito generates one. */
+export type NewPoolUser = { username: string; email?: string; temporaryPassword?: string }
+
+/** A group of users in a user pool. */
+export type PoolGroup = {
+  name: string
+  description?: string
+  precedence?: number
+  created?: string
+}
+
+/** An app client of a user pool. Its secret, if any, is never part of it. */
+export type AppClient = {
+  id: string
+  name: string
+  hasSecret: boolean
+  authFlows: string[]
+  created?: string
+}
+
+/** What creating an app client asks for. */
+export type NewAppClient = { name: string; generateSecret: boolean; authFlows: string[] }
+
+/** The tokens a successful sign-in returns. */
+export type SignInTokens = {
+  idToken: string
+  accessToken: string
+  refreshToken?: string
+  expiresIn?: number
+}
+
+/**
+ * How a sign-in went: tokens, a request for a new password (with the session
+ * to answer it in), or another challenge, which the UI doesn't answer.
+ */
+export type SignInOutcome =
+  | { kind: "tokens"; tokens: SignInTokens }
+  | { kind: "newPasswordRequired"; session: string; username: string; requiredAttributes: string[] }
+  | { kind: "otherChallenge"; challenge: string }
+
+/** Who signs in to which app client of which pool. */
+export type SignInRequest = { pool: string; clientId: string; username: string; password: string }
+
+/** The answer to a NEW_PASSWORD_REQUIRED challenge. */
+export type NewPasswordRequest = {
+  pool: string
+  clientId: string
+  username: string
+  session: string
+  newPassword: string
+}
+
+// The parts of Cognito's outputs the UI reads, as the engine encodes them:
+// member names as keys, timestamps as ISO strings.
+type UserPoolDescriptionJson = { Id: string; Name: string; CreationDate: string | null }
+type ListUserPoolsOutput = { UserPools: UserPoolDescriptionJson[] | null; NextToken: string | null }
+type PasswordPolicyJson = {
+  MinimumLength: number | null
+  RequireUppercase: boolean | null
+  RequireLowercase: boolean | null
+  RequireNumbers: boolean | null
+  RequireSymbols: boolean | null
+}
+type DescribeUserPoolOutput = {
+  UserPool: UserPoolDescriptionJson & {
+    Arn: string | null
+    UsernameAttributes: string[] | null
+    Policies: { PasswordPolicy: PasswordPolicyJson | null } | null
+    EstimatedNumberOfUsers: number | null
+  }
+}
+type UserJson = {
+  Username: string
+  UserStatus: string | null
+  Enabled: boolean | null
+  UserCreateDate: string | null
+  /** ListUsers and AdminCreateUser name them Attributes. */
+  Attributes: { Name: string; Value: string | null }[] | null
+}
+type ListUsersOutput = { Users: UserJson[] | null; PaginationToken: string | null }
+type ListUsersInGroupOutput = { Users: UserJson[] | null; NextToken: string | null }
+type GroupJson = {
+  GroupName: string
+  Description: string | null
+  Precedence: number | null
+  CreationDate: string | null
+}
+type ListGroupsOutput = { Groups: GroupJson[] | null; NextToken: string | null }
+type ListUserPoolClientsOutput = {
+  UserPoolClients: { ClientId: string; ClientName: string }[] | null
+  NextToken: string | null
+}
+type UserPoolClientJson = {
+  ClientId: string
+  ClientName: string
+  ClientSecret: string | null
+  ExplicitAuthFlows: string[] | null
+  CreationDate: string | null
+}
+type AuthOutput = {
+  AuthenticationResult: {
+    IdToken: string | null
+    AccessToken: string | null
+    RefreshToken: string | null
+    ExpiresIn: number | null
+  } | null
+  ChallengeName: string | null
+  ChallengeParameters: Record<string, string> | null
+  Session: string | null
+}
+
+function toUserPool(pool: UserPoolDescriptionJson): UserPool {
+  return { id: pool.Id, name: pool.Name, created: pool.CreationDate ?? undefined }
+}
+
+function toPasswordPolicy(policy: PasswordPolicyJson): PasswordPolicy {
+  return {
+    minimumLength: policy.MinimumLength ?? 8,
+    requireUppercase: policy.RequireUppercase ?? false,
+    requireLowercase: policy.RequireLowercase ?? false,
+    requireNumbers: policy.RequireNumbers ?? false,
+    requireSymbols: policy.RequireSymbols ?? false,
+  }
+}
+
+function toPoolUser(user: UserJson): PoolUser {
+  const attributes = (user.Attributes ?? []).map((a) => ({ name: a.Name, value: a.Value ?? "" }))
+  return {
+    username: user.Username,
+    status: user.UserStatus ?? "",
+    enabled: user.Enabled ?? true,
+    email: attributes.find((a) => a.name === "email")?.value,
+    created: user.UserCreateDate ?? undefined,
+    attributes,
+  }
+}
+
+function toPoolGroup(group: GroupJson): PoolGroup {
+  return {
+    name: group.GroupName,
+    description: group.Description ?? undefined,
+    precedence: group.Precedence ?? undefined,
+    created: group.CreationDate ?? undefined,
+  }
+}
+
+/** An app client without its secret: only whether it has one. */
+function toAppClient(client: UserPoolClientJson): AppClient {
+  return {
+    id: client.ClientId,
+    name: client.ClientName,
+    hasSecret: Boolean(client.ClientSecret),
+    authFlows: client.ExplicitAuthFlows ?? [],
+    created: client.CreationDate ?? undefined,
+  }
+}
+
+/** The base64 of some bytes. */
+function bytesToBase64(bytes: ArrayBuffer): string {
+  const view = new Uint8Array(bytes)
+  let binary = ""
+  for (const byte of view) binary += String.fromCharCode(byte)
+  return btoa(binary)
+}
+
+/**
+ * The SECRET_HASH a client with a secret needs: the base64 HMAC-SHA256 of the
+ * username and client ID, keyed with the secret. Uses the browser's own crypto.
+ */
+async function secretHash(username: string, clientId: string, secret: string): Promise<string> {
+  const encoder = new TextEncoder()
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  )
+  const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(username + clientId))
+  return bytesToBase64(signature)
+}
+
+/** An app client's secret, or undefined when it has none. It never leaves this file. */
+async function clientSecret(
+  instance: string,
+  pool: string,
+  clientId: string,
+): Promise<string | undefined> {
+  const output = await call<{ UserPoolClient: UserPoolClientJson }>(
+    instance,
+    cognitoService,
+    "DescribeUserPoolClient",
+    { UserPoolId: pool, ClientId: clientId },
+  )
+  return output.UserPoolClient.ClientSecret ?? undefined
+}
+
+/** The SECRET_HASH parameter for a client, or nothing when the client has no secret. */
+async function secretHashParameter(
+  instance: string,
+  pool: string,
+  clientId: string,
+  username: string,
+): Promise<{ SECRET_HASH?: string }> {
+  const secret = await clientSecret(instance, pool, clientId)
+  if (!secret) return {}
+  return { SECRET_HASH: await secretHash(username, clientId, secret) }
+}
+
+/** What InitiateAuth or RespondToAuthChallenge answered, as an outcome. */
+function toSignInOutcome(output: AuthOutput, username: string): SignInOutcome {
+  const result = output.AuthenticationResult
+  if (result?.IdToken && result.AccessToken) {
+    return {
+      kind: "tokens",
+      tokens: {
+        idToken: result.IdToken,
+        accessToken: result.AccessToken,
+        refreshToken: result.RefreshToken ?? undefined,
+        expiresIn: result.ExpiresIn ?? undefined,
+      },
+    }
+  }
+  const challenge = output.ChallengeName ?? ""
+  const parameters = output.ChallengeParameters ?? {}
+  if (challenge === "NEW_PASSWORD_REQUIRED" && output.Session) {
+    // The challenge is answered for the user's internal name, not the one typed.
+    const challengeUsername = parameters.USER_ID_FOR_SRP ?? username
+    const required: unknown = JSON.parse(parameters.requiredAttributes ?? "[]")
+    return {
+      kind: "newPasswordRequired",
+      session: output.Session,
+      username: challengeUsername,
+      requiredAttributes: Array.isArray(required) ? required.map(String) : [],
+    }
+  }
+  return { kind: "otherChallenge", challenge: challenge || "unknown" }
+}
+
+export const cognito = {
+  /** Every user pool, by name. */
+  listUserPools: async (instance: string): Promise<UserPool[]> => {
+    const pools: UserPool[] = []
+    let token: string | undefined
+    do {
+      const output: ListUserPoolsOutput = await call(instance, cognitoService, "ListUserPools", {
+        MaxResults: cognitoPageSize,
+        ...(token ? { NextToken: token } : {}),
+      })
+      for (const pool of output.UserPools ?? []) pools.push(toUserPool(pool))
+      token = output.NextToken ?? undefined
+    } while (token)
+    return pools.sort((a, b) => a.name.localeCompare(b.name))
+  },
+
+  describeUserPool: async (instance: string, pool: string): Promise<UserPoolDetails> => {
+    const output = await call<DescribeUserPoolOutput>(
+      instance,
+      cognitoService,
+      "DescribeUserPool",
+      {
+        UserPoolId: pool,
+      },
+    )
+    const details = output.UserPool
+    const policy = details.Policies?.PasswordPolicy
+    const usesEmail = (details.UsernameAttributes ?? []).includes("email")
+    return {
+      ...toUserPool(details),
+      arn: details.Arn ?? undefined,
+      signInWith: usesEmail ? "email" : "username",
+      passwordPolicy: policy ? toPasswordPolicy(policy) : undefined,
+      estimatedUsers: details.EstimatedNumberOfUsers ?? undefined,
+    }
+  },
+
+  /** Creates a user pool and returns its ID. */
+  createUserPool: async (instance: string, pool: NewUserPool): Promise<string> => {
+    const policy = pool.passwordPolicy
+    const output = await call<{ UserPool: { Id: string } }>(
+      instance,
+      cognitoService,
+      "CreateUserPool",
+      {
+        PoolName: pool.name,
+        ...(pool.signInWith === "email" ? { UsernameAttributes: ["email"] } : {}),
+        Policies: {
+          PasswordPolicy: {
+            MinimumLength: policy.minimumLength,
+            RequireUppercase: policy.requireUppercase,
+            RequireLowercase: policy.requireLowercase,
+            RequireNumbers: policy.requireNumbers,
+            RequireSymbols: policy.requireSymbols,
+          },
+        },
+      },
+    )
+    return output.UserPool.Id
+  },
+
+  deleteUserPool: (instance: string, pool: string) =>
+    call(instance, cognitoService, "DeleteUserPool", { UserPoolId: pool }),
+
+  /** Every user in a pool, by username. */
+  listUsers: async (instance: string, pool: string): Promise<PoolUser[]> => {
+    const users: PoolUser[] = []
+    let token: string | undefined
+    do {
+      const output: ListUsersOutput = await call(instance, cognitoService, "ListUsers", {
+        UserPoolId: pool,
+        Limit: cognitoPageSize,
+        ...(token ? { PaginationToken: token } : {}),
+      })
+      for (const user of output.Users ?? []) users.push(toPoolUser(user))
+      token = output.PaginationToken ?? undefined
+    } while (token)
+    return users.sort((a, b) => (a.email ?? a.username).localeCompare(b.email ?? b.username))
+  },
+
+  /** Creates a user without sending any message (MessageAction SUPPRESS). */
+  createUser: (instance: string, pool: string, user: NewPoolUser) =>
+    call(instance, cognitoService, "AdminCreateUser", {
+      UserPoolId: pool,
+      Username: user.username,
+      MessageAction: "SUPPRESS",
+      ...(user.email ? { UserAttributes: [{ Name: "email", Value: user.email }] } : {}),
+      ...(user.temporaryPassword ? { TemporaryPassword: user.temporaryPassword } : {}),
+    }),
+
+  /** Sets a password: permanent, or temporary, to be changed at the next sign-in. */
+  setUserPassword: (
+    instance: string,
+    pool: string,
+    username: string,
+    password: string,
+    permanent: boolean,
+  ) =>
+    call(instance, cognitoService, "AdminSetUserPassword", {
+      UserPoolId: pool,
+      Username: username,
+      Password: password,
+      Permanent: permanent,
+    }),
+
+  setUserEnabled: (instance: string, pool: string, username: string, enabled: boolean) =>
+    call(instance, cognitoService, enabled ? "AdminEnableUser" : "AdminDisableUser", {
+      UserPoolId: pool,
+      Username: username,
+    }),
+
+  deleteUser: (instance: string, pool: string, username: string) =>
+    call(instance, cognitoService, "AdminDeleteUser", { UserPoolId: pool, Username: username }),
+
+  /** Every group in a pool, by name. */
+  listGroups: async (instance: string, pool: string): Promise<PoolGroup[]> => {
+    const groups: PoolGroup[] = []
+    let token: string | undefined
+    do {
+      const output: ListGroupsOutput = await call(instance, cognitoService, "ListGroups", {
+        UserPoolId: pool,
+        Limit: cognitoPageSize,
+        ...(token ? { NextToken: token } : {}),
+      })
+      for (const group of output.Groups ?? []) groups.push(toPoolGroup(group))
+      token = output.NextToken ?? undefined
+    } while (token)
+    return groups.sort((a, b) => a.name.localeCompare(b.name))
+  },
+
+  createGroup: (instance: string, pool: string, group: { name: string; description?: string }) =>
+    call(instance, cognitoService, "CreateGroup", {
+      UserPoolId: pool,
+      GroupName: group.name,
+      ...(group.description ? { Description: group.description } : {}),
+    }),
+
+  deleteGroup: (instance: string, pool: string, group: string) =>
+    call(instance, cognitoService, "DeleteGroup", { UserPoolId: pool, GroupName: group }),
+
+  /** Every user in a group. */
+  listUsersInGroup: async (instance: string, pool: string, group: string): Promise<PoolUser[]> => {
+    const users: PoolUser[] = []
+    let token: string | undefined
+    do {
+      const output: ListUsersInGroupOutput = await call(
+        instance,
+        cognitoService,
+        "ListUsersInGroup",
+        {
+          UserPoolId: pool,
+          GroupName: group,
+          Limit: cognitoPageSize,
+          ...(token ? { NextToken: token } : {}),
+        },
+      )
+      for (const user of output.Users ?? []) users.push(toPoolUser(user))
+      token = output.NextToken ?? undefined
+    } while (token)
+    return users
+  },
+
+  addUserToGroup: (instance: string, pool: string, group: string, username: string) =>
+    call(instance, cognitoService, "AdminAddUserToGroup", {
+      UserPoolId: pool,
+      GroupName: group,
+      Username: username,
+    }),
+
+  removeUserFromGroup: (instance: string, pool: string, group: string, username: string) =>
+    call(instance, cognitoService, "AdminRemoveUserFromGroup", {
+      UserPoolId: pool,
+      GroupName: group,
+      Username: username,
+    }),
+
+  /** Every app client of a pool with its details, by name; never their secrets. */
+  listAppClients: async (instance: string, pool: string): Promise<AppClient[]> => {
+    const ids: string[] = []
+    let token: string | undefined
+    do {
+      const output: ListUserPoolClientsOutput = await call(
+        instance,
+        cognitoService,
+        "ListUserPoolClients",
+        {
+          UserPoolId: pool,
+          MaxResults: cognitoPageSize,
+          ...(token ? { NextToken: token } : {}),
+        },
+      )
+      for (const client of output.UserPoolClients ?? []) ids.push(client.ClientId)
+      token = output.NextToken ?? undefined
+    } while (token)
+    const clients = await Promise.all(
+      ids.map(async (id) => {
+        const output = await call<{ UserPoolClient: UserPoolClientJson }>(
+          instance,
+          cognitoService,
+          "DescribeUserPoolClient",
+          { UserPoolId: pool, ClientId: id },
+        )
+        return toAppClient(output.UserPoolClient)
+      }),
+    )
+    return clients.sort((a, b) => a.name.localeCompare(b.name))
+  },
+
+  /** Creates an app client and returns its ID; its secret, if generated, isn't returned. */
+  createAppClient: async (instance: string, pool: string, client: NewAppClient) => {
+    const output = await call<{ UserPoolClient: UserPoolClientJson }>(
+      instance,
+      cognitoService,
+      "CreateUserPoolClient",
+      {
+        UserPoolId: pool,
+        ClientName: client.name,
+        GenerateSecret: client.generateSecret,
+        ExplicitAuthFlows: client.authFlows,
+      },
+    )
+    return output.UserPoolClient.ClientId
+  },
+
+  deleteAppClient: (instance: string, pool: string, clientId: string) =>
+    call(instance, cognitoService, "DeleteUserPoolClient", {
+      UserPoolId: pool,
+      ClientId: clientId,
+    }),
+
+  /** Signs in with USER_PASSWORD_AUTH, adding the SECRET_HASH when the client has a secret. */
+  signIn: async (instance: string, request: SignInRequest): Promise<SignInOutcome> => {
+    const hash = await secretHashParameter(
+      instance,
+      request.pool,
+      request.clientId,
+      request.username,
+    )
+    const output = await call<AuthOutput>(instance, cognitoService, "InitiateAuth", {
+      ClientId: request.clientId,
+      AuthFlow: "USER_PASSWORD_AUTH",
+      AuthParameters: { USERNAME: request.username, PASSWORD: request.password, ...hash },
+    })
+    return toSignInOutcome(output, request.username)
+  },
+
+  /** Answers a NEW_PASSWORD_REQUIRED challenge with a new password. */
+  setNewPassword: async (instance: string, request: NewPasswordRequest): Promise<SignInOutcome> => {
+    const hash = await secretHashParameter(
+      instance,
+      request.pool,
+      request.clientId,
+      request.username,
+    )
+    const output = await call<AuthOutput>(instance, cognitoService, "RespondToAuthChallenge", {
+      ClientId: request.clientId,
+      ChallengeName: "NEW_PASSWORD_REQUIRED",
+      Session: request.session,
+      ChallengeResponses: {
+        USERNAME: request.username,
+        NEW_PASSWORD: request.newPassword,
+        ...hash,
+      },
+    })
+    return toSignInOutcome(output, request.username)
+  },
+}
