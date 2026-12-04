@@ -199,9 +199,10 @@ When reporting, list which checks ran and their results. Never claim a check you
   open in `issues/things-that-do-not-work/`, otherwise works. Verified needs published fidelity
   results, which don't exist yet. Never set a level by hand; change the extractor and re-extract.
   Resource types (rule 14) come from the release's CloudFormation source: recognised types from
-  `AWS_RESOURCE_TYPES` in `resource_types.rs`, created types from every type the provisioner and
-  provisioning modules name (a heuristic: a type merely mentioned there counts as created), and
-  open issues by title.
+  `AWS_RESOURCE_TYPES` in `resource_types.rs`; created types from every type `provisioner_for`
+  dispatches (its constants resolved through the `const NAME: &str = "AWS::…"` definitions under
+  CloudFormation's `src/state`) or the provisioner and provisioning modules name as a string (a
+  heuristic: a type merely mentioned there counts as created); and open issues by title.
 - **Unions**: the AWS SDK writes each union as an interface, so `invoke/aws/unions.go` lists their
   variants. `TestUnionsCoverEveryOperation` fails when an SDK update, or a new service, adds one.
   Smithy document types (any JSON) are interfaces too, one per service package: `documents` in the

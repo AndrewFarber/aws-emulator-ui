@@ -10,4 +10,6 @@ pub const AWS_RESOURCE_TYPES: &[&str] = &[
     "AWS::S3::Bucket",
     "AWS::Lambda::Function",
     "AWS::Glue::Job",
+    "AWS::KMS::Key",
+    "AWS::Events::EventBus",
 ];

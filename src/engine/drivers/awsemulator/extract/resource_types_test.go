@@ -25,6 +25,8 @@ func TestExtractResourceTypes(t *testing.T) {
 		{"AWS::S3::Bucket", catalog.Works, 0, "provisioned, no open issue"},
 		{"AWS::Lambda::Function", catalog.Partial, 1, "provisioned, with an open issue naming it"},
 		{"AWS::Glue::Job", catalog.None, 0, "recognised but declared-only"},
+		{"AWS::KMS::Key", catalog.Works, 0, "dispatched by provisioner_for through a constant defined elsewhere"},
+		{"AWS::Events::EventBus", catalog.Works, 0, "dispatched through a module-qualified constant, over several lines"},
 		{"AWS::CDK::Metadata", catalog.Works, 0, "built in"},
 		{"AWS::CloudFormation::CustomResource", catalog.Partial, 1, "custom resources, with an open issue about them"},
 	}
@@ -58,8 +60,8 @@ func TestSourcePaths(t *testing.T) {
 
 	want := []string{
 		"/services/service-thing/",
-		"/services/service-com-amazonaws-cloudformation-cloudformation/src/state/resource_types.rs",
-		"/services/service-com-amazonaws-cloudformation-cloudformation/src/state/provisioning/",
+		// All of it: provisioner_for's type constants are defined throughout.
+		"/services/service-com-amazonaws-cloudformation-cloudformation/src/state/",
 		"/issues/things-that-do-not-work/",
 	}
 	for _, path := range want {

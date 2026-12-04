@@ -21,6 +21,9 @@ const cloudFormationState = "services/service-com-amazonaws-cloudformation-cloud
 
 var (
 	recognisedFile = filepath.Join(cloudFormationState, "resource_types.rs")
+	// dispatchFile holds provisioner_for, which matches each type the release
+	// creates, mostly by constants defined elsewhere under cloudFormationState.
+	dispatchFile = filepath.Join(cloudFormationState, "provisioner.rs")
 	// provisioningPaths are files and folders naming the types the release creates.
 	provisioningPaths = []string{
 		filepath.Join(cloudFormationState, "provisioner.rs"),
@@ -31,9 +34,10 @@ var (
 )
 
 // CloudFormationPaths are the paths under the source the resource types are
-// read from, for checking out.
+// read from, for checking out: all of cloudFormationState, since the type
+// constants provisioner_for matches are defined throughout it.
 func CloudFormationPaths() []string {
-	return append([]string{recognisedFile}, provisioningPaths...)
+	return []string{cloudFormationState}
 }
 
 // customResource is the one resource type every custom resource is.
@@ -48,6 +52,11 @@ var (
 	builtInList = regexp.MustCompile(`BUILT_IN_RESOURCE_TYPES: &\[&str\] = &\[([^\]]*)\]`)
 	// stringConst is a string constant: const CDK_METADATA: &str = "AWS::CDK::Metadata";
 	stringConst = regexp.MustCompile(`const ([A-Z0-9_]+): &str = "([^"]*)"`)
+	// provisionerFor is provisioner_for, up to its closing brace at the start of a line.
+	provisionerFor = regexp.MustCompile(`(?s)fn provisioner_for\(.*?\n\}`)
+	// constantName is a Rust constant's name, such as EVENTS_EVENT_BUS (after
+	// any module path: event_bridge::EVENTS_EVENT_BUS).
+	constantName = regexp.MustCompile(`\b[A-Z][A-Z0-9_]*\b`)
 	// customIssue is an issue title about custom resources.
 	customIssue = regexp.MustCompile(`(?i)custom resource|custom::|custom_resources|customresource`)
 )
@@ -84,6 +93,11 @@ func readResourceTypes(source string, issues []issueSummary) ([]catalog.Resource
 		}
 		maps.Copy(provisioned, found)
 	}
+	dispatched, err := dispatchedTypes(source)
+	if err != nil {
+		return nil, err
+	}
+	maps.Copy(provisioned, dispatched)
 
 	// Only types a template may declare: a type the provisioning code names
 	// but the release doesn't recognise is refused before it is reached.
@@ -204,4 +218,61 @@ func SourcePaths() []string {
 		paths = append(paths, "/"+filepath.ToSlash(path))
 	}
 	return append(paths, "/"+openIssuesDir+"/")
+}
+
+// dispatchedTypes returns the types provisioner_for matches by constant,
+// each resolved through the constants defined under cloudFormationState.
+// Without the file or the function, it returns none.
+func dispatchedTypes(source string) (map[string]bool, error) {
+	found := map[string]bool{}
+	dispatch, err := os.ReadFile(filepath.Join(source, dispatchFile)) //nolint:gosec // a file in the source checkout being extracted
+	if os.IsNotExist(err) {
+		return found, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	body := provisionerFor.Find(dispatch)
+	if body == nil {
+		return found, nil
+	}
+	constants, err := typeConstantsUnder(filepath.Join(source, cloudFormationState))
+	if err != nil {
+		return nil, err
+	}
+	for _, name := range constantName.FindAllString(string(body), -1) {
+		for _, resourceType := range constants[name] {
+			found[resourceType] = true
+		}
+	}
+	return found, nil
+}
+
+// typeConstantsUnder returns the resource types each string constant names
+// in every Rust file under a folder: const KMS_KEY: &str = "AWS::KMS::Key".
+// A name defined twice keeps both values.
+func typeConstantsUnder(path string) (map[string][]string, error) {
+	constants := map[string][]string{}
+	err := filepath.WalkDir(path, func(file string, entry fs.DirEntry, err error) error {
+		if os.IsNotExist(err) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if entry.IsDir() || filepath.Ext(file) != ".rs" {
+			return nil
+		}
+		data, err := os.ReadFile(file) //nolint:gosec // a file in the source checkout being extracted
+		if err != nil {
+			return err
+		}
+		for _, match := range stringConst.FindAllStringSubmatch(string(data), -1) {
+			if strings.HasPrefix(match[2], "AWS::") {
+				constants[match[1]] = append(constants[match[1]], match[2])
+			}
+		}
+		return nil
+	})
+	return constants, err
 }
