@@ -7949,3 +7949,1773 @@ export function distributionUrls(
 export function distributionCurlExample(baseUrl: string, path: string): string {
   return `curl -k ${baseUrl}${path}`
 }
+
+// --- VPC ---
+
+/** EC2's service ID; VPC networking is part of EC2's API. */
+const ec2Service = "ec2"
+
+/** A VPC as the list and its page show it. dnsHostnames and dnsSupport come from DescribeVpcAttribute. */
+export type Vpc = {
+  id: string
+  name: string
+  /** The primary IPv4 CIDR block. */
+  cidr: string
+  /** Every associated IPv4 CIDR block, the primary one first. */
+  cidrs: string[]
+  isDefault: boolean
+  state: string
+  dnsHostnames: boolean
+  dnsSupport: boolean
+}
+
+/** A subnet: a range of a VPC's addresses in one availability zone. */
+export type VpcSubnet = {
+  id: string
+  name: string
+  cidr: string
+  availabilityZone: string
+  availableIps: number
+  /** Whether network interfaces launched in it get a public IPv4 address. */
+  mapPublicIp: boolean
+}
+
+/** One route: where traffic for a destination goes next. */
+export type VpcRoute = {
+  /** An IPv4 or IPv6 CIDR block, or a prefix list ID. */
+  destination: string
+  /** What the route sends traffic to: "local", a gateway ID, and so on. */
+  nextHop: string
+  state: string
+  origin: string
+  /** Only a route someone created can be deleted; the VPC's local route can't. */
+  deletable: boolean
+}
+
+/** A route table's link to a subnet, or the main mark that makes it the VPC's default. */
+export type VpcRouteTableAssociation = {
+  id: string
+  /** Missing on the main association, which applies to every subnet without its own. */
+  subnetId?: string
+  main: boolean
+}
+
+/** A route table and its routes. */
+export type VpcRouteTable = {
+  id: string
+  name: string
+  main: boolean
+  associations: VpcRouteTableAssociation[]
+  routes: VpcRoute[]
+}
+
+/** An internet gateway and the VPCs it's attached to. */
+export type VpcInternetGateway = {
+  id: string
+  name: string
+  attachedVpcs: string[]
+}
+
+/** A security group, with how many inbound and outbound rules it has. */
+export type VpcSecurityGroup = {
+  id: string
+  name: string
+  description: string
+  vpcId: string
+  /** The group named "default" that every VPC has; EC2 won't delete it. */
+  isDefault: boolean
+  inboundRules: number
+  outboundRules: number
+}
+
+/** One security group rule, inbound or outbound. */
+export type VpcSecurityGroupRule = {
+  id: string
+  egress: boolean
+  /** tcp, udp, icmp, or -1 for every protocol. */
+  protocol: string
+  /** -1 for icmp's every type, and for every protocol. */
+  fromPort: number
+  toPort: number
+  /** The source (inbound) or destination (outbound): a CIDR block, a group or a prefix list. */
+  peer: string
+  description: string
+}
+
+/** The protocols a new rule offers; "-1" is every protocol. */
+export const vpcRuleProtocols = ["tcp", "udp", "icmp", "-1"] as const
+
+export type VpcRuleProtocol = (typeof vpcRuleProtocols)[number]
+
+/** What the add rule form writes. icmp and every protocol take no ports. */
+export type VpcNewRule = {
+  egress: boolean
+  protocol: VpcRuleProtocol
+  fromPort?: number
+  toPort?: number
+  /** A CIDR block, or with peerIsGroup a security group ID. */
+  peer: string
+  peerIsGroup: boolean
+  description?: string
+}
+
+/** What the VPC delete is doing while it removes the VPC's contents first. */
+export type VpcDeleteStep =
+  | "subnets"
+  | "routeTables"
+  | "internetGateways"
+  | "securityGroups"
+  | "vpc"
+
+// The parts of EC2's outputs the UI reads, as the engine encodes them: member
+// names as keys.
+type Ec2Tag = { Key: string; Value: string }
+type Ec2Filter = { Name: string; Values: string[] }
+type Ec2VpcJson = {
+  VpcId: string
+  CidrBlock: string
+  CidrBlockAssociationSet: { CidrBlock: string; CidrBlockState: { State: string } }[] | null
+  IsDefault: boolean
+  State: string
+  Tags: Ec2Tag[] | null
+}
+type Ec2VpcAttributeJson = {
+  EnableDnsHostnames: { Value: boolean } | null
+  EnableDnsSupport: { Value: boolean } | null
+}
+type Ec2SubnetJson = {
+  SubnetId: string
+  CidrBlock: string
+  AvailabilityZone: string
+  AvailableIpAddressCount: number
+  MapPublicIpOnLaunch: boolean
+  Tags: Ec2Tag[] | null
+}
+type Ec2RouteJson = {
+  DestinationCidrBlock: string | null
+  DestinationIpv6CidrBlock: string | null
+  DestinationPrefixListId: string | null
+  GatewayId: string | null
+  NatGatewayId: string | null
+  TransitGatewayId: string | null
+  VpcPeeringConnectionId: string | null
+  NetworkInterfaceId: string | null
+  InstanceId: string | null
+  EgressOnlyInternetGatewayId: string | null
+  CarrierGatewayId: string | null
+  LocalGatewayId: string | null
+  State: string | null
+  Origin: string | null
+}
+type Ec2RouteTableJson = {
+  RouteTableId: string
+  Associations: { RouteTableAssociationId: string; SubnetId: string | null; Main: boolean }[] | null
+  Routes: Ec2RouteJson[] | null
+  Tags: Ec2Tag[] | null
+}
+type Ec2InternetGatewayJson = {
+  InternetGatewayId: string
+  Attachments: { VpcId: string; State: string }[] | null
+  Tags: Ec2Tag[] | null
+}
+type Ec2IpPermissionJson = {
+  IpRanges: unknown[] | null
+  Ipv6Ranges: unknown[] | null
+  PrefixListIds: unknown[] | null
+  UserIdGroupPairs: unknown[] | null
+}
+type Ec2SecurityGroupJson = {
+  GroupId: string
+  GroupName: string
+  Description: string
+  VpcId: string
+  IpPermissions: Ec2IpPermissionJson[] | null
+  IpPermissionsEgress: Ec2IpPermissionJson[] | null
+}
+type Ec2SecurityGroupRuleJson = {
+  SecurityGroupRuleId: string
+  IsEgress: boolean
+  IpProtocol: string
+  FromPort: number | null
+  ToPort: number | null
+  CidrIpv4: string | null
+  CidrIpv6: string | null
+  PrefixListId: string | null
+  ReferencedGroupInfo: { GroupId: string | null } | null
+  Description: string | null
+}
+
+/** The value of a resource's Name tag, or "" without one. */
+function nameTag(tags: Ec2Tag[] | null): string {
+  const tag = (tags ?? []).find((t) => t.Key === "Name")
+  return tag?.Value ?? ""
+}
+
+/** A TagSpecifications entry that names a new resource, or nothing for an empty name. */
+function nameTagSpecifications(resourceType: string, name: string) {
+  if (!name) return {}
+  const tags = [{ Key: "Name", Value: name }]
+  return { TagSpecifications: [{ ResourceType: resourceType, Tags: tags }] }
+}
+
+/** A filter on one field, e.g. vpc-id. */
+function ec2Filter(name: string, value: string): Ec2Filter {
+  return { Name: name, Values: [value] }
+}
+
+/**
+ * Calls an EC2 Describe operation until its last page and returns every item
+ * of its list, which EC2 names after the operation: DescribeVpcs returns Vpcs.
+ */
+async function describeAll<T>(instance: string, operation: string, input: object): Promise<T[]> {
+  const listMember = operation.replace(/^Describe/, "")
+  const items: T[] = []
+  let token: string | undefined
+  do {
+    const page = await call<Record<string, unknown>>(instance, ec2Service, operation, {
+      ...input,
+      ...(token ? { NextToken: token } : {}),
+    })
+    const list = (page[listMember] as T[] | null) ?? []
+    items.push(...list)
+    token = (page.NextToken as string | null) ?? undefined
+  } while (token)
+  return items
+}
+
+/** Reads one boolean attribute of a VPC: enableDnsHostnames or enableDnsSupport. */
+async function vpcAttribute(
+  instance: string,
+  vpcId: string,
+  attribute: "enableDnsHostnames" | "enableDnsSupport",
+): Promise<boolean> {
+  const output = await call<Ec2VpcAttributeJson>(instance, ec2Service, "DescribeVpcAttribute", {
+    VpcId: vpcId,
+    Attribute: attribute,
+  })
+  const value = output.EnableDnsHostnames ?? output.EnableDnsSupport
+  return value?.Value ?? false
+}
+
+async function toVpc(instance: string, v: Ec2VpcJson): Promise<Vpc> {
+  const associated = (v.CidrBlockAssociationSet ?? []).filter(
+    (a) => a.CidrBlockState.State === "associated",
+  )
+  const secondary = associated.map((a) => a.CidrBlock).filter((c) => c !== v.CidrBlock)
+  const [dnsHostnames, dnsSupport] = await Promise.all([
+    vpcAttribute(instance, v.VpcId, "enableDnsHostnames"),
+    vpcAttribute(instance, v.VpcId, "enableDnsSupport"),
+  ])
+  return {
+    id: v.VpcId,
+    name: nameTag(v.Tags),
+    cidr: v.CidrBlock,
+    cidrs: [v.CidrBlock, ...secondary],
+    isDefault: v.IsDefault,
+    state: v.State,
+    dnsHostnames,
+    dnsSupport,
+  }
+}
+
+function toVpcSubnet(s: Ec2SubnetJson): VpcSubnet {
+  return {
+    id: s.SubnetId,
+    name: nameTag(s.Tags),
+    cidr: s.CidrBlock,
+    availabilityZone: s.AvailabilityZone,
+    availableIps: s.AvailableIpAddressCount,
+    mapPublicIp: s.MapPublicIpOnLaunch,
+  }
+}
+
+/** Where a route sends traffic: the first of its next-hop members that is set. */
+function routeNextHop(r: Ec2RouteJson): string {
+  const hops = [
+    r.GatewayId,
+    r.NatGatewayId,
+    r.TransitGatewayId,
+    r.VpcPeeringConnectionId,
+    r.NetworkInterfaceId,
+    r.InstanceId,
+    r.EgressOnlyInternetGatewayId,
+    r.CarrierGatewayId,
+    r.LocalGatewayId,
+  ]
+  return hops.find((hop) => hop) ?? "—"
+}
+
+function toVpcRoute(r: Ec2RouteJson): VpcRoute {
+  const destination = r.DestinationCidrBlock ?? r.DestinationIpv6CidrBlock
+  const nextHop = routeNextHop(r)
+  return {
+    destination: destination ?? r.DestinationPrefixListId ?? "—",
+    nextHop,
+    state: r.State ?? "",
+    origin: r.Origin ?? "",
+    // DeleteRoute takes a CIDR block; the local route and propagated ones aren't ours to delete.
+    deletable: destination !== null && nextHop !== "local" && r.Origin === "CreateRoute",
+  }
+}
+
+function toVpcRouteTable(t: Ec2RouteTableJson): VpcRouteTable {
+  const associations = (t.Associations ?? []).map((a) => ({
+    id: a.RouteTableAssociationId,
+    subnetId: a.SubnetId ?? undefined,
+    main: a.Main,
+  }))
+  return {
+    id: t.RouteTableId,
+    name: nameTag(t.Tags),
+    main: associations.some((a) => a.main),
+    associations,
+    routes: (t.Routes ?? []).map(toVpcRoute),
+  }
+}
+
+function toVpcInternetGateway(g: Ec2InternetGatewayJson): VpcInternetGateway {
+  return {
+    id: g.InternetGatewayId,
+    name: nameTag(g.Tags),
+    attachedVpcs: (g.Attachments ?? []).map((a) => a.VpcId),
+  }
+}
+
+/** How many rules a list of permissions holds: one per CIDR block, group or prefix list. */
+function countRules(permissions: Ec2IpPermissionJson[] | null): number {
+  let count = 0
+  for (const p of permissions ?? []) {
+    count += (p.IpRanges ?? []).length
+    count += (p.Ipv6Ranges ?? []).length
+    count += (p.PrefixListIds ?? []).length
+    count += (p.UserIdGroupPairs ?? []).length
+  }
+  return count
+}
+
+function toVpcSecurityGroup(g: Ec2SecurityGroupJson): VpcSecurityGroup {
+  return {
+    id: g.GroupId,
+    name: g.GroupName,
+    description: g.Description,
+    vpcId: g.VpcId,
+    isDefault: g.GroupName === "default",
+    inboundRules: countRules(g.IpPermissions),
+    outboundRules: countRules(g.IpPermissionsEgress),
+  }
+}
+
+function toVpcSecurityGroupRule(r: Ec2SecurityGroupRuleJson): VpcSecurityGroupRule {
+  const group = r.ReferencedGroupInfo?.GroupId
+  const peer = r.CidrIpv4 ?? r.CidrIpv6 ?? r.PrefixListId ?? group ?? "—"
+  return {
+    id: r.SecurityGroupRuleId,
+    egress: r.IsEgress,
+    protocol: r.IpProtocol,
+    fromPort: r.FromPort ?? -1,
+    toPort: r.ToPort ?? -1,
+    peer,
+    description: r.Description ?? "",
+  }
+}
+
+/** A new rule as one EC2 IpPermission. */
+function toIpPermission(rule: VpcNewRule) {
+  const description = rule.description ? { Description: rule.description } : {}
+  const withPorts = rule.protocol === "tcp" || rule.protocol === "udp"
+  return {
+    IpProtocol: rule.protocol,
+    // icmp's -1 means every type and code; every protocol takes no ports.
+    ...(withPorts ? { FromPort: rule.fromPort, ToPort: rule.toPort } : {}),
+    ...(rule.protocol === "icmp" ? { FromPort: -1, ToPort: -1 } : {}),
+    ...(rule.peerIsGroup
+      ? { UserIdGroupPairs: [{ GroupId: rule.peer, ...description }] }
+      : { IpRanges: [{ CidrIp: rule.peer, ...description }] }),
+  }
+}
+
+export const vpc = {
+  /** Every VPC, sorted by name then ID. */
+  listVpcs: async (instance: string): Promise<Vpc[]> => {
+    const items = await describeAll<Ec2VpcJson>(instance, "DescribeVpcs", {})
+    const vpcs = await Promise.all(items.map((v) => toVpc(instance, v)))
+    return vpcs.sort((a, b) => (a.name || a.id).localeCompare(b.name || b.id))
+  },
+
+  /** One VPC, by ID. */
+  getVpc: async (instance: string, vpcId: string): Promise<Vpc> => {
+    const output = await call<{ Vpcs: Ec2VpcJson[] | null }>(instance, ec2Service, "DescribeVpcs", {
+      VpcIds: [vpcId],
+    })
+    const found = output.Vpcs?.[0]
+    if (!found) {
+      throw new Error(`VPC ${vpcId} doesn't exist.`)
+    }
+    return toVpc(instance, found)
+  },
+
+  /** Creates a VPC, optionally named and with DNS hostnames on, and returns its ID. */
+  createVpc: async (
+    instance: string,
+    input: { cidr: string; name: string; dnsHostnames: boolean },
+  ): Promise<string> => {
+    const output = await call<{ Vpc: Ec2VpcJson }>(instance, ec2Service, "CreateVpc", {
+      CidrBlock: input.cidr,
+      ...nameTagSpecifications("vpc", input.name),
+    })
+    const vpcId = output.Vpc.VpcId
+    if (input.dnsHostnames) {
+      await vpc.setDnsHostnames(instance, vpcId, true)
+    }
+    return vpcId
+  },
+
+  /** Turns a VPC's DNS hostnames on or off. */
+  setDnsHostnames: (instance: string, vpcId: string, enabled: boolean) =>
+    call(instance, ec2Service, "ModifyVpcAttribute", {
+      VpcId: vpcId,
+      EnableDnsHostnames: { Value: enabled },
+    }),
+
+  /** Sets any EC2 resource's Name tag, or removes it when name is empty. */
+  setName: (instance: string, resourceId: string, name: string) => {
+    if (!name) {
+      return call(instance, ec2Service, "DeleteTags", {
+        Resources: [resourceId],
+        Tags: [{ Key: "Name" }],
+      })
+    }
+    return call(instance, ec2Service, "CreateTags", {
+      Resources: [resourceId],
+      Tags: [{ Key: "Name", Value: name }],
+    })
+  },
+
+  /**
+   * Deletes a VPC. EC2 refuses while it has subnets, internet gateways,
+   * route tables besides the main one, or security groups besides the
+   * default one; with cleanup, those are deleted first, reporting each step.
+   */
+  deleteVpc: async (
+    instance: string,
+    vpcId: string,
+    cleanup: boolean,
+    onStep: (step: VpcDeleteStep) => void,
+  ): Promise<void> => {
+    if (cleanup) {
+      // Deleting a subnet also ends its route table associations.
+      onStep("subnets")
+      for (const subnet of await vpc.listSubnets(instance, vpcId)) {
+        await vpc.deleteSubnet(instance, subnet.id)
+      }
+      onStep("routeTables")
+      for (const table of await vpc.listRouteTables(instance, vpcId)) {
+        if (table.main) continue
+        await vpc.deleteRouteTable(instance, table.id)
+      }
+      onStep("internetGateways")
+      for (const gateway of await vpc.listInternetGateways(instance, vpcId)) {
+        await vpc.deleteInternetGateway(instance, gateway.id, vpcId)
+      }
+      onStep("securityGroups")
+      await deleteSecurityGroupsOf(instance, vpcId)
+    }
+    onStep("vpc")
+    await call(instance, ec2Service, "DeleteVpc", { VpcId: vpcId })
+  },
+
+  /** A VPC's subnets, sorted by CIDR block. */
+  listSubnets: async (instance: string, vpcId: string): Promise<VpcSubnet[]> => {
+    const items = await describeAll<Ec2SubnetJson>(instance, "DescribeSubnets", {
+      Filters: [ec2Filter("vpc-id", vpcId)],
+    })
+    return items.map(toVpcSubnet).sort((a, b) => a.cidr.localeCompare(b.cidr))
+  },
+
+  /** Creates a subnet in a VPC and returns its ID. An empty zone lets EC2 pick one. */
+  createSubnet: async (
+    instance: string,
+    input: { vpcId: string; cidr: string; availabilityZone: string; name: string },
+  ): Promise<string> => {
+    const output = await call<{ Subnet: Ec2SubnetJson }>(instance, ec2Service, "CreateSubnet", {
+      VpcId: input.vpcId,
+      CidrBlock: input.cidr,
+      ...(input.availabilityZone ? { AvailabilityZone: input.availabilityZone } : {}),
+      ...nameTagSpecifications("subnet", input.name),
+    })
+    return output.Subnet.SubnetId
+  },
+
+  /** Deletes a subnet. */
+  deleteSubnet: (instance: string, subnetId: string) =>
+    call(instance, ec2Service, "DeleteSubnet", { SubnetId: subnetId }),
+
+  /** The names of the availability zones a subnet can be in. */
+  listAvailabilityZones: async (instance: string): Promise<string[]> => {
+    const output = await call<{ AvailabilityZones: { ZoneName: string }[] | null }>(
+      instance,
+      ec2Service,
+      "DescribeAvailabilityZones",
+      {},
+    )
+    return (output.AvailabilityZones ?? []).map((z) => z.ZoneName).sort()
+  },
+
+  /** A VPC's route tables, the main one first. */
+  listRouteTables: async (instance: string, vpcId: string): Promise<VpcRouteTable[]> => {
+    const items = await describeAll<Ec2RouteTableJson>(instance, "DescribeRouteTables", {
+      Filters: [ec2Filter("vpc-id", vpcId)],
+    })
+    const tables = items.map(toVpcRouteTable)
+    return tables.sort((a, b) => Number(b.main) - Number(a.main) || a.id.localeCompare(b.id))
+  },
+
+  /** Creates a route table in a VPC and returns its ID. */
+  createRouteTable: async (instance: string, vpcId: string, name: string): Promise<string> => {
+    const output = await call<{ RouteTable: Ec2RouteTableJson }>(
+      instance,
+      ec2Service,
+      "CreateRouteTable",
+      { VpcId: vpcId, ...nameTagSpecifications("route-table", name) },
+    )
+    return output.RouteTable.RouteTableId
+  },
+
+  /** Deletes a route table; EC2 refuses the main one and one still associated with a subnet. */
+  deleteRouteTable: (instance: string, routeTableId: string) =>
+    call(instance, ec2Service, "DeleteRouteTable", { RouteTableId: routeTableId }),
+
+  /** Adds a route sending an IPv4 destination to an internet gateway. */
+  createRoute: (
+    instance: string,
+    input: { routeTableId: string; destination: string; gatewayId: string },
+  ) =>
+    call(instance, ec2Service, "CreateRoute", {
+      RouteTableId: input.routeTableId,
+      DestinationCidrBlock: input.destination,
+      GatewayId: input.gatewayId,
+    }),
+
+  /** Deletes the route for an IPv4 destination. */
+  deleteRoute: (instance: string, routeTableId: string, destination: string) =>
+    call(instance, ec2Service, "DeleteRoute", {
+      RouteTableId: routeTableId,
+      DestinationCidrBlock: destination,
+    }),
+
+  /** Associates a subnet with a route table, replacing the main table for that subnet. */
+  associateRouteTable: (instance: string, routeTableId: string, subnetId: string) =>
+    call(instance, ec2Service, "AssociateRouteTable", {
+      RouteTableId: routeTableId,
+      SubnetId: subnetId,
+    }),
+
+  /** Ends a subnet's association; the subnet goes back to the main route table. */
+  disassociateRouteTable: (instance: string, associationId: string) =>
+    call(instance, ec2Service, "DisassociateRouteTable", { AssociationId: associationId }),
+
+  /** The internet gateways attached to a VPC. */
+  listInternetGateways: async (instance: string, vpcId: string): Promise<VpcInternetGateway[]> => {
+    const items = await describeAll<Ec2InternetGatewayJson>(instance, "DescribeInternetGateways", {
+      Filters: [ec2Filter("attachment.vpc-id", vpcId)],
+    })
+    return items.map(toVpcInternetGateway)
+  },
+
+  /** Creates an internet gateway and attaches it to a VPC; returns its ID. */
+  createInternetGateway: async (instance: string, vpcId: string, name: string) => {
+    const output = await call<{ InternetGateway: Ec2InternetGatewayJson }>(
+      instance,
+      ec2Service,
+      "CreateInternetGateway",
+      nameTagSpecifications("internet-gateway", name),
+    )
+    const gatewayId = output.InternetGateway.InternetGatewayId
+    try {
+      await call(instance, ec2Service, "AttachInternetGateway", {
+        InternetGatewayId: gatewayId,
+        VpcId: vpcId,
+      })
+    } catch (err) {
+      // A gateway that couldn't be attached would only be left behind, so it goes too.
+      await call(instance, ec2Service, "DeleteInternetGateway", { InternetGatewayId: gatewayId })
+      throw err
+    }
+    return gatewayId
+  },
+
+  /** Detaches an internet gateway from a VPC, then deletes it. */
+  deleteInternetGateway: async (instance: string, gatewayId: string, vpcId: string) => {
+    await call(instance, ec2Service, "DetachInternetGateway", {
+      InternetGatewayId: gatewayId,
+      VpcId: vpcId,
+    })
+    await call(instance, ec2Service, "DeleteInternetGateway", { InternetGatewayId: gatewayId })
+  },
+
+  /** Every security group, or with vpcId only that VPC's; sorted by name. */
+  listSecurityGroups: async (instance: string, vpcId?: string): Promise<VpcSecurityGroup[]> => {
+    const filters = vpcId ? { Filters: [ec2Filter("vpc-id", vpcId)] } : {}
+    const items = await describeAll<Ec2SecurityGroupJson>(
+      instance,
+      "DescribeSecurityGroups",
+      filters,
+    )
+    const groups = items.map(toVpcSecurityGroup)
+    return groups.sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id))
+  },
+
+  /** One security group, by ID. */
+  getSecurityGroup: async (instance: string, groupId: string): Promise<VpcSecurityGroup> => {
+    const output = await call<{ SecurityGroups: Ec2SecurityGroupJson[] | null }>(
+      instance,
+      ec2Service,
+      "DescribeSecurityGroups",
+      { GroupIds: [groupId] },
+    )
+    const found = output.SecurityGroups?.[0]
+    if (!found) {
+      throw new Error(`Security group ${groupId} doesn't exist.`)
+    }
+    return toVpcSecurityGroup(found)
+  },
+
+  /** Creates a security group in a VPC and returns its ID. */
+  createSecurityGroup: async (
+    instance: string,
+    input: { name: string; description: string; vpcId: string },
+  ): Promise<string> => {
+    const output = await call<{ GroupId: string }>(instance, ec2Service, "CreateSecurityGroup", {
+      GroupName: input.name,
+      Description: input.description,
+      VpcId: input.vpcId,
+    })
+    return output.GroupId
+  },
+
+  /** Deletes a security group; EC2 refuses the default one and one another group's rule names. */
+  deleteSecurityGroup: (instance: string, groupId: string) =>
+    call(instance, ec2Service, "DeleteSecurityGroup", { GroupId: groupId }),
+
+  /** A security group's rules, inbound and outbound. */
+  listSecurityGroupRules: async (
+    instance: string,
+    groupId: string,
+  ): Promise<VpcSecurityGroupRule[]> => {
+    const items = await describeAll<Ec2SecurityGroupRuleJson>(
+      instance,
+      "DescribeSecurityGroupRules",
+      { Filters: [ec2Filter("group-id", groupId)] },
+    )
+    return items.map(toVpcSecurityGroupRule)
+  },
+
+  /** Adds an inbound or outbound rule to a security group. */
+  authorizeRule: (instance: string, groupId: string, rule: VpcNewRule) => {
+    const operation = rule.egress ? "AuthorizeSecurityGroupEgress" : "AuthorizeSecurityGroupIngress"
+    return call(instance, ec2Service, operation, {
+      GroupId: groupId,
+      IpPermissions: [toIpPermission(rule)],
+    })
+  },
+
+  /** Removes one rule from a security group, by its rule ID. */
+  revokeRule: (instance: string, groupId: string, rule: { id: string; egress: boolean }) => {
+    const operation = rule.egress ? "RevokeSecurityGroupEgress" : "RevokeSecurityGroupIngress"
+    return call(instance, ec2Service, operation, {
+      GroupId: groupId,
+      SecurityGroupRuleIds: [rule.id],
+    })
+  },
+}
+
+/**
+ * Deletes a VPC's security groups other than the default one. EC2 won't
+ * delete a group another group's rule names, so those rules go first.
+ */
+async function deleteSecurityGroupsOf(instance: string, vpcId: string) {
+  const groups = await vpc.listSecurityGroups(instance, vpcId)
+  const removable = groups.filter((g) => !g.isDefault)
+  const removableIds = new Set(removable.map((g) => g.id))
+  for (const group of groups) {
+    const rules = await vpc.listSecurityGroupRules(instance, group.id)
+    for (const rule of rules) {
+      if (removableIds.has(rule.peer)) {
+        await vpc.revokeRule(instance, group.id, rule)
+      }
+    }
+  }
+  for (const group of removable) {
+    await vpc.deleteSecurityGroup(instance, group.id)
+  }
+}
+
+// --- RDS ---
+
+/** Amazon RDS's service ID. */
+const rdsService = "rds"
+
+/** The engines the emulator runs a real endpoint for: PostgreSQL, MySQL and MariaDB. */
+export const rdsEngines = ["postgres", "mysql", "mariadb"] as const
+
+export type RdsEngine = (typeof rdsEngines)[number]
+
+/** A few common DB instance classes, smallest first; db.t3.micro is the default. */
+export const dbInstanceClasses = [
+  "db.t3.micro",
+  "db.t3.small",
+  "db.t3.medium",
+  "db.t4g.micro",
+  "db.t4g.small",
+  "db.m5.large",
+  "db.r5.large",
+] as const
+
+/** DB instance statuses that last until nothing more is happening. Any other one is a change. */
+const dbSettledStatuses = [
+  "available",
+  "stopped",
+  "failed",
+  "storage-full",
+  "inaccessible-encryption-credentials",
+  "incompatible-network",
+  "incompatible-option-group",
+  "incompatible-parameters",
+  "incompatible-restore",
+  "restore-error",
+]
+
+/** A DB instance (a database), as the list and its page show it. */
+export type DbInstance = {
+  identifier: string
+  arn: string
+  engine: string
+  engineVersion: string
+  instanceClass: string
+  status: string
+  storageGb: number
+  storageType?: string
+  /** Set once the DB instance has an endpoint (not while it's being created). */
+  endpointHost?: string
+  endpointPort?: number
+  masterUsername: string
+  /** The database created with the DB instance, when one was named. */
+  databaseName?: string
+  /** The Secrets Manager secret holding the master password, when RDS manages it. */
+  masterSecretArn?: string
+  masterSecretStatus?: string
+  vpcId?: string
+  subnetGroup?: string
+  securityGroups: string[]
+  availabilityZone?: string
+  publiclyAccessible: boolean
+  deletionProtection: boolean
+  backupRetentionDays: number
+  created?: string
+  /** Changes waiting for the next maintenance window, as "Member: value". */
+  pendingChanges: string[]
+}
+
+/** The master password: generated and kept in Secrets Manager, or one typed in. */
+export type DbMasterPassword = { managed: true } | { managed: false; password: string }
+
+/** What the create form sends. */
+export type DbNewInstance = {
+  identifier: string
+  engine: RdsEngine
+  /** Empty for the engine's default version. */
+  engineVersion: string
+  instanceClass: string
+  storageGb: number
+  masterUsername: string
+  password: DbMasterPassword
+  /** Empty for none. */
+  databaseName: string
+  publiclyAccessible: boolean
+}
+
+/** What the modify form sends. */
+export type DbModification = {
+  instanceClass: string
+  storageGb: number
+  backupRetentionDays: number
+  deletionProtection: boolean
+  /** Now, rather than in the next maintenance window. */
+  applyImmediately: boolean
+}
+
+/** How a DB instance is deleted: with no final snapshot, or with one of this name. */
+export type DbDeletion =
+  | { skipFinalSnapshot: true }
+  | { skipFinalSnapshot: false; finalSnapshot: string }
+
+/** One snapshot of a DB instance. */
+export type DbSnapshot = {
+  identifier: string
+  arn: string
+  /** manual, or automated (RDS's own, which only it deletes). */
+  type: string
+  status: string
+  created?: string
+  engine: string
+  engineVersion: string
+  storageGb: number
+  progress?: number
+}
+
+/** One event RDS recorded for a source. */
+export type DbEvent = {
+  date: string
+  message: string
+  categories: string[]
+}
+
+// The parts of RDS's outputs the UI reads, as the engine encodes them.
+type RdsDbInstanceJson = {
+  DBInstanceIdentifier: string
+  DBInstanceArn: string | null
+  Engine: string | null
+  EngineVersion: string | null
+  DBInstanceClass: string | null
+  DBInstanceStatus: string | null
+  AllocatedStorage: number | null
+  StorageType: string | null
+  Endpoint: { Address: string | null; Port: number | null } | null
+  MasterUsername: string | null
+  DBName: string | null
+  MasterUserSecret: { SecretArn: string | null; SecretStatus: string | null } | null
+  DBSubnetGroup: { DBSubnetGroupName: string | null; VpcId: string | null } | null
+  VpcSecurityGroups: { VpcSecurityGroupId: string | null }[] | null
+  AvailabilityZone: string | null
+  PubliclyAccessible: boolean | null
+  DeletionProtection: boolean | null
+  BackupRetentionPeriod: number | null
+  InstanceCreateTime: string | null
+  PendingModifiedValues: Record<string, unknown> | null
+}
+type RdsDescribeDbInstancesOutput = {
+  DBInstances: RdsDbInstanceJson[] | null
+  Marker: string | null
+}
+type RdsDbSnapshotJson = {
+  DBSnapshotIdentifier: string
+  DBSnapshotArn: string | null
+  SnapshotType: string | null
+  Status: string | null
+  SnapshotCreateTime: string | null
+  Engine: string | null
+  EngineVersion: string | null
+  AllocatedStorage: number | null
+  PercentProgress: number | null
+}
+type RdsDescribeDbSnapshotsOutput = {
+  DBSnapshots: RdsDbSnapshotJson[] | null
+  Marker: string | null
+}
+type RdsDescribeEventsOutput = {
+  Events: { Date: string | null; Message: string | null; EventCategories: string[] | null }[] | null
+  Marker: string | null
+}
+type RdsDescribeEngineVersionsOutput = {
+  DBEngineVersions: { EngineVersion: string }[] | null
+  Marker: string | null
+}
+
+/** A pending value worth showing: set, and not an empty string. */
+function isPendingValue(value: unknown): boolean {
+  return value !== null && value !== undefined && value !== ""
+}
+
+function toDbInstance(d: RdsDbInstanceJson): DbInstance {
+  const pending = Object.entries(d.PendingModifiedValues ?? {}).filter(([, v]) => isPendingValue(v))
+  return {
+    identifier: d.DBInstanceIdentifier,
+    arn: d.DBInstanceArn ?? "",
+    engine: d.Engine ?? "",
+    engineVersion: d.EngineVersion ?? "",
+    instanceClass: d.DBInstanceClass ?? "",
+    status: d.DBInstanceStatus ?? "",
+    storageGb: d.AllocatedStorage ?? 0,
+    storageType: d.StorageType ?? undefined,
+    endpointHost: d.Endpoint?.Address ?? undefined,
+    endpointPort: d.Endpoint?.Port ?? undefined,
+    masterUsername: d.MasterUsername ?? "",
+    databaseName: d.DBName ?? undefined,
+    masterSecretArn: d.MasterUserSecret?.SecretArn ?? undefined,
+    masterSecretStatus: d.MasterUserSecret?.SecretStatus ?? undefined,
+    vpcId: d.DBSubnetGroup?.VpcId ?? undefined,
+    subnetGroup: d.DBSubnetGroup?.DBSubnetGroupName ?? undefined,
+    securityGroups: (d.VpcSecurityGroups ?? []).map((g) => g.VpcSecurityGroupId ?? ""),
+    availabilityZone: d.AvailabilityZone ?? undefined,
+    publiclyAccessible: d.PubliclyAccessible ?? false,
+    deletionProtection: d.DeletionProtection ?? false,
+    backupRetentionDays: d.BackupRetentionPeriod ?? 0,
+    created: d.InstanceCreateTime ?? undefined,
+    pendingChanges: pending.map(([member, value]) => `${member}: ${JSON.stringify(value)}`),
+  }
+}
+
+function toDbSnapshot(s: RdsDbSnapshotJson): DbSnapshot {
+  return {
+    identifier: s.DBSnapshotIdentifier,
+    arn: s.DBSnapshotArn ?? "",
+    type: s.SnapshotType ?? "",
+    status: s.Status ?? "",
+    created: s.SnapshotCreateTime ?? undefined,
+    engine: s.Engine ?? "",
+    engineVersion: s.EngineVersion ?? "",
+    storageGb: s.AllocatedStorage ?? 0,
+    progress: s.PercentProgress ?? undefined,
+  }
+}
+
+/** Whether a DB instance is in the middle of a change (creating, stopping, modifying…). */
+export function dbIsSettling(db: DbInstance): boolean {
+  return !dbSettledStatuses.includes(db.status)
+}
+
+/** Whether a snapshot is still being taken or copied. */
+export function dbSnapshotIsSettling(snapshot: DbSnapshot): boolean {
+  return snapshot.status !== "available" && snapshot.status !== "failed"
+}
+
+/** The DB instances of one DescribeDBInstances request, following Marker. */
+async function describeDbInstances(instance: string, input: object): Promise<DbInstance[]> {
+  const databases: DbInstance[] = []
+  let marker: string | undefined
+  do {
+    const output = await call<RdsDescribeDbInstancesOutput>(
+      instance,
+      rdsService,
+      "DescribeDBInstances",
+      { ...input, ...(marker ? { Marker: marker } : {}) },
+    )
+    databases.push(...(output.DBInstances ?? []).map(toDbInstance))
+    marker = output.Marker ?? undefined
+  } while (marker)
+  return databases
+}
+
+/** The CreateDBInstance input for a new DB instance; the password only when typed. */
+function createDbInstanceInput(db: DbNewInstance): Record<string, unknown> {
+  const input: Record<string, unknown> = {
+    DBInstanceIdentifier: db.identifier,
+    Engine: db.engine,
+    DBInstanceClass: db.instanceClass,
+    AllocatedStorage: db.storageGb,
+    MasterUsername: db.masterUsername,
+    PubliclyAccessible: db.publiclyAccessible,
+  }
+  if (db.engineVersion) {
+    input.EngineVersion = db.engineVersion
+  }
+  if (db.databaseName) {
+    input.DBName = db.databaseName
+  }
+  if (db.password.managed) {
+    input.ManageMasterUserPassword = true
+  } else {
+    input.MasterUserPassword = db.password.password
+  }
+  return input
+}
+
+export const rds = {
+  /** Every DB instance, following Marker. */
+  listDbInstances: (instance: string): Promise<DbInstance[]> => describeDbInstances(instance, {}),
+
+  /** One DB instance, by identifier. */
+  getDbInstance: async (instance: string, identifier: string): Promise<DbInstance> => {
+    const [found] = await describeDbInstances(instance, { DBInstanceIdentifier: identifier })
+    if (!found) {
+      throw new Error(`No database named ${identifier}`)
+    }
+    return found
+  },
+
+  /** An engine's versions, newest first. */
+  listEngineVersions: async (instance: string, engine: RdsEngine): Promise<string[]> => {
+    const versions: string[] = []
+    let marker: string | undefined
+    do {
+      const output = await call<RdsDescribeEngineVersionsOutput>(
+        instance,
+        rdsService,
+        "DescribeDBEngineVersions",
+        { Engine: engine, ...(marker ? { Marker: marker } : {}) },
+      )
+      versions.push(...(output.DBEngineVersions ?? []).map((v) => v.EngineVersion))
+      marker = output.Marker ?? undefined
+    } while (marker)
+    return versions.reverse()
+  },
+
+  /** Creates a DB instance. RDS answers at once; the DB instance is "creating" until ready. */
+  createDbInstance: (instance: string, db: DbNewInstance) =>
+    call(instance, rdsService, "CreateDBInstance", createDbInstanceInput(db)),
+
+  /** Changes a DB instance's class, storage, backup retention and deletion protection. */
+  modifyDbInstance: (instance: string, identifier: string, change: DbModification) =>
+    call(instance, rdsService, "ModifyDBInstance", {
+      DBInstanceIdentifier: identifier,
+      DBInstanceClass: change.instanceClass,
+      AllocatedStorage: change.storageGb,
+      BackupRetentionPeriod: change.backupRetentionDays,
+      DeletionProtection: change.deletionProtection,
+      ApplyImmediately: change.applyImmediately,
+    }),
+
+  /** Turns deletion protection off at once, so the DB instance can be deleted. */
+  turnOffDeletionProtection: (instance: string, identifier: string) =>
+    call(instance, rdsService, "ModifyDBInstance", {
+      DBInstanceIdentifier: identifier,
+      DeletionProtection: false,
+      ApplyImmediately: true,
+    }),
+
+  /** Deletes a DB instance, with or without a final snapshot. */
+  deleteDbInstance: (instance: string, identifier: string, deletion: DbDeletion) => {
+    if (deletion.skipFinalSnapshot) {
+      return call(instance, rdsService, "DeleteDBInstance", {
+        DBInstanceIdentifier: identifier,
+        SkipFinalSnapshot: true,
+      })
+    }
+    return call(instance, rdsService, "DeleteDBInstance", {
+      DBInstanceIdentifier: identifier,
+      SkipFinalSnapshot: false,
+      FinalDBSnapshotIdentifier: deletion.finalSnapshot,
+    })
+  },
+
+  /** Stops a DB instance; RDS keeps its endpoint. */
+  stopDbInstance: (instance: string, identifier: string) =>
+    call(instance, rdsService, "StopDBInstance", { DBInstanceIdentifier: identifier }),
+
+  /** Starts a stopped DB instance. */
+  startDbInstance: (instance: string, identifier: string) =>
+    call(instance, rdsService, "StartDBInstance", { DBInstanceIdentifier: identifier }),
+
+  /** Reboots a DB instance, ending its sessions. */
+  rebootDbInstance: (instance: string, identifier: string) =>
+    call(instance, rdsService, "RebootDBInstance", { DBInstanceIdentifier: identifier }),
+
+  /** Every snapshot of one DB instance, manual and automated, newest first. */
+  listSnapshots: async (instance: string, identifier: string): Promise<DbSnapshot[]> => {
+    const snapshots: DbSnapshot[] = []
+    let marker: string | undefined
+    do {
+      const output = await call<RdsDescribeDbSnapshotsOutput>(
+        instance,
+        rdsService,
+        "DescribeDBSnapshots",
+        { DBInstanceIdentifier: identifier, ...(marker ? { Marker: marker } : {}) },
+      )
+      snapshots.push(...(output.DBSnapshots ?? []).map(toDbSnapshot))
+      marker = output.Marker ?? undefined
+    } while (marker)
+    return snapshots.sort((a, b) => (b.created ?? "").localeCompare(a.created ?? ""))
+  },
+
+  /** Takes a manual snapshot of a DB instance. */
+  createSnapshot: (instance: string, identifier: string, snapshot: string) =>
+    call(instance, rdsService, "CreateDBSnapshot", {
+      DBInstanceIdentifier: identifier,
+      DBSnapshotIdentifier: snapshot,
+    }),
+
+  /** Deletes a manual snapshot. */
+  deleteSnapshot: (instance: string, snapshot: string) =>
+    call(instance, rdsService, "DeleteDBSnapshot", { DBSnapshotIdentifier: snapshot }),
+
+  /** Restores a snapshot to a new DB instance with its own identifier. */
+  restoreSnapshot: (instance: string, snapshot: string, identifier: string) =>
+    call(instance, rdsService, "RestoreDBInstanceFromDBSnapshot", {
+      DBSnapshotIdentifier: snapshot,
+      DBInstanceIdentifier: identifier,
+    }),
+
+  /** The events of one DB instance over the last day, newest first. */
+  listEvents: async (instance: string, identifier: string): Promise<DbEvent[]> => {
+    const events: DbEvent[] = []
+    let marker: string | undefined
+    do {
+      const output = await call<RdsDescribeEventsOutput>(instance, rdsService, "DescribeEvents", {
+        SourceIdentifier: identifier,
+        SourceType: "db-instance",
+        Duration: 24 * 60,
+        ...(marker ? { Marker: marker } : {}),
+      })
+      for (const e of output.Events ?? []) {
+        events.push({
+          date: e.Date ?? "",
+          message: e.Message ?? "",
+          categories: e.EventCategories ?? [],
+        })
+      }
+      marker = output.Marker ?? undefined
+    } while (marker)
+    return events.sort((a, b) => b.date.localeCompare(a.date))
+  },
+}
+
+/** The database a client connects to: the one created with the DB instance, or the engine's own. */
+function dbConnectDatabase(db: DbInstance): string {
+  if (db.databaseName) return db.databaseName
+  return db.engine === "postgres" ? "postgres" : ""
+}
+
+/**
+ * The command line that opens a session on a DB instance's endpoint: psql for
+ * PostgreSQL (TLS required, as RDS for PostgreSQL 15 and later requires it),
+ * mysql otherwise. It prompts for the password.
+ */
+export function dbClientCommand(db: DbInstance): string {
+  const host = db.endpointHost ?? "<host>"
+  const port = db.endpointPort ?? "<port>"
+  const database = dbConnectDatabase(db)
+  if (db.engine === "postgres") {
+    return `psql "host=${host} port=${port} user=${db.masterUsername} dbname=${database} sslmode=require"`
+  }
+  return `mysql --host=${host} --port=${port} --user=${db.masterUsername} --password ${database}`.trim()
+}
+
+/** A connection URI for a DB instance's endpoint, with a placeholder for the password. */
+export function dbConnectionUri(db: DbInstance): string {
+  const host = db.endpointHost ?? "<host>"
+  const port = db.endpointPort ?? "<port>"
+  const database = dbConnectDatabase(db)
+  const user = encodeURIComponent(db.masterUsername)
+  if (db.engine === "postgres") {
+    return `postgresql://${user}:<password>@${host}:${port}/${database}?sslmode=require`
+  }
+  return `mysql://${user}:<password>@${host}:${port}/${database}`
+}
+
+// --- CloudFormation ---
+
+/** AWS CloudFormation's service ID. */
+const cfnService = "cloudformation"
+
+/** A stack, as the stack list shows it. */
+export type StackSummary = {
+  name: string
+  /** The stack's ARN; the only way to address a deleted stack. */
+  id: string
+  status: string
+  statusReason?: string
+  description?: string
+  created: string
+  updated?: string
+  deleted?: string
+}
+
+/** One output a stack publishes. */
+export type StackOutput = {
+  key: string
+  value: string
+  description?: string
+  exportName?: string
+}
+
+/** One parameter value a stack was given. */
+export type StackParameter = { key: string; value: string }
+
+/** A stack with its outputs, parameters and capabilities. */
+export type StackDetails = StackSummary & {
+  outputs: StackOutput[]
+  parameters: StackParameter[]
+  capabilities: string[]
+  /** IN_SYNC, DRIFTED or NOT_CHECKED, from the last drift detection. */
+  driftStatus: string
+}
+
+/** One event in a stack's history: a status change of the stack or one of its resources. */
+export type StackEvent = {
+  id: string
+  time: string
+  logicalId: string
+  physicalId: string
+  type: string
+  status: string
+  reason?: string
+}
+
+/** One resource a stack manages. */
+export type StackResource = {
+  logicalId: string
+  physicalId: string
+  type: string
+  status: string
+  reason?: string
+  updated: string
+}
+
+/** A stack's template: what was sent, and CloudFormation's processed form when it has one. */
+export type StackTemplate = { original: string; processed?: string }
+
+/** One parameter a template declares, as ValidateTemplate reports it. */
+export type CfnTemplateParameter = {
+  key: string
+  defaultValue?: string
+  description?: string
+  noEcho: boolean
+}
+
+/** What ValidateTemplate says about a template. */
+export type CfnValidation = {
+  description?: string
+  parameters: CfnTemplateParameter[]
+  /** The capabilities CreateStack needs to be given for this template. */
+  capabilities: string[]
+  capabilitiesReason?: string
+}
+
+/** The capabilities a template can need, so CreateStack can be told it may use them. */
+export const stackCapabilities = [
+  "CAPABILITY_IAM",
+  "CAPABILITY_NAMED_IAM",
+  "CAPABILITY_AUTO_EXPAND",
+] as const
+
+/** A stack to create. */
+export type StackNew = {
+  name: string
+  templateBody: string
+  parameters: StackParameter[]
+  capabilities: string[]
+}
+
+/** A new template for an existing stack, as a change set to review first. */
+export type StackChangeSetNew = {
+  stack: string
+  changeSetName: string
+  templateBody: string
+  /** A value for every parameter the new template declares. */
+  parameters: StackParameter[]
+  capabilities: string[]
+}
+
+/** A change set, as the list shows it. */
+export type StackChangeSet = {
+  name: string
+  id: string
+  /** CREATE_PENDING, CREATE_IN_PROGRESS, CREATE_COMPLETE or FAILED. */
+  status: string
+  /** AVAILABLE when it can be executed. */
+  executionStatus: string
+  statusReason?: string
+  created: string
+}
+
+/** One resource a change set would change. */
+export type StackChange = {
+  /** Add, Modify, Remove, Import or Dynamic. */
+  action: string
+  logicalId: string
+  physicalId?: string
+  type: string
+  /** True, False or Conditional; only for Modify. */
+  replacement?: string
+  /** The properties or attributes that change. */
+  details: string[]
+}
+
+/** A change set with the changes it would make. */
+export type StackChangeSetDetails = StackChangeSet & { changes: StackChange[] }
+
+/** One property that differs between the template and the resource. */
+export type StackPropertyDifference = {
+  path: string
+  expected: string
+  actual: string
+  /** ADD, REMOVE or NOT_EQUAL. */
+  type: string
+}
+
+/** What a drift detection found for one resource. */
+export type StackResourceDrift = {
+  logicalId: string
+  physicalId: string
+  type: string
+  /** IN_SYNC, MODIFIED, DELETED or NOT_CHECKED. */
+  status: string
+  differences: StackPropertyDifference[]
+}
+
+/** How a drift detection is going, and what it found. */
+export type StackDriftDetection = {
+  /** DETECTION_IN_PROGRESS, DETECTION_COMPLETE or DETECTION_FAILED. */
+  status: string
+  reason?: string
+  /** DRIFTED, IN_SYNC, UNKNOWN or NOT_CHECKED. */
+  stackDriftStatus?: string
+  driftedResources: number
+}
+
+/**
+ * How well the instance's release supports one resource type (docs/ontology.md,
+ * rule 14), shaped like the engine's catalog.ResourceTypeCoverage.
+ */
+export type StackResourceTypeCoverage = {
+  resourceType: string
+  level: import("./types").Level
+  notes?: string
+  issues?: { id: string; title: string }[]
+}
+
+// The parts of CloudFormation's outputs the UI reads, as the engine encodes them.
+type CfnStackSummaryJson = {
+  StackName: string
+  StackId: string
+  StackStatus: string
+  StackStatusReason: string | null
+  TemplateDescription: string | null
+  CreationTime: string
+  LastUpdatedTime: string | null
+  DeletionTime: string | null
+}
+type CfnListStacksOutput = {
+  StackSummaries: CfnStackSummaryJson[] | null
+  NextToken: string | null
+}
+type CfnStackJson = {
+  StackName: string
+  StackId: string
+  StackStatus: string
+  StackStatusReason: string | null
+  Description: string | null
+  CreationTime: string
+  LastUpdatedTime: string | null
+  DeletionTime: string | null
+  Capabilities: string[] | null
+  DriftInformation: { StackDriftStatus: string | null } | null
+  Outputs:
+    | {
+        OutputKey: string | null
+        OutputValue: string | null
+        Description: string | null
+        ExportName: string | null
+      }[]
+    | null
+  Parameters: { ParameterKey: string | null; ParameterValue: string | null }[] | null
+}
+type CfnDescribeStacksOutput = { Stacks: CfnStackJson[] | null }
+type CfnStackEventsOutput = {
+  StackEvents:
+    | {
+        EventId: string
+        Timestamp: string
+        LogicalResourceId: string | null
+        PhysicalResourceId: string | null
+        ResourceType: string | null
+        ResourceStatus: string | null
+        ResourceStatusReason: string | null
+      }[]
+    | null
+  NextToken: string | null
+}
+type CfnStackResourcesOutput = {
+  StackResourceSummaries:
+    | {
+        LogicalResourceId: string
+        PhysicalResourceId: string | null
+        ResourceType: string
+        ResourceStatus: string
+        ResourceStatusReason: string | null
+        LastUpdatedTimestamp: string
+      }[]
+    | null
+  NextToken: string | null
+}
+type CfnGetTemplateOutput = { TemplateBody: string | null; StagesAvailable: string[] | null }
+type CfnValidateTemplateOutput = {
+  Description: string | null
+  Capabilities: string[] | null
+  CapabilitiesReason: string | null
+  Parameters:
+    | {
+        ParameterKey: string | null
+        DefaultValue: string | null
+        Description: string | null
+        NoEcho: boolean | null
+      }[]
+    | null
+}
+type CfnChangeSetSummaryJson = {
+  ChangeSetName: string
+  ChangeSetId: string
+  Status: string | null
+  ExecutionStatus: string | null
+  StatusReason: string | null
+  CreationTime: string
+}
+type CfnListChangeSetsOutput = {
+  Summaries: CfnChangeSetSummaryJson[] | null
+  NextToken: string | null
+}
+type CfnDescribeChangeSetOutput = CfnChangeSetSummaryJson & {
+  Changes:
+    | {
+        ResourceChange: {
+          Action: string | null
+          LogicalResourceId: string | null
+          PhysicalResourceId: string | null
+          ResourceType: string | null
+          Replacement: string | null
+          Details: { Target: { Attribute: string | null; Name: string | null } | null }[] | null
+        } | null
+      }[]
+    | null
+  NextToken: string | null
+}
+type CfnResourceDriftsOutput = {
+  StackResourceDrifts:
+    | {
+        LogicalResourceId: string
+        PhysicalResourceId: string | null
+        ResourceType: string
+        StackResourceDriftStatus: string
+        PropertyDifferences:
+          | {
+              PropertyPath: string
+              ExpectedValue: string
+              ActualValue: string
+              DifferenceType: string
+            }[]
+          | null
+      }[]
+    | null
+  NextToken: string | null
+}
+type CfnDriftDetectionStatusOutput = {
+  DetectionStatus: string
+  DetectionStatusReason: string | null
+  StackDriftStatus: string | null
+  DriftedStackResourceCount: number | null
+}
+
+function toStackSummary(s: CfnStackSummaryJson): StackSummary {
+  return {
+    name: s.StackName,
+    id: s.StackId,
+    status: s.StackStatus,
+    statusReason: s.StackStatusReason ?? undefined,
+    description: s.TemplateDescription ?? undefined,
+    created: s.CreationTime,
+    updated: s.LastUpdatedTime ?? undefined,
+    deleted: s.DeletionTime ?? undefined,
+  }
+}
+
+function toStackDetails(s: CfnStackJson): StackDetails {
+  return {
+    name: s.StackName,
+    id: s.StackId,
+    status: s.StackStatus,
+    statusReason: s.StackStatusReason ?? undefined,
+    description: s.Description ?? undefined,
+    created: s.CreationTime,
+    updated: s.LastUpdatedTime ?? undefined,
+    deleted: s.DeletionTime ?? undefined,
+    capabilities: s.Capabilities ?? [],
+    driftStatus: s.DriftInformation?.StackDriftStatus ?? "NOT_CHECKED",
+    outputs: (s.Outputs ?? []).map((o) => ({
+      key: o.OutputKey ?? "",
+      value: o.OutputValue ?? "",
+      description: o.Description ?? undefined,
+      exportName: o.ExportName ?? undefined,
+    })),
+    parameters: (s.Parameters ?? []).map((p) => ({
+      key: p.ParameterKey ?? "",
+      value: p.ParameterValue ?? "",
+    })),
+  }
+}
+
+function toChangeSet(c: CfnChangeSetSummaryJson): StackChangeSet {
+  return {
+    name: c.ChangeSetName,
+    id: c.ChangeSetId,
+    status: c.Status ?? "",
+    executionStatus: c.ExecutionStatus ?? "",
+    statusReason: c.StatusReason ?? undefined,
+    created: c.CreationTime,
+  }
+}
+
+/** CloudFormation's Parameters input. */
+function parametersInput(parameters: StackParameter[]) {
+  return parameters.map((p) => ({ ParameterKey: p.key, ParameterValue: p.value }))
+}
+
+export const cloudFormation = {
+  /** Every stack, deleted ones included (CloudFormation keeps them for 90 days), newest first. */
+  listStacks: async (instance: string): Promise<StackSummary[]> => {
+    const stacks: StackSummary[] = []
+    let token: string | undefined
+    do {
+      const output = await call<CfnListStacksOutput>(instance, cfnService, "ListStacks", {
+        ...(token ? { NextToken: token } : {}),
+      })
+      stacks.push(...(output.StackSummaries ?? []).map(toStackSummary))
+      token = output.NextToken ?? undefined
+    } while (token)
+    return stacks.sort((a, b) => b.created.localeCompare(a.created))
+  },
+
+  /** One stack, by name, or by ID for a deleted one. */
+  describeStack: async (instance: string, stack: string): Promise<StackDetails> => {
+    const output = await call<CfnDescribeStacksOutput>(instance, cfnService, "DescribeStacks", {
+      StackName: stack,
+    })
+    const found = output.Stacks?.[0]
+    if (!found) {
+      throw new Error(`Stack ${stack} does not exist`)
+    }
+    return toStackDetails(found)
+  },
+
+  /** What CloudFormation makes of a template: its parameters and the capabilities it needs. */
+  validateTemplate: async (instance: string, templateBody: string): Promise<CfnValidation> => {
+    const output = await call<CfnValidateTemplateOutput>(instance, cfnService, "ValidateTemplate", {
+      TemplateBody: templateBody,
+    })
+    return {
+      description: output.Description ?? undefined,
+      capabilities: output.Capabilities ?? [],
+      capabilitiesReason: output.CapabilitiesReason ?? undefined,
+      parameters: (output.Parameters ?? []).map((p) => ({
+        key: p.ParameterKey ?? "",
+        defaultValue: p.DefaultValue ?? undefined,
+        description: p.Description ?? undefined,
+        noEcho: p.NoEcho ?? false,
+      })),
+    }
+  },
+
+  /** Starts creating a stack; it settles later (watch its status and events). */
+  createStack: (instance: string, stack: StackNew) =>
+    call(instance, cfnService, "CreateStack", {
+      StackName: stack.name,
+      TemplateBody: stack.templateBody,
+      Parameters: parametersInput(stack.parameters),
+      Capabilities: stack.capabilities,
+    }),
+
+  /**
+   * Starts deleting a stack. Retained resources are only for a stack whose
+   * delete failed: CloudFormation leaves them in place and deletes the rest.
+   */
+  deleteStack: (instance: string, stack: string, retainResources: string[] = []) =>
+    call(instance, cfnService, "DeleteStack", {
+      StackName: stack,
+      ...(retainResources.length > 0 ? { RetainResources: retainResources } : {}),
+    }),
+
+  /** Every event of a stack, newest first. */
+  listEvents: async (instance: string, stack: string): Promise<StackEvent[]> => {
+    const events: StackEvent[] = []
+    let token: string | undefined
+    do {
+      const output = await call<CfnStackEventsOutput>(instance, cfnService, "DescribeStackEvents", {
+        StackName: stack,
+        ...(token ? { NextToken: token } : {}),
+      })
+      for (const e of output.StackEvents ?? []) {
+        events.push({
+          id: e.EventId,
+          time: e.Timestamp,
+          logicalId: e.LogicalResourceId ?? "",
+          physicalId: e.PhysicalResourceId ?? "",
+          type: e.ResourceType ?? "",
+          status: e.ResourceStatus ?? "",
+          reason: e.ResourceStatusReason ?? undefined,
+        })
+      }
+      token = output.NextToken ?? undefined
+    } while (token)
+    return events.sort((a, b) => b.time.localeCompare(a.time))
+  },
+
+  /** Every resource a stack manages. */
+  listResources: async (instance: string, stack: string): Promise<StackResource[]> => {
+    const resources: StackResource[] = []
+    let token: string | undefined
+    do {
+      const output = await call<CfnStackResourcesOutput>(
+        instance,
+        cfnService,
+        "ListStackResources",
+        { StackName: stack, ...(token ? { NextToken: token } : {}) },
+      )
+      for (const r of output.StackResourceSummaries ?? []) {
+        resources.push({
+          logicalId: r.LogicalResourceId,
+          physicalId: r.PhysicalResourceId ?? "",
+          type: r.ResourceType,
+          status: r.ResourceStatus,
+          reason: r.ResourceStatusReason ?? undefined,
+          updated: r.LastUpdatedTimestamp,
+        })
+      }
+      token = output.NextToken ?? undefined
+    } while (token)
+    return resources.sort((a, b) => a.logicalId.localeCompare(b.logicalId))
+  },
+
+  /** A stack's template as sent, and as CloudFormation processed it when that stage exists. */
+  getTemplate: async (instance: string, stack: string): Promise<StackTemplate> => {
+    const original = await call<CfnGetTemplateOutput>(instance, cfnService, "GetTemplate", {
+      StackName: stack,
+      TemplateStage: "Original",
+    })
+    const stages = original.StagesAvailable ?? []
+    if (!stages.includes("Processed")) {
+      return { original: original.TemplateBody ?? "" }
+    }
+    const processed = await call<CfnGetTemplateOutput>(instance, cfnService, "GetTemplate", {
+      StackName: stack,
+      TemplateStage: "Processed",
+    })
+    return { original: original.TemplateBody ?? "", processed: processed.TemplateBody ?? "" }
+  },
+
+  /** Every change set of a stack, newest first. */
+  listChangeSets: async (instance: string, stack: string): Promise<StackChangeSet[]> => {
+    const changeSets: StackChangeSet[] = []
+    let token: string | undefined
+    do {
+      const output = await call<CfnListChangeSetsOutput>(instance, cfnService, "ListChangeSets", {
+        StackName: stack,
+        ...(token ? { NextToken: token } : {}),
+      })
+      changeSets.push(...(output.Summaries ?? []).map(toChangeSet))
+      token = output.NextToken ?? undefined
+    } while (token)
+    return changeSets.sort((a, b) => b.created.localeCompare(a.created))
+  },
+
+  /** Creates a change set that would update a stack to a new template. */
+  createChangeSet: (instance: string, changeSet: StackChangeSetNew) =>
+    call(instance, cfnService, "CreateChangeSet", {
+      StackName: changeSet.stack,
+      ChangeSetName: changeSet.changeSetName,
+      ChangeSetType: "UPDATE",
+      TemplateBody: changeSet.templateBody,
+      Parameters: parametersInput(changeSet.parameters),
+      Capabilities: changeSet.capabilities,
+    }),
+
+  /** One change set, with every change it would make. */
+  describeChangeSet: async (
+    instance: string,
+    stack: string,
+    changeSet: string,
+  ): Promise<StackChangeSetDetails> => {
+    const changes: StackChange[] = []
+    let first: CfnDescribeChangeSetOutput | undefined
+    let token: string | undefined
+    do {
+      const output = await call<CfnDescribeChangeSetOutput>(
+        instance,
+        cfnService,
+        "DescribeChangeSet",
+        { StackName: stack, ChangeSetName: changeSet, ...(token ? { NextToken: token } : {}) },
+      )
+      first ??= output
+      for (const c of output.Changes ?? []) {
+        const r = c.ResourceChange
+        if (!r) continue
+        changes.push({
+          action: r.Action ?? "",
+          logicalId: r.LogicalResourceId ?? "",
+          physicalId: r.PhysicalResourceId || undefined,
+          type: r.ResourceType ?? "",
+          replacement: r.Replacement || undefined,
+          details: (r.Details ?? []).map((d) =>
+            [d.Target?.Attribute, d.Target?.Name].filter((part) => part).join(" "),
+          ),
+        })
+      }
+      token = output.NextToken ?? undefined
+    } while (token)
+    if (!first) {
+      throw new Error(`Change set ${changeSet} has no description`)
+    }
+    return { ...toChangeSet(first), changes }
+  },
+
+  /** Applies a change set to its stack, which then updates. */
+  executeChangeSet: (instance: string, stack: string, changeSet: string) =>
+    call(instance, cfnService, "ExecuteChangeSet", { StackName: stack, ChangeSetName: changeSet }),
+
+  /** Discards a change set without applying it. */
+  deleteChangeSet: (instance: string, stack: string, changeSet: string) =>
+    call(instance, cfnService, "DeleteChangeSet", { StackName: stack, ChangeSetName: changeSet }),
+
+  /** Starts a drift detection and returns its ID. */
+  detectDrift: async (instance: string, stack: string): Promise<string> => {
+    const output = await call<{ StackDriftDetectionId: string }>(
+      instance,
+      cfnService,
+      "DetectStackDrift",
+      { StackName: stack },
+    )
+    return output.StackDriftDetectionId
+  },
+
+  /** How a drift detection is going. */
+  driftDetection: async (instance: string, detectionId: string): Promise<StackDriftDetection> => {
+    const output = await call<CfnDriftDetectionStatusOutput>(
+      instance,
+      cfnService,
+      "DescribeStackDriftDetectionStatus",
+      { StackDriftDetectionId: detectionId },
+    )
+    return {
+      status: output.DetectionStatus,
+      reason: output.DetectionStatusReason ?? undefined,
+      stackDriftStatus: output.StackDriftStatus ?? undefined,
+      driftedResources: output.DriftedStackResourceCount ?? 0,
+    }
+  },
+
+  /** What the last drift detection found for each resource it checked. */
+  resourceDrifts: async (instance: string, stack: string): Promise<StackResourceDrift[]> => {
+    const drifts: StackResourceDrift[] = []
+    let token: string | undefined
+    do {
+      const output = await call<CfnResourceDriftsOutput>(
+        instance,
+        cfnService,
+        "DescribeStackResourceDrifts",
+        { StackName: stack, ...(token ? { NextToken: token } : {}) },
+      )
+      for (const d of output.StackResourceDrifts ?? []) {
+        drifts.push({
+          logicalId: d.LogicalResourceId,
+          physicalId: d.PhysicalResourceId ?? "",
+          type: d.ResourceType,
+          status: d.StackResourceDriftStatus,
+          differences: (d.PropertyDifferences ?? []).map((p) => ({
+            path: p.PropertyPath,
+            expected: p.ExpectedValue,
+            actual: p.ActualValue,
+            type: p.DifferenceType,
+          })),
+        })
+      }
+      token = output.NextToken ?? undefined
+    } while (token)
+    return drifts.sort((a, b) => a.logicalId.localeCompare(b.logicalId))
+  },
+
+  /**
+   * The release's coverage of each resource type, or null when the engine
+   * doesn't report it. The catalog has it (catalog.ResourceTypeCoverage), but
+   * no engine method returns it to the app yet, so this is null for now.
+   */
+  resourceTypeCoverage: async (_instance: string): Promise<StackResourceTypeCoverage[] | null> =>
+    null,
+}

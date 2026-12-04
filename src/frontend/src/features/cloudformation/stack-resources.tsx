@@ -1,0 +1,110 @@
+import { useNavigate } from "@tanstack/react-router"
+
+import { useResourceTypeCoverage, useStackResources } from "@/api/queries"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
+import { Skeleton } from "@/components/ui/skeleton"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import { errorMessage } from "@/lib/format"
+import { coverageOf, ResourceTypeLevel, StackStatusBadge } from "./labels"
+import { resourcePages } from "./resource-pages"
+
+/**
+ * A stack's resources, each with its type's coverage; a physical ID opens the
+ * resource's own page when the app has one.
+ */
+export function StackResources({
+  instance,
+  stack,
+  status,
+}: {
+  instance: string
+  stack: string
+  status: string
+}) {
+  const navigate = useNavigate()
+  const resources = useStackResources(instance, stack, status)
+  const coverage = useResourceTypeCoverage(instance)
+
+  if (resources.isPending) {
+    return <Skeleton className="h-24" />
+  }
+  if (resources.isError) {
+    return (
+      <Alert variant="destructive">
+        <AlertTitle>Couldn't list resources</AlertTitle>
+        <AlertDescription>{errorMessage(resources.error)}</AlertDescription>
+      </Alert>
+    )
+  }
+  if (resources.data.length === 0) {
+    return (
+      <Empty className="border">
+        <EmptyHeader>
+          <EmptyTitle>No resources</EmptyTitle>
+          <EmptyDescription>The stack manages no resources (yet).</EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    )
+  }
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Logical ID</TableHead>
+          <TableHead>Physical ID</TableHead>
+          <TableHead>Type</TableHead>
+          <TableHead>Coverage</TableHead>
+          <TableHead>Status</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {resources.data.map((r) => {
+          const openPage = resourcePages[r.type]
+          const linked =
+            openPage !== undefined && r.physicalId !== "" && !r.status.startsWith("DELETE_")
+          return (
+            <TableRow key={r.logicalId}>
+              <TableCell>{r.logicalId}</TableCell>
+              <TableCell className="max-w-sm truncate font-mono text-xs">
+                {linked ? (
+                  <Button
+                    variant="link"
+                    className="h-auto px-0 font-mono text-xs"
+                    onClick={() => openPage(navigate, r.physicalId)}
+                  >
+                    {r.physicalId}
+                  </Button>
+                ) : (
+                  r.physicalId || "—"
+                )}
+              </TableCell>
+              <TableCell className="font-mono text-xs">{r.type}</TableCell>
+              <TableCell>
+                <ResourceTypeLevel coverage={coverageOf(r.type, coverage.data)} />
+              </TableCell>
+              <TableCell>
+                <div className="flex flex-col gap-1">
+                  <StackStatusBadge status={r.status} />
+                  {r.reason && (
+                    <span className="max-w-md text-xs whitespace-normal break-words text-muted-foreground">
+                      {r.reason}
+                    </span>
+                  )}
+                </div>
+              </TableCell>
+            </TableRow>
+          )
+        })}
+      </TableBody>
+    </Table>
+  )
+}

@@ -16,12 +16,18 @@ import {
   type CloudTrailLookup,
   type CloudTrailPageParam,
   cfFunctions,
+  cloudFormation,
   cloudFront,
   cloudTrail,
   cloudWatch,
   cognito,
+  type DbDeletion,
+  type DbModification,
+  type DbNewInstance,
   type DistributionDeleteStep,
   type DistributionFunctionAssociation,
+  dbIsSettling,
+  dbSnapshotIsSettling,
   type EcrNewRepository,
   ecr,
   engine,
@@ -53,16 +59,21 @@ import {
   type NewTrail,
   type NewUserPool,
   type ParameterType,
+  type RdsEngine,
   type RecordInput,
   type RecordType,
   type ResourceRecord,
   type Rule,
+  rds,
   route53,
   type SecretDeletion,
   type SesEmail,
   type SesIdentityDetails,
   type SesSuppressionReason,
   type SignInRequest,
+  type StackChangeSetNew,
+  type StackDriftDetection,
+  type StackNew,
   s3,
   secretsManager,
   services,
@@ -73,6 +84,9 @@ import {
   sts,
   type Trail,
   targetId,
+  type VpcDeleteStep,
+  type VpcNewRule,
+  vpc,
   type WafIpSet,
   type WafNewIpSet,
   type WafNewWebAcl,
@@ -2888,5 +2902,577 @@ export function useDistributionCachePolicies(instance: string) {
   return useQuery({
     queryKey: distributionKeys.cachePolicies(instance),
     queryFn: () => cloudFront.listCachePolicies(instance),
+  })
+}
+
+// --- RDS ---
+
+const rdsKeys = {
+  all: (instance: string) => ["rds", instance] as const,
+  databases: (instance: string) => ["rds", instance, "databases"] as const,
+  database: (instance: string, identifier: string) =>
+    ["rds", instance, "database", identifier] as const,
+  snapshots: (instance: string, identifier: string) =>
+    ["rds", instance, "database", identifier, "snapshots"] as const,
+  events: (instance: string, identifier: string) =>
+    ["rds", instance, "database", identifier, "events"] as const,
+  engineVersions: (instance: string, engine: RdsEngine) =>
+    ["rds", instance, "engine-versions", engine] as const,
+}
+
+/** How often to look again while a DB instance or snapshot is changing state. */
+const rdsSettlingPollMs = 1_000
+
+/** Every DB instance on an instance; polled while any of them is changing state. */
+export function useDbInstances(instance: string) {
+  return useQuery({
+    queryKey: rdsKeys.databases(instance),
+    queryFn: () => rds.listDbInstances(instance),
+    refetchInterval: (q) => (q.state.data?.some(dbIsSettling) ? rdsSettlingPollMs : false),
+  })
+}
+
+/** One DB instance; polled while it's changing state. */
+export function useDbInstance(instance: string, identifier: string) {
+  return useQuery({
+    queryKey: rdsKeys.database(instance, identifier),
+    queryFn: () => rds.getDbInstance(instance, identifier),
+    refetchInterval: (q) =>
+      q.state.data && dbIsSettling(q.state.data) ? rdsSettlingPollMs : false,
+  })
+}
+
+/** An engine's versions, newest first. */
+export function useDbEngineVersions(instance: string, engine: RdsEngine) {
+  return useQuery({
+    queryKey: rdsKeys.engineVersions(instance, engine),
+    queryFn: () => rds.listEngineVersions(instance, engine),
+    staleTime: Number.POSITIVE_INFINITY,
+  })
+}
+
+/** One DB instance's snapshots; polled while any is being taken. */
+export function useDbSnapshots(instance: string, identifier: string) {
+  return useQuery({
+    queryKey: rdsKeys.snapshots(instance, identifier),
+    queryFn: () => rds.listSnapshots(instance, identifier),
+    refetchInterval: (q) => (q.state.data?.some(dbSnapshotIsSettling) ? rdsSettlingPollMs : 10_000),
+  })
+}
+
+/** One DB instance's events over the last day. */
+export function useDbEvents(instance: string, identifier: string) {
+  return useQuery({
+    queryKey: rdsKeys.events(instance, identifier),
+    queryFn: () => rds.listEvents(instance, identifier),
+    refetchInterval: 5_000,
+  })
+}
+
+/** Any change in RDS refreshes every RDS view of the instance. */
+function useRdsMutation<T, R>(instance: string, mutationFn: (variables: T) => Promise<R>) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn,
+    onSettled: () => qc.invalidateQueries({ queryKey: rdsKeys.all(instance) }),
+  })
+}
+
+/**
+ * Creates a DB instance. Its variables can hold a typed password, so gcTime 0
+ * drops them as soon as the form resets the mutation or unmounts.
+ */
+export function useCreateDbInstance(instance: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (db: DbNewInstance) => rds.createDbInstance(instance, db),
+    onSettled: () => qc.invalidateQueries({ queryKey: rdsKeys.all(instance) }),
+    gcTime: 0,
+  })
+}
+
+/** Modifies a DB instance. */
+export function useModifyDbInstance(instance: string, identifier: string) {
+  return useRdsMutation(instance, (change: DbModification) =>
+    rds.modifyDbInstance(instance, identifier, change),
+  )
+}
+
+/** Turns a DB instance's deletion protection off at once. */
+export function useTurnOffDeletionProtection(instance: string) {
+  return useRdsMutation(instance, (identifier: string) =>
+    rds.turnOffDeletionProtection(instance, identifier),
+  )
+}
+
+/** Deletes a DB instance, with or without a final snapshot. */
+export function useDeleteDbInstance(instance: string) {
+  return useRdsMutation(
+    instance,
+    ({ identifier, deletion }: { identifier: string; deletion: DbDeletion }) =>
+      rds.deleteDbInstance(instance, identifier, deletion),
+  )
+}
+
+/** Stops a DB instance. */
+export function useStopDbInstance(instance: string) {
+  return useRdsMutation(instance, (identifier: string) => rds.stopDbInstance(instance, identifier))
+}
+
+/** Starts a stopped DB instance. */
+export function useStartDbInstance(instance: string) {
+  return useRdsMutation(instance, (identifier: string) => rds.startDbInstance(instance, identifier))
+}
+
+/** Reboots a DB instance. */
+export function useRebootDbInstance(instance: string) {
+  return useRdsMutation(instance, (identifier: string) =>
+    rds.rebootDbInstance(instance, identifier),
+  )
+}
+
+/** Takes a manual snapshot of a DB instance. */
+export function useCreateDbSnapshot(instance: string, identifier: string) {
+  return useRdsMutation(instance, (snapshot: string) =>
+    rds.createSnapshot(instance, identifier, snapshot),
+  )
+}
+
+/** Deletes a manual snapshot. */
+export function useDeleteDbSnapshot(instance: string) {
+  return useRdsMutation(instance, (snapshot: string) => rds.deleteSnapshot(instance, snapshot))
+}
+
+/** Restores a snapshot to a new DB instance. */
+export function useRestoreDbSnapshot(instance: string) {
+  return useRdsMutation(
+    instance,
+    ({ snapshot, identifier }: { snapshot: string; identifier: string }) =>
+      rds.restoreSnapshot(instance, snapshot, identifier),
+  )
+}
+
+// --- VPC ---
+
+const vpcKeys = {
+  all: (instance: string) => ["vpc", instance] as const,
+  vpcs: (instance: string) => ["vpc", instance, "vpcs"] as const,
+  vpc: (instance: string, vpcId: string) => ["vpc", instance, "vpc", vpcId] as const,
+  subnets: (instance: string, vpcId: string) => ["vpc", instance, "vpc", vpcId, "subnets"] as const,
+  routeTables: (instance: string, vpcId: string) =>
+    ["vpc", instance, "vpc", vpcId, "routeTables"] as const,
+  internetGateways: (instance: string, vpcId: string) =>
+    ["vpc", instance, "vpc", vpcId, "internetGateways"] as const,
+  zones: (instance: string) => ["vpc", instance, "zones"] as const,
+  securityGroups: (instance: string, vpcId: string | undefined) =>
+    ["vpc", instance, "securityGroups", vpcId ?? "all"] as const,
+  securityGroup: (instance: string, groupId: string) =>
+    ["vpc", instance, "securityGroup", groupId] as const,
+  rules: (instance: string, groupId: string) =>
+    ["vpc", instance, "securityGroup", groupId, "rules"] as const,
+}
+
+/**
+ * A VPC change. Subnets, routes, gateways and groups show up in several
+ * views (counts, pickers), so every change refetches all of VPC.
+ */
+function useVpcMutation<I, O>(instance: string, mutationFn: (input: I) => Promise<O>) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn,
+    onSettled: () => qc.invalidateQueries({ queryKey: vpcKeys.all(instance) }),
+  })
+}
+
+/** Every VPC on an instance, with its DNS settings. */
+export function useVpcs(instance: string) {
+  return useQuery({
+    queryKey: vpcKeys.vpcs(instance),
+    queryFn: () => vpc.listVpcs(instance),
+  })
+}
+
+/** One VPC, by ID. */
+export function useVpc(instance: string, vpcId: string) {
+  return useQuery({
+    queryKey: vpcKeys.vpc(instance, vpcId),
+    queryFn: () => vpc.getVpc(instance, vpcId),
+  })
+}
+
+/** A VPC's subnets. */
+export function useVpcSubnets(instance: string, vpcId: string) {
+  return useQuery({
+    queryKey: vpcKeys.subnets(instance, vpcId),
+    queryFn: () => vpc.listSubnets(instance, vpcId),
+  })
+}
+
+/** A VPC's route tables, the main one first. */
+export function useVpcRouteTables(instance: string, vpcId: string) {
+  return useQuery({
+    queryKey: vpcKeys.routeTables(instance, vpcId),
+    queryFn: () => vpc.listRouteTables(instance, vpcId),
+  })
+}
+
+/** The internet gateways attached to a VPC. */
+export function useVpcInternetGateways(instance: string, vpcId: string) {
+  return useQuery({
+    queryKey: vpcKeys.internetGateways(instance, vpcId),
+    queryFn: () => vpc.listInternetGateways(instance, vpcId),
+  })
+}
+
+/** The availability zones a subnet can be in. */
+export function useAvailabilityZones(instance: string) {
+  return useQuery({
+    queryKey: vpcKeys.zones(instance),
+    queryFn: () => vpc.listAvailabilityZones(instance),
+  })
+}
+
+/** Every security group, or with vpcId only that VPC's. */
+export function useSecurityGroups(instance: string, vpcId?: string) {
+  return useQuery({
+    queryKey: vpcKeys.securityGroups(instance, vpcId),
+    queryFn: () => vpc.listSecurityGroups(instance, vpcId),
+  })
+}
+
+/** One security group, by ID. */
+export function useSecurityGroup(instance: string, groupId: string) {
+  return useQuery({
+    queryKey: vpcKeys.securityGroup(instance, groupId),
+    queryFn: () => vpc.getSecurityGroup(instance, groupId),
+  })
+}
+
+/** A security group's inbound and outbound rules. */
+export function useSecurityGroupRules(instance: string, groupId: string) {
+  return useQuery({
+    queryKey: vpcKeys.rules(instance, groupId),
+    queryFn: () => vpc.listSecurityGroupRules(instance, groupId),
+  })
+}
+
+/** Creates a VPC; resolves to its ID. */
+export function useCreateVpc(instance: string) {
+  return useVpcMutation(instance, (input: { cidr: string; name: string; dnsHostnames: boolean }) =>
+    vpc.createVpc(instance, input),
+  )
+}
+
+/** Turns a VPC's DNS hostnames on or off. */
+export function useSetVpcDnsHostnames(instance: string, vpcId: string) {
+  return useVpcMutation(instance, (enabled: boolean) =>
+    vpc.setDnsHostnames(instance, vpcId, enabled),
+  )
+}
+
+/** Sets or removes an EC2 resource's Name tag. */
+export function useSetEc2Name(instance: string) {
+  return useVpcMutation(instance, ({ resourceId, name }: { resourceId: string; name: string }) =>
+    vpc.setName(instance, resourceId, name),
+  )
+}
+
+/** Deletes a VPC, and with cleanup its contents first, reporting each step. */
+export function useDeleteVpc(instance: string) {
+  return useVpcMutation(
+    instance,
+    (input: { vpcId: string; cleanup: boolean; onStep: (step: VpcDeleteStep) => void }) =>
+      vpc.deleteVpc(instance, input.vpcId, input.cleanup, input.onStep),
+  )
+}
+
+/** Creates a subnet; resolves to its ID. */
+export function useCreateSubnet(instance: string) {
+  return useVpcMutation(
+    instance,
+    (input: { vpcId: string; cidr: string; availabilityZone: string; name: string }) =>
+      vpc.createSubnet(instance, input),
+  )
+}
+
+/** Deletes a subnet. */
+export function useDeleteSubnet(instance: string) {
+  return useVpcMutation(instance, (subnetId: string) => vpc.deleteSubnet(instance, subnetId))
+}
+
+/** Creates a route table in a VPC; resolves to its ID. */
+export function useCreateRouteTable(instance: string, vpcId: string) {
+  return useVpcMutation(instance, (name: string) => vpc.createRouteTable(instance, vpcId, name))
+}
+
+/** Deletes a route table. */
+export function useDeleteRouteTable(instance: string) {
+  return useVpcMutation(instance, (routeTableId: string) =>
+    vpc.deleteRouteTable(instance, routeTableId),
+  )
+}
+
+/** Adds a route to an internet gateway. */
+export function useCreateRoute(instance: string) {
+  return useVpcMutation(
+    instance,
+    (input: { routeTableId: string; destination: string; gatewayId: string }) =>
+      vpc.createRoute(instance, input),
+  )
+}
+
+/** Deletes a route by its IPv4 destination. */
+export function useDeleteRoute(instance: string) {
+  return useVpcMutation(
+    instance,
+    ({ routeTableId, destination }: { routeTableId: string; destination: string }) =>
+      vpc.deleteRoute(instance, routeTableId, destination),
+  )
+}
+
+/** Associates a subnet with a route table. */
+export function useAssociateRouteTable(instance: string) {
+  return useVpcMutation(
+    instance,
+    ({ routeTableId, subnetId }: { routeTableId: string; subnetId: string }) =>
+      vpc.associateRouteTable(instance, routeTableId, subnetId),
+  )
+}
+
+/** Ends a subnet's route table association. */
+export function useDisassociateRouteTable(instance: string) {
+  return useVpcMutation(instance, (associationId: string) =>
+    vpc.disassociateRouteTable(instance, associationId),
+  )
+}
+
+/** Creates an internet gateway and attaches it to a VPC; resolves to its ID. */
+export function useCreateInternetGateway(instance: string, vpcId: string) {
+  return useVpcMutation(instance, (name: string) =>
+    vpc.createInternetGateway(instance, vpcId, name),
+  )
+}
+
+/** Detaches an internet gateway from a VPC and deletes it. */
+export function useDeleteInternetGateway(instance: string, vpcId: string) {
+  return useVpcMutation(instance, (gatewayId: string) =>
+    vpc.deleteInternetGateway(instance, gatewayId, vpcId),
+  )
+}
+
+/** Creates a security group; resolves to its ID. */
+export function useCreateSecurityGroup(instance: string) {
+  return useVpcMutation(instance, (input: { name: string; description: string; vpcId: string }) =>
+    vpc.createSecurityGroup(instance, input),
+  )
+}
+
+/** Deletes a security group. */
+export function useDeleteSecurityGroup(instance: string) {
+  return useVpcMutation(instance, (groupId: string) => vpc.deleteSecurityGroup(instance, groupId))
+}
+
+/** Adds an inbound or outbound rule to a security group. */
+export function useAuthorizeSecurityGroupRule(instance: string, groupId: string) {
+  return useVpcMutation(instance, (rule: VpcNewRule) => vpc.authorizeRule(instance, groupId, rule))
+}
+
+/** Removes one rule from a security group. */
+export function useRevokeSecurityGroupRule(instance: string, groupId: string) {
+  return useVpcMutation(instance, (rule: { id: string; egress: boolean }) =>
+    vpc.revokeRule(instance, groupId, rule),
+  )
+}
+
+// --- CloudFormation ---
+
+const cfnKeys = {
+  all: (instance: string) => ["cloudformation", instance] as const,
+  stacks: (instance: string) => ["cloudformation", instance, "stacks"] as const,
+  stack: (instance: string, stack: string) => ["cloudformation", instance, "stack", stack] as const,
+  events: (instance: string, stack: string) =>
+    ["cloudformation", instance, "stack", stack, "events"] as const,
+  resources: (instance: string, stack: string) =>
+    ["cloudformation", instance, "stack", stack, "resources"] as const,
+  template: (instance: string, stack: string) =>
+    ["cloudformation", instance, "stack", stack, "template"] as const,
+  changeSets: (instance: string, stack: string) =>
+    ["cloudformation", instance, "stack", stack, "change-sets"] as const,
+  changeSet: (instance: string, stack: string, changeSet: string) =>
+    ["cloudformation", instance, "stack", stack, "change-sets", changeSet] as const,
+  drifts: (instance: string, stack: string) =>
+    ["cloudformation", instance, "stack", stack, "drifts"] as const,
+  coverage: (instance: string) => ["cloudformation", instance, "resource-type-coverage"] as const,
+}
+
+/** How often to look again while a stack or change set is changing. */
+const cfnSettlingPollMs = 1_000
+
+/** Whether a stack or change set status is one CloudFormation is still working through. */
+export function stackIsSettling(status: string): boolean {
+  return status.endsWith("_IN_PROGRESS") || status === "CREATE_PENDING"
+}
+
+/** Every stack on an instance, deleted ones included; polled while any is changing. */
+export function useStacks(instance: string) {
+  return useQuery({
+    queryKey: cfnKeys.stacks(instance),
+    queryFn: () => cloudFormation.listStacks(instance),
+    refetchInterval: (q) =>
+      q.state.data?.some((s) => stackIsSettling(s.status)) ? cfnSettlingPollMs : false,
+  })
+}
+
+/** One stack; polled while it's changing. */
+export function useStack(instance: string, stack: string) {
+  return useQuery({
+    queryKey: cfnKeys.stack(instance, stack),
+    queryFn: () => cloudFormation.describeStack(instance, stack),
+    refetchInterval: (q) =>
+      q.state.data && stackIsSettling(q.state.data.status) ? cfnSettlingPollMs : false,
+  })
+}
+
+/**
+ * A stack's events, newest first, for the stack's current status: polled while
+ * it's changing, and fetched again whenever the status changes.
+ */
+export function useStackEvents(instance: string, stack: string, status: string) {
+  return useQuery({
+    queryKey: [...cfnKeys.events(instance, stack), status],
+    queryFn: () => cloudFormation.listEvents(instance, stack),
+    refetchInterval: stackIsSettling(status) ? cfnSettlingPollMs : false,
+    // Keep the rows shown while the next status's fetch runs.
+    placeholderData: (previous) => previous,
+  })
+}
+
+/**
+ * A stack's resources, for the stack's current status: polled while it's
+ * changing, and fetched again whenever the status changes.
+ */
+export function useStackResources(instance: string, stack: string, status: string) {
+  return useQuery({
+    queryKey: [...cfnKeys.resources(instance, stack), status],
+    queryFn: () => cloudFormation.listResources(instance, stack),
+    refetchInterval: stackIsSettling(status) ? cfnSettlingPollMs : false,
+    placeholderData: (previous) => previous,
+  })
+}
+
+/** A stack's template, as sent and as processed. */
+export function useStackTemplate(instance: string, stack: string) {
+  return useQuery({
+    queryKey: cfnKeys.template(instance, stack),
+    queryFn: () => cloudFormation.getTemplate(instance, stack),
+  })
+}
+
+/** A stack's change sets; polled while one is being created. */
+export function useStackChangeSets(instance: string, stack: string) {
+  return useQuery({
+    queryKey: cfnKeys.changeSets(instance, stack),
+    queryFn: () => cloudFormation.listChangeSets(instance, stack),
+    refetchInterval: (q) =>
+      q.state.data?.some((c) => stackIsSettling(c.status)) ? cfnSettlingPollMs : false,
+  })
+}
+
+/** One change set and its changes; polled while it's being created. */
+export function useStackChangeSet(instance: string, stack: string, changeSet: string) {
+  return useQuery({
+    queryKey: cfnKeys.changeSet(instance, stack, changeSet),
+    queryFn: () => cloudFormation.describeChangeSet(instance, stack, changeSet),
+    refetchInterval: (q) =>
+      q.state.data && stackIsSettling(q.state.data.status) ? cfnSettlingPollMs : false,
+  })
+}
+
+/** What the last drift detection found for each of a stack's resources. */
+export function useStackResourceDrifts(instance: string, stack: string) {
+  return useQuery({
+    queryKey: cfnKeys.drifts(instance, stack),
+    queryFn: () => cloudFormation.resourceDrifts(instance, stack),
+  })
+}
+
+/** The release's coverage of each resource type; null while the engine doesn't report it. */
+export function useResourceTypeCoverage(instance: string) {
+  return useQuery({
+    queryKey: cfnKeys.coverage(instance),
+    queryFn: () => cloudFormation.resourceTypeCoverage(instance),
+    staleTime: Number.POSITIVE_INFINITY,
+  })
+}
+
+/** Any change to a stack refreshes every CloudFormation view of the instance. */
+function useCfnMutation<T, R>(instance: string, mutationFn: (variables: T) => Promise<R>) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn,
+    onSettled: () => qc.invalidateQueries({ queryKey: cfnKeys.all(instance) }),
+  })
+}
+
+/** Checks a template: its parameters, the capabilities it needs, or what's wrong with it. */
+export function useValidateTemplate(instance: string) {
+  return useMutation({
+    mutationFn: (templateBody: string) => cloudFormation.validateTemplate(instance, templateBody),
+  })
+}
+
+/** Starts creating a stack. */
+export function useCreateStack(instance: string) {
+  return useCfnMutation(instance, (stack: StackNew) => cloudFormation.createStack(instance, stack))
+}
+
+/** Starts deleting a stack, keeping the named resources when its delete failed before. */
+export function useDeleteStack(instance: string) {
+  return useCfnMutation(
+    instance,
+    ({ stack, retainResources }: { stack: string; retainResources?: string[] }) =>
+      cloudFormation.deleteStack(instance, stack, retainResources),
+  )
+}
+
+/** Creates a change set for a new template. */
+export function useCreateChangeSet(instance: string) {
+  return useCfnMutation(instance, (changeSet: StackChangeSetNew) =>
+    cloudFormation.createChangeSet(instance, changeSet),
+  )
+}
+
+/** Applies a change set to its stack. */
+export function useExecuteChangeSet(instance: string, stack: string) {
+  return useCfnMutation(instance, (changeSet: string) =>
+    cloudFormation.executeChangeSet(instance, stack, changeSet),
+  )
+}
+
+/** Discards a change set. */
+export function useDeleteChangeSet(instance: string, stack: string) {
+  return useCfnMutation(instance, (changeSet: string) =>
+    cloudFormation.deleteChangeSet(instance, stack, changeSet),
+  )
+}
+
+/** How long to wait for a drift detection before giving up. */
+const cfnDriftTimeoutMs = 60_000
+
+/** Detects drift on a stack and waits until the detection settles. */
+export function useDetectStackDrift(instance: string, stack: string) {
+  return useCfnMutation(instance, async (): Promise<StackDriftDetection> => {
+    const id = await cloudFormation.detectDrift(instance, stack)
+    const deadline = Date.now() + cfnDriftTimeoutMs
+    while (true) {
+      const detection = await cloudFormation.driftDetection(instance, id)
+      if (detection.status !== "DETECTION_IN_PROGRESS") {
+        return detection
+      }
+      if (Date.now() > deadline) {
+        throw new Error("Drift detection didn't finish within a minute")
+      }
+      await new Promise((resolve) => setTimeout(resolve, cfnSettlingPollMs))
+    }
   })
 }

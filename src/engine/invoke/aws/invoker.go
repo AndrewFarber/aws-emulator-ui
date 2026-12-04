@@ -22,17 +22,20 @@ import (
 	awshttp "github.com/aws/aws-sdk-go-v2/aws/transport/http"
 	"github.com/aws/aws-sdk-go-v2/service/acm"
 	"github.com/aws/aws-sdk-go-v2/service/apigatewayv2"
+	"github.com/aws/aws-sdk-go-v2/service/cloudformation"
 	"github.com/aws/aws-sdk-go-v2/service/cloudfront"
 	"github.com/aws/aws-sdk-go-v2/service/cloudfrontkeyvaluestore"
 	"github.com/aws/aws-sdk-go-v2/service/cloudtrail"
 	"github.com/aws/aws-sdk-go-v2/service/cloudwatch"
 	"github.com/aws/aws-sdk-go-v2/service/cloudwatchlogs"
 	"github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider"
+	"github.com/aws/aws-sdk-go-v2/service/ec2"
 	"github.com/aws/aws-sdk-go-v2/service/ecr"
 	"github.com/aws/aws-sdk-go-v2/service/eventbridge"
 	"github.com/aws/aws-sdk-go-v2/service/iam"
 	"github.com/aws/aws-sdk-go-v2/service/kms"
 	"github.com/aws/aws-sdk-go-v2/service/lambda"
+	"github.com/aws/aws-sdk-go-v2/service/rds"
 	"github.com/aws/aws-sdk-go-v2/service/route53"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/secretsmanager"
@@ -59,17 +62,20 @@ import (
 var clients = map[model.ServiceID]func(awssdk.Config) any{
 	"acm":                     func(cfg awssdk.Config) any { return acm.NewFromConfig(cfg) },
 	"apigatewayv2":            func(cfg awssdk.Config) any { return apigatewayv2.NewFromConfig(cfg) },
+	"cloudformation":          func(cfg awssdk.Config) any { return cloudformation.NewFromConfig(cfg) },
 	"cloudfront":              func(cfg awssdk.Config) any { return cloudfront.NewFromConfig(cfg) },
 	"cloudfrontkeyvaluestore": func(cfg awssdk.Config) any { return newKeyValueStoreClient(cfg) },
 	"cloudtrail":              func(cfg awssdk.Config) any { return cloudtrail.NewFromConfig(cfg) },
 	"cloudwatch":              func(cfg awssdk.Config) any { return cloudwatch.NewFromConfig(cfg) },
 	"cloudwatchlogs":          func(cfg awssdk.Config) any { return cloudwatchlogs.NewFromConfig(cfg) },
 	"cognitoidentityprovider": func(cfg awssdk.Config) any { return cognitoidentityprovider.NewFromConfig(cfg) },
+	"ec2":                     func(cfg awssdk.Config) any { return ec2.NewFromConfig(cfg) },
 	"ecr":                     func(cfg awssdk.Config) any { return ecr.NewFromConfig(cfg) },
 	"eventbridge":             func(cfg awssdk.Config) any { return eventbridge.NewFromConfig(cfg) },
 	"iam":                     func(cfg awssdk.Config) any { return iam.NewFromConfig(cfg) },
 	"kms":                     func(cfg awssdk.Config) any { return kms.NewFromConfig(cfg) },
 	"lambda":                  func(cfg awssdk.Config) any { return lambda.NewFromConfig(cfg) },
+	"rds":                     func(cfg awssdk.Config) any { return rds.NewFromConfig(cfg) },
 	"route53":                 func(cfg awssdk.Config) any { return route53.NewFromConfig(cfg) },
 	"s3":                      func(cfg awssdk.Config) any { return newS3Client(cfg) },
 	"secretsmanager":          func(cfg awssdk.Config) any { return secretsmanager.NewFromConfig(cfg) },

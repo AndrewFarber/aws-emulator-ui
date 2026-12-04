@@ -7,6 +7,8 @@ import { ApiPage } from "@/features/apigateway/api-page"
 import { ApisPage } from "@/features/apigateway/apis-page"
 import { CatalogPage } from "@/features/catalog/catalog-page"
 import { ServicePage } from "@/features/catalog/service-page"
+import { StackPage } from "@/features/cloudformation/stack-page"
+import { StacksPage } from "@/features/cloudformation/stacks-page"
 import { DistributionPage } from "@/features/cloudfront/distribution-page"
 import { DistributionsPage } from "@/features/cloudfront/distributions-page"
 import { CloudFrontFunctionPage } from "@/features/cloudfront-functions/function-page"
@@ -37,6 +39,8 @@ import { KeyPage } from "@/features/kms/key-page"
 import { KeysPage } from "@/features/kms/keys-page"
 import { FunctionPage } from "@/features/lambda/function-page"
 import { FunctionsPage } from "@/features/lambda/functions-page"
+import { DatabasePage } from "@/features/rds/database-page"
+import { DatabasesPage } from "@/features/rds/databases-page"
 import { HostedZonePage } from "@/features/route53/hosted-zone-page"
 import { HostedZonesPage } from "@/features/route53/hosted-zones-page"
 import { BucketsPage } from "@/features/s3/buckets-page"
@@ -53,6 +57,10 @@ import { QueuePage } from "@/features/sqs/queue-page"
 import { QueuesPage } from "@/features/sqs/queues-page"
 import { ParametersPage } from "@/features/ssm/parameters-page"
 import { IdentityPage } from "@/features/sts/identity-page"
+import { SecurityGroupPage } from "@/features/vpc/security-group-page"
+import { SecurityGroupsPage } from "@/features/vpc/security-groups-page"
+import { VpcPage } from "@/features/vpc/vpc-page"
+import { VpcsPage } from "@/features/vpc/vpcs-page"
 import { IpSetsPage } from "@/features/waf/ip-sets-page"
 import { WebAclPage } from "@/features/waf/web-acl-page"
 import { WebAclsPage } from "@/features/waf/web-acls-page"
@@ -422,6 +430,54 @@ const kvStoreRoute = createRoute({
   component: KeyValueStorePage,
 })
 
+const rdsDatabasesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/rds/databases",
+  component: DatabasesPage,
+})
+
+const rdsDatabaseRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/rds/databases/$db",
+  component: DatabasePage,
+})
+
+const vpcsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/vpc/vpcs",
+  component: VpcsPage,
+})
+
+const vpcRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/vpc/vpcs/$vpc",
+  component: VpcPage,
+})
+
+const securityGroupsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/vpc/security-groups",
+  component: SecurityGroupsPage,
+})
+
+const securityGroupRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/vpc/security-groups/$group",
+  component: SecurityGroupPage,
+})
+
+const stacksRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/cloudformation/stacks",
+  component: StacksPage,
+})
+
+const stackRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/cloudformation/stacks/$stack",
+  component: StackPage,
+})
+
 const catalogRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/catalog",
@@ -500,6 +556,14 @@ const routeTree = rootRoute.addChildren([
   cfFunctionRoute,
   kvsRoute,
   kvStoreRoute,
+  rdsDatabasesRoute,
+  rdsDatabaseRoute,
+  vpcsRoute,
+  vpcRoute,
+  securityGroupsRoute,
+  securityGroupRoute,
+  stacksRoute,
+  stackRoute,
 ])
 
 export const router = createRouter({ routeTree })

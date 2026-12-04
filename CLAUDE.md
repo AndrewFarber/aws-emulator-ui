@@ -6,8 +6,8 @@ Electron desktop app, both built on
 one Go engine; the app runs it as `slipwork-engine` and talks JSON-RPC over stdio. The services it
 knows: S3, SQS, SNS, Secrets Manager, SSM (Parameter Store in the app), KMS, EventBridge,
 CloudWatch Logs, X-Ray, CloudWatch (alarms and metrics), Route 53, IAM, STS, Cognito User Pools,
-SES (v2), ECR, CloudTrail, Lambda, API Gateway v2 (HTTP APIs), ACM, WAF v2, CloudFront and
-CloudFront KeyValueStore.
+SES (v2), ECR, CloudTrail, Lambda, API Gateway v2 (HTTP APIs), ACM, WAF v2, CloudFront,
+CloudFront KeyValueStore, RDS, EC2 (VPC networking in the app) and CloudFormation.
 Adding one is a line in `extract.Folders`, a line in the invoker's `clients` (plus its SDK module,
 asked for first, and the `vendorHash` bump), any new unions or document types in `unions.go` (a
 test names them), `just catalog`, the service list in `catalogs_test.go`, and its own UI under

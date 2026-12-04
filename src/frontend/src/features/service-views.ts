@@ -12,15 +12,18 @@ import {
   HistoryIcon,
   InboxIcon,
   KeyRoundIcon,
+  LayersIcon,
   LockIcon,
   type LucideIcon,
   MailIcon,
   NetworkIcon,
   ScrollTextIcon,
+  ServerIcon,
   ShieldBanIcon,
   ShieldIcon,
   SlidersHorizontalIcon,
   UsersIcon,
+  WaypointsIcon,
   WorkflowIcon,
   ZapIcon,
 } from "lucide-react"
@@ -43,6 +46,10 @@ export interface ServicePage {
     | "/cloudfront/distributions"
     | "/cloudfront/functions"
     | "/cloudfront/kvs"
+    | "/rds/databases"
+    | "/vpc/vpcs"
+    | "/vpc/security-groups"
+    | "/cloudformation/stacks"
     | "/iam/users"
     | "/iam/roles"
     | "/iam/policies"
@@ -232,5 +239,26 @@ export const serviceViews: ServiceView[] = [
     label: "KeyValueStore",
     icon: DatabaseZapIcon,
     pages: [{ label: "Key value stores", path: "/cloudfront/kvs" }],
+  },
+  {
+    service: "rds",
+    label: "RDS",
+    icon: ServerIcon,
+    pages: [{ label: "Databases", path: "/rds/databases" }],
+  },
+  {
+    service: "ec2",
+    label: "VPC",
+    icon: WaypointsIcon,
+    pages: [
+      { label: "VPCs", path: "/vpc/vpcs" },
+      { label: "Security groups", path: "/vpc/security-groups" },
+    ],
+  },
+  {
+    service: "cloudformation",
+    label: "CloudFormation",
+    icon: LayersIcon,
+    pages: [{ label: "Stacks", path: "/cloudformation/stacks" }],
   },
 ]
