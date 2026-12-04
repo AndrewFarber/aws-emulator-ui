@@ -98,11 +98,71 @@ await window.getByRole("button", { name: "Delete s3://smoke-bucket/hello.txt" })
 await window.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click()
 await window.getByText("This bucket is empty").waitFor()
 
+console.log("change one bucket setting of each kind")
+await window.getByRole("button", { name: "Settings", exact: true }).click()
+const settingsNav = window.getByRole("navigation", { name: "Settings" })
+async function openSetting(title) {
+  await settingsNav.getByRole("button", { name: title, exact: true }).click()
+  await window.getByRole("heading", { name: title, exact: true }).waitFor()
+}
+async function saveSetting() {
+  await window.getByRole("button", { name: "Save", exact: true }).click()
+  // Saved and read back: a set setting can be removed.
+  await window.getByRole("button", { name: "Remove", exact: true }).waitFor()
+}
+
+// toggle
+await openSetting("Versioning")
+await window.getByRole("switch", { name: "Versioning" }).click()
+await window.getByRole("article").getByText("Versioning: Enabled").waitFor()
+
+// document
+await openSetting("Bucket policy")
+await window
+  .getByRole("textbox", { name: "Bucket policy" })
+  .fill(
+    '{"Version":"2012-10-17","Statement":[{"Effect":"Deny","Principal":"*","Action":"s3:DeleteBucket","Resource":"arn:aws:s3:::smoke-bucket"}]}',
+  )
+await saveSetting()
+
+// keyValue
+await openSetting("Tags")
+await window.getByRole("button", { name: "Add", exact: true }).click()
+await window.getByRole("textbox", { name: "Key 1" }).fill("team")
+await window.getByRole("textbox", { name: "Value 1" }).fill("smoke")
+await saveSetting()
+
+// ruleList
+await openSetting("CORS rules")
+await window.getByRole("button", { name: "Add rule" }).click()
+await window.getByRole("button", { name: "Add to AllowedMethods" }).click()
+await window.getByRole("textbox", { name: "AllowedMethods 1" }).fill("GET")
+await window.getByRole("button", { name: "Add to AllowedOrigins" }).click()
+await window.getByRole("textbox", { name: "AllowedOrigins 1" }).fill("https://example.com")
+await saveSetting()
+await shot("5-bucket-setting")
+
+// collection
+await openSetting("Request metrics")
+await window.getByLabel("Id", { exact: true }).fill("all")
+await window.getByRole("button", { name: "Save", exact: true }).click()
+await window
+  .getByRole("toolbar", { name: "Configurations" })
+  .getByRole("button", { name: "all" })
+  .waitFor()
+
+// form
+await openSetting("Static website")
+await window.getByRole("button", { name: /^Show \d+ optional members$/ }).click()
+await window.getByRole("button", { name: "Add IndexDocument" }).click()
+await window.getByLabel("Suffix", { exact: true }).fill("index.html")
+await saveSetting()
+
 console.log("see what the release covers")
 await window.getByRole("button", { name: "Services" }).first().click()
 const s3Row = window.getByRole("row", { name: /Amazon Simple Storage Service/ })
 await s3Row.getByRole("cell", { name: "115", exact: true }).waitFor()
-await shot("5-services")
+await shot("6-services")
 
 console.log("tag the bucket through a form built from the schema")
 await s3Row.getByRole("button", { name: "Amazon Simple Storage Service" }).click()
@@ -123,7 +183,7 @@ await chooseOperation("GetBucketTagging")
 await window.getByLabel("Bucket", { exact: true }).fill("smoke-bucket")
 await window.getByRole("button", { name: "Call GetBucketTagging" }).click()
 await window.getByRole("region", { name: "Output" }).getByText('"smoke"').waitFor()
-await shot("6-call")
+await shot("7-call")
 
 console.log("a stub answers 501")
 await chooseOperation("GetBucketMetadataTableConfiguration")

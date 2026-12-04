@@ -1,5 +1,12 @@
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router"
-import { DownloadIcon, FileIcon, FolderIcon, FolderOpenIcon, RefreshCwIcon } from "lucide-react"
+import {
+  DownloadIcon,
+  FileIcon,
+  FolderIcon,
+  FolderOpenIcon,
+  RefreshCwIcon,
+  SettingsIcon,
+} from "lucide-react"
 import { Fragment } from "react"
 
 import { s3 } from "@/api/client"
@@ -112,6 +119,13 @@ function ObjectsView({ instance }: { instance: string }) {
           s3://{bucket}/{prefix}
         </h1>
         <div className="flex gap-2">
+          <Button
+            variant="outline"
+            onClick={() => navigate({ to: "/s3/$bucket/settings", params: { bucket } })}
+          >
+            <SettingsIcon data-icon="inline-start" />
+            Settings
+          </Button>
           <Button
             variant="outline"
             size="icon"

@@ -5,12 +5,12 @@ import { EngineError } from "@/api/client"
 import { useCallOperation, useSchemas } from "@/api/queries"
 import type { OperationDescription, Result } from "@/api/types"
 import { ConfirmButton } from "@/components/confirm-button"
+import { JsonField, type Schemas, StructureField } from "@/components/schema-field"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { errorMessage } from "@/lib/format"
-import { JsonField, type Schemas, StructureField } from "./schema-field"
 
 /** Operations that remove things ask first, as the engine's call says to. */
 const destructive = /^(Delete|Remove|Terminate|Purge)/

@@ -4,6 +4,7 @@ import { App } from "@/App"
 import { InstancesPage } from "@/features/instances/instances-page"
 import { BucketsPage } from "@/features/s3/buckets-page"
 import { ObjectsPage } from "@/features/s3/objects-page"
+import { SettingsPage } from "@/features/s3/settings/settings-page"
 import { ServicePage } from "@/features/services/service-page"
 import { ServicesPage } from "@/features/services/services-page"
 
@@ -48,6 +49,17 @@ const objectsRoute = createRoute({
   component: ObjectsPage,
 })
 
+/** The setting shown on a bucket's settings page; the first one when unset. */
+export type SettingsSearch = { setting?: string }
+
+const settingsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/s3/$bucket/settings",
+  validateSearch: (search: Record<string, unknown>): SettingsSearch =>
+    typeof search.setting === "string" && search.setting !== "" ? { setting: search.setting } : {},
+  component: SettingsPage,
+})
+
 const servicesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/services",
@@ -74,6 +86,7 @@ const routeTree = rootRoute.addChildren([
   serviceRoute,
   bucketsRoute,
   objectsRoute,
+  settingsRoute,
 ])
 
 export const router = createRouter({ routeTree })

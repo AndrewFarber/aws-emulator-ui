@@ -9,8 +9,9 @@ Slipwork comes as two tools on one Go engine:
   instances on your machine, see what each release covers, call any operation, and prepare CDK
   apps for deploying.
 - **The desktop app** (Electron), which starts and stops instances, shows their logs, shows what a
-  release covers and calls any operation through a form built from its schema, and browses S3:
-  create and delete buckets, upload, download and delete objects.
+  release covers and calls any operation through a form built from its schema, and works with S3:
+  create and delete buckets, upload, download and delete objects, and edit every bucket setting
+  the emulator implements.
 
 > [!NOTE]
 > Early days: S3 is the only service in the app so far, and the app's UI is built on a beta UI SDK.
@@ -101,6 +102,11 @@ slipwork-desktop
 It finds the instances already running and can start new ones on a port you pick. The pages work on
 one instance at a time, chosen on the Instances page. Instances the app starts stop when you stop
 them or quit the app, even if it crashes; it never stops one it didn't start.
+
+A bucket's Settings page edits its configuration: policy, public access block, ownership, ACL,
+versioning, encryption, lifecycle, replication, Object Lock, CORS, website, notifications, logging,
+tags, and its analytics, inventory, metrics and Intelligent-Tiering configurations. Each setting
+shows how well the release covers its operations.
 
 The Services page shows what the instance's release covers. Open a service to see each operation's
 level, notes, open issues and AWS's documentation, and call it with a form built from its input
