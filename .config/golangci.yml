@@ -1,0 +1,39 @@
+version: "2"
+
+linters:
+  # On top of the standard set (errcheck, govet, ineffassign, staticcheck, unused).
+  enable:
+    - errorlint # errors compared/wrapped correctly (errors.Is/As, %w)
+    - gocritic # broad correctness and style checks
+    - gosec # security
+    - misspell
+    - nolintlint # every //nolint names its linter and says why
+    - revive # idiomatic Go (exported docs, naming, ...)
+    - unconvert # unnecessary type conversions
+    - usestdlibvars # http.MethodGet etc. instead of literals
+  settings:
+    errcheck:
+      # CLI output to stdout/stderr: nothing useful to do if a write fails.
+      exclude-functions:
+        - fmt.Fprint
+        - fmt.Fprintf
+        - fmt.Fprintln
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+  exclusions:
+    rules:
+      # Test fixtures write temp files with ordinary permissions and read
+      # paths they built themselves.
+      - path: _test\.go
+        linters:
+          - gosec
+
+formatters:
+  enable:
+    - gofumpt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/AndrewFarber/slipwork

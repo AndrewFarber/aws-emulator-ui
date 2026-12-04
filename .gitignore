@@ -1,0 +1,34 @@
+# slipwork dev wrapper binary, e2e work dirs
+/.slipwork/
+
+# Nix: `nix build` result links (repo root only; an unanchored `result-*`
+# also matched files like node_modules/execa/types/return/result-all.d.ts)
+/result
+/result-*
+.direnv/
+
+# Python (example app)
+.venv/
+__pycache__/
+.ruff_cache/
+
+# CDK synth output
+cdk.out/
+
+# Frontend (src/frontend)
+node_modules/
+*.tsbuildinfo
+# Vite builds into the Go module for embedding; only the placeholder is committed.
+/internal/web/dist/*
+!/internal/web/dist/.gitkeep
+
+# Personal Claude Code settings and notes
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Local env files
+.env
+.env.*
+
+# Created by `just web-deps`: a link into node_modules
+/.claude/skills/ui-sdk

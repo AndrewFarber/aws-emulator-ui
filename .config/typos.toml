@@ -1,0 +1,3 @@
+# Spell checker for code, comments and docs across the repo.
+[files]
+extend-exclude = ["*.lock", "**/package-lock.json", "LICENSE"]
