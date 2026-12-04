@@ -23,9 +23,6 @@ node_modules/
 # Desktop app (src/desktop): esbuild output and the renderer build it serves
 /src/desktop/dist/
 /src/desktop/renderer/
-# Vite builds into the Go module for embedding; only the placeholder is committed.
-/internal/web/dist/*
-!/internal/web/dist/.gitkeep
 
 # Personal Claude Code settings and notes
 .claude/settings.local.json

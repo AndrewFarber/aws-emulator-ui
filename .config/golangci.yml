@@ -21,8 +21,6 @@ linters:
             - $all
             - "!**/src/engine/invoke/aws/**"
             - "!**/src/engine/clouds/aws/**"
-            # Temporary: the HTTP server is removed in Phase 1 step 8.
-            - "!**/internal/api/**"
           deny:
             - pkg: github.com/aws/aws-sdk-go-v2/service
               desc: only invoke/aws sends AWS calls (ontology rule 2)

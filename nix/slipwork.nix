@@ -4,13 +4,13 @@
   buildNpmPackage,
   makeWrapper,
   nodejs_22,
-  aws-emulator ? null, # for `slipwork ui` to start; null where AWS ships none (macOS)
+  aws-emulator ? null, # for `slipwork start`; null where AWS ships none (macOS)
 }:
 
 let
   version = "0.1.0";
 
-  # The web UI (src/frontend), built by Vite. slipwork embeds it (internal/web).
+  # The desktop app's UI (src/frontend), built by Vite. The desktop app serves it.
   web = buildNpmPackage {
     pname = "slipwork-web";
     inherit version;
@@ -35,7 +35,7 @@ let
     npmDepsHash = "sha256-Hq3/rZysoCYG6eeWobWYrjtgbnZibTv8wcFL8jCKXKw=";
     npmFlags = [ "--ignore-scripts" ];
 
-    # Build in place, not into the Go module (see vite.config.ts).
+    # Build in place, not into src/desktop (see vite.config.ts).
     env.SLIPWORK_WEB_OUT = "dist";
     installPhase = ''
       runHook preInstall
@@ -50,21 +50,15 @@ buildGoModule (finalAttrs: {
 
   src = lib.fileset.toSource {
     root = ../.;
-    fileset = lib.fileset.difference (lib.fileset.unions [
+    fileset = lib.fileset.unions [
       ../go.mod
       ../go.sum
       ../src/cli
       ../src/engine
-      ../internal
-    ]) ../internal/web/dist;
+    ];
   };
 
   vendorHash = "sha256-HYWG70U9+Wr3XCcNYr36Xq5qaN1eAHmBkWNqP75i4sg=";
-
-  preBuild = ''
-    mkdir -p internal/web/dist
-    cp -r ${web}/. internal/web/dist/
-  '';
 
   subPackages = [ "src/cli" ];
   env.CGO_ENABLED = 0;

@@ -53,7 +53,6 @@ func newRootCmd() *cobra.Command {
 		newStartCmd(),
 		newCallCmd(),
 		newCdkCmd(),
-		newUICmd(),
 		&cobra.Command{
 			Use:   "version",
 			Short: "Print the slipwork version",

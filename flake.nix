@@ -24,7 +24,7 @@
           aws-emulator = pkgs.callPackage ./nix/aws-emulator.nix { };
         in
         {
-          # `slipwork ui` starts this emulator when it isn't on PATH (Linux only).
+          # `slipwork start` runs this emulator when it isn't on PATH (Linux only).
           slipwork = pkgs.callPackage ./nix/slipwork.nix {
             aws-emulator =
               if lib.meta.availableOn pkgs.stdenv.hostPlatform aws-emulator then aws-emulator else null;

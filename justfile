@@ -91,20 +91,6 @@ fmt-check-web:
 lint-web: web-deps
     cd {{ frontend }} && biome lint {{ biome_config }} . && npx tsc -b
 
-# Build the UI into the Go module, where slipwork embeds it
-[group('web')]
-build-web: web-deps
-    cd {{ frontend }} && npm run build
-
-# API on :9296 plus Vite with hot reload on :5173; args go to `slipwork ui`, e.g. --emulator-port 9300
-[group('web')]
-dev-web *args: web-deps
-    #!/usr/bin/env bash
-    set -euo pipefail
-    slipwork ui --dev "$@" &
-    trap 'kill $!' EXIT
-    cd {{ frontend }} && npx vite
-
 # Add shadcn components (pinned CLI, this project's components.json), e.g. `just ui-add tabs`
 [group('web')]
 ui-add +components: web-deps
