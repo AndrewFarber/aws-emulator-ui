@@ -36,9 +36,13 @@ lint: lint-go lint-web lint-nix lint-python lint-shell lint-spelling
 [group('all')]
 test: test-go
 
-# Everything CI should run: formatting, lints, unit tests, flake evaluation
+# Fast checks for every change: formatting, lints, unit tests (the Stop hook runs this)
 [group('all')]
-check: fmt-check lint test nix-check
+verify: fmt-check lint test
+
+# Everything CI should run: verify, plus flake evaluation
+[group('all')]
+check: verify nix-check
 
 # --- Go -------------------------------------------------------------------
 

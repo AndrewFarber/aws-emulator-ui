@@ -7,6 +7,28 @@ emulator can't run yet. Its CloudFormation has been seen both failing the deploy
 resource timeout and skipping them silently while reporting success, so don't trust a green deploy. `slipwork ui` serves a web UI (Go API + embedded React
 app) to start, stop, view and drive the emulator; S3 is the first service.
 
+## Ontology (binding)
+
+`docs/ontology.md` defines the terms, relationships, closed sets and rules for all new code,
+protocol fields, UI copy and docs: cloud, product, driver, release, instance (managed or external),
+service, operation, schema (input, output), coverage, observation, call. Read it before engine,
+CLI or app work. Use its words, not synonyms (no "backend", "kind", "target", "capability").
+If a change needs a concept or rule it doesn't have, stop and ask to change the ontology first.
+
+## Writing code
+
+- Consult `docs/ontology.md` before writing code.
+- Ask before introducing a new domain term.
+- Use the idiomatic patterns of the language you're writing in.
+- For tactical design decisions, use an industry-standard pattern. When several standard
+  patterns solve the same problem, ask which to use.
+- Prefer a simple, explicit design over a complex, implicit one.
+- Consider the security and performance implications of the code. When there's a meaningful
+  trade-off, ask.
+- One line of code does one thing. Code should be easy to read and interpret.
+- Write in a style a beginner can follow, with the judgment of an expert.
+- Keep design and naming consistent with the rest of the codebase, so it's easy to pick up.
+
 ## Layout
 
 - Go module at the repo root (`github.com/AndrewFarber/slipwork`; the repo is private, so build
@@ -45,7 +67,8 @@ app) to start, stop, view and drive the emulator; S3 is the first service.
 Use `just` recipes rather than calling tools directly; they hold the right flags and config paths.
 
 ```sh
-just check              # what CI runs: fmt-check, lint, unit tests, nix flake check
+just verify             # fast: fmt-check, lint, unit tests (the Stop hook runs this)
+just check              # what CI runs: verify, plus nix flake check
 just fmt                # format everything (Go, Nix, Python, shell, TOML, justfile)
 just test-go -run Strip -v   # Go tests with extra flags
 just e2e                # end to end, MODE=strip (needs free port 9297; takes minutes)
@@ -57,9 +80,29 @@ just dev-web --start-emulator   # same, and start an emulator tied to it
 just ui-add tabs        # add shadcn components with the pinned CLI
 ```
 
-Run `just check` before calling work done. Run `just e2e` when you change strip behavior or
-anything in the deploy path. When you change the UI, check it in a browser against a throwaway
-emulator on a spare port (`aws-emulator -p <port>`, then `slipwork ui --emulator-port <port>`), never 9297.
+## Verification
+
+Automatic, through the project hooks in `.claude/settings.json` (scripts in `scripts/hooks/`):
+
+- **After every file edit:** the file is formatted, then linted where a single-file linter
+  exists (shell, Python, Nix, TypeScript). A lint failure comes back to you; fix it before
+  moving on. Go is linted by `just verify`, since golangci-lint works on whole packages.
+- **Before ending a turn:** `just verify` runs if the working tree changed since its last pass.
+  A failure blocks the stop once; fix it. If it still fails, say so; don't hide it.
+
+By hand, depending on the change:
+
+| Change                                                              | Run |
+| ------------------------------------------------------------------- | --- |
+| Anything, before calling work done or committing                    | `just check` |
+| Strip behavior, the deploy path, emulator process handling          | `just e2e` |
+| Go or frontend dependencies, anything in `nix/`                     | `just build` (catches a stale `vendorHash` or `npmDepsHash`) |
+| The UI                                                              | Check it in a browser against a throwaway emulator on a spare port (`aws-emulator -p <port>`, then `slipwork ui --emulator-port <port>`), never 9297 |
+| Security guards, instance ownership, file handling                  | Their specific tests (`internal/api/server_test.go`, `internal/emulator/process_test.go`), and name them in your summary |
+| A new domain term or rule                                           | Ask first; then update `docs/ontology.md` |
+
+Every new behavior gets a test that fails without it; every bug fix starts with a failing test.
+When reporting, list which checks ran and their results. Never claim a check you didn't run.
 
 ## Gotchas
 
