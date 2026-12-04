@@ -527,6 +527,21 @@ await window.getByRole("option", { name: "smoke-role" }).click()
 await window.getByRole("button", { name: "Assume role" }).click()
 await window.getByText("arn:aws:sts::000000000000:assumed-role/smoke-role/slipwork").waitFor()
 await shot("22-sts")
+// Copying the credentials writes the clipboard; the page still can't read it.
+await window.getByRole("button", { name: "Reveal secret access key and session token" }).click()
+await window.getByRole("button", { name: "Copy as environment variables" }).click()
+await window.getByText("Copied as environment variables").waitFor()
+const copied = await app.evaluate(({ clipboard }) => clipboard.readText())
+assert.match(copied, /^export AWS_ACCESS_KEY_ID=/m)
+assert.match(copied, /^export AWS_SESSION_TOKEN=/m)
+const pageRead = await window.evaluate(() =>
+  navigator.clipboard.readText().then(
+    () => "read",
+    () => "refused",
+  ),
+)
+assert.equal(pageRead, "refused")
+await window.getByRole("button", { name: "Hide" }).click()
 
 console.log("Cognito: create a pool, an app client and a user, sign in, see the token's claims")
 await mainNav.getByRole("button", { name: "Cognito", exact: true }).click()

@@ -76,8 +76,16 @@ async function rendererFile(root: string, path: string): Promise<string | undefi
 }
 
 /**
+ * The one permission an app page may have: writing text to the clipboard
+ * (navigator.clipboard.writeText), for copy buttons. Reading the clipboard
+ * stays refused.
+ */
+const clipboardWrite = "clipboard-sanitized-write"
+
+/**
  * Locks every page down: no navigation away from the app, no new windows,
- * and no permission prompts (camera, notifications and the like).
+ * and no permission prompts (camera, notifications, clipboard reads and the
+ * like); only writing to the clipboard is allowed.
  */
 export function guardContents(isAppPage: (url: string) => boolean): void {
   app.on("web-contents-created", (_event, contents) => {
@@ -88,8 +96,8 @@ export function guardContents(isAppPage: (url: string) => boolean): void {
     })
     contents.setWindowOpenHandler(() => ({ action: "deny" }))
   })
-  session.defaultSession.setPermissionRequestHandler((_contents, _permission, decide) => {
-    decide(false)
+  session.defaultSession.setPermissionRequestHandler((contents, permission, decide) => {
+    decide(permission === clipboardWrite && isAppPage(contents.getURL()))
   })
 }
 

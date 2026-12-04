@@ -176,7 +176,9 @@ When reporting, list which checks ran and their results. Never claim a check you
   stdio, with no network port. The renderer reaches it only through the preload's `window.slipwork`:
   methods `engine.hello` marks `mainOnly` (those taking file paths) are refused, file paths come only
   from files the person chose, the UI loads only from `app://` under a strict CSP, and navigation, new
-  windows and permission requests are blocked. Keep these rules (`src/desktop/src/`).
+  windows and permission requests are blocked, except writing text to the clipboard
+  (`clipboard-sanitized-write`, for copy buttons; reading it stays refused, and the smoke test
+  checks both). Keep these rules (`src/desktop/src/`).
 - **The engine owns only the instances it started (managed).** It runs each as a child (own process
   group, `Pdeathsig` on Linux) and stops them when its stdin closes or on SIGINT/SIGTERM. It never
   stops an external instance and won't start one on a busy port; `slipwork start` follows the same
