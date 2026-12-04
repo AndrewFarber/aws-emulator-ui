@@ -60,11 +60,12 @@ var enums = map[reflect.Type][]string{
 // renames give a Go type a clearer TypeScript name where its own name means
 // little outside its package.
 var renames = map[reflect.Type]string{
-	reflect.TypeFor[instance.ID]():      "InstanceID",
-	reflect.TypeFor[instance.Status]():  "InstanceStatus",
-	reflect.TypeFor[engine.LogParams](): "InstanceLog",
-	reflect.TypeFor[catalog.Services](): "ServiceList",
-	reflect.TypeFor[model.Location]():   "MemberLocation",
+	reflect.TypeFor[instance.ID]():           "InstanceID",
+	reflect.TypeFor[instance.Status]():       "InstanceStatus",
+	reflect.TypeFor[engine.LogParams]():      "InstanceLog",
+	reflect.TypeFor[catalog.Services]():      "ServiceList",
+	reflect.TypeFor[catalog.ResourceTypes](): "ResourceTypeList",
+	reflect.TypeFor[model.Location]():        "MemberLocation",
 }
 
 // notifications are the notifications the engine sends, by method, with the

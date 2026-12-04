@@ -29,3 +29,29 @@ func (s *Store) ResourceType(release instance.Release, resourceType string) Reso
 	}
 	return catalog.ResourceTypes[index]
 }
+
+// ResourceTypes is a release's coverage of every resource type its catalog
+// lists, for an instance (rule 14).
+type ResourceTypes struct {
+	Release      instance.Release      `json:"release"`
+	ReleaseBasis instance.ReleaseBasis `json:"releaseBasis"`
+	// ResourceTypes are ordered by name; empty when there is no catalog,
+	// or one that doesn't cover resource types.
+	ResourceTypes []ResourceTypeCoverage `json:"resourceTypes"`
+}
+
+// ListResourceTypes returns the coverage of every resource type for an
+// instance whose status Resolve has filled in.
+func (s *Store) ListResourceTypes(status instance.Status) ResourceTypes {
+	result := ResourceTypes{
+		Release:       status.Release,
+		ReleaseBasis:  status.ReleaseBasis,
+		ResourceTypes: []ResourceTypeCoverage{},
+	}
+	catalog, err := s.Catalog(status.Release)
+	if err != nil {
+		return result
+	}
+	result.ResourceTypes = append(result.ResourceTypes, catalog.ResourceTypes...)
+	return result
+}

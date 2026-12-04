@@ -53,8 +53,7 @@ export function CoveragePreview({ instance, body }: { instance: string; body: st
       </Table>
       {coverage.data === null && (
         <p className="text-xs text-muted-foreground">
-          The engine doesn't report resource-type coverage to the app yet; `slipwork cdk check`
-          reports it for a CDK app.
+          This release's catalog doesn't cover resource types, so their levels are unknown.
         </p>
       )}
       <Alert>

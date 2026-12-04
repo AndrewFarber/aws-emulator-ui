@@ -9253,16 +9253,8 @@ export type StackDriftDetection = {
   driftedResources: number
 }
 
-/**
- * How well the instance's release supports one resource type (docs/ontology.md,
- * rule 14), shaped like the engine's catalog.ResourceTypeCoverage.
- */
-export type StackResourceTypeCoverage = {
-  resourceType: string
-  level: import("./types").Level
-  notes?: string
-  issues?: { id: string; title: string }[]
-}
+/** How well the instance's release supports one resource type (docs/ontology.md, rule 14). */
+export type StackResourceTypeCoverage = import("./types").ResourceTypeCoverage
 
 // The parts of CloudFormation's outputs the UI reads, as the engine encodes them.
 type CfnStackSummaryJson = {
@@ -9712,10 +9704,12 @@ export const cloudFormation = {
   },
 
   /**
-   * The release's coverage of each resource type, or null when the engine
-   * doesn't report it. The catalog has it (catalog.ResourceTypeCoverage), but
-   * no engine method returns it to the app yet, so this is null for now.
+   * The release's coverage of each resource type it lists, or null when its
+   * catalog doesn't cover resource types (or there is no catalog).
    */
-  resourceTypeCoverage: async (_instance: string): Promise<StackResourceTypeCoverage[] | null> =>
-    null,
+  resourceTypeCoverage: async (instance: string): Promise<StackResourceTypeCoverage[] | null> => {
+    const listed = await invoke("resourceTypes.list", { instance })
+    const resourceTypes = listed.resourceTypes ?? []
+    return resourceTypes.length > 0 ? resourceTypes : null
+  },
 }

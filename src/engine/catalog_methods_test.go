@@ -34,6 +34,9 @@ func testCatalogs(t *testing.T) *catalog.Store {
 				{Operation: "Echo", Level: catalog.Works},
 				{Operation: "Missing", Level: catalog.Works},
 			}}},
+			ResourceTypes: []catalog.ResourceTypeCoverage{
+				{ResourceType: "Test::Widgets::Thing", Level: catalog.Works, Notes: "Created."},
+			},
 		}),
 		"2.0.0/widgets.json": encode(model.Service{
 			ID:   "widgets",
@@ -144,5 +147,34 @@ func TestToRPCErrorWithoutACatalogIsUnavailable(t *testing.T) {
 	var rpcErr *rpc.Error
 	if !errors.As(err, &rpcErr) || rpcErr.Kind != rpc.Unavailable {
 		t.Errorf("ToRPCError(ErrNoCatalog) = %v, want unavailable", err)
+	}
+}
+
+func TestResourceTypesList(t *testing.T) {
+	c := startEngine(t)
+	resultOf(t, c.request("instances.attach", map[string]any{"product": "test-emulator", "port": 9707}))
+
+	listed := resultOf(t, c.request("resourceTypes.list", map[string]any{"instance": "test-emulator:9707"})).(map[string]any)
+
+	if listed["release"].(map[string]any)["version"] != "2.0.0" || listed["releaseBasis"] != "assumed" {
+		t.Errorf("release = %v, %v, want 2.0.0 assumed", listed["release"], listed["releaseBasis"])
+	}
+	resourceTypes := listed["resourceTypes"].([]any)
+	if len(resourceTypes) != 1 {
+		t.Fatalf("resourceTypes = %v, want the catalog's one", resourceTypes)
+	}
+	thing := resourceTypes[0].(map[string]any)
+	if thing["resourceType"] != "Test::Widgets::Thing" || thing["level"] != "works" || thing["notes"] != "Created." {
+		t.Errorf("resource type = %v, want Test::Widgets::Thing, works, with its notes", thing)
+	}
+}
+
+func TestResourceTypesListWithoutACatalogIsEmpty(t *testing.T) {
+	store := catalog.NewStore(nil)
+
+	listed := store.ListResourceTypes(instance.Status{Release: instance.Release{Product: "none", Version: "1"}})
+
+	if listed.ResourceTypes == nil || len(listed.ResourceTypes) != 0 {
+		t.Errorf("ResourceTypes = %#v, want an empty list, not null", listed.ResourceTypes)
 	}
 }

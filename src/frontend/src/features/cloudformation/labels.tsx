@@ -26,7 +26,7 @@ const notRecognised = "The release doesn't recognise it: a template declaring it
 
 /**
  * The release's coverage of one resource type, or undefined when the engine
- * doesn't report coverage. A type the catalog doesn't list isn't recognised.
+ * has no resource-type coverage. A type the catalog doesn't list isn't recognised.
  */
 export function coverageOf(
   type: string,
@@ -40,7 +40,7 @@ export function coverageOf(
   return found ?? { resourceType: name, level: "none", notes: notRecognised }
 }
 
-/** A resource type's coverage level; unknown when the engine doesn't report it. */
+/** A resource type's coverage level; unknown when the release's catalog has none. */
 export function ResourceTypeLevel({
   coverage,
 }: {

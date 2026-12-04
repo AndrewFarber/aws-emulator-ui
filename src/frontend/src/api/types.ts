@@ -186,6 +186,19 @@ export interface Release {
 
 export type ReleaseBasis = "known" | "assumed" | "unknown"
 
+export interface ResourceTypeCoverage {
+  resourceType: string
+  level: Level
+  notes?: string
+  issues?: Issue[]
+}
+
+export interface ResourceTypeList {
+  release: Release
+  releaseBasis: ReleaseBasis
+  resourceTypes: ResourceTypeCoverage[] | null
+}
+
 export interface Result {
   output: unknown
   requestId?: string
@@ -325,6 +338,10 @@ export interface Methods {
   "schemas.get": {
     params: SchemasParams
     result: Schema[] | null
+  }
+  "resourceTypes.list": {
+    params: InstanceParams
+    result: ResourceTypeList
   }
   "s3.upload": {
     params: UploadParams

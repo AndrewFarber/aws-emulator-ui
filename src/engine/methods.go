@@ -93,6 +93,7 @@ func (e *Engine) Register(router *rpc.Router) {
 	rpc.Handle(router, rpc.Method{Name: "services.list"}, e.listServices)
 	rpc.Handle(router, rpc.Method{Name: "services.describe"}, e.describeService)
 	rpc.Handle(router, rpc.Method{Name: "schemas.get"}, e.getSchemas)
+	rpc.Handle(router, rpc.Method{Name: "resourceTypes.list"}, e.listResourceTypes)
 }
 
 func (e *Engine) hello(router *rpc.Router, p HelloParams) (HelloResult, error) {
@@ -204,6 +205,16 @@ func (e *Engine) describeService(ctx context.Context, p ServiceParams) (catalog.
 	}
 	description, err := e.catalogs.DescribeService(e.status(ctx, found), p.Service, e.observationsOf(found))
 	return description, ToRPCError(err)
+}
+
+// listResourceTypes returns the coverage of every resource type the
+// instance's release's catalog lists (rule 14).
+func (e *Engine) listResourceTypes(ctx context.Context, p InstanceParams) (catalog.ResourceTypes, error) {
+	found, err := e.findInstance(p.Instance)
+	if err != nil {
+		return catalog.ResourceTypes{}, err
+	}
+	return e.catalogs.ListResourceTypes(e.status(ctx, found)), nil
 }
 
 // getSchemas returns schemas from the instance's release's own model.
