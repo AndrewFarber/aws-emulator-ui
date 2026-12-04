@@ -13,13 +13,13 @@
     {
      "operation": "AbortMultipartUpload",
      "level": "works",
-     "notes": "IMPLEMENTED: this is the DISCARD of the multipart upload loop — it resolves `(Bucket, Key, UploadId)` against the uploads `CreateMultipartUpload` recorded in this service's state ([`crate::state::MultipartUpload`]), removes that one upload with every part it held and answers the modelled 204. An abort of an upload this bucket HELD at that address and no longer has in progress — a completion or an earlier abort took it away — is a NO-OP answered with the same 204, because the state it asks for already holds; an id this bucket never had an upload in progress under is refused `NoSuchUpload`, and a bucket this emulator does not hold `NoSuchBucket`.",
+     "notes": "This is the DISCARD of the multipart upload loop — it resolves `(Bucket, Key, UploadId)` against the uploads `CreateMultipartUpload` recorded in this service's state (`crate::state::MultipartUpload`), removes that one upload with every part it held and answers the modelled 204.",
      "tests": 338
     },
     {
      "operation": "CompleteMultipartUpload",
      "level": "partial",
-     "notes": "IMPLEMENTED: this is the close of the multipart upload loop — it assembles the parts the request names, in ascending part-number order, into the object at the upload's key ([`crate::state::ComAmazonawsS3Amazons3State::complete_multipart_upload`]), answers that object's multipart entity tag — the addressed bucket's own ([`crate::state::multipart_object_etag`] for a general purpose bucket, [`crate::state::directory_multipart_object_etag`] for a directory bucket) — and leaves the upload id naming nothing. `GetObject` and `HeadObject` read the assembled object back, and `ListParts` reports the upload is gone.",
+     "notes": "This is the close of the multipart upload loop — it assembles the parts the request names, in ascending part-number order, into the object at the upload's key (`crate::state::ComAmazonawsS3Amazons3State::complete_multipart_upload`), answers that object's multipart entity tag — the addressed bucket's own (`crate::state::multipart_object_etag` for a general purpose bucket, `crate::state::directory_multipart_object_etag` for a directory bucket) — and leaves the upload id naming nothing.",
      "tests": 152,
      "issues": [
       {
@@ -31,7 +31,7 @@
     {
      "operation": "CopyObject",
      "level": "partial",
-     "notes": "Creates a copy of an object already stored in this emulator: the bytes of the object `x-amz-copy-source` names are recorded at the destination bucket and key as a NEW write, so the destination object carries its own last-modified time, its own version id where the destination bucket is versioned, and — this is the part a copy is most often got wrong — the encryption of the DESTINATION: \"when copying an object, if you don't specify encryption information in your copy request, the encryption setting of the target object is set to the default encryption configuration of the destination bucket\" (`CopyObjectRequest$ServerSideEncryption`). What the copy DOES carry over from the source is what `x-amz-metadata-directive`, `x-amz-tagging-directive` and `x-amz-object-annotation-directive` say it does, all `COPY` by default.",
+     "notes": "Creates a copy of an object already stored in this emulator: the bytes of the object `x-amz-copy-source` names are recorded at the destination bucket and key as a NEW write, so the destination object carries its own last-modified time, its own version id where the destination bucket is versioned, and — this is the part a copy is most often got wrong — the encryption of the DESTINATION: \"when copying an object, if you don't specify encryption information in your copy request, the encryption setting of the target object is set to the default encryption configuration of the destination bucket\" (`CopyObjectRequest$ServerSideEncryption`).",
      "tests": 124,
      "issues": [
       {
@@ -51,7 +51,7 @@
     {
      "operation": "CreateBucket",
      "level": "partial",
-     "notes": "The create is AUTHORIZED before anything is written: \"anonymous requests are never allowed to create buckets\", and a signed one is judged against the identity-based policy documents in force on the principal it speaks for, under the `s3:CreateBucket` permission plus one further permission per header the request carries ([`authorized_actions`]) — so a principal no policy allows the create to is refused 403 `AccessDenied` and no bucket comes into being. The decision itself is the one every authorized call of this service takes ([`crate::service::request_authorization`]).",
+     "notes": "The create is AUTHORIZED before anything is written: \"anonymous requests are never allowed to create buckets\", and a signed one is judged against the identity-based policy documents in force on the principal it speaks for, under the `s3:CreateBucket` permission plus one further permission per header the request carries (`authorized_actions`) — so a principal no policy allows the create to is refused 403 `AccessDenied` and no bucket comes into being.",
      "tests": 6068,
      "issues": [
       {
@@ -67,7 +67,7 @@
     {
      "operation": "CreateBucketMetadataConfiguration",
      "level": "works",
-     "notes": "IMPLEMENTED: records the S3 Metadata configuration the request carries on the general purpose bucket it names, and creates the tables that configuration asks for — the journal table always, the inventory and annotation tables when their `ConfigurationState` is `ENABLED`. The tables are S3-MANAGED: each is created in the bucket's own namespace of the managed table bucket ([`crate::state::metadata_table_namespace`]) under the name that says which of the three it is ([`crate::state::METADATA_JOURNAL_TABLE_NAME`]). Each table is reported as `CREATING` until it falls due to be in service ([`crate::state::METADATA_TABLE_ACTIVATION_DELAY`]) and `ACTIVE` from then on, which `GetBucketMetadataConfiguration` reports.",
+     "notes": "Records the S3 Metadata configuration the request carries on the general purpose bucket it names, and creates the tables that configuration asks for — the journal table always, the inventory and annotation tables when their `ConfigurationState` is `ENABLED`.",
      "tests": 46
     },
     {
@@ -79,7 +79,7 @@
     {
      "operation": "CreateMultipartUpload",
      "level": "works",
-     "notes": "IMPLEMENTED: an initiation records a multipart upload in this service's state ([`crate::state::MultipartUpload`]) and answers with the upload id the store minted for it, which `ListParts` reads the upload back by.",
+     "notes": "An initiation records a multipart upload in this service's state (`crate::state::MultipartUpload`) and answers with the upload id the store minted for it, which `ListParts` reads the upload back by.",
      "tests": 196
     },
     {
@@ -97,37 +97,37 @@
     {
      "operation": "DeleteBucket",
      "level": "works",
-     "notes": "IMPLEMENTED: removes the bucket record, and only when the bucket holds no object version at all — neither a current object nor a version retained behind a delete.",
+     "notes": "Removes the bucket record, and only when the bucket holds no object version at all — neither a current object nor a version retained behind a delete.",
      "tests": 6184
     },
     {
      "operation": "DeleteBucketAnalyticsConfiguration",
      "level": "works",
-     "notes": "IMPLEMENTED: removes the storage class analysis configuration the bucket carries under the id the request identifies it by — \"Deletes an analytics configuration for the bucket (specified by the analytics configuration ID)\" — leaving every other id the bucket carries exactly as it was, and answering the modelled 204 with an empty body. A bucket carrying none under that id has nothing to remove and answers `NoSuchConfiguration` (HTTP 404), a bucket this emulator does not hold answers `NoSuchBucket` (HTTP 404), and an `ExpectedBucketOwner` that is not the account's answers HTTP 403 `AccessDenied`.",
+     "notes": "Removes the storage class analysis configuration the bucket carries under the id the request identifies it by — \"Deletes an analytics configuration for the bucket (specified by the analytics configuration ID)\" — leaving every other id the bucket carries exactly as it was, and answering the modelled 204 with an empty body.",
      "tests": 13
     },
     {
      "operation": "DeleteBucketCors",
      "level": "works",
-     "notes": "Removes the named bucket's whole cors configuration and answers the modelled 204 with an empty body, so a later `GetBucketCors` reports it as absent again and `PutBucketCors` may configure it afresh. Idempotent: a bucket carrying no cors configuration is already in the asked-for state, so the call still succeeds.",
+     "notes": "Removes the named bucket's whole cors configuration and answers the modelled 204 with an empty body, so a later `GetBucketCors` reports it as absent again and `PutBucketCors` may configure it afresh.",
      "tests": 10
     },
     {
      "operation": "DeleteBucketEncryption",
      "level": "works",
-     "notes": "Withdraws the named bucket's OWN default encryption configuration, which resets the bucket to server-side encryption with Amazon S3 managed keys (SSE-S3), and answers the modelled 204 with an empty body. `GetBucketEncryption` reports that default again afterwards, and an object written without naming any encryption of its own inherits it.",
+     "notes": "Withdraws the named bucket's OWN default encryption configuration, which resets the bucket to server-side encryption with Amazon S3 managed keys (SSE-S3), and answers the modelled 204 with an empty body.",
      "tests": 11
     },
     {
      "operation": "DeleteBucketIntelligentTieringConfiguration",
      "level": "works",
-     "notes": "IMPLEMENTED: drops the ONE S3 Intelligent-Tiering configuration an existing bucket carries under the `Id` the request names, leaving every other configuration the bucket carries in place, and answers the modelled 204 with an empty body. A bucket that carries none under that id answers `NoSuchConfiguration` (HTTP 404) — there is nothing to delete — and a request naming a bucket this emulator does not hold answers the service-wide `NoSuchBucket` (HTTP 404).",
+     "notes": "Drops the ONE S3 Intelligent-Tiering configuration an existing bucket carries under the `Id` the request names, leaving every other configuration the bucket carries in place, and answers the modelled 204 with an empty body.",
      "tests": 19
     },
     {
      "operation": "DeleteBucketInventoryConfiguration",
      "level": "works",
-     "notes": "IMPLEMENTED: removes the S3 Inventory configuration the bucket carries under the inventory id the request identifies it by — \"Deletes an S3 Inventory configuration (identified by the inventory ID) from the bucket\" — leaving every other id the bucket carries exactly as it was, and answering the modelled 204 with an empty body. A bucket carrying none under that id has nothing to remove and answers `NoSuchConfiguration` (HTTP 404), a bucket this emulator does not hold answers `NoSuchBucket` (HTTP 404), and an `ExpectedBucketOwner` that is not the account's answers HTTP 403 `AccessDenied`.",
+     "notes": "Removes the S3 Inventory configuration the bucket carries under the inventory id the request identifies it by — \"Deletes an S3 Inventory configuration (identified by the inventory ID) from the bucket\" — leaving every other id the bucket carries exactly as it was, and answering the modelled 204 with an empty body.",
      "tests": 21
     },
     {
@@ -151,13 +151,13 @@
     {
      "operation": "DeleteBucketMetricsConfiguration",
      "level": "works",
-     "notes": "IMPLEMENTED: drops the one CloudWatch request-metrics configuration the named bucket carries under the `Id` the request names, from the store `PutBucketMetricsConfiguration` wrote to, and answers the modelled 204 with an empty body. Every other configuration the bucket carries is left in place, so a later `ListBucketMetricsConfigurations` stops reporting this one alone and a later `GetBucketMetricsConfiguration` of that id answers `NoSuchConfiguration` (HTTP 404). A bucket carrying none under that id has nothing to delete and answers that same `NoSuchConfiguration`, a bucket this emulator does not hold answers HTTP 404 `NoSuchBucket`, and an `ExpectedBucketOwner` that is not the account's answers HTTP 403 `AccessDenied`.",
+     "notes": "Drops the one CloudWatch request-metrics configuration the named bucket carries under the `Id` the request names, from the store `PutBucketMetricsConfiguration` wrote to, and answers the modelled 204 with an empty body.",
      "tests": 40
     },
     {
      "operation": "DeleteBucketOwnershipControls",
      "level": "works",
-     "notes": "Removes the ownership controls `PutBucketOwnershipControls` associated with the named bucket, so a later `GetBucketOwnershipControls` reports none again. Idempotent, and scoped to the one bucket the request names: nothing else about that bucket, and no other bucket's record, is touched.",
+     "notes": "Removes the ownership controls `PutBucketOwnershipControls` associated with the named bucket, so a later `GetBucketOwnershipControls` reports none again.",
      "tests": 10
     },
     {
@@ -169,7 +169,7 @@
     {
      "operation": "DeleteBucketReplication",
      "level": "works",
-     "notes": "IMPLEMENTED: removes the replication configuration `PutBucketReplication` associated with the bucket, leaving the bucket in the state it was created in — so a later `GetBucketReplication` reports `ReplicationConfigurationNotFoundError` again. Only that one subresource is withdrawn: the bucket's versioning, its objects and its other configurations are untouched.",
+     "notes": "Removes the replication configuration `PutBucketReplication` associated with the bucket, leaving the bucket in the state it was created in — so a later `GetBucketReplication` reports `ReplicationConfigurationNotFoundError` again.",
      "tests": 51
     },
     {
@@ -181,13 +181,13 @@
     {
      "operation": "DeleteBucketWebsite",
      "level": "works",
-     "notes": "Removes the named bucket's whole website configuration and answers the modelled 204 with an empty body, so a later `GetBucketWebsite` reports it as absent again and `PutBucketWebsite` may configure the bucket as a website afresh. Idempotent: a bucket carrying no website configuration is already in the asked-for state, so the call still succeeds.",
+     "notes": "Removes the named bucket's whole website configuration and answers the modelled 204 with an empty body, so a later `GetBucketWebsite` reports it as absent again and `PutBucketWebsite` may configure the bucket as a website afresh.",
      "tests": 16
     },
     {
      "operation": "DeleteObject",
      "level": "works",
-     "notes": "IMPLEMENTED: removes the version a `versionId` names, or lays a delete marker over the key when the bucket carries a versioning state, idempotently.",
+     "notes": "Removes the version a `versionId` names, or lays a delete marker over the key when the bucket carries a versioning state, idempotently.",
      "tests": 2735
     },
     {
@@ -199,13 +199,13 @@
     {
      "operation": "DeleteObjectTagging",
      "level": "works",
-     "notes": "`DeleteObjectTagging` removes the entire tag set from the object a request addresses; [`DeleteObjectTagging::handle`] below is the whole of that behaviour.",
+     "notes": "`DeleteObjectTagging` removes the entire tag set from the object a request addresses; `DeleteObjectTagging::handle` below is the whole of that behaviour.",
      "tests": 19
     },
     {
      "operation": "DeleteObjects",
      "level": "partial",
-     "notes": "IMPLEMENTED: performs one delete per `Object` the `Delete` payload names — the version a `VersionId` names, or the simple delete that lays a delete marker on a bucket carrying a versioning state — and reports the result of each.",
+     "notes": "Performs one delete per `Object` the `Delete` payload names — the version a `VersionId` names, or the simple delete that lays a delete marker on a bucket carrying a versioning state — and reports the result of each.",
      "tests": 3168,
      "issues": [
       {
@@ -227,37 +227,37 @@
     {
      "operation": "GetBucketAbac",
      "level": "works",
-     "notes": "Reports the attribute-based access control (ABAC) property of a general purpose bucket: the `AbacStatus` `PutBucketAbac` last set on it, or [`crate::state::DEFAULT_BUCKET_ABAC_STATUS`] for a bucket no put has set one on — ABAC is a property every bucket has, not a subresource that may be absent, so there is no \"no such configuration\" case to report. A bucket this emulator does not hold is `NoSuchBucket` (404).",
+     "notes": "Reports the attribute-based access control (ABAC) property of a general purpose bucket: the `AbacStatus` `PutBucketAbac` last set on it, or `crate::state::DEFAULT_BUCKET_ABAC_STATUS` for a bucket no put has set one on — ABAC is a property every bucket has, not a subresource that may be absent, so there is no \"no such configuration\" case to report.",
      "tests": 14
     },
     {
      "operation": "GetBucketAccelerateConfiguration",
      "level": "works",
-     "notes": "Reports the Transfer Acceleration state of a bucket, as the last `PutBucketAccelerateConfiguration` set it: `Enabled`, `Suspended`, or no state value at all for a bucket no put has ever set one on. A bucket this emulator does not hold is `NoSuchBucket` (404). Read-only — nothing about the bucket changes here.",
+     "notes": "Reports the Transfer Acceleration state of a bucket, as the last `PutBucketAccelerateConfiguration` set it: `Enabled`, `Suspended`, or no state value at all for a bucket no put has ever set one on.",
      "tests": 10
     },
     {
      "operation": "GetBucketAcl",
      "level": "works",
-     "notes": "Reports the named bucket's access control list: its owner, and the grants `PutBucketAcl` last set on it — or the canned `private` ACL every bucket starts with, which is the owner's `FULL_CONTROL` alone. Read-only: nothing about the bucket changes, and a bucket that has never had an ACL set reports the default without one being written.",
+     "notes": "Reports the named bucket's access control list: its owner, and the grants `PutBucketAcl` last set on it — or the canned `private` ACL every bucket starts with, which is the owner's `FULL_CONTROL` alone.",
      "tests": 53
     },
     {
      "operation": "GetBucketAnalyticsConfiguration",
      "level": "works",
-     "notes": "IMPLEMENTED: reports the storage class analysis configuration the bucket carries under the id the request names, exactly as `PutBucketAnalyticsConfiguration` recorded it — every member the put named and no member it did not. A bucket carrying none under that id answers `NoSuchConfiguration` (HTTP 404); a bucket this emulator does not hold answers `NoSuchBucket` (HTTP 404); an `ExpectedBucketOwner` that is not this account's answers HTTP 403 `AccessDenied`. A pure read: nothing here writes to the store.",
+     "notes": "Reports the storage class analysis configuration the bucket carries under the id the request names, exactly as `PutBucketAnalyticsConfiguration` recorded it — every member the put named and no member it did not.",
      "tests": 21
     },
     {
      "operation": "GetBucketCors",
      "level": "works",
-     "notes": "Reports the cors configuration `PutBucketCors` last set on the named bucket, rule for rule and in that order, and answers `NoSuchCORSConfiguration` (HTTP 404) for a bucket no configuration has been set on. A read, so it writes nothing.",
+     "notes": "Reports the cors configuration `PutBucketCors` last set on the named bucket, rule for rule and in that order, and answers `NoSuchCORSConfiguration` (HTTP 404) for a bucket no configuration has been set on.",
      "tests": 26
     },
     {
      "operation": "GetBucketDefaultStorageClass",
      "level": "works",
-     "notes": "Reports the default storage class of a general purpose bucket: the one `PutBucketDefaultStorageClass` last set on it, and `STANDARD` while no put has set one — \"if you haven't set a default storage class for the bucket, Amazon S3 returns STANDARD\" (this operation's own documentation). A bucket this emulator does not hold is `NoSuchBucket` (404).",
+     "notes": "Reports the default storage class of a general purpose bucket: the one `PutBucketDefaultStorageClass` last set on it, and `STANDARD` while no put has set one — \"if you haven't set a default storage class for the bucket, Amazon S3 returns STANDARD\" (this operation's own documentation).",
      "tests": 0
     },
     {
@@ -275,13 +275,13 @@
     {
      "operation": "GetBucketIntelligentTieringConfiguration",
      "level": "works",
-     "notes": "IMPLEMENTED: reports the ONE S3 Intelligent-Tiering configuration an existing bucket carries under the `Id` the request names, exactly as `PutBucketIntelligentTieringConfiguration` recorded it. A bucket that carries none under that id answers `NoSuchConfiguration` (HTTP 404), the way `GetBucketReplication` answers a bucket with no replication configuration, and a request naming a bucket this emulator does not hold answers the service-wide `NoSuchBucket` (HTTP 404).",
+     "notes": "Reports the ONE S3 Intelligent-Tiering configuration an existing bucket carries under the `Id` the request names, exactly as `PutBucketIntelligentTieringConfiguration` recorded it.",
      "tests": 36
     },
     {
      "operation": "GetBucketInventoryConfiguration",
      "level": "works",
-     "notes": "IMPLEMENTED: reports the S3 Inventory configuration the bucket carries under the inventory id the request names — the container `PutBucketInventoryConfiguration` recorded, every member of it and no member it did not carry. A bucket this emulator does not hold answers `NoSuchBucket` (404) and an id the bucket carries no configuration under answers `NoSuchConfiguration` (404); a read writes nothing.",
+     "notes": "Reports the S3 Inventory configuration the bucket carries under the inventory id the request names — the container `PutBucketInventoryConfiguration` recorded, every member of it and no member it did not carry.",
      "tests": 26
     },
     {
@@ -293,19 +293,19 @@
     {
      "operation": "GetBucketLocation",
      "level": "works",
-     "notes": "Reports the Region the named bucket was created in, read from the bucket this service's store holds: \"Returns the Region the bucket resides in. You set the bucket's Region using the LocationConstraint request parameter in a CreateBucket request.\"",
+     "notes": "Reports the Region the named bucket was created in, read from the bucket this service's store holds: \"Returns the Region the bucket resides in.",
      "tests": 64
     },
     {
      "operation": "GetBucketLogging",
      "level": "works",
-     "notes": "Reports the LOGGING STATUS of a bucket: the `LoggingEnabled` configuration the last `PutBucketLogging` recorded on it, or a status container with no `LoggingEnabled` in it while server access logging is not enabled on the bucket. Every bucket HAS a logging status — \"not enabled\" is one of the states it can be in — so a bucket that has never had the subresource set answers the modelled 200 with an empty `BucketLoggingStatus` rather than a not-found. A bucket this emulator does not hold is `NoSuchBucket` (404).",
+     "notes": "Reports the LOGGING STATUS of a bucket: the `LoggingEnabled` configuration the last `PutBucketLogging` recorded on it, or a status container with no `LoggingEnabled` in it while server access logging is not enabled on the bucket.",
      "tests": 22
     },
     {
      "operation": "GetBucketMetadataConfiguration",
      "level": "works",
-     "notes": "IMPLEMENTED: reports the S3 Metadata configuration a general purpose bucket carries — the destination its tables live in (the managed table bucket and the bucket's OWN namespace inside it), the journal table with the record expiration settings the configuration names, and the inventory and annotation table configurations. All three table containers are reported whatever state their tables are in: one the configuration never asked for is reported as the `DISABLED` state it is in, with no table beside it. Each table's `TableStatus` is COMPUTED from the instant it falls due to be in service, so a read straight after the create reports `CREATING` and a later one `ACTIVE`; a table that could not be created reports `FAILED` and the `ErrorDetails` of why.",
+     "notes": "Reports the S3 Metadata configuration a general purpose bucket carries — the destination its tables live in (the managed table bucket and the bucket's OWN namespace inside it), the journal table with the record expiration settings the configuration names, and the inventory and annotation table configurations.",
      "tests": 50
     },
     {
@@ -317,7 +317,7 @@
     {
      "operation": "GetBucketMetricsConfiguration",
      "level": "works",
-     "notes": "IMPLEMENTED: reports the metrics configuration a bucket carries under the id the request names — the container the last `PutBucketMetricsConfiguration` of that id stored, with every member it named and no member it did not. A bucket that carries none under that id answers [`crate::state::NO_SUCH_CONFIGURATION_CODE`] (HTTP 404), and one this emulator does not hold `NoSuchBucket` (HTTP 404). Reads only: nothing about the bucket changes.",
+     "notes": "Reports the metrics configuration a bucket carries under the id the request names — the container the last `PutBucketMetricsConfiguration` of that id stored, with every member it named and no member it did not.",
      "tests": 40
     },
     {
@@ -329,43 +329,43 @@
     {
      "operation": "GetBucketOwnershipControls",
      "level": "works",
-     "notes": "Reports the ownership controls `PutBucketOwnershipControls` associated with the named bucket, and answers the documented `OwnershipControlsNotFoundError` (HTTP 404) when the bucket has none. Read-only: nothing here writes to the store.",
+     "notes": "Reports the ownership controls `PutBucketOwnershipControls` associated with the named bucket, and answers the documented `OwnershipControlsNotFoundError` (HTTP 404) when the bucket has none.",
      "tests": 51
     },
     {
      "operation": "GetBucketPolicy",
      "level": "works",
-     "notes": "IMPLEMENTED. Reports the bucket policy `PutBucketPolicy` attached, byte for byte as that write STORED it — S3's own rendering of the policy the submitted document expresses ([`crate::state::stored_bucket_policy`]), which is where the two spellings of one grant are settled, not here. A bucket this emulator does not hold is `NoSuchBucket` (404); a bucket that exists but carries no policy is `NoSuchBucketPolicy` (404) — two distinct codes S3 sends, for two distinct states, neither declared by this operation's model.",
+     "notes": "IMPLEMENTED.",
      "tests": 137
     },
     {
      "operation": "GetBucketPolicyStatus",
      "level": "works",
-     "notes": "IMPLEMENTED. Reports whether the bucket's POLICY grants access to the public, computed from the document `PutBucketPolicy` stored on the bucket ([`crate::state::policy_grants_public_access`]). A bucket carrying no policy grants the public nothing, so it is reported not public; a bucket this emulator does not hold is `NoSuchBucket` (404), and a request naming another account as the expected bucket owner is `AccessDenied` (403) — while one whose expected-owner value is no account id at all is the malformed parameter, `InvalidBucketOwnerAWSAccountID` (400).",
+     "notes": "IMPLEMENTED.",
      "tests": 28
     },
     {
      "operation": "GetBucketReplication",
      "level": "works",
-     "notes": "IMPLEMENTED: reports the replication configuration `PutBucketReplication` associated with the bucket, exactly as it was stored. A bucket this emulator does not hold is `NoSuchBucket` (404), and a bucket that carries no configuration is `ReplicationConfigurationNotFoundError` (404) — never an empty container, which would claim the bucket has a configuration that replicates nothing.",
+     "notes": "Reports the replication configuration `PutBucketReplication` associated with the bucket, exactly as it was stored.",
      "tests": 76
     },
     {
      "operation": "GetBucketRequestPayment",
      "level": "works",
-     "notes": "Reports who pays for downloads from a bucket: the `Payer` `PutBucketRequestPayment` last set on it, or the default the bucket owner pays under while the subresource has never been set. A bucket this emulator does not hold is `NoSuchBucket` (404).",
+     "notes": "Reports who pays for downloads from a bucket: the `Payer` `PutBucketRequestPayment` last set on it, or the default the bucket owner pays under while the subresource has never been set.",
      "tests": 12
     },
     {
      "operation": "GetBucketTagging",
      "level": "works",
-     "notes": "Reports the tag set `PutBucketTagging` stored on the named bucket, and answers the documented `NoSuchTagSet` (HTTP 404) with the fixed message the service publishes for that code ([`crate::state::NO_SUCH_TAG_SET_MESSAGE`]) when the bucket has none. Reporting only: nothing about the bucket changes, so a later caller sees what this one saw.",
+     "notes": "Reports the tag set `PutBucketTagging` stored on the named bucket, and answers the documented `NoSuchTagSet` (HTTP 404) with the fixed message the service publishes for that code (`crate::state::NO_SUCH_TAG_SET_MESSAGE`) when the bucket has none.",
      "tests": 69
     },
     {
      "operation": "GetBucketVersioning",
      "level": "works",
-     "notes": "Returns the versioning state of a bucket: the `VersioningConfiguration` `PutBucketVersioning` last recorded on it, or no `Status` at all while the bucket has never had one set. A bucket this emulator does not hold is `NoSuchBucket` (404).",
+     "notes": "Returns the versioning state of a bucket: the `VersioningConfiguration` `PutBucketVersioning` last recorded on it, or no `Status` at all while the bucket has never had one set.",
      "tests": 135
     },
     {
@@ -417,7 +417,7 @@
     {
      "operation": "GetObjectAcl",
      "level": "works",
-     "notes": "Reports the access control list of the addressed object version: its owner, and the grants `PutObjectAcl` last set on it — or the ACL every object starts with, which is the owner's `FULL_CONTROL` alone. Read-only: nothing about the object changes, and an object nobody has set an ACL on reports that default without one being written.",
+     "notes": "Reports the access control list of the addressed object version: its owner, and the grants `PutObjectAcl` last set on it — or the ACL every object starts with, which is the owner's `FULL_CONTROL` alone.",
      "tests": 50
     },
     {
@@ -435,7 +435,7 @@
     {
      "operation": "GetObjectLegalHold",
      "level": "works",
-     "notes": "Reports the legal hold status `PutObjectLegalHold` applied to the addressed object version — the one `versionId` names, or the key's current object — and answers 200. A version no legal hold has ever been applied to has no status to report, so it answers 404 [`crate::state::NO_SUCH_OBJECT_LOCK_CONFIGURATION_CODE`], the way its sibling `GetObjectRetention` answers a version carrying no retention.",
+     "notes": "Reports the legal hold status `PutObjectLegalHold` applied to the addressed object version — the one `versionId` names, or the key's current object — and answers 200.",
      "tests": 20
     },
     {
@@ -447,25 +447,25 @@
     {
      "operation": "GetObjectRetention",
      "level": "works",
-     "notes": "Reports the Object Lock retention `PutObjectRetention` placed on the addressed object version — the one `versionId` names, or the key's current object — and answers 200. A version with no retention associated with it has no `Retention` container to report, so it answers 404 [`crate::state::NO_SUCH_OBJECT_LOCK_CONFIGURATION_CODE`], the way every other reader of an absent subresource in this crate answers one.",
+     "notes": "Reports the Object Lock retention `PutObjectRetention` placed on the addressed object version — the one `versionId` names, or the key's current object — and answers 200.",
      "tests": 29
     },
     {
      "operation": "GetObjectTagging",
      "level": "works",
-     "notes": "Reports the tag set the named object carries — the one a write's `x-amz-tagging` header stored or `PutObjectTagging` replaced afterwards — and an EMPTY `TagSet` when the object carries none: this operation's documentation names no `NoSuchTagSet` error, unlike `GetBucketTagging`'s. Reporting only: nothing about the object changes, so a later caller sees what this one saw.",
+     "notes": "Reports the tag set the named object carries — the one a write's `x-amz-tagging` header stored or `PutObjectTagging` replaced afterwards — and an EMPTY `TagSet` when the object carries none: this operation's documentation names no `NoSuchTagSet` error, unlike `GetBucketTagging`'s.",
      "tests": 87
     },
     {
      "operation": "GetObjectTorrent",
      "level": "works",
-     "notes": "Answers the BitTorrent delivery of an object: Amazon S3 no longer serves it, so a torrent request against a bucket this emulator holds is refused with HTTP 405 `MethodNotAllowed` — \"the specified method is not allowed against this resource\" — the same code and status the other resource-level refusals in this crate answer with. The request's own address is judged first, in the order every other object-scoped handler here judges it: an `ExpectedBucketOwner` that is not the account this emulator serves, then a bucket it does not hold, and only then the delivery mechanism that is gone. `Key` and `RequestPayer` are deliberately never read — the refusal is about the mechanism and not about the object, so no key-level error is answered and, because no path succeeds, no `RequestCharged` is echoed. Nothing about the bucket or the object changes: a later caller sees exactly what this one saw.",
+     "notes": "Answers the BitTorrent delivery of an object: Amazon S3 no longer serves it, so a torrent request against a bucket this emulator holds is refused with HTTP 405 `MethodNotAllowed` — \"the specified method is not allowed against this resource\" — the same code and status the other resource-level refusals in this crate answer with.",
      "tests": 5
     },
     {
      "operation": "GetPart",
      "level": "works",
-     "notes": "Serves ONE part of a multipart upload — of an upload still in progress, from the part `UploadPart` recorded against it, and of a COMPLETED upload, from the stretch of the object's bytes that part became. `MultipartUploadStatus` tells a caller which it got.",
+     "notes": "Serves ONE part of a multipart upload — of an upload still in progress, from the part `UploadPart` recorded against it, and of a COMPLETED upload, from the stretch of the object's bytes that part became.",
      "tests": 0
     },
     {
@@ -483,37 +483,37 @@
     {
      "operation": "HeadObject",
      "level": "works",
-     "notes": "Reports the stored object's metadata — its `ETag`, `ContentLength`, `LastModified`, the headers the write carried and its `x-amz-meta-*` user metadata — without its bytes. A key this emulator holds no object at is a 404, as is a bucket it does not hold.",
+     "notes": "Reports the stored object's metadata — its `ETag`, `ContentLength`, `LastModified`, the headers the write carried and its `x-amz-meta-*` user metadata — without its bytes.",
      "tests": 834
     },
     {
      "operation": "ListBucketAnalyticsConfigurations",
      "level": "works",
-     "notes": "IMPLEMENTED: reports the storage class analysis configurations the named bucket carries, in ascending id order, computed from the store `PutBucketAnalyticsConfiguration` wrote to. The listing PAGES: \"This action supports list pagination and does not return more than 100 configurations at a time\" ([`CONFIGURATIONS_PER_PAGE`]), with `IsTruncated` and a `NextContinuationToken` that resumes the next page, and the request's own `ContinuationToken` echoed back. A bucket carrying none lists nothing (an untruncated, empty list), a bucket this emulator does not hold answers `NoSuchBucket` (HTTP 404), and an `ExpectedBucketOwner` that is not the account's answers HTTP 403 `AccessDenied`. Nothing is written: this is a report.",
+     "notes": "Reports the storage class analysis configurations the named bucket carries, in ascending id order, computed from the store `PutBucketAnalyticsConfiguration` wrote to.",
      "tests": 44
     },
     {
      "operation": "ListBucketIntelligentTieringConfigurations",
      "level": "works",
-     "notes": "IMPLEMENTED: reports the S3 Intelligent-Tiering configurations the named bucket carries, in ascending id order, computed from the store the puts wrote to. The listing PAGES: at most [`CONFIGURATIONS_PER_PAGE`] configurations per response, with `IsTruncated` and a `NextContinuationToken` that resumes the next page, and the request's own `ContinuationToken` echoed back. A bucket carrying none lists nothing (an untruncated, empty list), a bucket this emulator does not hold answers `NoSuchBucket` (HTTP 404), and an `ExpectedBucketOwner` that is not the account's answers HTTP 403 `AccessDenied`. Nothing is written: this is a report.",
+     "notes": "Reports the S3 Intelligent-Tiering configurations the named bucket carries, in ascending id order, computed from the store the puts wrote to.",
      "tests": 40
     },
     {
      "operation": "ListBucketInventoryConfigurations",
      "level": "works",
-     "notes": "IMPLEMENTED: reports the S3 Inventory configurations the named bucket carries, in ascending id order, computed from the store `PutBucketInventoryConfiguration` wrote to. The listing PAGES: \"This action supports list pagination and does not return more than 100 configurations at a time\" ([`CONFIGURATIONS_PER_PAGE`]), with `IsTruncated` and a `NextContinuationToken` that resumes the next page, and the request's own `ContinuationToken` echoed back. A bucket carrying none lists nothing (an untruncated, empty list), a bucket this emulator does not hold answers `NoSuchBucket` (HTTP 404), and an `ExpectedBucketOwner` that is not the account's answers HTTP 403 `AccessDenied`. Nothing is written: this is a report.",
+     "notes": "Reports the S3 Inventory configurations the named bucket carries, in ascending id order, computed from the store `PutBucketInventoryConfiguration` wrote to.",
      "tests": 39
     },
     {
      "operation": "ListBucketMetricsConfigurations",
      "level": "works",
-     "notes": "IMPLEMENTED: reports the CloudWatch request-metrics configurations the named bucket carries, in ascending id order, computed from the store `PutBucketMetricsConfiguration` wrote to. The listing PAGES: \"This action supports list pagination and does not return more than 100 configurations at a time\" ([`CONFIGURATIONS_PER_PAGE`]), with `IsTruncated` and a `NextContinuationToken` that resumes the next page, and the request's own `ContinuationToken` echoed back. A bucket carrying none lists nothing (an untruncated, empty list), a bucket this emulator does not hold answers `NoSuchBucket` (HTTP 404), and an `ExpectedBucketOwner` that is not the account's answers HTTP 403 `AccessDenied`. Nothing is written: this is a report.",
+     "notes": "Reports the CloudWatch request-metrics configurations the named bucket carries, in ascending id order, computed from the store `PutBucketMetricsConfiguration` wrote to.",
      "tests": 42
     },
     {
      "operation": "ListBuckets",
      "level": "works",
-     "notes": "Reports every general purpose bucket this account holds, computed from the bucket map in [`crate::state`] — the same map `CreateBucket` writes and `HeadBucket` reads — in bucket-name order, narrowed by the request's `prefix` and `bucket-region` and cut into pages by `max-buckets` with an opaque continuation token that resumes the next one. A pure READ: nothing here writes to the store.",
+     "notes": "Reports every general purpose bucket this account holds, computed from the bucket map in `crate::state` — the same map `CreateBucket` writes and `HeadBucket` reads — in bucket-name order, narrowed by the request's `prefix` and `bucket-region` and cut into pages by `max-buckets` with an opaque continuation token that resumes the next one.",
      "tests": 135
     },
     {
@@ -525,7 +525,7 @@
     {
      "operation": "ListMultipartUploads",
      "level": "works",
-     "notes": "IMPLEMENTED: this is the read-back for the multipart uploads ONE BUCKET has in progress — it reports the uploads `CreateMultipartUpload` recorded in this service's state ([`crate::state::MultipartUpload`]), in key order and, within one key, in initiation order, filtered by `prefix`, rolled up by `delimiter` and paged by `max-uploads` from the position `key-marker`/`upload-id-marker` names, reports the position the NEXT page resumes after in `NextKeyMarker`/`NextUploadIdMarker`, and refuses a bucket this emulator does not hold with `NoSuchBucket`.",
+     "notes": "This is the read-back for the multipart uploads ONE BUCKET has in progress — it reports the uploads `CreateMultipartUpload` recorded in this service's state (`crate::state::MultipartUpload`), in key order and, within one key, in initiation order, filtered by `prefix`, rolled up by `delimiter` and paged by `max-uploads` from the position `key-marker`/`upload-id-marker` names, reports the position the NEXT page resumes after in `NextKeyMarker`/`NextUploadIdMarker`, and refuses a bucket this emulator does not hold with `NoSuchBucket`.",
      "tests": 301
     },
     {
@@ -543,19 +543,19 @@
     {
      "operation": "ListObjects",
      "level": "works",
-     "notes": "IMPLEMENTED: enumerates the keys actually stored in the bucket, in ascending UTF-8 byte order, honouring Prefix, Marker, Delimiter, MaxKeys and EncodingType, and reporting `NextMarker` where this revision of the listing owes one.",
+     "notes": "Enumerates the keys actually stored in the bucket, in ascending UTF-8 byte order, honouring Prefix, Marker, Delimiter, MaxKeys and EncodingType, and reporting `NextMarker` where this revision of the listing owes one.",
      "tests": 14
     },
     {
      "operation": "ListObjectsV2",
      "level": "works",
-     "notes": "IMPLEMENTED: enumerates the keys actually stored in the bucket, in ascending UTF-8 byte order, honouring Prefix, StartAfter, Delimiter, MaxKeys, ContinuationToken, FetchOwner and EncodingType.",
+     "notes": "Enumerates the keys actually stored in the bucket, in ascending UTF-8 byte order, honouring Prefix, StartAfter, Delimiter, MaxKeys, ContinuationToken, FetchOwner and EncodingType.",
      "tests": 3577
     },
     {
      "operation": "ListParts",
      "level": "partial",
-     "notes": "IMPLEMENTED: this is the read-back for ONE multipart upload — it reports the upload `CreateMultipartUpload` recorded in this service's state ([`crate::state::MultipartUpload`]) and the parts it holds, and refuses an upload this emulator does not have in progress with `NoSuchUpload`.",
+     "notes": "This is the read-back for ONE multipart upload — it reports the upload `CreateMultipartUpload` recorded in this service's state (`crate::state::MultipartUpload`) and the parts it holds, and refuses an upload this emulator does not have in progress with `NoSuchUpload`.",
      "tests": 90,
      "issues": [
       {
@@ -567,19 +567,19 @@
     {
      "operation": "PutBucketAbac",
      "level": "works",
-     "notes": "Sets the attribute-based access control (ABAC) property of an existing general purpose bucket: the `AbacStatus` the request carries as its payload becomes the bucket's ABAC status and the operation answers 200 with an empty body, so `GetBucketAbac` reports exactly what was last put. A container naming no `BucketAbacStatus` value is refused, and a bucket this emulator does not hold is `NoSuchBucket` (404).",
+     "notes": "Sets the attribute-based access control (ABAC) property of an existing general purpose bucket: the `AbacStatus` the request carries as its payload becomes the bucket's ABAC status and the operation answers 200 with an empty body, so `GetBucketAbac` reports exactly what was last put.",
      "tests": 12
     },
     {
      "operation": "PutBucketAccelerateConfiguration",
      "level": "works",
-     "notes": "Sets the Transfer Acceleration state of an existing bucket: the `Status` the submitted `AccelerateConfiguration` names is recorded on the named bucket and the operation answers 200 with an empty body, so `GetBucketAccelerateConfiguration` reports exactly what was last put. A configuration naming no settable state is refused, a bucket this emulator does not hold is `NoSuchBucket` (404), and a bucket whose name carries a period — a name Transfer Acceleration cannot be used with — is `InvalidRequest` (400).",
+     "notes": "Sets the Transfer Acceleration state of an existing bucket: the `Status` the submitted `AccelerateConfiguration` names is recorded on the named bucket and the operation answers 200 with an empty body, so `GetBucketAccelerateConfiguration` reports exactly what was last put.",
      "tests": 7
     },
     {
      "operation": "PutBucketAcl",
      "level": "partial",
-     "notes": "Replaces the named bucket's access control list with the ONE ACL the request names — a canned ACL in `x-amz-acl`, explicit grants in the `x-amz-grant-*` headers, or an `AccessControlPolicy` body — and answers the modelled 200 with an empty body. `GetBucketAcl` reads the same state back.",
+     "notes": "Replaces the named bucket's access control list with the ONE ACL the request names — a canned ACL in `x-amz-acl`, explicit grants in the `x-amz-grant-*` headers, or an `AccessControlPolicy` body — and answers the modelled 200 with an empty body.",
      "tests": 34,
      "issues": [
       {
@@ -591,37 +591,37 @@
     {
      "operation": "PutBucketAnalyticsConfiguration",
      "level": "works",
-     "notes": "IMPLEMENTED: records a storage class analysis configuration on an existing bucket under the id the request identifies it by, replacing in full whatever configuration the bucket carried under THAT id and leaving every other id untouched. The payload IS the configuration, so what the request names becomes the stored configuration — every member of it, down to the export destination's own account id — and `GetBucketAnalyticsConfiguration` reports it back. Success is [`PUT_BUCKET_ANALYTICS_CONFIGURATION_SUCCESS_STATUS`] with an empty body. Refused before anything is written when the request is not one S3 records: a payload that does not validate against the schema the API publishes for it (`MalformedXML`), or that names no `StorageClassAnalysis` at all (`MissingStorageClassAnalysis`; see [`crate::state::analytics_document_rejection`]), an id outside the id rule every bucket configuration id shares (`InvalidConfigurationId` for an id the request states none of, else `InvalidConfigId`; see [`crate::state::configuration_id_fault`]), an id that disagrees with the payload's own `Id`, an `And` filter naming fewer than two predicates or an export destination whose `BucketAccountId` is written EMPTY (`MalformedXML`), a filter `Prefix` that states none or runs past the bytes an object key name prefix may carry (`InvalidPrefix`; [`crate::state::exceeds_filter_prefix_bound`]), an export destination `Prefix` past the bytes such a prefix may carry ([`crate::state::INVALID_S3_DESTINATION_BUCKET_PREFIX_CODE`]), and a NEW configuration past [`crate::state::MAX_ANALYTICS_CONFIGURATIONS_PER_BUCKET`] (`TooManyConfigurations`).",
+     "notes": "Records a storage class analysis configuration on an existing bucket under the id the request identifies it by, replacing in full whatever configuration the bucket carried under THAT id and leaving every other id untouched.",
      "tests": 45
     },
     {
      "operation": "PutBucketCors",
      "level": "works",
-     "notes": "Stores the request's `CORSConfiguration` as the named bucket's whole cors configuration, replacing whatever the bucket held, and answers 200 with an empty body. `GetBucketCors` reads the same state back.",
+     "notes": "Stores the request's `CORSConfiguration` as the named bucket's whole cors configuration, replacing whatever the bucket held, and answers 200 with an empty body.",
      "tests": 51
     },
     {
      "operation": "PutBucketDefaultStorageClass",
      "level": "works",
-     "notes": "Sets the default storage class of a general purpose bucket from the `DefaultStorageClassConfiguration` the request carries: a REPLACEMENT of the whole subresource, so what the bucket writes new objects into afterwards is the class the request named. A bucket this emulator does not hold is `NoSuchBucket` (404), and a configuration naming a class outside the published set is `MalformedXML` (400).",
+     "notes": "Sets the default storage class of a general purpose bucket from the `DefaultStorageClassConfiguration` the request carries: a REPLACEMENT of the whole subresource, so what the bucket writes new objects into afterwards is the class the request named.",
      "tests": 0
     },
     {
      "operation": "PutBucketEncryption",
      "level": "works",
-     "notes": "Associates the request's `ServerSideEncryptionConfiguration` with the named bucket as its whole default encryption configuration, replacing whatever the bucket held, and answers the modelled 200 with an empty body. `GetBucketEncryption` reads the same state back, and reports the SSE-S3 default for a bucket this operation never configured.",
+     "notes": "Associates the request's `ServerSideEncryptionConfiguration` with the named bucket as its whole default encryption configuration, replacing whatever the bucket held, and answers the modelled 200 with an empty body.",
      "tests": 252
     },
     {
      "operation": "PutBucketIntelligentTieringConfiguration",
      "level": "works",
-     "notes": "IMPLEMENTED: records one S3 Intelligent-Tiering configuration on an existing bucket, under the `Id` the request names — a bucket carries up to [`crate::state::MAX_INTELLIGENT_TIERING_CONFIGURATIONS_PER_BUCKET`] of them, so a put under an id the bucket already carries replaces THAT configuration and leaves the rest in place, and a put that would add one past the ceiling answers `TooManyConfigurations`. Refused before anything is written when the payload is not a configuration S3 can apply: a document the published schema does not admit — an `Id` that is not the one the request identifies, or a `Filter` naming more than the one predicate such a container is a choice of ([`crate::state::MALFORMED_XML_CODE`]) — a `Status` outside its enum (`InvalidArgument`), an `Id` outside the id rule every bucket configuration family shares ([`crate::state::configuration_id_fault`], `InvalidConfigId`), a filter `Prefix` that states none or runs past its byte bound ([`crate::state::exceeds_filter_prefix_bound`], `InvalidPrefix`), or a tiering whose `Days` is outside the range the `AccessTier` it names publishes (`InvalidAccessTier`). Success is [`PUT_BUCKET_INTELLIGENT_TIERING_CONFIGURATION_SUCCESS_STATUS`] with an empty body.",
+     "notes": "Records one S3 Intelligent-Tiering configuration on an existing bucket, under the `Id` the request names — a bucket carries up to `crate::state::MAX_INTELLIGENT_TIERING_CONFIGURATIONS_PER_BUCKET` of them, so a put under an id the bucket already carries replaces THAT configuration and leaves the rest in place, and a put that would add one past the ceiling answers `TooManyConfigurations`.",
      "tests": 41
     },
     {
      "operation": "PutBucketInventoryConfiguration",
      "level": "works",
-     "notes": "IMPLEMENTED: records an S3 Inventory configuration on an existing bucket under the inventory id the request identifies it by, replacing in full whatever configuration the bucket carried under THAT id and leaving every other id untouched. The payload IS the configuration, so what the request names becomes the stored configuration — the destination, the schedule, the filter and the optional fields it asked for — and `GetBucketInventoryConfiguration` reports it back. Success is [`PUT_BUCKET_INVENTORY_CONFIGURATION_SUCCESS_STATUS`] with an empty body. Refused before anything is written when the request is not one S3 records: a document whose `Id` is outside the id rule, an empty filter prefix, a destination whose `AccountId` is written EMPTY, or a member naming a value outside its enum's published set does not validate against the schema the API publishes for an `InventoryConfiguration` and is [`crate::state::MALFORMED_XML_CODE`], as is a document that schema cannot READ at all (`crate::service::readable_document`); a destination that is not a regionless bucket ARN is [`crate::state::INVALID_S3_DESTINATION_BUCKET_CODE`], a filter `Prefix` past the bytes an object key name prefix may carry is [`crate::state::INVALID_FILTER_PREFIX_CODE`], a destination `Prefix` past the bytes such a prefix may carry is [`crate::state::INVALID_S3_DESTINATION_BUCKET_PREFIX_CODE`] and a destination SSE-KMS key that is not a KMS key ARN is [`crate::state::INVALID_KMS_KEY_ID_CODE`] ([`inventory_document_fault`] is the one reading of all of them); an `id` argument that states another configuration's id is [`crate::state::ID_MISMATCH_CODE`]; a request that states no id for the document it carries is [`crate::state::INTERNAL_ERROR_CODE`] (HTTP 500); and a NEW configuration past [`crate::state::MAX_INVENTORY_CONFIGURATIONS_PER_BUCKET`] is `TooManyConfigurations`.",
+     "notes": "Records an S3 Inventory configuration on an existing bucket under the inventory id the request identifies it by, replacing in full whatever configuration the bucket carried under THAT id and leaving every other id untouched.",
      "tests": 46
     },
     {
@@ -639,19 +639,19 @@
     {
      "operation": "PutBucketLogging",
      "level": "works",
-     "notes": "Sets the LOGGING STATUS of a bucket from the `BucketLoggingStatus` it carries as its payload: a container naming a `LoggingEnabled` enables server access logging with that configuration, and an empty one disables it again — \"To enable logging, you use LoggingEnabled and its children request elements. To disable logging, you use an empty BucketLoggingStatus request element\" (this operation's own documentation). A replacement of the whole subresource, read back by `GetBucketLogging`.",
+     "notes": "Sets the LOGGING STATUS of a bucket from the `BucketLoggingStatus` it carries as its payload: a container naming a `LoggingEnabled` enables server access logging with that configuration, and an empty one disables it again — \"To enable logging, you use LoggingEnabled and its children request elements.",
      "tests": 21
     },
     {
      "operation": "PutBucketMetricsConfiguration",
      "level": "works",
-     "notes": "IMPLEMENTED: records a CloudWatch request-metrics configuration on an existing bucket under the id the request identifies it by, replacing in full whatever configuration the bucket carried under THAT id and leaving every other id untouched, and answers [`PUT_BUCKET_METRICS_CONFIGURATION_SUCCESS_STATUS`] with an empty body. The payload IS the configuration, so what the request names becomes the stored configuration and `GetBucketMetricsConfiguration` reports it back. Refused before anything is written when the request is not one S3 records: a document that does not validate against the schema the API publishes for it (`MalformedXML`) — an `Id` outside the id rule every bucket configuration id shares ([`crate::state::configuration_id_fault`]), an `Id` that is not the configuration the `id` query argument addresses, a `Filter` that is not EXACTLY ONE of the union's members (refused before the codec reads the body, `crate::service::wire`), an `And` filter naming fewer than two predicates, a filter `Prefix` past the bytes an object key name prefix may carry ([`crate::state::exceeds_filter_prefix_bound`]), or an access point ARN member that is not an access point ARN — and a NEW configuration past [`crate::state::MAX_METRICS_CONFIGURATIONS_PER_BUCKET`] (`TooManyConfigurations`).",
+     "notes": "Records a CloudWatch request-metrics configuration on an existing bucket under the id the request identifies it by, replacing in full whatever configuration the bucket carried under THAT id and leaving every other id untouched, and answers `PUT_BUCKET_METRICS_CONFIGURATION_SUCCESS_STATUS` with an empty body.",
      "tests": 78
     },
     {
      "operation": "PutBucketNotificationConfiguration",
      "level": "partial",
-     "notes": "Sets a bucket's whole event notification configuration, replacing whatever it carried before, and answers the modelled 200 with an empty body. Every destination the container names is validated against the service that owns it first — it has to BE there, its resource policy has to let Amazon S3 publish this bucket's notifications to it, and the KMS key a destination seals its messages under has to let that publication be encrypted — and a container naming one that fails any of them is refused whole with `InvalidArgument` (400), naming each failed destination and its reason, rather than recorded. `GetBucketNotificationConfiguration` reports what this stored.",
+     "notes": "Sets a bucket's whole event notification configuration, replacing whatever it carried before, and answers the modelled 200 with an empty body.",
      "tests": 211,
      "issues": [
       {
@@ -663,13 +663,13 @@
     {
      "operation": "PutBucketOwnershipControls",
      "level": "works",
-     "notes": "Associates the request's `OwnershipControls` with the named bucket as its whole ownership controls, replacing whatever the bucket held, and answers the modelled 200 with an empty body. `GetBucketOwnershipControls` reads the same state back.",
+     "notes": "Associates the request's `OwnershipControls` with the named bucket as its whole ownership controls, replacing whatever the bucket held, and answers the modelled 200 with an empty body.",
      "tests": 68
     },
     {
      "operation": "PutBucketPolicy",
      "level": "partial",
-     "notes": "IMPLEMENTED. Attaches a bucket policy to an existing bucket. What is STORED — and so what `GetBucketPolicy` reports byte for byte — is S3's own rendering of the policy the document expresses rather than the bytes the request carried ([`crate::state::stored_bucket_policy`]): the whitespace between the JSON tokens is gone, an element the policy language types \"String or Array of strings\" that holds one value is written as that value, and an account principal named by its account id alone is written as that account's root ARN. The rendering is a fixed point, so a re-put of a document that was read back stores the same bytes again. The `Policy` is validated as a policy document and against the published size limit ([`crate::state::MAX_BUCKET_POLICY_BYTES`]) first (`MalformedPolicy`, 400) and the bucket is resolved second (`NoSuchBucket`, 404), so a refused request leaves the bucket's policy as it was. Neither code is in the model — this operation declares no errors at all — but they are the codes S3 sends, and a client branches on the code.",
+     "notes": "IMPLEMENTED.",
      "tests": 770,
      "issues": [
       {
@@ -681,7 +681,7 @@
     {
      "operation": "PutBucketReplication",
      "level": "partial",
-     "notes": "IMPLEMENTED: associates a replication configuration with an existing bucket, replacing whatever configuration the bucket carried. The payload IS the configuration, so what the request names becomes the bucket's configuration in full and `GetBucketReplication` reports it back. Refused before anything is written when the configuration is not one S3 can apply: a bucket whose versioning is not `Enabled` (`InvalidRequest`), a configuration naming no rule or more than [`crate::state::MAX_REPLICATION_RULES`] (`MalformedXML` / `InvalidRequest`), a rule written in the V2 schema (one carrying a `Filter`) that leaves out an element that schema requires (`InvalidRequest`), two rules carrying the same `Priority` (`InvalidRequest`), a `Role` that is not an IAM role ARN or a rule `Destination.Bucket` that is not an S3 bucket ARN (`InvalidArgument`), or a destination objects could never be replicated into — one that does not exist, keeps no object versions, is the source bucket itself, or whose members do not describe a destination S3 can write (`InvalidRequest`). Everything else a configuration has to satisfy on the request alone — its rule ids, which schema each rule is written in, the account its destination is owned by, the time its Replication Time Control asks for, the replica key a rule opting in to SSE-KMS objects needs, and the prefixes two of its rules cover — is the crate's one reading of those rules ([`crate::state::replication_configuration_refusal`]), read over the container, with the DOCUMENT it arrived as judged before the store is reached ([`crate::state::replication_document_refusal`]).",
+     "notes": "Associates a replication configuration with an existing bucket, replacing whatever configuration the bucket carried.",
      "tests": 84,
      "issues": [
       {
@@ -697,13 +697,13 @@
     {
      "operation": "PutBucketRequestPayment",
      "level": "works",
-     "notes": "Sets who pays for downloads from an existing bucket: the `Payer` of the submitted `RequestPaymentConfiguration` is recorded on the named bucket's state and the operation answers 200 with an empty body, so `GetBucketRequestPayment` reports exactly what was last put. A bucket this emulator does not hold is `NoSuchBucket` (404), and a configuration naming a `Payer` outside the modelled pair is refused without touching what the bucket carries.",
+     "notes": "Sets who pays for downloads from an existing bucket: the `Payer` of the submitted `RequestPaymentConfiguration` is recorded on the named bucket's state and the operation answers 200 with an empty body, so `GetBucketRequestPayment` reports exactly what was last put.",
      "tests": 11
     },
     {
      "operation": "PutBucketTagging",
      "level": "partial",
-     "notes": "Stores the request's `TagSet` as the named bucket's whole tag set, replacing whatever the bucket held, and answers `204 No Content` with an empty body. `GetBucketTagging` reads the same state back and `DeleteBucketTagging` removes it.",
+     "notes": "Stores the request's `TagSet` as the named bucket's whole tag set, replacing whatever the bucket held, and answers `204 No Content` with an empty body.",
      "tests": 3153,
      "issues": [
       {
@@ -715,7 +715,7 @@
     {
      "operation": "PutBucketVersioning",
      "level": "works",
-     "notes": "Sets the versioning state of an existing bucket: the submitted `VersioningConfiguration` is recorded on the named bucket's state and the operation answers 200 with an empty body, so `GetBucketVersioning` reports exactly what was last put. A configuration that names no usable `Status` is refused, a configuration that turns MFA Delete on (or changes the state of a bucket MFA Delete is already in force on) without the `x-amz-mfa` header is refused, and a bucket this emulator does not hold is `NoSuchBucket` (404).",
+     "notes": "Sets the versioning state of an existing bucket: the submitted `VersioningConfiguration` is recorded on the named bucket's state and the operation answers 200 with an empty body, so `GetBucketVersioning` reports exactly what was last put.",
      "tests": 727
     },
     {
@@ -727,7 +727,7 @@
     {
      "operation": "PutObject",
      "level": "partial",
-     "notes": "Adds an object to a general purpose bucket, replacing any object already at that key — or, on a bucket whose versioning status is `Enabled`, storing it as a new version with a minted version id that this operation reports. A write that names a server-side encryption configuration (`x-amz-server-side-encryption` and the members that qualify it) is recorded under it, and a write that names none is recorded under the bucket's DEFAULT encryption configuration; either way this operation reports it back, as does every later read of the object. SSE-C is refused, because S3 keeps no customer-provided key for a later read to use.",
+     "notes": "Adds an object to a general purpose bucket, replacing any object already at that key — or, on a bucket whose versioning status is `Enabled`, storing it as a new version with a minted version id that this operation reports.",
      "tests": 3257,
      "issues": [
       {
@@ -759,7 +759,7 @@
     {
      "operation": "PutObjectAcl",
      "level": "works",
-     "notes": "Sets the access control list of the addressed object version from the ONE ACL the request names — a canned ACL in `x-amz-acl`, explicit grants in the `x-amz-grant-*` headers, or an `AccessControlPolicy` body — and that ACL becomes the object's ACL in full, which `GetObjectAcl` then reports. A bucket whose Object Ownership setting disables ACLs refuses the write, and so does a public ACL on a bucket that blocks public ACLs; either way the ACL the object carries is left exactly as it was.",
+     "notes": "Sets the access control list of the addressed object version from the ONE ACL the request names — a canned ACL in `x-amz-acl`, explicit grants in the `x-amz-grant-*` headers, or an `AccessControlPolicy` body — and that ACL becomes the object's ACL in full, which `GetObjectAcl` then reports.",
      "tests": 34
     },
     {
@@ -777,13 +777,13 @@
     {
      "operation": "PutObjectLegalHold",
      "level": "works",
-     "notes": "Applies the legal hold configuration the request carries to the addressed object version — the one `versionId` names, or the key's current object — and answers 200. The status the `LegalHold` container names is what the version carries afterwards, which `GetObjectLegalHold` reports back.",
+     "notes": "Applies the legal hold configuration the request carries to the addressed object version — the one `versionId` names, or the key's current object — and answers 200.",
      "tests": 27
     },
     {
      "operation": "PutObjectLockConfiguration",
      "level": "partial",
-     "notes": "Places the `ObjectLockConfiguration` the request carries on the addressed bucket and answers 200: Object Lock enabled on it, with the `Rule`'s `DefaultRetention` kept as the retention its new objects are locked under. `GetObjectLockConfiguration` reads the same state back, and the store applies that rule to every object version written into the bucket afterwards — \"the rule specified in the Object Lock configuration will be applied by default to every new object placed in the specified bucket\" — which is what `GetObjectRetention` then reports for such a version.",
+     "notes": "Places the `ObjectLockConfiguration` the request carries on the addressed bucket and answers 200: Object Lock enabled on it, with the `Rule`'s `DefaultRetention` kept as the retention its new objects are locked under.",
      "tests": 19,
      "issues": [
       {
@@ -795,13 +795,13 @@
     {
      "operation": "PutObjectRetention",
      "level": "works",
-     "notes": "Places the `Retention` container the request carries on the addressed object version — the one `versionId` names, or the key's current object — and answers 200. `GetObjectRetention` reads the same state back.",
+     "notes": "Places the `Retention` container the request carries on the addressed object version — the one `versionId` names, or the key's current object — and answers 200.",
      "tests": 25
     },
     {
      "operation": "PutObjectTagging",
      "level": "works",
-     "notes": "Replaces the tag set associated with the named object with the `Tagging` container the request carries, and answers 200. `GetObjectTagging` reads the same state back.",
+     "notes": "Replaces the tag set associated with the named object with the `Tagging` container the request carries, and answers 200.",
      "tests": 49
     },
     {
@@ -819,7 +819,7 @@
     {
      "operation": "RestoreObject",
      "level": "works",
-     "notes": "Initiates the restore of a temporary copy of an ARCHIVED object version — the one `versionId` names, or the key's current object — and answers 200. The copy is not there when the call returns: a reader of the object reports `ongoing-request=\"true\"` through `x-amz-restore` until the retrieval falls due, and then the date the copy is scheduled to be deleted on, which is `RestoreRequest.Days` days out.",
+     "notes": "Initiates the restore of a temporary copy of an ARCHIVED object version — the one `versionId` names, or the key's current object — and answers 200.",
      "tests": 38
     },
     {
@@ -831,19 +831,19 @@
     {
      "operation": "UpdateBucketMetadataAnnotationTableConfiguration",
      "level": "works",
-     "notes": "IMPLEMENTED: enables or disables the annotation table of the S3 Metadata configuration the named general purpose bucket carries, and applies the IAM role that manages it. The `ConfigurationState` the request carries replaces the one the configuration carried, and the table behind it follows — an enable creates the annotation table, reported as `CREATING` until it falls due to be in service ([`crate::state::METADATA_TABLE_ACTIVATION_DELAY`]) and `ACTIVE` from then on, and a disable drops it — while a `Role` the request names replaces the one in effect and a request naming none leaves it as it was, all of which `GetBucketMetadataConfiguration` reports. Nothing else about the configuration moves: its journal table, that table's record expiration and its inventory table are left exactly as they were.",
+     "notes": "Enables or disables the annotation table of the S3 Metadata configuration the named general purpose bucket carries, and applies the IAM role that manages it.",
      "tests": 10
     },
     {
      "operation": "UpdateBucketMetadataInventoryTableConfiguration",
      "level": "works",
-     "notes": "IMPLEMENTED: enables or disables the live inventory table of the S3 Metadata configuration the named general purpose bucket carries. The `ConfigurationState` the request carries replaces the one the configuration carried, and the table behind it follows — an enable creates the inventory table, reported as `CREATING` until it falls due to be in service ([`crate::state::METADATA_TABLE_ACTIVATION_DELAY`]) and `ACTIVE` from then on, and a disable drops it — which `GetBucketMetadataConfiguration` reports. Nothing else about the configuration moves: its journal table, that table's record expiration and its annotation table are left exactly as they were.",
+     "notes": "Enables or disables the live inventory table of the S3 Metadata configuration the named general purpose bucket carries.",
      "tests": 9
     },
     {
      "operation": "UpdateBucketMetadataJournalTableConfiguration",
      "level": "works",
-     "notes": "IMPLEMENTED: enables or disables journal table record expiration for the S3 Metadata configuration the named general purpose bucket carries. The `RecordExpiration` the request carries is the whole of its payload (`JournalTableConfigurationUpdates$RecordExpiration` is that shape's one, required member), so it replaces the settings the configuration carried and `GetBucketMetadataConfiguration` reports it from then on. Nothing else moves: the journal table itself — which every configuration has, so this neither creates nor drops one — its name and status, and the inventory and annotation tables, are left exactly as they were.",
+     "notes": "Enables or disables journal table record expiration for the S3 Metadata configuration the named general purpose bucket carries.",
      "tests": 9
     },
     {
@@ -861,13 +861,13 @@
     {
      "operation": "UploadPart",
      "level": "works",
-     "notes": "IMPLEMENTED: this is the part-write of the multipart upload loop — it records the request's bytes as the part its `PartNumber` addresses on the upload `CreateMultipartUpload` initiated ([`crate::state::MultipartUpload`]), answers the part's own entity tag and the digest of its own bytes under the checksum algorithm in force, refuses a declared digest that does not describe those bytes without recording the part, and refuses an upload this emulator does not have in progress with `NoSuchUpload`. `ListParts` reads the recorded parts back.",
+     "notes": "This is the part-write of the multipart upload loop — it records the request's bytes as the part its `PartNumber` addresses on the upload `CreateMultipartUpload` initiated (`crate::state::MultipartUpload`), answers the part's own entity tag and the digest of its own bytes under the checksum algorithm in force, refuses a declared digest that does not describe those bytes without recording the part, and refuses an upload this emulator does not have in progress with `NoSuchUpload`.",
      "tests": 151
     },
     {
      "operation": "UploadPartCopy",
      "level": "partial",
-     "notes": "IMPLEMENTED: this records ONE part of an in-progress multipart upload from the bytes of an object this emulator already holds — \"uploads a part by copying data from an existing object as data source\" — so the part is addressable by its number exactly as an `UploadPart` body is, and a later `CompleteMultipartUpload` assembles it like any other.",
+     "notes": "This records ONE part of an in-progress multipart upload from the bytes of an object this emulator already holds — \"uploads a part by copying data from an existing object as data source\" — so the part is addressable by its number exactly as an `UploadPart` body is, and a later `CompleteMultipartUpload` assembles it like any other.",
      "tests": 27,
      "issues": [
       {

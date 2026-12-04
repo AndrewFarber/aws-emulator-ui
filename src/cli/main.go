@@ -52,6 +52,8 @@ func newRootCmd() *cobra.Command {
 		newInstancesCmd(),
 		newStartCmd(),
 		newCallCmd(),
+		newServicesCmd(),
+		newDescribeCmd(),
 		newCdkCmd(),
 		&cobra.Command{
 			Use:   "version",

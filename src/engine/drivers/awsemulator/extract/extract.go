@@ -263,7 +263,32 @@ func readHandler(file string) (string, handler, error) {
 	if strings.Contains(joined, stubMarker) {
 		return name, handler{stub: true, notes: stubNotes}, nil
 	}
-	return name, handler{notes: withoutAuthorNotes(joined)}, nil
+	return name, handler{notes: summary(joined)}, nil
+}
+
+var (
+	// implementedPrefix starts some handler comments: "IMPLEMENTED: records ...".
+	implementedPrefix = regexp.MustCompile(`^IMPLEMENTED:\s*`)
+	// docLinks are rustdoc links, such as [`crate::state::X`], kept as code.
+	docLinks = regexp.MustCompile("\\[(`[^`\\]]*`)\\]")
+	// sentenceEnd ends a sentence: a full stop before a space and a capital
+	// letter or a backquote.
+	sentenceEnd = regexp.MustCompile("\\.\\s+[A-Z`]")
+)
+
+// summary is the first sentence of a handler's comment, for people using
+// the emulator rather than writing it.
+func summary(comment string) string {
+	text := withoutAuthorNotes(comment)
+	text = implementedPrefix.ReplaceAllString(text, "")
+	text = docLinks.ReplaceAllString(text, "$1")
+	if end := sentenceEnd.FindStringIndex(text); end != nil {
+		text = text[:end[0]+1]
+	}
+	if text == "" {
+		return ""
+	}
+	return strings.ToUpper(text[:1]) + text[1:]
 }
 
 // stubNotes describe a scaffolded stub, in place of its comment, which

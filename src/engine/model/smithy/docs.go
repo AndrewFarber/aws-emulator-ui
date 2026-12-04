@@ -33,9 +33,14 @@ func plainText(doc string) string {
 	text = html.UnescapeString(text)
 	text = spaces.ReplaceAllString(text, " ")
 
-	lines := strings.Split(text, "\n")
-	for i, line := range lines {
-		lines[i] = strings.TrimSpace(line)
+	var lines []string
+	for line := range strings.SplitSeq(text, "\n") {
+		line = strings.TrimSpace(line)
+		// A list nested in a bullet leaves the outer bullet empty.
+		if line == "-" {
+			continue
+		}
+		lines = append(lines, line)
 	}
 	text = strings.Join(lines, "\n")
 	text = blankLines.ReplaceAllString(text, "\n\n")

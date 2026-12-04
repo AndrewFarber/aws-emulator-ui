@@ -88,7 +88,7 @@ func TestExtractNotes(t *testing.T) {
 
 	tests := map[string]string{
 		"Works":    "Does the thing, and answers 200.",
-		"HasIssue": "Does most of the thing.",
+		"HasIssue": "Does most of the `crate::thing`.",
 		"Stubbed":  stubNotes,
 		"Skipped":  "Not wired: the emulator has no handler for it. Has a @streaming event-stream output member.",
 		"Missing":  "The emulator's source has no handler for it.",

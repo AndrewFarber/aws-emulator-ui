@@ -21,8 +21,8 @@ func newInstancesCmd() *cobra.Command {
 
 Every instance shows as external: this command didn't start it. An instance
 started by another program, or by ` + "`slipwork start`" + ` in another terminal, is
-never stopped from here. Its release reads "unknown" because the run folder
-doesn't record the version.`,
+never stopped from here. The run folder doesn't record the version, so its
+release is assumed to be the newest one slipwork has a catalog for.`,
 		Args: noArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			ctx := cmd.Context()
@@ -30,7 +30,11 @@ doesn't record the version.`,
 			if err := registry.Discover(ctx); err != nil {
 				fmt.Fprintf(cmd.ErrOrStderr(), "warning: %v\n", err)
 			}
+			catalogs := newCatalogs()
 			statuses := registry.List(ctx)
+			for i, status := range statuses {
+				statuses[i] = catalogs.Resolve(status)
+			}
 
 			if asJSON {
 				return writeJSON(cmd.OutOrStdout(), statuses)

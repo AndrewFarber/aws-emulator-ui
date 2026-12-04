@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"net"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -115,6 +116,25 @@ func TestCommandsAgainstARealInstance(t *testing.T) {
 
 	if code, _ := runCLIOutput(t, "call", "s3", "GetBucketMetadataTableConfiguration", `{"Bucket":"cli-test"}`); code != exitUnsupported {
 		t.Errorf("a stub operation: exit %d, want %d", code, exitUnsupported)
+	}
+
+	code, services := runCLIOutput(t, "services")
+	if code != exitOK || !strings.Contains(services, "aws-emulator@") || !regexp.MustCompile(`s3 .* 115 `).MatchString(services) {
+		t.Errorf("services = exit %d\n%s", code, services)
+	}
+	code, operations := runCLIOutput(t, "describe", "s3")
+	if code != exitOK || !regexp.MustCompile(`GetBucketMetadataTableConfiguration +none`).MatchString(operations) {
+		t.Errorf("describe s3 = exit %d\n%s", code, operations)
+	}
+	code, operation := runCLIOutput(t, "describe", "s3", "PutBucketCors")
+	if code != exitOK || !strings.Contains(operation, "Level:") || !regexp.MustCompile(`Bucket +string +uri +required`).MatchString(operation) {
+		t.Errorf("describe s3 PutBucketCors = exit %d\n%s", code, operation)
+	}
+	if code, _ := runCLIOutput(t, "describe", "s3", "Nope"); code != exitUsage {
+		t.Errorf("describe an unknown operation: exit %d, want %d", code, exitUsage)
+	}
+	if code, _ := runCLIOutput(t, "describe", "nothing"); code != exitUsage {
+		t.Errorf("describe an unknown service: exit %d, want %d", code, exitUsage)
 	}
 
 	cancel()
