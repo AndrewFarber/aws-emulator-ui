@@ -69,10 +69,12 @@ var skippedGoDirs = []string{
 	"src/engine/model/smithy",
 }
 
-// allowedWords are banned words a domain package may still use. The model
-// package names the "payload" member location (Smithy @httpPayload).
+// allowedWords are banned words a domain package may still use: the model
+// package names the "payload" member location (Smithy @httpPayload), and the
+// rpc package carries the ontology's "error kind" closed set.
 var allowedWords = map[string][]string{
 	"src/engine/model": {"payload"},
+	"src/engine/rpc":   {"kind"},
 }
 
 // domainTSFiles are generated protocol types, checked if they exist.

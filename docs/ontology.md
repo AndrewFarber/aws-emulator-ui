@@ -117,7 +117,7 @@ Use the terms above in identifiers, protocol fields, UI copy for developers, and
 | Don't use        | Use instead | Why |
 | ---------------- | ----------- | --- |
 | backend          | instance    | Vague, and the spec uses it for data stores |
-| kind             | product     | Vague |
+| kind             | product     | Vague. Except "error kind", the closed set above (allowed in `rpc`) |
 | target           | instance    | Routing is out of scope |
 | provider         | cloud       | One word for whose API is spoken |
 | environment      | instance    | Clashes with CDK environments (account plus region) |
