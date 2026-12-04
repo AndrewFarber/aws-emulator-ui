@@ -1,6 +1,18 @@
 import type { Level, Release, ReleaseBasis } from "@/api/types"
 import { Badge } from "@/components/ui/badge"
 
+/**
+ * How the app names each level (docs/ontology.md, under Closed sets). The
+ * engine and the CLI keep the level values; only the app's text uses these.
+ */
+export const levelLabels: Record<Level, string> = {
+  verified: "Tested",
+  works: "Works",
+  partial: "Known issues",
+  none: "Not implemented",
+  unknown: "No catalog",
+}
+
 /** What each level means, for people reading the app. */
 export const levelDescriptions: Record<Level, string> = {
   verified: "Fidelity tests pass against this release",
@@ -22,7 +34,7 @@ const variants: Record<Level, "default" | "secondary" | "outline" | "destructive
 export function LevelBadge({ level }: { level: Level }) {
   return (
     <Badge variant={variants[level]} title={levelDescriptions[level]}>
-      {level}
+      {levelLabels[level]}
     </Badge>
   )
 }

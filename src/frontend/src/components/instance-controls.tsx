@@ -13,7 +13,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -33,21 +32,52 @@ function suggestedPort(instances: InstanceStatus[] | undefined): number {
   return port
 }
 
-/** Starts a managed instance on a port the person picks. */
-export function StartInstanceDialog({ size = "sm" }: { size?: "sm" | "default" }) {
-  const { instances, choose } = useInstanceChoice()
+/** The product Slipwork can start an instance of, if there is one. */
+function useManageableProduct() {
   const hello = useHello()
-  const start = useStartInstance()
-  const [open, setOpen] = useState(false)
-  const [port, setPort] = useState("")
+  return hello.data?.products?.find((p) => p.canManage)
+}
 
-  const product = hello.data?.products?.find((p) => p.canManage)
+/** A button that opens the dialog to start a managed instance. */
+export function StartInstanceButton({ size = "sm" }: { size?: "sm" | "default" }) {
+  const product = useManageableProduct()
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button size={size} disabled={!product} onClick={() => setOpen(true)}>
+        <PlayIcon data-icon="inline-start" />
+        Start instance
+      </Button>
+      <StartInstanceDialog open={open} onOpenChange={setOpen} />
+    </>
+  )
+}
+
+/** Starts a managed instance on a port the person picks; the caller opens it. */
+export function StartInstanceDialog({
+  open,
+  onOpenChange: setOpen,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  const { instances, choose } = useInstanceChoice()
+  const start = useStartInstance()
+  const [port, setPort] = useState("")
+  const product = useManageableProduct()
+
+  // Suggest a free port each time the dialog opens.
+  const [wasOpen, setWasOpen] = useState(false)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) {
+      setPort(String(suggestedPort(instances)))
+    }
+  }
 
   function onOpenChange(next: boolean) {
     setOpen(next)
-    if (next) {
-      setPort(String(suggestedPort(instances)))
-    } else {
+    if (!next) {
       start.reset()
     }
   }
@@ -67,10 +97,6 @@ export function StartInstanceDialog({ size = "sm" }: { size?: "sm" | "default" }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogTrigger render={<Button size={size} disabled={!product} />}>
-        <PlayIcon data-icon="inline-start" />
-        Start instance
-      </DialogTrigger>
       <DialogContent>
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>

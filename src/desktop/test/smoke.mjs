@@ -49,12 +49,20 @@ async function launchApp() {
   return { app: launched, window: firstWindow }
 }
 
+/**
+ * How the instance dropdown names an instance that answers: its ID and
+ * release, with no state after them ("aws-emulator:9481 · 1.0.1046").
+ */
+function answering(instancePort) {
+  return new RegExp(`^aws-emulator:${instancePort} · [\\d.]+$`)
+}
+
 /** Starts an instance on the port through the UI and waits until it answers. */
 async function startInstance(page, instancePort) {
   await page.getByRole("button", { name: "Start instance" }).first().click()
   await page.getByLabel("Port").fill(instancePort)
   await page.getByRole("button", { name: "Start", exact: true }).click()
-  await page.getByRole("button", { name: new RegExp(`aws-emulator:${instancePort} · `) }).waitFor()
+  await page.getByRole("button", { name: answering(instancePort) }).waitFor()
 }
 
 const { app, window } = await launchApp()
@@ -69,11 +77,23 @@ await app.evaluate(({ dialog }, filePath) => {
 }, downloaded)
 
 await window.getByText("No instance is running").waitFor()
+// With no instance, there is nothing to look at: no panel and no page.
+assert.equal(await window.getByRole("navigation", { name: "Main" }).count(), 0)
+assert.equal(await window.getByRole("heading", { name: "S3 buckets" }).count(), 0)
 await shot("1-no-instance")
 
 console.log(`start an instance on port ${port}`)
 await startInstance(window, port)
 await shot("2-instance-ready")
+
+console.log("the instance dropdown lists it, chosen, with its release")
+await window.getByRole("button", { name: answering(port) }).click()
+const chosen = window.getByRole("menuitemradio", { name: answering(port) })
+await chosen.waitFor()
+assert.equal(await chosen.getAttribute("aria-checked"), "true")
+await shot("2-instance-menu")
+await window.keyboard.press("Escape")
+await chosen.waitFor({ state: "hidden" })
 
 console.log("create a bucket")
 await window.getByRole("button", { name: "Create bucket" }).click()
@@ -158,14 +178,36 @@ await window.getByRole("button", { name: "Add IndexDocument" }).click()
 await window.getByLabel("Suffix", { exact: true }).fill("index.html")
 await saveSetting()
 
+console.log("follow the breadcrumb back to the bucket")
+const breadcrumb = window.getByRole("navigation", { name: "breadcrumb" })
+await breadcrumb.getByRole("button", { name: "smoke-bucket", exact: true }).click()
+await window.getByRole("heading", { name: "s3://smoke-bucket/" }).waitFor()
+
 console.log("see what the release covers")
-await window.getByRole("button", { name: "Services" }).first().click()
+const mainNav = window.getByRole("navigation", { name: "Main" })
+await mainNav.getByRole("button", { name: "Catalog", exact: true }).click()
 const s3Row = window.getByRole("row", { name: /Amazon Simple Storage Service/ })
 await s3Row.getByRole("cell", { name: "115", exact: true }).waitFor()
-await shot("6-services")
+await shot("6-catalog")
 
 console.log("tag the bucket through a form built from the schema")
 await s3Row.getByRole("button", { name: "Amazon Simple Storage Service" }).click()
+// S3 has its own UI, so the panel shows its operations under S3, not Catalog.
+const operationsEntry = mainNav.getByRole("button", { name: "Operations", exact: true })
+await operationsEntry.waitFor()
+assert.equal(await operationsEntry.getAttribute("aria-current"), "page")
+await window.getByText("Choose an operation", { exact: true }).waitFor()
+await shot("6-operations")
+
+console.log("filter the operations by level, then by a name nothing has")
+await window.getByRole("combobox", { name: "Coverage level" }).click()
+await shot("6-coverage-levels")
+await window.getByRole("option", { name: /^Not implemented/ }).click()
+await window.getByText(/^\d+ of 115 operations match$/).waitFor()
+await window.getByLabel("Find an operation").fill("NoSuchOperation")
+await window.getByText("No operation matches these filters.").waitFor()
+await window.getByRole("button", { name: "Clear filters" }).click()
+await window.getByText("115 operations", { exact: true }).waitFor()
 async function chooseOperation(name) {
   await window.getByLabel("Find an operation").fill(name)
   await window.getByRole("navigation", { name: "Operations" }).getByRole("button", { name }).click()
@@ -192,7 +234,8 @@ await window.getByRole("button", { name: "Call GetBucketMetadataTableConfigurati
 await window.getByText("The instance doesn't implement this (501)").waitFor()
 
 console.log("see the instance's log")
-await window.getByRole("button", { name: "Instances" }).first().click()
+await window.getByRole("button", { name: answering(port) }).click()
+await window.getByRole("menuitem", { name: "Manage instances" }).click()
 await window
   .getByRole("log")
   .getByText(/slipwork: starting/)

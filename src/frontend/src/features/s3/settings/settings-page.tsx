@@ -2,13 +2,7 @@ import { useNavigate, useParams, useSearch } from "@tanstack/react-router"
 import { FolderOpenIcon } from "lucide-react"
 
 import { useHealthyInstance } from "@/components/instance-provider"
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb"
+import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
 import { groups, settings } from "./specs"
 import { SettingView } from "./views"
@@ -25,35 +19,13 @@ export function SettingsPage() {
 
   return (
     <section className="flex flex-col gap-4" aria-labelledby="settings-title">
-      <Breadcrumb>
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <Button
-              variant="link"
-              size="xs"
-              className="px-0"
-              onClick={() => navigate({ to: "/s3" })}
-            >
-              Buckets
-            </Button>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <Button
-              variant="link"
-              size="xs"
-              className="px-0"
-              onClick={() => navigate({ to: "/s3/$bucket", params: { bucket } })}
-            >
-              {bucket}
-            </Button>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage>Settings</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
+      <PageBreadcrumb
+        crumbs={[
+          { label: "S3", onOpen: () => navigate({ to: "/s3" }) },
+          { label: bucket, onOpen: () => navigate({ to: "/s3/$bucket", params: { bucket } }) },
+          { label: "Settings" },
+        ]}
+      />
 
       <div className="flex items-center justify-between gap-4">
         <h1 id="settings-title" className="truncate font-heading text-lg font-medium">

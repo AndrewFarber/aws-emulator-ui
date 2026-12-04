@@ -16,7 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
-import { LevelBadge } from "@/features/services/level-badge"
+import { LevelBadge } from "@/features/catalog/level-badge"
 import { errorMessage } from "@/lib/format"
 import {
   type CollectionSpec,

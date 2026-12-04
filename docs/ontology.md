@@ -92,6 +92,17 @@ Adding a value is a change to this file, never a side effect of other work.
 | Schema type   | `structure`, `union`, `list`, `map`, `string`, `enum`, `integer`, `long`, `double`, `boolean`, `timestamp`, `blob`, `document` |
 | Member location | `body`, `header`, `query`, `uri`, `payload`                                                            |
 
+The app shows each level by a display label, which says what calling the operation is like. The
+engine, the protocol, the CLI and all code keep the values above; only the app's text uses the labels.
+
+| Level      | App label       |
+| ---------- | --------------- |
+| `verified` | Tested          |
+| `works`    | Works           |
+| `partial`  | Known issues    |
+| `none`     | Not implemented |
+| `unknown`  | No catalog      |
+
 ## Rules
 
 Rules marked *planned* get their check with the code they govern, in the Phase 1 step that builds it. The import rules are in `.config/golangci.yml` (depguard); `just verify` runs them.

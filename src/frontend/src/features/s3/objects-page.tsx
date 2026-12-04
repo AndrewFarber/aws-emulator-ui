@@ -7,20 +7,13 @@ import {
   RefreshCwIcon,
   SettingsIcon,
 } from "lucide-react"
-import { Fragment } from "react"
 
 import { s3 } from "@/api/client"
 import { useDeleteObject, useObjects } from "@/api/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
+import { type Crumb, PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -68,51 +61,21 @@ function ObjectsView({ instance }: { instance: string }) {
   const items = pages.flatMap((p) => p.objects).filter((o) => o.key !== prefix)
   const steps = prefixSteps(prefix)
 
+  // S3 › bucket › each folder down to this one. The last step is this page,
+  // so it opens nothing.
+  const atRoot = steps.length === 0
+  const crumbs: Crumb[] = [
+    { label: "S3", onOpen: () => navigate({ to: "/s3" }) },
+    { label: bucket, onOpen: atRoot ? undefined : () => openPrefix("") },
+    ...steps.map((step, i) => ({
+      label: step.label,
+      onOpen: i === steps.length - 1 ? undefined : () => openPrefix(step.prefix),
+    })),
+  ]
+
   return (
     <section className="flex flex-col gap-4" aria-labelledby="objects-title">
-      <Breadcrumb>
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <Button
-              variant="link"
-              size="xs"
-              className="px-0"
-              onClick={() => navigate({ to: "/s3" })}
-            >
-              Buckets
-            </Button>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            {steps.length === 0 ? (
-              <BreadcrumbPage>{bucket}</BreadcrumbPage>
-            ) : (
-              <Button variant="link" size="xs" className="px-0" onClick={() => openPrefix("")}>
-                {bucket}
-              </Button>
-            )}
-          </BreadcrumbItem>
-          {steps.map((step, i) => (
-            <Fragment key={step.prefix}>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem>
-                {i === steps.length - 1 ? (
-                  <BreadcrumbPage>{step.label}</BreadcrumbPage>
-                ) : (
-                  <Button
-                    variant="link"
-                    size="xs"
-                    className="px-0"
-                    onClick={() => openPrefix(step.prefix)}
-                  >
-                    {step.label}
-                  </Button>
-                )}
-              </BreadcrumbItem>
-            </Fragment>
-          ))}
-        </BreadcrumbList>
-      </Breadcrumb>
+      <PageBreadcrumb crumbs={crumbs} />
 
       <div className="flex items-center justify-between gap-4">
         <h1 id="objects-title" className="truncate font-heading text-lg font-medium">

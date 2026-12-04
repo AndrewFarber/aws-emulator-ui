@@ -2,8 +2,9 @@ import { CheckIcon, XIcon } from "lucide-react"
 
 import { useForgetInstance } from "@/api/queries"
 import type { InstanceStatus } from "@/api/types"
-import { StartInstanceDialog, StopInstanceButton } from "@/components/instance-controls"
+import { StartInstanceButton, StopInstanceButton } from "@/components/instance-controls"
 import { useInstanceChoice } from "@/components/instance-provider"
+import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
@@ -25,11 +26,12 @@ export function InstancesPage() {
   const { instances, current } = useInstanceChoice()
   return (
     <section className="flex flex-col gap-6" aria-labelledby="instances-title">
+      <PageBreadcrumb crumbs={[{ label: "Instances" }]} />
       <div className="flex items-center justify-between gap-4">
         <h1 id="instances-title" className="font-heading font-medium text-lg">
           Instances
         </h1>
-        <StartInstanceDialog />
+        <StartInstanceButton />
       </div>
 
       {instances === undefined ? (

@@ -4,6 +4,7 @@ import { ListChecksIcon } from "lucide-react"
 import { useServices } from "@/api/queries"
 import type { ServiceSummary } from "@/api/types"
 import { useHealthyInstance } from "@/components/instance-provider"
+import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
@@ -17,18 +18,19 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { errorMessage } from "@/lib/format"
-import { levelDescriptions, releaseText } from "./level-badge"
+import { levelDescriptions, levelLabels, releaseText } from "./level-badge"
 
 /** Shown levels, in column order; the engine counts every level. */
 const columns = ["works", "partial", "none"] as const
 
-/** Each service the instance's release has a catalog for, with its coverage counts. */
-export function ServicesPage() {
+/** The catalog: each service the instance's release covers, with its coverage counts. */
+export function CatalogPage() {
   const instance = useHealthyInstance()
   return (
-    <section className="flex flex-col gap-4" aria-labelledby="services-title">
-      <h1 id="services-title" className="font-heading text-lg font-medium">
-        Services
+    <section className="flex flex-col gap-4" aria-labelledby="catalog-title">
+      <PageBreadcrumb crumbs={[{ label: "Catalog" }]} />
+      <h1 id="catalog-title" className="font-heading text-lg font-medium">
+        Catalog
       </h1>
       {/* With no healthy instance, the alert above the page says why. */}
       {instance && <ServiceTable instance={instance} />}
@@ -81,7 +83,7 @@ function ServiceTable({ instance }: { instance: string }) {
               <TableHead className="text-right">Operations</TableHead>
               {columns.map((level) => (
                 <TableHead key={level} className="text-right" title={levelDescriptions[level]}>
-                  {level[0].toUpperCase() + level.slice(1)}
+                  {levelLabels[level]}
                 </TableHead>
               ))}
             </TableRow>
@@ -94,7 +96,7 @@ function ServiceTable({ instance }: { instance: string }) {
                     variant="link"
                     className="h-auto px-0"
                     onClick={() =>
-                      navigate({ to: "/services/$service", params: { service: service.service } })
+                      navigate({ to: "/catalog/$service", params: { service: service.service } })
                     }
                   >
                     {service.name}

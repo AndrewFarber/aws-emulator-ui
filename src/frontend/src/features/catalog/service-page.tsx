@@ -1,18 +1,14 @@
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router"
+import { MousePointerClickIcon } from "lucide-react"
 import { useState } from "react"
 
 import { useServiceDescription } from "@/api/queries"
 import type { Level, OperationDescription } from "@/api/types"
 import { useHealthyInstance } from "@/components/instance-provider"
+import { type Crumb, PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb"
 import { Button } from "@/components/ui/button"
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Input } from "@/components/ui/input"
 import {
   Select,
@@ -23,37 +19,42 @@ import {
 } from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
 import { Skeleton } from "@/components/ui/skeleton"
+import { serviceViews } from "@/features/service-views"
 import { errorMessage } from "@/lib/format"
 import { CallPanel } from "./call-panel"
-import { LevelBadge, levelDescriptions, releaseText } from "./level-badge"
+import { LevelBadge, levelDescriptions, levelLabels, releaseText } from "./level-badge"
 
-const levels: Level[] = ["works", "partial", "none", "verified", "unknown"]
+/** The levels to filter by, best first. */
+const levels: Level[] = ["verified", "works", "partial", "none", "unknown"]
+
+/** The level filter's choice for "show every level"; never a real level. */
+const anyLevel = "any"
 
 /** One service: its operations with their coverage, and a call to any of them. */
 export function ServicePage() {
   const instance = useHealthyInstance()
-  const { service } = useParams({ from: "/services/$service" })
+  const { service } = useParams({ from: "/catalog/$service" })
+  const { operation } = useSearch({ from: "/catalog/$service" })
   const navigate = useNavigate()
+  // A service with its own UI goes by that UI's name ("S3"), else by its ID.
+  const label = serviceViews.find((v) => v.service === service)?.label ?? service
+
+  const crumbs: Crumb[] = [{ label: "Catalog", onOpen: () => navigate({ to: "/catalog" }) }]
+  if (operation) {
+    crumbs.push(
+      { label, onOpen: () => navigate({ to: "/catalog/$service", params: { service } }) },
+      { label: operation },
+    )
+  } else {
+    crumbs.push({ label })
+  }
 
   return (
     <section className="flex flex-col gap-4" aria-labelledby="service-title">
-      <Breadcrumb>
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <Button
-              variant="link"
-              className="h-auto px-0"
-              onClick={() => navigate({ to: "/services" })}
-            >
-              Services
-            </Button>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage id="service-title">{service}</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
+      <PageBreadcrumb crumbs={crumbs} />
+      <h1 id="service-title" className="font-heading text-lg font-medium">
+        {label}
+      </h1>
       {instance && <ServiceView instance={instance} service={service} />}
     </section>
   )
@@ -61,7 +62,7 @@ export function ServicePage() {
 
 function ServiceView({ instance, service }: { instance: string; service: string }) {
   const description = useServiceDescription(instance, service)
-  const { operation: chosen } = useSearch({ from: "/services/$service" })
+  const { operation: chosen } = useSearch({ from: "/catalog/$service" })
   const navigate = useNavigate()
 
   if (description.isPending) {
@@ -80,14 +81,14 @@ function ServiceView({ instance, service }: { instance: string; service: string 
   const operations = data.operations ?? []
   const selected = operations.find((o) => o.name === chosen)
   const choose = (name: string) =>
-    navigate({ to: "/services/$service", params: { service }, search: { operation: name } })
+    navigate({ to: "/catalog/$service", params: { service }, search: { operation: name } })
 
   return (
-    <div className="flex flex-col gap-4">
-      <p className="text-sm text-muted-foreground">
-        {data.name}, API {data.apiVersion}, in {releaseText(data.release, data.releaseBasis)}.
+    <div className="flex flex-col gap-6">
+      <p className="-mt-2 text-sm text-muted-foreground">
+        {data.name} · API {data.apiVersion} · {releaseText(data.release, data.releaseBasis)}
       </p>
-      <div className="grid gap-6 md:grid-cols-[18rem_1fr]">
+      <div className="grid items-start gap-6 md:grid-cols-[20rem_1fr]">
         <OperationList operations={operations} selected={selected?.name} onChoose={choose} />
         {selected ? (
           <OperationDetail
@@ -98,9 +99,17 @@ function ServiceView({ instance, service }: { instance: string; service: string 
             operation={selected}
           />
         ) : (
-          <p className="text-sm text-muted-foreground">
-            Choose an operation to see its coverage and call it.
-          </p>
+          <Empty className="border">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <MousePointerClickIcon />
+              </EmptyMedia>
+              <EmptyTitle>Choose an operation</EmptyTitle>
+              <EmptyDescription>
+                See how well this release covers it, then call it with a form built from its input.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         )}
       </div>
     </div>
@@ -123,49 +132,82 @@ function OperationList({
       o.name.toLowerCase().includes(filter.toLowerCase()) &&
       (level === null || o.coverage.level === level),
   )
+  const filtered = filter !== "" || level !== null
+  const clearFilters = () => {
+    setFilter("")
+    setLevel(null)
+  }
+  // How many operations each level has, shown beside it in the list of levels.
+  const counts = (l: Level) => operations.filter((o) => o.coverage.level === l).length
 
+  // Sticky, so the list stays in view while a long operation scrolls by.
   return (
-    <nav aria-label="Operations" className="flex flex-col gap-2">
+    <nav aria-label="Operations" className="flex flex-col gap-2 md:sticky md:top-6">
       <Input
         aria-label="Find an operation"
-        placeholder="Find an operation"
+        placeholder="Find an operation by name"
         value={filter}
         onChange={(e) => setFilter(e.target.value)}
       />
       <Select
-        value={level}
-        placeholder="Every level"
-        onValueChange={(next) => setLevel((next as Level | null) ?? null)}
+        value={level ?? anyLevel}
+        onValueChange={(next) =>
+          setLevel(next === anyLevel ? null : ((next as Level | null) ?? null))
+        }
       >
-        <SelectTrigger aria-label="Level" className="w-full">
+        <SelectTrigger aria-label="Coverage level" className="w-full">
+          <span className="text-muted-foreground">Coverage:</span>
           <SelectValue />
         </SelectTrigger>
+        {/* The select draws only an item's label, so its count is part of the label. */}
         <SelectContent>
+          <SelectItem value={anyLevel} label="Any level">
+            Any level
+          </SelectItem>
           {levels.map((l) => (
-            <SelectItem key={l} value={l}>
-              {l}
+            <SelectItem
+              key={l}
+              value={l}
+              label={`${levelLabels[l]} (${counts(l)})`}
+              title={levelDescriptions[l]}
+              disabled={counts(l) === 0}
+            >
+              {`${levelLabels[l]} (${counts(l)})`}
             </SelectItem>
           ))}
         </SelectContent>
       </Select>
       <p className="text-xs text-muted-foreground">
-        {shown.length} of {operations.length} operations
+        {filtered
+          ? `${shown.length} of ${operations.length} operations match`
+          : `${operations.length} operations`}
       </p>
-      <div className="flex max-h-[32rem] flex-col overflow-y-auto">
-        {shown.map((o) => (
-          <Button
-            key={o.name}
-            variant={o.name === selected ? "secondary" : "ghost"}
-            size="sm"
-            className="justify-between"
-            aria-current={o.name === selected ? "page" : undefined}
-            onClick={() => onChoose(o.name)}
-          >
-            <span className="truncate">{o.name}</span>
-            <LevelBadge level={o.coverage.level} />
+      {shown.length === 0 ? (
+        <div className="flex flex-col items-start gap-2 rounded-lg border border-dashed p-3 text-sm text-muted-foreground">
+          No operation matches these filters.
+          <Button variant="outline" size="sm" onClick={clearFilters}>
+            Clear filters
           </Button>
-        ))}
-      </div>
+        </div>
+      ) : (
+        // As tall as the window allows, below the search, level and count.
+        <div className="-mx-1 flex max-h-[calc(100svh-11rem)] flex-col overflow-y-auto rounded-lg border p-1 [scrollbar-width:thin]">
+          {shown.map((o) => (
+            <Button
+              key={o.name}
+              variant={o.name === selected ? "secondary" : "ghost"}
+              size="sm"
+              className="shrink-0 justify-between"
+              title={o.name}
+              aria-current={o.name === selected ? "page" : undefined}
+              onClick={() => onChoose(o.name)}
+            >
+              <span className="truncate">{o.name}</span>
+              <LevelBadge level={o.coverage.level} />
+            </Button>
+          ))}
+        </div>
+      )}
     </nav>
   )
 }

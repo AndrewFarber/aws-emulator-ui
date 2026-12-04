@@ -4,6 +4,7 @@ import { DatabaseIcon } from "lucide-react"
 import { useBuckets, useDeleteBucket } from "@/api/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
+import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
@@ -26,6 +27,7 @@ export function BucketsPage() {
 
   return (
     <section className="flex flex-col gap-4" aria-labelledby="buckets-title">
+      <PageBreadcrumb crumbs={[{ label: "S3" }]} />
       <div className="flex items-center justify-between gap-4">
         <h1 id="buckets-title" className="font-heading text-lg font-medium">
           S3 buckets

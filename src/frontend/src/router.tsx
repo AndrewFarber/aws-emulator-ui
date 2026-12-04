@@ -1,16 +1,16 @@
 import { createRootRoute, createRoute, createRouter, redirect } from "@tanstack/react-router"
 
 import { App } from "@/App"
+import { CatalogPage } from "@/features/catalog/catalog-page"
+import { ServicePage } from "@/features/catalog/service-page"
 import { InstancesPage } from "@/features/instances/instances-page"
 import { BucketsPage } from "@/features/s3/buckets-page"
 import { ObjectsPage } from "@/features/s3/objects-page"
 import { SettingsPage } from "@/features/s3/settings/settings-page"
-import { ServicePage } from "@/features/services/service-page"
-import { ServicesPage } from "@/features/services/services-page"
 
-// Code-based routes: the instances, what each service covers (with a call to
-// any operation), then one fixed view per service. Add services here, under
-// features/, and to the nav in App.tsx.
+// Code-based routes: the instances, the catalog (what each service covers,
+// with a call to any operation), then each service's own UI. Add one here,
+// under features/, and to features/service-views.ts.
 
 const rootRoute = createRootRoute({
   component: App,
@@ -60,10 +60,10 @@ const settingsRoute = createRoute({
   component: SettingsPage,
 })
 
-const servicesRoute = createRoute({
+const catalogRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "/services",
-  component: ServicesPage,
+  path: "/catalog",
+  component: CatalogPage,
 })
 
 /** The operation shown on a service's page, if one is chosen. */
@@ -71,7 +71,7 @@ export type ServiceSearch = { operation?: string }
 
 const serviceRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "/services/$service",
+  path: "/catalog/$service",
   validateSearch: (search: Record<string, unknown>): ServiceSearch =>
     typeof search.operation === "string" && search.operation !== ""
       ? { operation: search.operation }
@@ -82,7 +82,7 @@ const serviceRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   indexRoute,
   instancesRoute,
-  servicesRoute,
+  catalogRoute,
   serviceRoute,
   bucketsRoute,
   objectsRoute,
