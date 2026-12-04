@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/AndrewFarber/slipwork/src/engine/drivers/awsemulator"
+	"github.com/AndrewFarber/slipwork/src/engine/instance"
 )
 
 // Status is the response of GET /api/status.
@@ -31,12 +32,12 @@ type EmulatorStatus struct {
 	CanStart bool `json:"canStart"`
 	// Managed is the emulator slipwork ui started; its state is "stopped" when it
 	// runs none. A healthy emulator that isn't managed was started elsewhere.
-	Managed awsemulator.ProcessStatus `json:"managed"`
+	Managed instance.ProcessStatus `json:"managed"`
 }
 
 func routeEmulator(mux *http.ServeMux, src *awsemulator.Source, port int, proc *awsemulator.Process) {
 	mux.HandleFunc("GET /api/status", func(w http.ResponseWriter, r *http.Request) {
-		st := EmulatorStatus{Port: port, RunDir: src.Dir(), Managed: awsemulator.ProcessStatus{State: awsemulator.Stopped}}
+		st := EmulatorStatus{Port: port, RunDir: src.Dir(), Managed: instance.ProcessStatus{State: instance.Stopped}}
 		if proc != nil {
 			st.CanStart = proc.CanStart()
 			st.Managed = proc.Status()
@@ -153,11 +154,11 @@ func resumeAfter(lastEventID, epoch string) (int64, bool) {
 func writeProcessError(w http.ResponseWriter, err error) {
 	code := http.StatusInternalServerError
 	switch {
-	case errors.Is(err, awsemulator.ErrNoBinary):
+	case errors.Is(err, instance.ErrNoBinary):
 		code = http.StatusNotImplemented
-	case errors.Is(err, awsemulator.ErrPortInUse),
-		errors.Is(err, awsemulator.ErrAlreadyRunning),
-		errors.Is(err, awsemulator.ErrNotManaged):
+	case errors.Is(err, instance.ErrPortInUse),
+		errors.Is(err, instance.ErrAlreadyRunning),
+		errors.Is(err, instance.ErrNotRunning):
 		code = http.StatusConflict
 	}
 	writeError(w, code, err.Error())

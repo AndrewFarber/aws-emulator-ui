@@ -16,6 +16,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -24,6 +25,9 @@ import (
 )
 
 const roleEnv = "SLIPWORK_FAKE_EMULATOR"
+
+// FakeVersion is the version the fake reports for --version.
+const FakeVersion = "0.0.0-fake"
 
 // held keeps the fake's listener referenced; Go closes an unreferenced one
 // when it is garbage collected.
@@ -83,6 +87,12 @@ func runFake() {
 			break
 		}
 	}
+	// Like the real emulator, --version prints the version and exits.
+	if slices.Contains(args, "--version") {
+		fmt.Printf("Version: %s\nRelease date: 2026.01.01\n", FakeVersion)
+		os.Exit(0)
+	}
+
 	port := ""
 	for i := 0; i+1 < len(args); i++ {
 		if args[i] == "-p" {

@@ -12,36 +12,9 @@ import (
 	"sync"
 	"syscall"
 	"time"
+
+	"github.com/AndrewFarber/slipwork/src/engine/instance"
 )
-
-// Process errors. The API maps them to HTTP status codes.
-var (
-	ErrNoBinary       = errors.New("aws-emulator not found on PATH")
-	ErrPortInUse      = errors.New("port already in use, by an emulator slipwork didn't start or another program")
-	ErrAlreadyRunning = errors.New("emulator already started by slipwork")
-	ErrNotManaged     = errors.New("no emulator started by slipwork is running")
-)
-
-// State is where a managed emulator is in its life.
-type State string
-
-// States of a managed emulator.
-const (
-	Stopped  State = "stopped"
-	Starting State = "starting" // launched, not answering health checks yet
-	Running  State = "running"
-	Stopping State = "stopping"
-	Exited   State = "exited" // stopped by itself; see ProcessStatus.Error
-)
-
-// ProcessStatus describes the emulator slipwork manages, if any.
-type ProcessStatus struct {
-	State   State     `json:"state"`
-	PID     int       `json:"pid,omitempty"`
-	Started time.Time `json:"started,omitzero"`
-	// Error says why the last run ended or failed to start.
-	Error string `json:"error,omitempty"`
-}
 
 // readyTimeout bounds how long a new emulator may take to pass its health check.
 const readyTimeout = 60 * time.Second
@@ -65,24 +38,24 @@ type Process struct {
 	bin   string
 	port  int
 	ready func(context.Context) error
-	logs  *LogBuffer
+	logs  *instance.LogBuffer
 
 	mu     sync.Mutex
-	status ProcessStatus
+	status instance.ProcessStatus
 	cmd    *exec.Cmd
 	done   chan struct{} // closed when the current child exits
 }
 
 // NewProcess returns a Process that runs bin on port. ready reports whether
-// the emulator answers; a Process is Running once it returns nil. An empty bin
-// means the emulator binary wasn't found, and Start returns ErrNoBinary.
+// the emulator answers; a Process is running once it returns nil. An empty bin
+// means the emulator binary wasn't found, and Start returns instance.ErrNoBinary.
 func NewProcess(bin string, port int, ready func(context.Context) error) *Process {
 	return &Process{
 		bin:    bin,
 		port:   port,
 		ready:  ready,
-		logs:   NewLogBuffer(2000),
-		status: ProcessStatus{State: Stopped},
+		logs:   instance.NewLogBuffer(2000),
+		status: instance.ProcessStatus{State: instance.Stopped},
 	}
 }
 
@@ -99,45 +72,45 @@ func FindBinary() string {
 func (p *Process) CanStart() bool { return p.bin != "" }
 
 // Status returns the current status.
-func (p *Process) Status() ProcessStatus {
+func (p *Process) Status() instance.ProcessStatus {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	return p.status
 }
 
 // Logs holds the emulator's output, across runs.
-func (p *Process) Logs() *LogBuffer { return p.logs }
+func (p *Process) Logs() *instance.LogBuffer { return p.logs }
 
 // Start launches the emulator and returns once the process is running; it
-// becomes Running in the background when its health check passes.
+// becomes running in the background when its health check passes.
 func (p *Process) Start() error {
 	if p.bin == "" {
-		return ErrNoBinary
+		return instance.ErrNoBinary
 	}
 	p.mu.Lock()
 	switch p.status.State {
-	case Starting, Running, Stopping:
+	case instance.Starting, instance.Running, instance.Stopping:
 		p.mu.Unlock()
-		return ErrAlreadyRunning
+		return instance.ErrAlreadyRunning
 	}
 	// Claim the start before probing the port, so a concurrent Start gets
 	// ErrAlreadyRunning, and Status doesn't wait out the probe.
 	prev := p.status
-	p.status = ProcessStatus{State: Starting}
+	p.status = instance.ProcessStatus{State: instance.Starting}
 	p.mu.Unlock()
 
 	if portInUse(p.port) {
 		p.mu.Lock()
 		p.status = prev
 		p.mu.Unlock()
-		return fmt.Errorf("port %d: %w", p.port, ErrPortInUse)
+		return fmt.Errorf("port %d: %w", p.port, instance.ErrPortInUse)
 	}
 
 	started := make(chan error, 1)
 	go p.run(started)
 	if err := <-started; err != nil {
 		p.mu.Lock()
-		p.status = ProcessStatus{State: Exited, Error: err.Error()}
+		p.status = instance.ProcessStatus{State: instance.Exited, Error: err.Error()}
 		p.mu.Unlock()
 		return err
 	}
@@ -175,15 +148,15 @@ func (p *Process) run(started chan<- error) {
 	err := cmd.Wait()
 
 	p.mu.Lock()
-	if p.status.State == Stopping && p.status.Error == "" {
-		p.status = ProcessStatus{State: Stopped}
+	if p.status.State == instance.Stopping && p.status.Error == "" {
+		p.status = instance.ProcessStatus{State: instance.Stopped}
 		fmt.Fprintln(p.logs, "slipwork: emulator stopped")
 	} else {
 		msg := "exited on its own"
 		if err != nil {
 			msg = "exited: " + err.Error()
 		}
-		if p.status.State == Starting {
+		if p.status.State == instance.Starting {
 			msg = "failed to start, " + msg
 			if portInUse(p.port) {
 				msg += fmt.Sprintf(" (port %d is in use by another program)", p.port)
@@ -192,7 +165,7 @@ func (p *Process) run(started chan<- error) {
 		if p.status.Error != "" {
 			msg = p.status.Error
 		}
-		p.status = ProcessStatus{State: Exited, Error: msg}
+		p.status = instance.ProcessStatus{State: instance.Exited, Error: msg}
 		fmt.Fprintf(p.logs, "slipwork: emulator %s\n", msg)
 	}
 	p.cmd = nil
@@ -200,7 +173,7 @@ func (p *Process) run(started chan<- error) {
 	close(done)
 }
 
-// waitReady moves Starting to Running once the health check passes, and stops
+// waitReady moves the process from starting to running once the health check passes, and stops
 // an emulator that never gets there.
 func (p *Process) waitReady() {
 	p.mu.Lock()
@@ -226,8 +199,8 @@ func (p *Process) waitReady() {
 		}
 		if err == nil {
 			p.mu.Lock()
-			if p.status.State == Starting {
-				p.status.State = Running
+			if p.status.State == instance.Starting {
+				p.status.State = instance.Running
 			}
 			p.mu.Unlock()
 			fmt.Fprintln(p.logs, "slipwork: emulator is healthy")
@@ -244,16 +217,16 @@ func (p *Process) waitReady() {
 }
 
 // Stop ends the emulator slipwork started: SIGTERM, then SIGKILL after a grace
-// period. It returns ErrNotManaged when there is none.
+// period. It returns instance.ErrNotRunning when there is none.
 func (p *Process) Stop(ctx context.Context) error {
 	p.mu.Lock()
 	cmd, done := p.cmd, p.done
 	if cmd == nil {
 		p.mu.Unlock()
-		return ErrNotManaged
+		return instance.ErrNotRunning
 	}
-	if p.status.State != Stopping {
-		p.status.State = Stopping
+	if p.status.State != instance.Stopping {
+		p.status.State = instance.Stopping
 		fmt.Fprintln(p.logs, "slipwork: stopping emulator")
 		signalGroup(cmd.Process, syscall.SIGTERM)
 	}

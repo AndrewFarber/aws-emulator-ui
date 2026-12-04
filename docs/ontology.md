@@ -99,7 +99,7 @@ Rules marked *planned* get their check with the code they govern, in the Phase 1
 | 1  | Only drivers touch a product's binary, run folder or health route. | depguard `process-control`: only `drivers/` import `os/exec`. Run folders and health routes: test (planned) |
 | 2  | Only the invoker and the S3 file transfers send AWS calls. Nothing else builds an AWS SDK service client. | depguard `aws-calls`. `internal/api` is exempt until Phase 1 step 8 removes it |
 | 3  | Only the registry creates instances. | Unexported constructors, test (planned) |
-| 4  | Never stop an external instance. Never start an instance on a busy port. | Process tests (exist today) |
+| 4  | Never stop an external instance. Never start an instance on a busy port. | Tests: `instance/registry_test.go`, `drivers/awsemulator/driver_test.go`, `process_test.go` |
 | 5  | Coverage belongs to a release, never to an instance. An instance's coverage is its release's catalog plus observations. | Types: `Coverage` has no instance field |
 | 6  | An instance's release is `known` when read from the instance; otherwise `assumed`: the latest release of its product that has a catalog, always shown as assumed; otherwise `unknown`, and every level is `unknown`. | Test on release resolution (planned) |
 | 7  | Observations are keyed by release when it is `known`, and by instance when it is `assumed` or `unknown`. | Test (planned) |

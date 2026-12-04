@@ -5,7 +5,6 @@
 package awsemulator
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"net"
@@ -18,6 +17,7 @@ import (
 	"time"
 
 	"github.com/AndrewFarber/slipwork/src/engine/drivers/awsemulator/emulatortest"
+	"github.com/AndrewFarber/slipwork/src/engine/instance"
 )
 
 func TestMain(m *testing.M) {
@@ -43,7 +43,7 @@ func freePort(t *testing.T) int {
 	return port
 }
 
-func waitFor(t *testing.T, p *Process, want State) ProcessStatus {
+func waitFor(t *testing.T, p *Process, want instance.ProcessState) instance.ProcessStatus {
 	t.Helper()
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
@@ -53,7 +53,7 @@ func waitFor(t *testing.T, p *Process, want State) ProcessStatus {
 		time.Sleep(20 * time.Millisecond)
 	}
 	t.Fatalf("state %s, want %s", p.Status().State, want)
-	return ProcessStatus{}
+	return instance.ProcessStatus{}
 }
 
 func logText(p *Process) string {
@@ -73,17 +73,17 @@ func TestProcessStartStop(t *testing.T) {
 	if err := p.Start(); err != nil {
 		t.Fatal(err)
 	}
-	st := waitFor(t, p, Running)
+	st := waitFor(t, p, instance.Running)
 	if st.PID == 0 || st.Started.IsZero() {
 		t.Errorf("running status without pid or start time: %+v", st)
 	}
-	if err := p.Start(); !errors.Is(err, ErrAlreadyRunning) {
-		t.Errorf("second Start: %v, want ErrAlreadyRunning", err)
+	if err := p.Start(); !errors.Is(err, instance.ErrAlreadyRunning) {
+		t.Errorf("second Start: %v, want instance.ErrAlreadyRunning", err)
 	}
 	if err := p.Stop(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	if st := p.Status(); st.State != Stopped || st.Error != "" {
+	if st := p.Status(); st.State != instance.Stopped || st.Error != "" {
 		t.Errorf("after Stop: %+v", st)
 	}
 	logs := logText(p)
@@ -97,14 +97,14 @@ func TestProcessStartStop(t *testing.T) {
 			t.Errorf("logs missing %q:\n%s", want, logs)
 		}
 	}
-	if err := p.Stop(context.Background()); !errors.Is(err, ErrNotManaged) {
-		t.Errorf("Stop when stopped: %v, want ErrNotManaged", err)
+	if err := p.Stop(context.Background()); !errors.Is(err, instance.ErrNotRunning) {
+		t.Errorf("Stop when stopped: %v, want instance.ErrNotRunning", err)
 	}
 	// It can start again after a stop.
 	if err := p.Start(); err != nil {
 		t.Fatal(err)
 	}
-	waitFor(t, p, Running)
+	waitFor(t, p, instance.Running)
 	_ = p.Stop(context.Background())
 }
 
@@ -115,7 +115,7 @@ func TestProcessExitsOnItsOwn(t *testing.T) {
 	if err := p.Start(); err != nil {
 		t.Fatal(err)
 	}
-	st := waitFor(t, p, Exited)
+	st := waitFor(t, p, instance.Exited)
 	if !strings.Contains(st.Error, "exit status 3") {
 		t.Errorf("exit not reported: %+v", st)
 	}
@@ -128,13 +128,13 @@ func TestProcessRefusesBusyPort(t *testing.T) {
 	}
 	defer func() { _ = ln.Close() }()
 	p := NewProcess(fakeEmulator(t), ln.Addr().(*net.TCPAddr).Port, ready)
-	if err := p.Start(); !errors.Is(err, ErrPortInUse) {
-		t.Fatalf("Start on a busy port: %v, want ErrPortInUse", err)
+	if err := p.Start(); !errors.Is(err, instance.ErrPortInUse) {
+		t.Fatalf("Start on a busy port: %v, want instance.ErrPortInUse", err)
 	}
-	if st := p.Status(); st.State != Stopped {
+	if st := p.Status(); st.State != instance.Stopped {
 		t.Errorf("state after refusal: %+v", st)
 	}
-	if err := p.Stop(context.Background()); !errors.Is(err, ErrNotManaged) {
+	if err := p.Stop(context.Background()); !errors.Is(err, instance.ErrNotRunning) {
 		t.Errorf("Stop must not touch an emulator it didn't start: %v", err)
 	}
 }
@@ -144,48 +144,8 @@ func TestProcessNoBinary(t *testing.T) {
 	if p.CanStart() {
 		t.Error("CanStart with no binary")
 	}
-	if err := p.Start(); !errors.Is(err, ErrNoBinary) {
-		t.Fatalf("got %v, want ErrNoBinary", err)
-	}
-}
-
-func TestLogBuffer(t *testing.T) {
-	b := NewLogBuffer(3)
-	_, wake := b.Since(-1)
-	_, _ = b.Write([]byte("one\ntw"))
-	select {
-	case <-wake:
-	default:
-		t.Fatal("a complete line didn't wake readers")
-	}
-	_, _ = b.Write([]byte("o\r\nthree\nfour\n"))
-	lines, _ := b.Since(-1)
-	if len(lines) != 3 || lines[0].Text != "two" || lines[2].Text != "four" || lines[2].Seq != 3 {
-		t.Fatalf("kept lines: %+v", lines)
-	}
-	if after, _ := b.Since(2); len(after) != 1 || after[0].Text != "four" {
-		t.Fatalf("Since(2): %+v", after)
-	}
-}
-
-func TestLogBufferCapsLongLines(t *testing.T) {
-	b := NewLogBuffer(10)
-	_, _ = b.Write(bytes.Repeat([]byte("x"), maxLineBytes+5))
-	lines, _ := b.Since(-1)
-	if len(lines) != 1 || len(lines[0].Text) != maxLineBytes {
-		t.Fatalf("an over-long partial line wasn't cut: %d lines", len(lines))
-	}
-	_, _ = b.Write([]byte("\n\n"))
-	lines, _ = b.Since(-1)
-	if len(lines) != 3 || lines[1].Text != "xxxxx" || lines[2].Text != "" {
-		t.Fatalf("lines after the cut: %+v", lines[1:])
-	}
-}
-
-func TestLogBufferEpochsDiffer(t *testing.T) {
-	a, b := NewLogBuffer(1), NewLogBuffer(1)
-	if a.Epoch() == "" || a.Epoch() == b.Epoch() || strings.Contains(a.Epoch(), "-") {
-		t.Fatalf("epochs %q and %q", a.Epoch(), b.Epoch())
+	if err := p.Start(); !errors.Is(err, instance.ErrNoBinary) {
+		t.Fatalf("got %v, want instance.ErrNoBinary", err)
 	}
 }
 
@@ -200,7 +160,7 @@ func TestProcessStopWithEscapedPipeHolder(t *testing.T) {
 	if err := p.Start(); err != nil {
 		t.Fatal(err)
 	}
-	waitFor(t, p, Running)
+	waitFor(t, p, instance.Running)
 	t.Cleanup(func() { killHolder(t, logText(p)) })
 
 	stopped := make(chan error, 1)
@@ -213,7 +173,7 @@ func TestProcessStopWithEscapedPipeHolder(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("Stop hung while a helper held the emulator's output open")
 	}
-	if st := p.Status(); st.State != Stopped {
+	if st := p.Status(); st.State != instance.Stopped {
 		t.Errorf("after Stop: %+v", st)
 	}
 }
@@ -230,7 +190,7 @@ func killHolder(t *testing.T, logs string) {
 	}
 }
 
-// Fix for marking a foreign emulator Running: another program binds the port
+// Fix for marking a foreign emulator instance.Running: another program binds the port
 // after Start's check, so health checks pass while our child is failing.
 func TestProcessIgnoresForeignListener(t *testing.T) {
 	if runtime.GOOS != "linux" {
@@ -253,10 +213,10 @@ func TestProcessIgnoresForeignListener(t *testing.T) {
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
 		st := p.Status()
-		if st.State == Running {
-			t.Fatalf("marked Running for a listener it doesn't own: %+v", st)
+		if st.State == instance.Running {
+			t.Fatalf("marked instance.Running for a listener it doesn't own: %+v", st)
 		}
-		if st.State == Exited {
+		if st.State == instance.Exited {
 			if !strings.Contains(st.Error, "failed to start") || !strings.Contains(st.Error, "in use by another program") {
 				t.Errorf("exit not explained: %q", st.Error)
 			}

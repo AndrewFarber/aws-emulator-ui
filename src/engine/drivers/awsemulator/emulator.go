@@ -28,11 +28,20 @@ var ErrNotRunning = errors.New("emulator not running")
 // RunDir is the folder the emulator writes its config, keys and CA to when it
 // listens on port.
 func RunDir(port int) (string, error) {
+	root, err := runRoot()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(root, strconv.Itoa(port)), nil
+}
+
+// runRoot is the folder holding every port's run folder: ~/.aws/emulator.
+func runRoot() (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", fmt.Errorf("find home folder: %w", err)
 	}
-	return filepath.Join(home, ".aws", "emulator", strconv.Itoa(port)), nil
+	return filepath.Join(home, ".aws", "emulator"), nil
 }
 
 // Conn is a connection to one emulator run.

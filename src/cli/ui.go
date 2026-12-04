@@ -18,6 +18,7 @@ import (
 	"github.com/AndrewFarber/slipwork/internal/api"
 	"github.com/AndrewFarber/slipwork/internal/web"
 	"github.com/AndrewFarber/slipwork/src/engine/drivers/awsemulator"
+	"github.com/AndrewFarber/slipwork/src/engine/instance"
 )
 
 func newUICmd() *cobra.Command {
@@ -134,7 +135,7 @@ which proxies /api/ here.`,
 // stopEmulator stops the emulator slipwork ui started, if it is running.
 func stopEmulator(cmd *cobra.Command, proc *awsemulator.Process) {
 	switch proc.Status().State {
-	case awsemulator.Starting, awsemulator.Running, awsemulator.Stopping:
+	case instance.Starting, instance.Running, instance.Stopping:
 	default:
 		return
 	}

@@ -1,4 +1,4 @@
-package awsemulator
+package instance
 
 import (
 	"bytes"
@@ -12,7 +12,7 @@ import (
 // without bound.
 const maxLineBytes = 64 << 10
 
-// LogLine is one line of emulator output. Seq increases by one per line.
+// LogLine is one line of an instance's output. Seq increases by one per line.
 type LogLine struct {
 	Seq  int64  `json:"seq"`
 	Text string `json:"text"`
@@ -22,7 +22,7 @@ type LogLine struct {
 // more. It is an io.Writer, for a child process's stdout and stderr.
 type LogBuffer struct {
 	// epoch identifies this buffer, so a reader resuming after a Seq from
-	// another buffer (an earlier slipwork ui) can tell its position is meaningless.
+	// another buffer (an earlier engine run) can tell its position is meaningless.
 	epoch string
 
 	mu      sync.Mutex

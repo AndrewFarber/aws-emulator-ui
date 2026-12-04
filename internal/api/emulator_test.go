@@ -18,6 +18,7 @@ import (
 
 	"github.com/AndrewFarber/slipwork/src/engine/drivers/awsemulator"
 	"github.com/AndrewFarber/slipwork/src/engine/drivers/awsemulator/emulatortest"
+	"github.com/AndrewFarber/slipwork/src/engine/instance"
 )
 
 func TestMain(m *testing.M) {
@@ -57,7 +58,7 @@ func statusOf(t *testing.T, h http.Handler) EmulatorStatus {
 
 func TestEmulatorStartStop(t *testing.T) {
 	h, proc := newProcessServer(t)
-	if st := statusOf(t, h); !st.CanStart || st.Managed.State != awsemulator.Stopped {
+	if st := statusOf(t, h); !st.CanStart || st.Managed.State != instance.Stopped {
 		t.Fatalf("initial status: %+v", st)
 	}
 	if rec := do(t, h, http.MethodPost, "/api/emulator/stop", nil); rec.Code != http.StatusConflict {
@@ -67,10 +68,10 @@ func TestEmulatorStartStop(t *testing.T) {
 		t.Fatalf("start: %d %s", rec.Code, rec.Body)
 	}
 	deadline := time.Now().Add(5 * time.Second)
-	for proc.Status().State != awsemulator.Running && time.Now().Before(deadline) {
+	for proc.Status().State != instance.Running && time.Now().Before(deadline) {
 		time.Sleep(20 * time.Millisecond)
 	}
-	if st := statusOf(t, h); st.Managed.State != awsemulator.Running || st.Managed.PID == 0 {
+	if st := statusOf(t, h); st.Managed.State != instance.Running || st.Managed.PID == 0 {
 		t.Fatalf("after start: %+v", st.Managed)
 	}
 	if rec := do(t, h, http.MethodPost, "/api/emulator/start", nil); rec.Code != http.StatusConflict {
@@ -79,7 +80,7 @@ func TestEmulatorStartStop(t *testing.T) {
 	if rec := do(t, h, http.MethodPost, "/api/emulator/stop", nil); rec.Code != http.StatusOK {
 		t.Fatalf("stop: %d %s", rec.Code, rec.Body)
 	}
-	if st := statusOf(t, h); st.Managed.State != awsemulator.Stopped {
+	if st := statusOf(t, h); st.Managed.State != instance.Stopped {
 		t.Fatalf("after stop: %+v", st.Managed)
 	}
 }
@@ -87,7 +88,7 @@ func TestEmulatorStartStop(t *testing.T) {
 func TestEmulatorStartIsCSRFGuarded(t *testing.T) {
 	h, proc := newProcessServer(t)
 	rec := do(t, h, http.MethodPost, "/api/emulator/start", nil, "Origin", "http://evil.example")
-	if rec.Code != http.StatusForbidden || proc.Status().State != awsemulator.Stopped {
+	if rec.Code != http.StatusForbidden || proc.Status().State != instance.Stopped {
 		t.Fatalf("cross-origin start: got %d, state %s", rec.Code, proc.Status().State)
 	}
 }
