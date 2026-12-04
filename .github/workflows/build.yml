@@ -23,10 +23,12 @@ permissions:
   contents: read
 
 jobs:
-  # Formatting, lints, unit tests and flake evaluation (x86_64-linux only;
-  # the build job covers the other systems): the same as `just check`.
-  check:
+  # One x86_64-linux runner to keep CI minutes down: `just check`, build every
+  # package, then deploy the example CDK app into a fresh native emulator,
+  # verify and destroy it. aarch64-linux and aarch64-darwin are not built in CI.
+  ci:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -42,67 +44,17 @@ jobs:
         env:
           LOCK: ${{ inputs.lock }}
         run: jq . <<<"$LOCK" >flake.lock
-      - run: nix develop -c just check
-
-  build:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - system: x86_64-linux
-            runner: ubuntu-latest
-          - system: aarch64-linux
-            runner: ubuntu-24.04-arm
-          # No native aws-emulator on macOS; slipwork and aws-cdk only.
-          - system: aarch64-darwin
-            runner: macos-latest
-    runs-on: ${{ matrix.runner }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
-      - name: Apply candidate nix/aws-emulator.json
-        if: inputs.emulator != ''
-        env:
-          EMULATOR: ${{ inputs.emulator }}
-        run: jq . <<<"$EMULATOR" >nix/aws-emulator.json
-      - name: Apply candidate flake.lock
-        if: inputs.lock != ''
-        env:
-          LOCK: ${{ inputs.lock }}
-        run: jq . <<<"$LOCK" >flake.lock
-      # Every package the flake exposes for this system ("default" is slipwork).
-      # No mapfile: macOS runners run steps in bash 3.2.
+      - name: Check
+        run: nix develop -c just check
+      # Every package the flake exposes ("default" is slipwork).
       - name: Build packages
-        env:
-          SYSTEM: ${{ matrix.system }}
         run: |
-          nix eval --json ".#packages.$SYSTEM" --apply builtins.attrNames |
-            jq -r --arg s "$SYSTEM" '.[] | select(. != "default") | ".#packages.\($s).\(.)"' |
+          nix eval --json .#packages.x86_64-linux --apply builtins.attrNames |
+            jq -r '.[] | select(. != "default") | ".#packages.x86_64-linux.\(.)"' |
             xargs nix build -L
-
-  # Deploy the example CDK app into a fresh native emulator, verify, destroy.
-  e2e:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
-      - name: Apply candidate nix/aws-emulator.json
-        if: inputs.emulator != ''
-        env:
-          EMULATOR: ${{ inputs.emulator }}
-        run: jq . <<<"$EMULATOR" >nix/aws-emulator.json
-      - name: Apply candidate flake.lock
-        if: inputs.lock != ''
-        env:
-          LOCK: ${{ inputs.lock }}
-        run: jq . <<<"$LOCK" >flake.lock
-      - run: nix develop -c just e2e strip
-      - name: Show logs
+      - name: End to end
+        run: nix develop -c just e2e strip
+      - name: Show e2e logs
         if: failure()
         run: |
           shopt -s nullglob

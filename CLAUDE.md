@@ -23,7 +23,7 @@ app) to start, stop, view and drive the emulator; S3 is the first service.
 - `nix/`: packages for `slipwork`, `aws-emulator` (repackaged AWS `.deb`), `aws-cdk` (npm), and the dev shell
 - `examples/python-cdk/`: sample stack covering every common custom-resource kind; the e2e target
 - `test/e2e/run.sh`: deploy, verify and destroy the sample against a fresh emulator
-- `.github/workflows/`: CI (`build.yml`: `just check`, `nix build` per system, e2e) and update bots
+- `.github/workflows/`: CI (`build.yml`: one x86_64-linux job running `just check`, `nix build`, e2e) and update bots
 - `.config/`: golangci-lint, ruff, typos and Biome configs (not at repo root; `just` passes them)
 - `.mcp.json`: shadcn MCP server, run from the pinned CLI in `src/frontend/node_modules`
 - `.claude/skills/ui-sdk`: symlink to the UI SDK skill in `node_modules`; `just web-deps` creates it (gitignored)
@@ -35,7 +35,7 @@ app) to start, stop, view and drive the emulator; S3 is the first service.
   don't install anything globally.
 - In the dev shell, `slipwork` is a wrapper that rebuilds from the working tree into `.slipwork/bin/` on
   each call, so it always reflects your current code.
-- Developed and tested on x86_64-linux; the flake also builds for aarch64-linux and aarch64-darwin
+- Developed and tested on x86_64-linux; the flake also builds for aarch64-linux and aarch64-darwin, but CI doesn't
   (no native `aws-emulator` on macOS). It also compiles for Windows, untested; there `slipwork ui`
   can only kill an emulator, not stop it gracefully, and the emulator tests are Unix-only.
   Emulator telemetry is off (`EMULATOR_TELEMETRY=off`); keep it that way.
