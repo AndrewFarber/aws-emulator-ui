@@ -17,44 +17,52 @@ let
   '';
 in
 pkgs.mkShell {
-  packages = pkgs.lib.optional (aws-emulator != null) aws-emulator ++ [
-    # The official CDK CLI deploys CDK apps through the emulator's CloudFormation
-    aws-cdk
+  packages =
+    pkgs.lib.optional (aws-emulator != null) aws-emulator
+    ++ [
+      # The official CDK CLI deploys CDK apps through the emulator's CloudFormation
+      aws-cdk
 
-    # Go backend
-    pkgs.go
-    pkgs.gopls
-    pkgs.delve
-    pkgs.golangci-lint
-    slipwork-dev
+      # Go backend
+      pkgs.go
+      pkgs.gopls
+      pkgs.delve
+      pkgs.golangci-lint
+      slipwork-dev
 
-    # CDK apps: jsii (behind every non-TypeScript CDK library) runs on Node;
-    # Python apps manage their own .venv with uv, from a hash-pinned uv.lock.
-    # Node also builds the web UI (src/frontend).
-    pkgs.nodejs_22
-    pkgs.uv
+      # CDK apps: jsii (behind every non-TypeScript CDK library) runs on Node;
+      # Python apps manage their own .venv with uv, from a hash-pinned uv.lock.
+      # Node also builds the web UI (src/frontend).
+      pkgs.nodejs_22
+      pkgs.uv
 
-    # Web UI: formatter and linter for TypeScript, JSON and CSS
-    pkgs.biome
+      # Web UI: formatter and linter for TypeScript, JSON and CSS
+      pkgs.biome
 
-    # Poking at the emulator; scripts and the dev wrapper need curl and git
-    pkgs.awscli2
-    pkgs.jq
-    pkgs.curl
-    pkgs.git
-    pkgs.gnupg # signature check in scripts/update-aws-emulator.sh
+      # Desktop app: nixpkgs' Electron, the version src/desktop pins (npm's
+      # prebuilt binary doesn't run on NixOS)
+      pkgs.electron
 
-    # Task runner, formatters and linters (see justfile)
-    pkgs.just
-    pkgs.nixfmt
-    pkgs.statix
-    pkgs.deadnix
-    pkgs.ruff
-    pkgs.shellcheck
-    pkgs.shfmt
-    pkgs.taplo
-    pkgs.typos
-  ];
+      # Poking at the emulator; scripts and the dev wrapper need curl and git
+      pkgs.awscli2
+      pkgs.jq
+      pkgs.curl
+      pkgs.git
+      pkgs.gnupg # signature check in scripts/update-aws-emulator.sh
+
+      # Task runner, formatters and linters (see justfile)
+      pkgs.just
+      pkgs.nixfmt
+      pkgs.statix
+      pkgs.deadnix
+      pkgs.ruff
+      pkgs.shellcheck
+      pkgs.shfmt
+      pkgs.taplo
+      pkgs.typos
+    ]
+    # A virtual display for `just smoke-desktop` (Linux; macOS needs none).
+    ++ pkgs.lib.optional pkgs.stdenv.hostPlatform.isLinux pkgs.xvfb-run;
 
   env = {
     CGO_ENABLED = "0";

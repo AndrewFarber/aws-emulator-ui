@@ -54,6 +54,10 @@ jobs:
             xargs nix build -L
       - name: End to end
         run: nix develop -c just e2e strip
+      # The packaged desktop app, driven end to end under a virtual display:
+      # instances, S3, quitting, and killing Electron outright.
+      - name: Desktop smoke test
+        run: nix develop -c just smoke-desktop-package
       - name: Show e2e logs
         if: failure()
         run: |

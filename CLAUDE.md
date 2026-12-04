@@ -51,10 +51,13 @@ If a change needs a concept or rule it doesn't have, stop and ask to change the 
     `src/components/ui/`: shadcn components
 - `src/desktop/`: Electron main process and preload (esbuild). Runs `slipwork-engine` and relays
   the renderer's calls; `test/smoke.mjs` drives the built app with playwright-core
-- `nix/`: packages for `slipwork`, `aws-emulator` (repackaged AWS `.deb`), `aws-cdk` (npm), and the dev shell
+- `nix/`: packages for `slipwork` (with `slipwork-engine`), `slipwork-desktop` (Linux; nixpkgs'
+  Electron around the UI and engine), `aws-emulator` (repackaged AWS `.deb`), `aws-cdk` (npm), and
+  the dev shell
 - `examples/python-cdk/`: sample stack covering every common custom-resource kind; the e2e target
 - `test/e2e/run.sh`: deploy, verify and destroy the sample against a fresh emulator
-- `.github/workflows/`: CI (`build.yml`: one x86_64-linux job running `just check`, `nix build`, e2e) and update bots
+- `.github/workflows/`: CI (`build.yml`: one x86_64-linux job running `just check`, `nix build`, e2e, and
+  the desktop smoke test) and update bots
 - `.config/`: golangci-lint, ruff, typos and Biome configs (not at repo root; `just` passes them)
 - `.mcp.json`: shadcn MCP server, run from the pinned CLI in `src/frontend/node_modules`
 - `.claude/skills/ui-sdk`: symlink to the UI SDK skill in `node_modules`; `just web-deps` creates it (gitignored)
@@ -83,8 +86,12 @@ just test-go -run Strip -v   # Go tests with extra flags
 just e2e                # end to end, MODE=strip (needs free port 9297; takes minutes)
 just e2e emulator       # keep custom resources; EXPECTED TO FAIL until the emulator catches up
 just build              # nix build .#slipwork .#aws-cdk .#aws-emulator
+just desktop            # build the engine, UI and Electron app, then run it (real ~/.aws/emulator)
 just ui-add tabs        # add shadcn components with the pinned CLI
 just types              # regenerate src/frontend/src/api/types.ts from the engine's Go types
+just dev-desktop        # the desktop app on Vite's dev server, with hot reload for the UI
+just smoke-desktop      # drive the built app end to end under Xvfb (ports 9481 and 9482)
+just smoke-desktop-package   # the same against the Nix package, as CI runs it
 ```
 
 ## Verification
@@ -116,7 +123,11 @@ When reporting, list which checks ran and their results. Never claim a check you
 - **Go dependency changes** break `nix build .#slipwork` until `vendorHash` in `nix/slipwork.nix` is
   updated: set it to `lib.fakeHash`, build, and copy the hash from the error.
 - **Frontend dependency changes** (`package-lock.json`) break `nix build .#slipwork` the same way:
-  update `npmDepsHash` for the `web` derivation in `nix/slipwork.nix`.
+  update `npmDepsHash` for the `web` derivation in `nix/slipwork.nix`; for `src/desktop`, update
+  `npmDepsHash` in `nix/slipwork-desktop.nix`.
+- **Electron is pinned twice, and both must match**: `src/desktop/package.json` pins the version
+  nixpkgs ships (its types and the smoke test target it), and `nix/slipwork-desktop.nix` refuses to
+  build when they differ. When `flake.lock` moves nixpkgs' `electron`, bump the npm pin with it.
 - **UI SDK is beta** and pinned exactly (`0.1.0-beta.24`, with `shadcn` 4.24.0). Bump them together,
   re-run `just ui-add` for changed components, and read `node_modules/@ui-sdk/react/docs/` (the docs
   for the installed version) rather than the website.

@@ -37,6 +37,12 @@
         // lib.optionalAttrs (lib.meta.availableOn pkgs.stdenv.hostPlatform aws-emulator) {
           inherit aws-emulator;
         }
+        # The desktop app: nixpkgs' Electron around the UI, with the engine.
+        // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+          slipwork-desktop = pkgs.callPackage ./nix/slipwork-desktop.nix {
+            inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) slipwork;
+          };
+        }
       );
 
       devShells = forAllSystems (pkgs: {

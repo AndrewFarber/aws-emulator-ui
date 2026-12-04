@@ -10,6 +10,8 @@ set positional-arguments
 # Tracked and new (not ignored) files matching a pattern, NUL-separated.
 files := "git ls-files -z --cached --others --exclude-standard"
 frontend := "src/frontend"
+desktop := "src/desktop"
+engine := justfile_directory() / ".slipwork/bin/slipwork-engine"
 config := justfile_directory() / ".config"
 # Relative on purpose: Biome 2.6 skips the css.parser settings given an absolute path.
 biome_config := "--config-path ../../.config/biome.json"
@@ -22,15 +24,15 @@ default:
 
 # Format everything
 [group('all')]
-fmt: fmt-go fmt-web fmt-nix fmt-python fmt-shell fmt-toml fmt-just
+fmt: fmt-go fmt-web fmt-desktop fmt-nix fmt-python fmt-shell fmt-toml fmt-just
 
 # Check formatting without changing files
 [group('all')]
-fmt-check: fmt-check-go fmt-check-web fmt-check-nix fmt-check-python fmt-check-shell fmt-check-toml fmt-check-just
+fmt-check: fmt-check-go fmt-check-web fmt-check-desktop fmt-check-nix fmt-check-python fmt-check-shell fmt-check-toml fmt-check-just
 
 # Lint everything
 [group('all')]
-lint: lint-go lint-web lint-nix lint-python lint-shell lint-spelling
+lint: lint-go lint-web lint-desktop lint-nix lint-python lint-shell lint-spelling
 
 # Run unit tests
 [group('all')]
@@ -95,6 +97,76 @@ lint-web: web-deps
 [group('web')]
 ui-add +components: web-deps
     cd {{ frontend }} && npx shadcn add "$@"
+
+# --- Desktop app (src/desktop) -------------------------------------------
+
+# Install node_modules from the lockfile when it changed. Electron itself comes
+# from the dev shell, so skip npm's binary download
+[group('desktop')]
+desktop-deps:
+    cd {{ desktop }} && if [[ ! node_modules/.package-lock.json -nt package-lock.json ]]; then ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --no-audit --no-fund; fi
+
+[group('desktop')]
+fmt-desktop:
+    cd {{ desktop }} && biome check {{ biome_config }} --linter-enabled=false --write .
+
+[group('desktop')]
+fmt-check-desktop:
+    cd {{ desktop }} && biome check {{ biome_config }} --linter-enabled=false .
+
+# Biome lint, then type-check (the desktop app imports the UI's protocol types)
+[group('desktop')]
+lint-desktop: desktop-deps
+    cd {{ desktop }} && biome lint {{ biome_config }} . && npx tsc --noEmit -p .
+
+# Build the desktop app: slipwork-engine (into .slipwork/bin), the UI (into
+# src/desktop/renderer), then the main process and preload (into src/desktop/dist)
+[group('desktop')]
+build-desktop: web-deps desktop-deps
+    go build -o "{{ engine }}" ./src/engine/cmd/slipwork-engine
+    cd {{ frontend }} && npm run build
+    cd {{ desktop }} && npm run build
+
+# Build and run the desktop app. It uses your real ~/.aws/emulator, so start
+# instances on a spare port, not 9297
+[group('desktop')]
+desktop: build-desktop
+    SLIPWORK_ENGINE="{{ engine }}" electron {{ desktop }}
+
+# Run the desktop app on Vite's dev server, with hot reload for the UI. Restart it
+# after changing src/desktop or the engine
+[group('desktop')]
+dev-desktop: web-deps desktop-deps
+    #!/usr/bin/env bash
+    set -euo pipefail
+    go build -o "{{ engine }}" ./src/engine/cmd/slipwork-engine
+    (cd {{ desktop }} && npm run build)
+    (cd {{ frontend }} && npx vite) &
+    trap 'kill $!' EXIT
+    SLIPWORK_ENGINE="{{ engine }}" SLIPWORK_DEV_URL=http://localhost:5173 electron {{ desktop }}
+
+# Drive the built app end to end under a virtual display (src/desktop/test/smoke.mjs):
+# start an instance on port (and port+1), use S3, quit, kill. A temporary HOME keeps
+# it off ~/.aws/emulator
+[group('desktop')]
+smoke-desktop port="9481": build-desktop
+    SLIPWORK_ENGINE="{{ engine }}" SLIPWORK_RENDERER_DIR="{{ justfile_directory() }}/{{ desktop }}/renderer" \
+      ELECTRON_PATH="$(readlink -f "$(command -v electron)")" SMOKE_PORT="$1" \
+      SMOKE_SCREENSHOTS="{{ justfile_directory() }}/.slipwork/smoke" \
+      xvfb-run -a node {{ desktop }}/test/smoke.mjs
+
+# The same smoke test against the Nix package (.#slipwork-desktop), as CI runs it
+[group('desktop')]
+smoke-desktop-package port="9481": desktop-deps
+    #!/usr/bin/env bash
+    set -euo pipefail
+    nix build .#slipwork-desktop -o .slipwork/package
+    app="$(readlink -f .slipwork/package)"
+    # The wrapper's settings: the engine and the built UI, from the Nix store.
+    eval "$(grep '^export SLIPWORK_' "$app/bin/slipwork-desktop")"
+    ELECTRON_PATH="$(readlink -f "$(command -v electron)")" SMOKE_APP_DIR="$app/share/slipwork-desktop" \
+      SMOKE_PORT="$1" SMOKE_SCREENSHOTS="$PWD/.slipwork/smoke" \
+      xvfb-run -a node {{ desktop }}/test/smoke.mjs
 
 # --- Nix ------------------------------------------------------------------
 

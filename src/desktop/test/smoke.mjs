@@ -5,8 +5,10 @@
 //   ELECTRON_PATH          the Electron binary (nixpkgs' electron)
 //   SLIPWORK_ENGINE        the built slipwork-engine
 //   SLIPWORK_RENDERER_DIR  the built UI
-//   SMOKE_PORT             a free port for the instance
+//   SMOKE_PORT             a free port for the instance; the next port must be free too
 //   SMOKE_SCREENSHOTS      optional folder for screenshots
+//   SMOKE_APP_DIR          optional app folder (default: src/desktop), such as the
+//                          packaged app's share/slipwork-desktop
 //
 // It runs with a temporary HOME, so it never touches ~/.aws/emulator.
 
@@ -18,7 +20,7 @@ import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { _electron as electron } from "playwright-core"
 
-const desktopDir = join(dirname(fileURLToPath(import.meta.url)), "..")
+const appDir = process.env.SMOKE_APP_DIR ?? join(dirname(fileURLToPath(import.meta.url)), "..")
 const port = process.env.SMOKE_PORT
 const screenshots = process.env.SMOKE_SCREENSHOTS
 const timeout = 60_000
@@ -34,14 +36,28 @@ const downloaded = join(files, "downloaded.txt")
 writeFileSync(upload, "hello from the smoke test\n")
 if (screenshots) mkdirSync(screenshots, { recursive: true })
 
-const app = await electron.launch({
-  executablePath: process.env.ELECTRON_PATH,
-  args: [desktopDir],
-  env: { ...process.env, HOME: home },
-  timeout,
-})
-const window = await app.firstWindow()
-window.setDefaultTimeout(timeout)
+/** Launches the app and returns it with its window. */
+async function launchApp() {
+  const launched = await electron.launch({
+    executablePath: process.env.ELECTRON_PATH,
+    args: [appDir],
+    env: { ...process.env, HOME: home },
+    timeout,
+  })
+  const firstWindow = await launched.firstWindow()
+  firstWindow.setDefaultTimeout(timeout)
+  return { app: launched, window: firstWindow }
+}
+
+/** Starts an instance on the port through the UI and waits until it answers. */
+async function startInstance(page, instancePort) {
+  await page.getByRole("button", { name: "Start instance" }).first().click()
+  await page.getByLabel("Port").fill(instancePort)
+  await page.getByRole("button", { name: "Start", exact: true }).click()
+  await page.getByRole("button", { name: new RegExp(`aws-emulator:${instancePort} · `) }).waitFor()
+}
+
+const { app, window } = await launchApp()
 
 async function shot(name) {
   if (screenshots) await window.screenshot({ path: join(screenshots, `${name}.png`) })
@@ -56,10 +72,7 @@ await window.getByText("No instance is running").waitFor()
 await shot("1-no-instance")
 
 console.log(`start an instance on port ${port}`)
-await window.getByRole("button", { name: "Start instance" }).first().click()
-await window.getByLabel("Port").fill(port)
-await window.getByRole("button", { name: "Start", exact: true }).click()
-await window.getByRole("button", { name: new RegExp(`aws-emulator:${port} · `) }).waitFor()
+await startInstance(window, port)
 await shot("2-instance-ready")
 
 console.log("create a bucket")
@@ -97,7 +110,29 @@ console.log("quit, which stops the instance")
 await app.close()
 assert.equal(await listening(Number(port)), false, `port ${port} still answers after quitting`)
 
+// Killed outright, Electron can't clean up. The engine sees its stdin close
+// and stops the instance it manages anyway.
+const killPort = String(Number(port) + 1)
+console.log(`start an instance on port ${killPort}, then kill Electron with SIGKILL`)
+const killed = await launchApp()
+await startInstance(killed.window, killPort)
+killed.app.process().kill("SIGKILL")
+assert.ok(
+  await closesWithin(Number(killPort), 20_000),
+  `port ${killPort} still answers 20 s after Electron was killed`,
+)
+
 console.log("smoke test passed")
+
+/** Waits until nothing listens on the port, up to ms; returns whether it closed. */
+async function closesWithin(portNumber, ms) {
+  const deadline = Date.now() + ms
+  while (Date.now() < deadline) {
+    if (!(await listening(portNumber))) return true
+    await new Promise((resolve) => setTimeout(resolve, 250))
+  }
+  return false
+}
 
 /** Whether anything accepts connections on the port. */
 function listening(portNumber) {
