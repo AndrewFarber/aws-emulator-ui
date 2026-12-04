@@ -88,7 +88,7 @@ func TestProcessStartStop(t *testing.T) {
 	}
 	logs := logText(p)
 	for _, want := range []string{
-		"fake emulator -p " + strconv.Itoa(port) + " --telemetry off",
+		"fake emulator -p " + strconv.Itoa(port) + " -b 127.0.0.1 --auth on --telemetry off",
 		"telemetry=off",
 		"got TERM",
 		"slipwork: emulator stopped",
@@ -106,6 +106,26 @@ func TestProcessStartStop(t *testing.T) {
 	}
 	waitFor(t, p, instance.Running)
 	_ = p.Stop(context.Background())
+}
+
+// The emulator reads its bind address from EMULATOR_BIND_ADDRESS or a config
+// file, and the child inherits slipwork's environment. Flags win over both, so
+// every start names loopback and auth itself.
+func TestProcessBindsLoopbackWithAuthWhateverTheEnvironment(t *testing.T) {
+	t.Setenv("EMULATOR_BIND_ADDRESS", "0.0.0.0")
+	port := freePort(t)
+	p := NewProcess(fakeEmulator(t), port, ready)
+	if err := p.Start(); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, p, instance.Running)
+	if err := p.Stop(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	want := "fake emulator -p " + strconv.Itoa(port) + " -b 127.0.0.1 --auth on --telemetry off"
+	if logs := logText(p); !strings.Contains(logs, want) {
+		t.Errorf("logs missing %q:\n%s", want, logs)
+	}
 }
 
 func TestProcessExitsOnItsOwn(t *testing.T) {

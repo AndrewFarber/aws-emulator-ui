@@ -4,7 +4,8 @@
 // Environment:
 //   SLIPWORK_ENGINE        the slipwork-engine binary (default: on PATH)
 //   SLIPWORK_RENDERER_DIR  the built UI (default: ../renderer next to this file)
-//   SLIPWORK_DEV_URL       load the UI from Vite's dev server instead
+//   SLIPWORK_DEV_URL       load the UI from Vite's dev server instead; that page
+//                          gets the whole bridge, so the Nix package unsets it
 
 import { join } from "node:path"
 import { app, type BrowserWindow, dialog } from "electron"

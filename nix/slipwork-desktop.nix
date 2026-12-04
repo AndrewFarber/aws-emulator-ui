@@ -49,10 +49,13 @@ buildNpmPackage {
     mkdir -p $app
     cp package.json $app/
     cp -r dist $app/
+    # SLIPWORK_DEV_URL is for `just dev-desktop` only: the page it names gets
+    # the whole bridge, without the CSP, so the package never honours it.
     makeWrapper ${lib.getExe electron} $out/bin/slipwork-desktop \
       --add-flags $app \
       --set SLIPWORK_ENGINE ${slipwork}/bin/slipwork-engine \
-      --set SLIPWORK_RENDERER_DIR ${slipwork.web}
+      --set SLIPWORK_RENDERER_DIR ${slipwork.web} \
+      --unset SLIPWORK_DEV_URL
     runHook postInstall
   '';
 

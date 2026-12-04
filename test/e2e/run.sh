@@ -62,7 +62,7 @@ if (exec 3<>"/dev/tcp/127.0.0.1/$PORT") 2>/dev/null; then
 fi
 
 echo "== start aws-emulator $(aws-emulator --version | head -1) on :$PORT (mode: $MODE)"
-aws-emulator -p "$PORT" --telemetry off >"$WORK/emulator.log" 2>&1 &
+aws-emulator -p "$PORT" -b 127.0.0.1 --auth on --telemetry off >"$WORK/emulator.log" 2>&1 &
 EMU_PID=$!
 trap 'kill "$EMU_PID" 2>/dev/null; wait "$EMU_PID" 2>/dev/null || true' EXIT
 for _ in $(seq 1 60); do

@@ -1,6 +1,8 @@
 import { useLocation, useNavigate } from "@tanstack/react-router"
 import { ChevronDownIcon, ChevronRightIcon, ListChecksIcon } from "lucide-react"
 
+import { useState } from "react"
+
 import { Button } from "@/components/ui/button"
 import { type ServiceView, serviceViews } from "@/features/service-views"
 
@@ -16,7 +18,8 @@ function operationsPath(service: string): string {
 
 /**
  * The left panel: the catalog, then each service with its own UI. A service
- * opens out to its pages while one of them is showing.
+ * opens out to its pages while one of them is showing; its chevron collapses or
+ * expands it, so every service can be collapsed.
  * Navigation uses Buttons, not links: the agent bridge only sees ui-sdk
  * components, so this keeps every route reachable by an agent too.
  */
@@ -46,25 +49,46 @@ export function SideNav() {
   )
 }
 
+/**
+ * One service: its name opens its first page, and the chevron beside it
+ * expands or collapses its pages. A service starts expanded while one of its
+ * pages is showing; once toggled, it stays as the person left it.
+ */
 function ServiceEntry({ view, pathname }: { view: ServiceView; pathname: string }) {
   const navigate = useNavigate()
   const operations = operationsPath(view.service)
-  const open = pathname === operations || view.pages.some((p) => isUnder(pathname, p.path))
+  const showing = pathname === operations || view.pages.some((p) => isUnder(pathname, p.path))
+  const [toggled, setToggled] = useState<boolean | undefined>(undefined)
+  const open = toggled ?? showing
   const Icon = view.icon
   const Chevron = open ? ChevronDownIcon : ChevronRightIcon
   const firstPage = view.pages[0]
+  const pagesId = `nav-${view.service}-pages`
 
   return (
     <div className="flex flex-col gap-0.5">
-      <NavButton
-        label={view.label}
-        icon={<Icon data-icon="inline-start" />}
-        trailing={<Chevron className="ml-auto text-muted-foreground" />}
-        current={false}
-        onClick={() => navigate({ to: firstPage.path })}
-      />
+      <div className="flex items-center gap-0.5">
+        <div className="flex flex-1 flex-col">
+          <NavButton
+            label={view.label}
+            icon={<Icon data-icon="inline-start" />}
+            current={false}
+            onClick={() => navigate({ to: firstPage.path })}
+          />
+        </div>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={`${open ? "Collapse" : "Expand"} ${view.label}`}
+          aria-expanded={open}
+          aria-controls={pagesId}
+          onClick={() => setToggled(!open)}
+        >
+          <Chevron className="text-muted-foreground" />
+        </Button>
+      </div>
       {open && (
-        <div className="ml-4 flex flex-col gap-0.5 border-l pl-2">
+        <div id={pagesId} className="ml-4 flex flex-col gap-0.5 border-l pl-2">
           {view.pages.map((page) => (
             <NavButton
               key={page.path}
@@ -84,21 +108,18 @@ function ServiceEntry({ view, pathname }: { view: ServiceView; pathname: string 
   )
 }
 
+/** One entry that opens a page. Expanding a service is its chevron's job. */
 function NavButton({
   label,
   icon,
-  trailing,
   current,
   onClick,
 }: {
   label: string
   icon?: React.ReactNode
-  trailing?: React.ReactNode
   current: boolean
   onClick: () => void
 }) {
-  // A service entry opens its first page rather than toggling, so it carries
-  // no aria-expanded; its pages show while one of them is open.
   return (
     <Button
       variant={current ? "secondary" : "ghost"}
@@ -109,7 +130,6 @@ function NavButton({
     >
       {icon}
       {label}
-      {trailing}
     </Button>
   )
 }

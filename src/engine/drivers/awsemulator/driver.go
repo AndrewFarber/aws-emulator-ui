@@ -71,7 +71,7 @@ func (d *Driver) Start(ctx context.Context, s instance.Spec) (instance.Instance,
 		return nil, err
 	}
 
-	source := NewSource(dir)
+	source := NewSource(dir, s.Port)
 	process := NewProcess(bin, s.Port, healthCheck(source))
 	if err := process.Start(); err != nil {
 		return nil, err
@@ -88,7 +88,7 @@ func (d *Driver) Attach(_ context.Context, s instance.Spec) (instance.Instance, 
 	if err != nil {
 		return nil, err
 	}
-	return newEmulatorInstance(s.Port, NewSource(dir), nil, "")
+	return newEmulatorInstance(s.Port, NewSource(dir, s.Port), nil, "")
 }
 
 // Discover lists the ports whose run folder holds an emulator's config, in

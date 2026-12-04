@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"runtime"
 	"strconv"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -126,9 +127,12 @@ func (p *Process) run(started chan<- error) {
 	// The thread stays locked: when this goroutine returns, Go ends the
 	// thread, which is harmless once the child is gone.
 
-	port := strconv.Itoa(p.port)
-	fmt.Fprintf(p.logs, "slipwork: starting %s -p %s --telemetry off\n", p.bin, port)
-	cmd := exec.Command(p.bin, "-p", port, "--telemetry", "off") //nolint:gosec // bin comes from PATH lookup or the --emulator-bin flag
+	// Flags win over the environment and the emulator's config file, so
+	// loopback, auth and no telemetry hold whatever the person has set:
+	// EMULATOR_BIND_ADDRESS=0.0.0.0 would otherwise expose it to the network.
+	args := []string{"-p", strconv.Itoa(p.port), "-b", "127.0.0.1", "--auth", "on", "--telemetry", "off"}
+	fmt.Fprintf(p.logs, "slipwork: starting %s %s\n", p.bin, strings.Join(args, " "))
+	cmd := exec.Command(p.bin, args...) //nolint:gosec // bin comes from PATH lookup or the --emulator-bin flag
 	cmd.Env = append(os.Environ(), "EMULATOR_TELEMETRY=off")
 	cmd.Stdout, cmd.Stderr = p.logs, p.logs
 	cmd.SysProcAttr = childAttrs()

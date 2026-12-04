@@ -8,7 +8,9 @@ import (
 	"crypto/x509"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -74,16 +76,18 @@ func (c *Conn) Healthy(ctx context.Context) error {
 // Source hands out a Conn for a run folder. An emulator restarted on the same
 // port writes new keys and a new CA, so Source reloads when those files change.
 type Source struct {
-	dir string
+	dir  string
+	port int
 
 	mu    sync.Mutex
 	conn  *Conn
 	stamp string
 }
 
-// NewSource returns a Source for the run folder dir (see RunDir).
-func NewSource(dir string) *Source {
-	return &Source{dir: dir}
+// NewSource returns a Source for the run folder dir of the emulator on port
+// (see RunDir).
+func NewSource(dir string, port int) *Source {
+	return &Source{dir: dir, port: port}
 }
 
 // Dir is the run folder this Source reads.
@@ -101,7 +105,7 @@ func (s *Source) Conn(ctx context.Context) (*Conn, error) {
 	if s.conn != nil && stamp == s.stamp {
 		return s.conn, nil
 	}
-	conn, err := load(ctx, s.dir)
+	conn, err := load(ctx, s.dir, s.port)
 	if err != nil {
 		return nil, err
 	}
@@ -125,7 +129,7 @@ func (s *Source) stampFiles() (string, error) {
 	return stamp, nil
 }
 
-func load(ctx context.Context, dir string) (*Conn, error) {
+func load(ctx context.Context, dir string, port int) (*Conn, error) {
 	shared, err := config.LoadSharedConfigProfile(ctx, "default", func(o *config.LoadSharedConfigOptions) {
 		o.ConfigFiles = []string{filepath.Join(dir, "config")}
 		o.CredentialsFiles = []string{filepath.Join(dir, "emulator_credentials")}
@@ -135,6 +139,9 @@ func load(ctx context.Context, dir string) (*Conn, error) {
 	}
 	if shared.BaseEndpoint == "" {
 		return nil, fmt.Errorf("%w: no endpoint_url in %s", ErrNotRunning, filepath.Join(dir, "config"))
+	}
+	if err := checkEndpoint(shared.BaseEndpoint, port); err != nil {
+		return nil, fmt.Errorf("endpoint_url in %s: %w", filepath.Join(dir, "config"), err)
 	}
 	if !shared.Credentials.HasKeys() {
 		return nil, fmt.Errorf("%w: no keys in %s", ErrNotRunning, filepath.Join(dir, "emulator_credentials"))
@@ -178,4 +185,36 @@ func load(ctx context.Context, dir string) (*Conn, error) {
 		},
 		http: client,
 	}, nil
+}
+
+// checkEndpoint refuses an endpoint that isn't the emulator on this machine,
+// on port, over HTTPS. Uploads send the person's files to it, so a run folder
+// must not be able to point them anywhere else.
+func checkEndpoint(endpoint string, port int) error {
+	parsed, err := url.Parse(endpoint)
+	if err != nil {
+		return fmt.Errorf("%q is not a URL: %w", endpoint, err)
+	}
+	if parsed.Scheme != "https" {
+		return fmt.Errorf("%q is not https", endpoint)
+	}
+	if parsed.User != nil || (parsed.Path != "" && parsed.Path != "/") || parsed.RawQuery != "" {
+		return fmt.Errorf("%q has more than a host and port", endpoint)
+	}
+	if !isLoopback(parsed.Hostname()) {
+		return fmt.Errorf("%q is not on this machine", endpoint)
+	}
+	if parsed.Port() != strconv.Itoa(port) {
+		return fmt.Errorf("%q is not on port %d", endpoint, port)
+	}
+	return nil
+}
+
+// isLoopback reports whether host is localhost or a loopback address.
+func isLoopback(host string) bool {
+	if host == "localhost" {
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
 }
