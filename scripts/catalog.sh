@@ -3,7 +3,8 @@
 # from that release's own source, into src/engine/drivers/awsemulator/catalogs.
 #
 # It checks out only what the extractor reads (the catalogued services'
-# folders and the open issues) at the release's tag, checks the tag points at
+# folders, the CloudFormation code that decides resource types, and the open
+# issues) at the release's tag, checks the tag points at
 # the commit the binary reports, and counts tests from the latest release of
 # the fidelity suite's manifest. Run it through `just catalog`.
 set -euo pipefail
@@ -20,16 +21,17 @@ tag="v$version"
 cache=".slipwork/catalog/$version"
 
 if [ ! -d "$cache/.git" ]; then
-  echo "catalog: fetching $tag of aws-emulator (the catalogued services only)"
+  echo "catalog: fetching $tag of aws-emulator (only what the extractor reads)"
   rm -rf "$cache"
   git clone --quiet --depth 1 --branch "$tag" --filter=blob:none --no-checkout "$source_repo" "$cache" 2>/dev/null
-  folders=()
-  while IFS= read -r folder; do
-    folders+=("/services/$folder/")
-  done < <(go run ./src/engine/cmd/slipwork-catalog folders)
-  git -C "$cache" sparse-checkout set --no-cone "${folders[@]}" /issues/things-that-do-not-work/
-  git -C "$cache" checkout --quiet
 fi
+# Set every time, so a cache from before the extractor read more catches up.
+paths=()
+while IFS= read -r path; do
+  paths+=("$path")
+done < <(go run ./src/engine/cmd/slipwork-catalog paths)
+git -C "$cache" sparse-checkout set --no-cone "${paths[@]}"
+git -C "$cache" checkout --quiet
 commit="$(git -C "$cache" rev-parse HEAD)"
 
 # The tag must be the source of the binary slipwork runs.

@@ -22,6 +22,7 @@ others can be added without renaming anything (rule 13). Real AWS and routing ac
 | Member    | A named field of a structure or union schema, pointing at another schema                      | `(schema, name)`                                 |
 | Input     | The schema an operation takes                                                                | `com.amazonaws.s3#PutObjectRequest` (S3's own name)          |
 | Output    | The schema an operation returns                                                              | `com.amazonaws.s3#PutObjectOutput`                           |
+| Resource type | A type of resource the cloud's deployment service (AWS: CloudFormation) creates from a template. Every custom resource is one resource type | The cloud's type name: `AWS::S3::Bucket`. Custom resources (`Custom::*`) are all `AWS::CloudFormation::CustomResource` |
 
 Input and output match Smithy and the AWS SDKs (`PutObjectInput` in Go). "Request" and
 "response" mean only the HTTP exchange.
@@ -38,7 +39,7 @@ shared, release-independent model. Identical schemas across releases may be stor
 | Driver      | Slipwork's code for one product: start, attach, discover, health                      | Same as its product                          |
 | Release     | One version of a product                                                              | `<product>@<version>`: `aws-emulator@1.0.1036` |
 | Catalog     | Everything known about one release: its models and its coverage                       | Same as its release                          |
-| Coverage    | How well one release supports one operation: a level plus evidence. For a service, the counts of its operations by level | `(release, service, operation)` |
+| Coverage    | How well one release supports one operation, or one resource type: a level plus evidence. For a service, the counts of its operations by level | `(release, service, operation)` or `(release, resource type)` |
 | Instance    | One running copy of a product                                                         | `<product>:<port>`: `aws-emulator:9297`      |
 | Observation | A 501 NotImplemented seen at runtime                                                  | `(release or instance, service, operation)`  |
 
@@ -69,6 +70,7 @@ Release  1 ── 0..1  Catalog
 Catalog  1 ── n     Service ── n Operation ── input, output, errors ──> Schema
 Schema   1 ── n     Member ──> Schema
 Catalog  1 ── n     Coverage ── 1 Operation (in the same catalog)
+Catalog  1 ── n     Coverage ── 1 Resource type
 Product  1 ── n     Instance
 Instance n ── 0..1  Release        (known, assumed, or unknown; see rule 6)
 Call     n ── 1     Instance, 1 Operation
@@ -109,6 +111,7 @@ Rules marked *planned* get their check with the code they govern, in the Phase 1
 | 11 | The CLI and the app never decide support or read emulator files. They show what the engine returns. Wire types are generated, not written by hand. | Generated TS types (`typegen_test.go` fails while they are stale); depguard on `src/cli` (planned) |
 | 12 | Telemetry is off for every instance Slipwork starts. | Driver test |
 | 13 | Cloud-specific code (Smithy parsing, SigV4, the AWS SDK) lives only in packages named for the cloud or product, such as `clouds/aws`, `invoke/aws` and `drivers/awsemulator`. Core packages (`instance`, `model`, `catalog`, `rpc`, the engine itself) stay cloud-neutral: no core type or method mentions a cloud by name. | depguard `cloud-neutral-core` |
+| 14 | A resource type's level comes from the release's own deployment-service source: `works` when the release creates it or serves it itself, `partial` while a known issue that names it is open; `none` when the release accepts it but creates nothing, or doesn't recognise it. Custom resources are `partial` while known issues about them are open, since whether one works depends on its provider. | Catalog extractor test |
 
 ## Words
 

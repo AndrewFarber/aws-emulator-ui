@@ -884,5 +884,3574 @@
     }
    ]
   }
+ ],
+ "resourceTypes": [
+  {
+   "resourceType": "AWS::AmazonMQ::Broker",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::AmazonMQ::Configuration",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::AmazonMQ::ConfigurationAssociation",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Amplify::Domain",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ApiGateway::ApiKey",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::ApiGateway::Authorizer",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::ApiGateway::ClientCertificate",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ApiGateway::Deployment",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ApiGateway::Method",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::ApiGateway::Model",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ApiGateway::RequestValidator",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ApiGateway::Resource",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ApiGateway::RestApi",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ApiGateway::Stage",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261113T232314Z-cloudformation-2-net-new-causes-the-api-gateway.md",
+     "title": "2 net-new causes — the API Gateway proxy 502 body drops AWS's space after the JSON colon, and an in-place update of AWS::ApiGateway::Stage is refused NotImplemented"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::ApiGateway::UsagePlan",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::ApiGateway::UsagePlanKey",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::ApiGateway::VpcLink",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ApiGatewayV2::Api",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ApiGatewayV2::ApiMapping",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ApiGatewayV2::Authorizer",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ApiGatewayV2::Deployment",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ApiGatewayV2::DomainName",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ApiGatewayV2::Integration",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ApiGatewayV2::IntegrationResponse",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ApiGatewayV2::Model",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ApiGatewayV2::Route",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ApiGatewayV2::RouteResponse",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ApiGatewayV2::Stage",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ApiGatewayV2::VpcLink",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::AppConfig::Application",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::AppConfig::ConfigurationProfile",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::AppConfig::Deployment",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::AppConfig::DeploymentStrategy",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::AppConfig::Environment",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::AppConfig::ExperimentDefinition",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::AppConfig::Extension",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::AppConfig::ExtensionAssociation",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::AppConfig::HostedConfigurationVersion",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::AppMesh::GatewayRoute",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::AppMesh::Mesh",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::AppMesh::Route",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::AppMesh::VirtualGateway",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::AppMesh::VirtualNode",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::AppMesh::VirtualRouter",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::AppMesh::VirtualService",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::AppRunner::AutoScalingConfiguration",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::AppRunner::ObservabilityConfiguration",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::AppRunner::Service",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::AppRunner::VpcConnector",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::AppSync::ApiKey",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::AppSync::DataSource",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::AppSync::FunctionConfiguration",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::AppSync::GraphQLApi",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::AppSync::GraphQLSchema",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::AppSync::Resolver",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ApplicationAutoScaling::ScalableTarget",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::ApplicationAutoScaling::ScalingPolicy",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::Athena::DataCatalog",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::Athena::NamedQuery",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::Athena::WorkGroup",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::AutoScaling::AutoScalingGroup",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::AutoScaling::LaunchConfiguration",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::AutoScaling::LifecycleHook",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::AutoScaling::ScalingPolicy",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::AutoScaling::ScheduledAction",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::AutoScaling::WarmPool",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::Backup::BackupPlan",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Backup::BackupSelection",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Backup::BackupVault",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Batch::ComputeEnvironment",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Batch::ConsumableResource",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Batch::JobDefinition",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Batch::JobQueue",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Batch::QuotaShare",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::Batch::SchedulingPolicy",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::Batch::ServiceEnvironment",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Bedrock::Agent",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Bedrock::AgentAlias",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Bedrock::DataSource",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Bedrock::Flow",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Bedrock::Guardrail",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Bedrock::KnowledgeBase",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::BedrockAgentCore::Browser",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::BedrockAgentCore::CodeInterpreter",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::BedrockAgentCore::Gateway",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::BedrockAgentCore::Memory",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::BedrockAgentCore::Runtime",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::BedrockAgentCore::WorkloadIdentity",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::Budgets::Budget",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::CDK::Metadata",
+   "level": "works",
+   "notes": "CloudFormation serves it itself."
+  },
+  {
+   "resourceType": "AWS::CE::AnomalyMonitor",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::CE::AnomalySubscription",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Cassandra::Keyspace",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Cassandra::Table",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::CertificateManager::Account",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::CertificateManager::AcmeEndpoint",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::CertificateManager::Certificate",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::CloudFormation::CustomResource",
+   "level": "partial",
+   "notes": "CloudFormation sends each request to the resource's provider; whether it completes depends on the provider.",
+   "issues": [
+    {
+     "id": "20261029T183635Z-cloudformation-sns-sqs-a-stack-s-notificationarns-never.md",
+     "title": "a stack's NotificationARNs never receive any stack event, and an SNS-backed custom resource's FAILED response does not roll the stack back (2 causes)"
+    },
+    {
+     "id": "20261105T143253Z-cloudformation-lambda-sqs-2-net-new-causes-a.md",
+     "title": "2 net-new causes — a Lambda-backed Custom:: resource rolls its stack back instead of completing on the provider's SUCCESS, and DescribeStacks Outputs entries omit OutputValue"
+    },
+    {
+     "id": "20261105T204906Z-cloudformation-dynamodb-lambda-a-custom-resources-provider-custom.md",
+     "title": "a custom_resources.Provider custom resource is never invoked — the provider function is left in state Pending so CloudFormation's invocation is refused ResourceConflict, and the isComplete waiter never settles"
+    },
+    {
+     "id": "20261109T073558Z-cloudformation-sns-sqs-3-net-new-causes-stack.md",
+     "title": "3 net-new causes — stack events of a change-set-executed update never reach the NotificationARNs topic, notifications serialize an unset PhysicalResourceId as the literal 'null', and SNS-backed custom resources never complete"
+    },
+    {
+     "id": "20261113T020127Z-cloudformation-sns-sqs-2-net-new-causes-a-e834a2.md",
+     "title": "2 net-new causes — a sibling-nested-stack deploy wired by Fn::GetAtt <Child>.Outputs.<Key> never settles, and Fn::GetAtt on a Data key the custom-resource provider omitted never produces the CustomResource attribute error / ROLLBACK_COMPLETE"
+    },
+    {
+     "id": "20261113T041707Z-cloudformation-lambda-logs-a-lambda-backed-custom-resource.md",
+     "title": "a Lambda-backed custom resource's FAILED Create never rolls the stack back, and no Delete invocation is ever made, so the check hangs"
+    },
+    {
+     "id": "20261115T010844Z-cloudformation-dynamodb-lambda-a-custom-resources-provider-whose.md",
+     "title": "a custom_resources.Provider whose isComplete handler never reports done fails the stack with a JavaScript stack trace instead of the Provider's own 'Operation timed out' reason"
+    },
+    {
+     "id": "20261117T020113Z-cloudformation-lambda-ssm-2-net-new-causes-a.md",
+     "title": "2 net-new causes — a Custom::AWS (CDK AwsCustomResource) provider never answers CloudFormation, and the SAM SSMParameterReadPolicy template expands to ssm:GetParameterHistory instead of ssm:GetParametersByPath"
+    },
+    {
+     "id": "20261117T115022Z-cloudformation-ecr-iam-logs-s3-ssm-sts-2.md",
+     "title": "2 causes — Lambda-backed CDK custom resources never deliver a response to CloudFormation, and a failed Custom::LogRetention replacement emits no DELETE_FAILED row"
+    },
+    {
+     "id": "20261117T115047Z-cloudformation-ecr-iam-logs-s3-ssm-sts-2.md",
+     "title": "2 net-new causes — a Lambda-backed CDK custom resource's response never reaches CloudFormation (deploys and rollbacks hang, then fail with \"CloudFormation did not receive a response from your Custom Resource\"), and a rollback emits no DELETE_FAILED event for the custom resource it could not delete"
+    },
+    {
+     "id": "20261126T163452Z-cloudformation-ec2-iam-2-net-new-causes-a.md",
+     "title": "2 net-new causes — a failed stack's rollback ends ROLLBACK_FAILED on deleting its Custom::AWS resource, and SpotFleet-launched instances carry none of the launch template's instance TagSpecifications"
+    },
+    {
+     "id": "20261127T125407Z-cloudformation-lambda-ssm-a-custom-aws-resource-whose.md",
+     "title": "a Custom::AWS resource whose SDK call is refused reports 'Internal Error' instead of the SDK error's name"
+    },
+    {
+     "id": "20261127T155721Z-cloudformation-iam-lambda-logs-cloudformation-3-net-new-causes-getatt-snapstartresponse-members.md",
+     "title": "3 net-new causes — GetAtt SnapStartResponse members are null and mis-named, a custom resource's FAILED delete is recorded DELETE_COMPLETE, and SAM Tracing: Active omits the X-Ray write policy"
+    },
+    {
+     "id": "20261127T221043Z-cloudformation-lambda-stepfunctions-2-causes-the-cdk-provider.md",
+     "title": "2 causes — the CDK provider-framework isComplete waiter never completes its custom resource, and the failed stack cannot delete the waiter state machine (ROLLBACK_FAILED)"
+    },
+    {
+     "id": "20261128T125333Z-cloudformation-lambda-stepfunctions-a-rolled-back-stack-s.md",
+     "title": "a rolled-back stack's event stream omits the CREATE_COMPLETE event for the custom resource that succeeded before its dependent sibling failed"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::CloudFormation::GuardHook",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::CloudFormation::HookDefaultVersion",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::CloudFormation::HookTypeConfig",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::CloudFormation::HookVersion",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::CloudFormation::LambdaHook",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::CloudFormation::Macro",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::CloudFormation::ModuleDefaultVersion",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::CloudFormation::ModuleVersion",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::CloudFormation::PublicTypeVersion",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::CloudFormation::Publisher",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::CloudFormation::ResourceDefaultVersion",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::CloudFormation::ResourceVersion",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::CloudFormation::Stack",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261116T104726Z-cloudformation-s3-ssm-a-nested-aws-cloudformation-stack.md",
+     "title": "a nested AWS::CloudFormation::Stack resource records only one UPDATE_COMPLETE event on an in-place parent update (the parent's cleanup event is missing)"
+    },
+    {
+     "id": "20261201T122944Z-cloudformation-cloudwatch-ecr-ecs-elbv2-logs-a-nested--r2.md",
+     "title": "a nested child stack whose resource CloudWatch Logs refuses still reaches CREATE_COMPLETE, so the parent records no CREATE_FAILED for the AWS::CloudFormation::Stack resource"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::CloudFormation::StackSet",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::CloudFormation::TypeActivation",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::CloudFormation::WaitCondition",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::CloudFormation::WaitConditionHandle",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::CloudFront::CachePolicy",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::CloudFront::CloudFrontOriginAccessIdentity",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::CloudFront::Distribution",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::CloudFront::KeyGroup",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::CloudFront::OriginAccessControl",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261113T232314Z-cloudformation-cloudfront-an-invalid-aws-cloudfront-originaccesscontrol-signingprotocol.md",
+     "title": "an invalid AWS::CloudFront::OriginAccessControl SigningProtocol produces no PROPERTY_VALIDATION row, so the stack's pre-provision validation reports nothing"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::CloudFront::OriginRequestPolicy",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::CloudFront::PublicKey",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::CloudFront::ResponseHeadersPolicy",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::CloudTrail::EventDataStore",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::CloudTrail::Trail",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::CloudWatch::Alarm",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261114T080626Z-cloudformation-cloudwatch-2-net-new-causes-a-cfn.md",
+     "title": "2 net-new causes — a CFN/CDK-deployed AWS::CloudWatch::CompositeAlarm is invisible to DescribeAlarms, and a conforming metric-math AWS::CloudWatch::Alarm stack rolls back"
+    },
+    {
+     "id": "20261117T121318Z-cloudformation-cloudwatch-cloudformation-3-net-new-causes-aws-cloudwatch-alarm.md",
+     "title": "3 net-new causes — AWS::CloudWatch::Alarm rolls the stack back when EvaluationWindow/WarmUpConfiguration are declared, CloudWatch resource failure reasons use the registry-handler wrapper instead of the legacy service-error format, and the AnomalyDetector update/replace lifecycle never converges"
+    },
+    {
+     "id": "20261124T134157Z-cloudformation-cloudwatch-ecr-ecs-elbv2-cloudformation-drift-detection-reports-an-untouched-aws-cloudwatch.md",
+     "title": "drift detection reports an untouched AWS::CloudWatch::Alarm as MODIFIED because the actual double Threshold is re-serialized as 0.0 and compared textually to the template's 0"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::CloudWatch::AnomalyDetector",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::CloudWatch::CompositeAlarm",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261114T080626Z-cloudformation-cloudwatch-2-net-new-causes-a-cfn.md",
+     "title": "2 net-new causes — a CFN/CDK-deployed AWS::CloudWatch::CompositeAlarm is invisible to DescribeAlarms, and a conforming metric-math AWS::CloudWatch::Alarm stack rolls back"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::CloudWatch::Dashboard",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::CloudWatch::MetricStream",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::CodeArtifact::Domain",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::CodeArtifact::Repository",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::CodeBuild::Fleet",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::CodeBuild::Project",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::CodeBuild::ReportGroup",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::CodeBuild::SourceCredential",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::CodeCommit::Repository",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::CodeDeploy::Application",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::CodeDeploy::DeploymentConfig",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::CodeDeploy::DeploymentGroup",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::CodePipeline::CustomActionType",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::CodePipeline::Pipeline",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::CodePipeline::Webhook",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Cognito::IdentityPool",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::Cognito::IdentityPoolPrincipalTag",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::Cognito::IdentityPoolRoleAttachment",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::Cognito::LogDeliveryConfiguration",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Cognito::ManagedLoginBranding",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Cognito::UserPool",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Cognito::UserPoolClient",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Cognito::UserPoolDomain",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Cognito::UserPoolGroup",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Cognito::UserPoolIdentityProvider",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Cognito::UserPoolResourceServer",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Cognito::UserPoolRiskConfigurationAttachment",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Cognito::UserPoolUICustomizationAttachment",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Cognito::UserPoolUser",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Cognito::UserPoolUserToGroupAttachment",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Config::AggregationAuthorization",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Config::ConfigRule",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261111T103332Z-cloudformation-config-iam-s3-a-replaced-aws-config.md",
+     "title": "a replaced AWS::Config::ConfigRule is reported with CREATE_*/DELETE_* events and the retained old rule is deleted despite UpdateReplacePolicy Retain"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::Config::ConfigurationAggregator",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Config::ConfigurationRecorder",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::Config::ConformancePack",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Config::DeliveryChannel",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::Connect::ContactFlow",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Connect::HoursOfOperation",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Connect::Instance",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Connect::Queue",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Connect::QuickConnect",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Connect::RoutingProfile",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Connect::User",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Connect::UserHierarchyGroup",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::DAX::Cluster",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::DAX::ParameterGroup",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::DAX::SubnetGroup",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::DMS::Certificate",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::DMS::Endpoint",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::DMS::EventSubscription",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::DMS::ReplicationInstance",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::DMS::ReplicationSubnetGroup",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::DMS::ReplicationTask",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::DataBrew::Dataset",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::DataBrew::Job",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::DataBrew::Project",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::DataBrew::Recipe",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::DataBrew::Ruleset",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::DataBrew::Schedule",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::DataSync::Agent",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::DataSync::LocationEFS",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::DataSync::LocationFSxWindows",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::DataSync::LocationNFS",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::DataSync::LocationS3",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::DataSync::LocationSMB",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::DataSync::Task",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Detective::MemberInvitation",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::DocDB::DBCluster",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261109T120625Z-cloudformation-docdb-4-net-new-causes-a-create.md",
+     "title": "4 net-new causes — a CREATE_COMPLETE AWS::DocDB::DBClusterParameterGroup does not exist in DocDB, a single-AZ AWS::DocDB::DBSubnetGroup is not refused, and AWS::DocDB::EventSubscription / ::GlobalCluster are unregistered resource types"
+    },
+    {
+     "id": "20261117T170238Z-cloudformation-docdb-2-net-new-causes-a-create.md",
+     "title": "2 net-new causes — a CREATE_COMPLETE AWS::DocDB::DBInstance does not exist in DocDB, and an AWS::DocDB::DBCluster naming an EngineVersion DocDB does not offer is not refused or rolled back"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::DocDB::DBClusterParameterGroup",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261109T120625Z-cloudformation-docdb-4-net-new-causes-a-create.md",
+     "title": "4 net-new causes — a CREATE_COMPLETE AWS::DocDB::DBClusterParameterGroup does not exist in DocDB, a single-AZ AWS::DocDB::DBSubnetGroup is not refused, and AWS::DocDB::EventSubscription / ::GlobalCluster are unregistered resource types"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::DocDB::DBInstance",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261117T170238Z-cloudformation-docdb-2-net-new-causes-a-create.md",
+     "title": "2 net-new causes — a CREATE_COMPLETE AWS::DocDB::DBInstance does not exist in DocDB, and an AWS::DocDB::DBCluster naming an EngineVersion DocDB does not offer is not refused or rolled back"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::DocDB::DBSubnetGroup",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261109T120625Z-cloudformation-docdb-4-net-new-causes-a-create.md",
+     "title": "4 net-new causes — a CREATE_COMPLETE AWS::DocDB::DBClusterParameterGroup does not exist in DocDB, a single-AZ AWS::DocDB::DBSubnetGroup is not refused, and AWS::DocDB::EventSubscription / ::GlobalCluster are unregistered resource types"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::DynamoDB::GlobalTable",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::DynamoDB::Table",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261106T020303Z-cloudformation-3-net-new-root-causes-the-aws.md",
+     "title": "3 net-new root causes — the AWS::DynamoDB::Table provider refuses PointInTimeRecoverySpecification instead of applying it, the Lambda python runtime has no boto3, and ContinueUpdateRollback never converges"
+    },
+    {
+     "id": "20261106T020303Z-cloudformation-dynamodb-4-net-new-root-causes-unimplemented.md",
+     "title": "4 net-new root causes — unimplemented AWS::DynamoDB::Table properties fail the stack, the KeySchema/AttributeDefinitions failure text is DynamoDB's instead of the CFN handler's, a KeySchema edit is classified Replacement=False instead of Conditional, and an unknown Fn::GetAtt attribute is accepted"
+    },
+    {
+     "id": "20261115T033021Z-cloudformation-dynamodb-after-deletestack-reaches-delete-complete-the.md",
+     "title": "after DeleteStack reaches DELETE_COMPLETE the stack's AWS::DynamoDB::Table is still present — DescribeTable answers 200 with TableStatus DELETING instead of ResourceNotFoundException"
+    },
+    {
+     "id": "20261127T132819Z-cloudformation-dynamodb-aws-dynamodb-table-ignores-a-gsi.md",
+     "title": "AWS::DynamoDB::Table ignores a GSI ContributorInsightsSpecification and refuses StreamSpecification.ResourcePolicy outright (2 causes)"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::EC2::CustomerGateway",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::EC2::DHCPOptions",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::EC2::EC2Fleet",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::EC2::EIP",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::EC2::EIPAssociation",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::EC2::EgressOnlyInternetGateway",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::EC2::FlowLog",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261117T115022Z-cloudformation-ec2-iam-logs-2-causes-a-stack.md",
+     "title": "2 causes — a stack-created AWS::EC2::FlowLog is unknown to DescribeFlowLogs, and one missing DeliverLogsPermissionArn is accepted instead of failing the stack"
+    },
+    {
+     "id": "20261201T022842Z-cloudformation-ec2-iam-logs-a-failed-aws-ec2.md",
+     "title": "a failed AWS::EC2::FlowLog records the EC2 refusal with the SDK-v1 envelope (\"; Error Code: …; Proxy: null\") instead of AWS's comma-separated envelope plus \"(SDK Attempt Count: N)\""
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::EC2::Host",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::EC2::Instance",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261115T010844Z-cloudformation-docdb-dynamodb-ecs-elbv2-firehose-lambda-rds.md",
+     "title": "a nine-stack CDK estate cannot deploy — AWS::EC2::Instance is refused InvalidRequest because the emulator does not apply its LaunchTemplate property"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::EC2::InternetGateway",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::EC2::KeyPair",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::EC2::LaunchTemplate",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::EC2::NatGateway",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::EC2::NetworkAcl",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::EC2::NetworkAclEntry",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::EC2::NetworkInterface",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::EC2::NetworkInterfaceAttachment",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::EC2::PlacementGroup",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::EC2::PrefixList",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::EC2::Route",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261112T141009Z-cloudformation-ec2-3-net-new-causes-in-place.md",
+     "title": "3 net-new causes — in-place update of AWS::EC2::RouteTable is refused NotImplemented, a create-only SubnetRouteTableAssociation change is refused instead of replaced, and a launch-template update moves the default version"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::EC2::RouteTable",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261112T141009Z-cloudformation-ec2-3-net-new-causes-in-place.md",
+     "title": "3 net-new causes — in-place update of AWS::EC2::RouteTable is refused NotImplemented, a create-only SubnetRouteTableAssociation change is refused instead of replaced, and a launch-template update moves the default version"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::EC2::SecurityGroup",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::EC2::SecurityGroupEgress",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::EC2::SecurityGroupIngress",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::EC2::SpotFleet",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::EC2::Subnet",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::EC2::SubnetNetworkAclAssociation",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::EC2::SubnetRouteTableAssociation",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::EC2::TransitGateway",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261203T013225Z-cloudformation-ec2-a-stack-s-aws-ec2-transitgatewayroutetableassociation.md",
+     "title": "a stack's AWS::EC2::TransitGatewayRouteTableAssociation and ...Propagation reach CREATE_COMPLETE but wire nothing — the TGW route table reads back empty"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::EC2::TransitGatewayAttachment",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::EC2::TransitGatewayConnect",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::EC2::TransitGatewayMulticastDomain",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::EC2::TransitGatewayMulticastDomainAssociation",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::EC2::TransitGatewayMulticastGroupMember",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::EC2::TransitGatewayMulticastGroupSource",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::EC2::TransitGatewayPeeringAttachment",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::EC2::TransitGatewayRoute",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::EC2::TransitGatewayRouteTable",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261203T013225Z-cloudformation-ec2-a-stack-s-aws-ec2-transitgatewayroutetableassociation.md",
+     "title": "a stack's AWS::EC2::TransitGatewayRouteTableAssociation and ...Propagation reach CREATE_COMPLETE but wire nothing — the TGW route table reads back empty"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::EC2::TransitGatewayRouteTableAssociation",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261203T013225Z-cloudformation-ec2-a-stack-s-aws-ec2-transitgatewayroutetableassociation.md",
+     "title": "a stack's AWS::EC2::TransitGatewayRouteTableAssociation and ...Propagation reach CREATE_COMPLETE but wire nothing — the TGW route table reads back empty"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::EC2::TransitGatewayRouteTablePropagation",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::EC2::TransitGatewayVpcAttachment",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::EC2::VPC",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::EC2::VPCCidrBlock",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::EC2::VPCDHCPOptionsAssociation",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::EC2::VPCEndpoint",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::EC2::VPCEndpointService",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::EC2::VPCGatewayAttachment",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::EC2::VPCPeeringConnection",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::EC2::VPNConnection",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::EC2::VPNGateway",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::EC2::Volume",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261030T183419Z-cloudformation-deletionpolicy-snapshot-on-aws-ec2-volume-takes.md",
+     "title": "DeletionPolicy=Snapshot on AWS::EC2::Volume takes NO EBS snapshot — the stack deletes the volume and leaves nothing behind (1 cause)"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::EC2::VolumeAttachment",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ECR::PublicRepository",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ECR::PullThroughCacheRule",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261124T024116Z-cloudformation-ecr-a-stack-rolled-back-for-a.md",
+     "title": "a stack rolled back for a duplicate AWS::ECR::PullThroughCacheRule prefix records no stack-level CREATE_FAILED reason"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::ECR::RegistryPolicy",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ECR::ReplicationConfiguration",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ECR::Repository",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ECS::CapacityProvider",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261114T034444Z-cloudformation-ecs-a-cloudformation-created-aws-ecs-capacityprovider-7961a4.md",
+     "title": "a CloudFormation-created AWS::ECS::CapacityProvider is invisible to ECS — DescribeCapacityProviders lists nothing for it"
+    },
+    {
+     "id": "20261117T121318Z-cloudformation-ecs-an-aws-ecs-capacityprovider-cannot-be.md",
+     "title": "an AWS::ECS::CapacityProvider cannot be updated in place, an invalid managed-termination-protection provider is created anyway, and an undefined Fn::If condition is refused with the wrong message (3 causes)"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::ECS::Cluster",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ECS::ClusterCapacityProviderAssociations",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::ECS::PrimaryTaskSet",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::ECS::Service",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ECS::TaskDefinition",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ECS::TaskSet",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::EFS::AccessPoint",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261123T234406Z-cloudformation-efs-an-access-point-created-by-aws.md",
+     "title": "an access point created by AWS::EFS::AccessPoint reports PosixUser without SecondaryGids, where AWS reports it as an empty list"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::EFS::FileSystem",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261117T112858Z-cloudformation-efs-2-net-new-causes-an-aws.md",
+     "title": "2 net-new causes — an AWS::EFS::FileSystem with LifecyclePolicies is never created in EFS (Ref is a synthesized physical id), and a lockout FileSystemPolicy stack reaches CREATE_COMPLETE instead of rolling back"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::EFS::MountTarget",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::EKS::AccessEntry",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::EKS::Addon",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::EKS::Cluster",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::EKS::FargateProfile",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::EKS::IdentityProviderConfig",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::EKS::Nodegroup",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::EKS::PodIdentityAssociation",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::EMR::Cluster",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::EMR::InstanceFleetConfig",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::EMR::InstanceGroupConfig",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::EMR::SecurityConfiguration",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::EMR::Step",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::EMR::Studio",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::EMR::StudioSessionMapping",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::EMRServerless::Application",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ElastiCache::CacheCluster",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261117T114712Z-cloudformation-elasticache-a-plain-memcached-aws-elasticache-cachecluster.md",
+     "title": "a plain memcached AWS::ElastiCache::CacheCluster in a stack-created VPC subnet group ends CREATE_FAILED, rolling the whole stack back"
+    },
+    {
+     "id": "20261127T121403Z-cloudformation-elasticache-a-memcached-aws-elasticache-cachecluster-with.md",
+     "title": "a memcached AWS::ElastiCache::CacheCluster with SnapshotRetentionLimit is refused with the emulator's own prose instead of ElastiCache's 'Engine does not support snapshotting. Snapshot retention limit parameter should not be specified.'"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::ElastiCache::ParameterGroup",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ElastiCache::ReplicationGroup",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::ElastiCache::SecurityGroup",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ElastiCache::ServerlessCache",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::ElastiCache::SubnetGroup",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::ElastiCache::User",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ElastiCache::UserGroup",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ElasticBeanstalk::Application",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ElasticBeanstalk::ApplicationVersion",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ElasticBeanstalk::ConfigurationTemplate",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ElasticBeanstalk::Environment",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ElasticLoadBalancing::LoadBalancer",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ElasticLoadBalancingV2::Listener",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ElasticLoadBalancingV2::ListenerCertificate",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::ElasticLoadBalancingV2::ListenerRule",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ElasticLoadBalancingV2::LoadBalancer",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ElasticLoadBalancingV2::TargetGroup",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ElasticLoadBalancingV2::TrustStore",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Elasticsearch::Domain",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Events::ApiDestination",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Events::Archive",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Events::Connection",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Events::Endpoint",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Events::EventBus",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Events::EventBusPolicy",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Events::Rule",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::FIS::ExperimentTemplate",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::FSx::FileSystem",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::GlobalAccelerator::Accelerator",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::GlobalAccelerator::EndpointGroup",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::GlobalAccelerator::Listener",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Glue::Classifier",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Glue::Connection",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Glue::Crawler",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Glue::Database",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Glue::Job",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::Glue::Partition",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Glue::Registry",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Glue::Schema",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Glue::SecurityConfiguration",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Glue::Table",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Glue::Trigger",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::Glue::Workflow",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Grafana::Workspace",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::GuardDuty::Detector",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::GuardDuty::Filter",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::GuardDuty::IPSet",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::GuardDuty::Master",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::GuardDuty::Member",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::GuardDuty::ThreatIntelSet",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::IAM::AccessKey",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::IAM::Group",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::IAM::GroupPolicy",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::IAM::InstanceProfile",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261111T103332Z-cloudformation-iam-an-update-that-changes-aws-iam.md",
+     "title": "an update that changes AWS::IAM::InstanceProfile properties fails UPDATE_FAILED with \"NotImplemented: this emulator does not change the properties of an existing AWS::IAM::InstanceProfile in place\" and rolls the stack back"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::IAM::ManagedPolicy",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261111T003921Z-cloudformation-iam-a-replaced-aws-iam-managedpolicy-is.md",
+     "title": "a replaced AWS::IAM::ManagedPolicy is reported with CREATE_*/DELETE_* events and the retained old policy is deleted despite UpdateReplacePolicy Retain (2 causes)"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::IAM::OIDCProvider",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::IAM::Policy",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261109T163411Z-cloudformation-iam-4-net-new-causes-capability-iam.md",
+     "title": "4 net-new causes — CAPABILITY_IAM demanded for non-permission IAM types, no stack-level CREATE_FAILED event on a duplicate policy name, AWS::IAM::Policy on a group fails, and a trust policy with no Action is accepted"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::IAM::Role",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261111T003921Z-cloudformation-iam-sts-reopens-the-aws-iam-role.md",
+     "title": "REOPENS the AWS::IAM::Role in-place update — a stack update of an existing role is still refused with NotImplemented and rolls back"
+    },
+    {
+     "id": "20261130T135731Z-cloudformation-ssm-quicksetup-both-quick-setup-cloudformation-estates.md",
+     "title": "both Quick Setup CloudFormation estates roll back — an AWS::IAM::Role whose ManagedPolicyArns name published AWS-managed policies (AWSCloudFormationFullAccess, AmazonSSMFullAccess, IAMFullAccess) cannot be created, so the stack reaches ROLLBACK_COMPLETE instead of CREATE_COMPLETE"
+    },
+    {
+     "id": "20261130T143536Z-cloudformation-lambda-sqs-a-deleted-stack-s-aws.md",
+     "title": "a deleted stack's AWS::IAM::Role survives it — the cdk-<qualifier>-deploy-role-<account>-<region> bootstrap role is still resolvable in IAM 420s after the toolkit stack is gone"
+    },
+    {
+     "id": "20261130T144701Z-cloudformation-elasticbeanstalk-the-invalid-solutionstackname-rejection-can-never.md",
+     "title": "the invalid-SolutionStackName rejection can never be observed — the stack's AWS::IAM::Role fails first because arn:aws:iam::aws:policy/AWSElasticBeanstalkWebTier is refused with 404 NoSuchEntity"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::IAM::RolePolicy",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::IAM::SAMLProvider",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::IAM::ServerCertificate",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::IAM::ServiceLinkedRole",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::IAM::User",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::IAM::UserPolicy",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::IAM::UserToGroupAddition",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::IAM::VirtualMFADevice",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::IVS::Channel",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::IVS::PlaybackKeyPair",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::IVS::RecordingConfiguration",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::IVS::StreamKey",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::IoT::Authorizer",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::IoT::Certificate",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::IoT::Policy",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::IoT::PolicyPrincipalAttachment",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::IoT::ProvisioningTemplate",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::IoT::RoleAlias",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::IoT::Thing",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261109T122953Z-cloudformation-iot-3-net-new-causes-every-aws.md",
+     "title": "3 net-new causes — every AWS::IoT::* resource type is unrecognized by CreateStack, a declared AWS::IoT::Policy is never provisioned, and a >3-attribute AWS::IoT::Thing is accepted instead of rolling the stack back"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::IoT::ThingPrincipalAttachment",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::IoT::TopicRule",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::KMS::Alias",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::KMS::Key",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::KMS::ReplicaKey",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Kendra::DataSource",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Kendra::Faq",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Kendra::Index",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Kinesis::Stream",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::KinesisAnalyticsV2::Application",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::KinesisFirehose::DeliveryStream",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::LakeFormation::DataLakeSettings",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::LakeFormation::Permissions",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::LakeFormation::PrincipalPermissions",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::LakeFormation::Resource",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Lambda::Alias",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::Lambda::CodeSigningConfig",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Lambda::EventInvokeConfig",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261114T080626Z-cloudformation-lambda-a-rolled-back-aws-lambda-eventinvokeconfig.md",
+     "title": "a rolled-back AWS::Lambda::EventInvokeConfig with MaximumRetryAttempts above the schema maximum emits no VALIDATION_ERROR operation event"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::Lambda::EventSourceMapping",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261111T110051Z-cloudformation-lambda-sqs-a-batchsize-only-change-to.md",
+     "title": "a BatchSize-only change to AWS::Lambda::EventSourceMapping is executed as a replacement instead of an in-place update, so the stack update fails ResourceConflict and rolls back"
+    },
+    {
+     "id": "20261121T153730Z-cloudformation-cloudwatch-lambda-logs-sq-cloudformation-describestackresourcedrifts-reports-a-status-for-aws-lambda.md",
+     "title": "DescribeStackResourceDrifts reports a status for AWS::Lambda::EventSourceMapping, a resource type that does not support drift detection (and calls it IN_SYNC while Expected/ActualProperties differ)"
+    },
+    {
+     "id": "20261127T132819Z-cloudformation-dynamodb-lambda-aws-lambda-eventsourcemapping-relays-lambda.md",
+     "title": "AWS::Lambda::EventSourceMapping relays Lambda's API validation error instead of CloudFormation's model-validation failure for ParallelizationFactor above 10"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::Lambda::Function",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261104T160000Z-cloudformation-iam-lambda-s3-six-causes-awaiting-the-lambda-provisioner-and-an-in-process-runtime.md",
+     "title": "six remaining root causes — the CFN AWS::Lambda::Function provisioner, the PermissionsBoundary it blocks, and everything that needs a function to RUN"
+    },
+    {
+     "id": "20261127T173710Z-cloudformation-iam-lambda-cloudformation-a-template-property-violating-a-resource-schema.md",
+     "title": "a template property violating a resource schema's numeric ceiling records no VALIDATION_ERROR operation event (AWS::Lambda::Function DurableConfig.ExecutionTimeout)"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::Lambda::LayerVersion",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::Lambda::LayerVersionPermission",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Lambda::Permission",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261110T232651Z-cloudformation-events-lambda-sqs-a-replaced-aws-lambda.md",
+     "title": "a replaced AWS::Lambda::Permission keeps the old statement id, so the replacement grant is indistinguishable from the retained one"
+    },
+    {
+     "id": "20261128T011751Z-cloudformation-lambda-cloudformation-a-tag-only-stack-update-emits-resource.md",
+     "title": "a tag-only stack update emits resource events for resources it did not touch, so an untouched AWS::Lambda::Permission is reported as updated"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::Lambda::Url",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Lambda::Version",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::Lex::Bot",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261109T170659Z-cloudformation-lexv2-models-2-net-new-causes-aws.md",
+     "title": "2 net-new causes — AWS::Lex::Bot is stub-provisioned with the template Name as Ref/PhysicalResourceId, and Lex child-resource stack Outputs carry no OutputValue"
+    },
+    {
+     "id": "20261117T134552Z-cloudformation-lexv2-models-a-create-complete-aws-lex.md",
+     "title": "a CREATE_COMPLETE AWS::Lex::Bot/BotVersion/BotAlias stack returns DescribeStacks Outputs entries with an OutputKey but no OutputValue, so the version/alias read-back can never run"
+    },
+    {
+     "id": "20261118T115344Z-cloudformation-lexv2-models-aws-lex-botalias-fails-to.md",
+     "title": "AWS::Lex::BotAlias fails to create, rolling every Lex bot/version/alias stack back to ROLLBACK_COMPLETE"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::Lex::BotAlias",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261118T115344Z-cloudformation-lexv2-models-aws-lex-botalias-fails-to.md",
+     "title": "AWS::Lex::BotAlias fails to create, rolling every Lex bot/version/alias stack back to ROLLBACK_COMPLETE"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::Lex::BotVersion",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::Lex::ResourcePolicy",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Logs::Destination",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Logs::LogGroup",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261111T003921Z-cloudformation-logs-a-replaced-aws-logs-loggroup-is.md",
+     "title": "a replaced AWS::Logs::LogGroup is reported with CREATE_*/DELETE_* events and the retained old log group is deleted despite UpdateReplacePolicy Retain (2 causes)"
+    },
+    {
+     "id": "20261117T115022Z-cloudformation-logs-3-causes-aws-logs-loggroup-with.md",
+     "title": "3 causes — AWS::Logs::LogGroup with DeletionProtectionEnabled fails to create, a misclassified LogGroupClass update rolls back cleanly, and a failed metric-filter rename emits no replacement events"
+    },
+    {
+     "id": "20261126T174146Z-cloudformation-iam-logs-the-aws-logs-loggroup-handler.md",
+     "title": "the AWS::Logs::LogGroup handler's AccessDenied ResourceStatusReason is malformed — it drops the SDK exception suffix and appends ':*' to the log-group ARN"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::Logs::LogStream",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261108T052651Z-cloudformation-3-net-new-causes-the-number-parameter.md",
+     "title": "3 net-new causes — the Number-parameter typing refusal drops AWS's trailing period, a CDK-deployed parent stack's Outputs carry no OutputValue, and replacing an AWS::Logs::LogStream rolls the update back"
+    },
+    {
+     "id": "20261112T113237Z-cloudformation-2-net-new-causes-changing-aws-logs.md",
+     "title": "2 net-new causes — changing AWS::Logs::LogStream's LogGroupName is applied in place instead of replacing the stream (no DELETE_COMPLETE event), and the CancelUpdateStack → UPDATE_ROLLBACK_FAILED → ContinueUpdateRollback flow never settles"
+    },
+    {
+     "id": "20261121T200646Z-cloudformation-2-net-new-causes-the-ref-output.md",
+     "title": "2 net-new causes — the Ref/Output of an AWS::SQS::Queue is a real-AWS-host queue URL instead of the URL SQS itself serves, and a replaced AWS::Logs::LogStream is really deleted from the former log group instead of being orphaned"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::Logs::MetricFilter",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261110T165732Z-cloudformation-cloudwatch-logs-a-failed-aws-logs-metricfilter.md",
+     "title": "a failed AWS::Logs::MetricFilter reason omits the `Invalid request provided: <Type>.` prefix and the `(Service: ..., Status Code: 400, Request ID: ...)` suffix"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::Logs::QueryDefinition",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Logs::ResourcePolicy",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261109T143515Z-cloudformation-logs-10-net-new-causes-in-template.md",
+     "title": "10 net-new causes in template validation, replacement, rollback, tagging and the AWS::Logs::ResourcePolicy handler"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::Logs::SubscriptionFilter",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261112T065656Z-cloudformation-lambda-logs-aws-logs-subscriptionfilter-with-a.md",
+     "title": "AWS::Logs::SubscriptionFilter with a Lambda destination that has no invoke permission is created successfully instead of being refused and rolling the stack back (1 cause)"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::MSK::BatchScramSecret",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::MSK::Cluster",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::MSK::ClusterPolicy",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::MSK::Configuration",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::MSK::Replicator",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::MSK::ServerlessCluster",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::MSK::VpcConnection",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Macie::AllowList",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Macie::CustomDataIdentifier",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Macie::FindingsFilter",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Macie::Session",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::MediaConvert::JobTemplate",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::MediaConvert::Preset",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::MediaConvert::Queue",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::MediaLive::Channel",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::MediaLive::Input",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::MediaLive::InputSecurityGroup",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::MediaPackage::Channel",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::MediaPackage::OriginEndpoint",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::MemoryDB::ACL",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::MemoryDB::Cluster",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::MemoryDB::ParameterGroup",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::MemoryDB::SubnetGroup",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::MemoryDB::User",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Neptune::DBInstance",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::NetworkFirewall::Firewall",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::NetworkFirewall::FirewallPolicy",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::NetworkFirewall::LoggingConfiguration",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::NetworkFirewall::RuleGroup",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::NetworkManager::Device",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::NetworkManager::GlobalNetwork",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::NetworkManager::Link",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::NetworkManager::Site",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::OpenSearchServerless::AccessPolicy",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::OpenSearchServerless::Collection",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::OpenSearchServerless::SecurityConfig",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::OpenSearchServerless::SecurityPolicy",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::OpenSearchServerless::VpcEndpoint",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::OpenSearchService::Domain",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Organizations::Account",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Organizations::Organization",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Organizations::OrganizationalUnit",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Organizations::Policy",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Personalize::Solution",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Pinpoint::App",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Pinpoint::Campaign",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Pinpoint::Segment",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Pipes::Pipe",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::QLDB::Ledger",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::QLDB::Stream",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::QuickSight::Analysis",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::QuickSight::Dashboard",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::QuickSight::DataSet",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::QuickSight::DataSource",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::QuickSight::Template",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::QuickSight::Theme",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::RAM::ResourceShare",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::RDS::ClusterSnapshot",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::RDS::DBCluster",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261122T043035Z-cloudformation-rds-3-net-new-causes-dbsubnetgroup-in.md",
+     "title": "3 net-new causes — DBSubnetGroup in-place update answers NotImplemented, a rolled-back DBParameterGroup survives in RDS, and AWS::RDS::DBClusterEndpoint cannot be created"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::RDS::DBClusterEndpoint",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261122T043035Z-cloudformation-rds-3-net-new-causes-dbsubnetgroup-in.md",
+     "title": "3 net-new causes — DBSubnetGroup in-place update answers NotImplemented, a rolled-back DBParameterGroup survives in RDS, and AWS::RDS::DBClusterEndpoint cannot be created"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::RDS::DBClusterParameterGroup",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::RDS::DBInstance",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261109T135215Z-cloudformation-rds-secretsmanager-an-aws-rds-dbinstance-whose.md",
+     "title": "an AWS::RDS::DBInstance whose MasterUsername/MasterUserPassword are {{resolve:secretsmanager:...}} dynamic references fails to create, rolling the stack back"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::RDS::DBParameterGroup",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261201T145506Z-cloudformation-rds-an-aws-rds-dbparametergroup-s-declared.md",
+     "title": "an AWS::RDS::DBParameterGroup's declared Parameters are never reported under Source='user' when the declared value equals the family default, so the deployed group reads back as empty"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::RDS::DBProxy",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::RDS::DBProxyTargetGroup",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::RDS::DBSecurityGroup",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::RDS::DBSnapshot",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::RDS::DBSubnetGroup",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::RDS::GlobalCluster",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::RDS::OptionGroup",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::RUM::AppMonitor",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::Redshift::Cluster",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Redshift::ClusterParameterGroup",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261113T040725Z-cloudformation-redshift-an-invalid-aws-redshift-clusterparametergroup-parametergroupfamily.md",
+     "title": "an invalid AWS::Redshift::ClusterParameterGroup ParameterGroupFamily now rolls the stack back, but the resource failure reason carries the emulator's own wording and HandlerErrorCode InvalidRequest instead of AWS's passed-through Redshift exception with GeneralServiceException (1 cause)"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::Redshift::ClusterSecurityGroup",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Redshift::ClusterSubnetGroup",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Rekognition::Collection",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261122T043035Z-cloudformation-rekognition-a-duplicate-custom-named-aws-rekognition.md",
+     "title": "a duplicate custom-named AWS::Rekognition::Collection produces no NAME_CONFLICT_VALIDATION operation event, so the name-conflict pre-provision validation is invisible"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::Rekognition::Project",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::Rekognition::StreamProcessor",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ResourceGroups::Group",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Route53::CidrCollection",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Route53::DelegationSet",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Route53::HealthCheck",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Route53::HostedZone",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Route53::KeySigningKey",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Route53::RecordSet",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Route53::RecordSetGroup",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Route53::TrafficPolicy",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Route53Resolver::FirewallDomainList",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Route53Resolver::FirewallRuleGroup",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Route53Resolver::FirewallRuleGroupAssociation",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Route53Resolver::ResolverEndpoint",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Route53Resolver::ResolverRule",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Route53Resolver::ResolverRuleAssociation",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::S3::AccessPoint",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::S3::Bucket",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261111T003921Z-cloudformation-s3-sts-a-replaced-aws-s3-bucketpolicy.md",
+     "title": "a replaced AWS::S3::BucketPolicy keeps the old PhysicalResourceId, so the replacement is indistinguishable from an in-place update"
+    },
+    {
+     "id": "20261113T120806Z-cloudformation-s3-a-replacement-update-of-aws-s3.md",
+     "title": "a replacement update of AWS::S3::Bucket is emitted as CREATE_*/DELETE_* events and ignores UpdateReplacePolicy Retain (1 cause)"
+    },
+    {
+     "id": "20261117T143723Z-cloudformation-s3-4-net-new-causes-aws-s3.md",
+     "title": "4 net-new causes — AWS::S3::Bucket AccelerateConfiguration is never applied, an in-place LifecycleConfiguration update rolls the stack back, an unsupported LoggingConfiguration property is accepted instead of rejected, and no S3 website endpoint is published"
+    },
+    {
+     "id": "20261118T131652Z-cloudformation-cloudfront-s3-an-aws-s3-bucket-s.md",
+     "title": "an AWS::S3::Bucket's RegionalDomainName attribute is published as <bucket>.s3.<region>.amazonaws.com, a host the emulator does not serve, so the direct-to-S3 leg of the CFN distribution check is unreachable"
+    },
+    {
+     "id": "20261119T113344Z-cloudformation-ecr-iam-lambda-logs-s3-ss-cloudformation-ecr-iam-lambda-logs-s3-ssm-a.md",
+     "title": "a replacing UpdateStack of a Retain-marked AWS::S3::Bucket issues a real delete (DELETE_IN_PROGRESS/DELETE_FAILED) instead of emitting DELETE_SKIPPED for the retained old bucket"
+    },
+    {
+     "id": "20261129T163350Z-cloudformation-s3-2-net-new-causes-an-unknown.md",
+     "title": "2 net-new causes — an unknown S3 versionId in a change set's TemplateURL is refused with the wrong S3 sentence, and an out-of-enum AWS::S3::Bucket BlockedEncryptionTypes value is accepted so the update reaches UPDATE_COMPLETE"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::S3::BucketPolicy",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261111T003921Z-cloudformation-s3-sts-a-replaced-aws-s3-bucketpolicy.md",
+     "title": "a replaced AWS::S3::BucketPolicy keeps the old PhysicalResourceId, so the replacement is indistinguishable from an in-place update"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::S3::MultiRegionAccessPoint",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::S3::StorageLens",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::S3Tables::Namespace",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::S3Tables::Table",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::S3Tables::TableBucket",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::S3Tables::TableBucketPolicy",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::S3Tables::TablePolicy",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::S3Vectors::Index",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::S3Vectors::VectorBucket",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::SES::ConfigurationSet",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::SES::ReceiptRule",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::SES::ReceiptRuleSet",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::SES::Template",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::SNS::Subscription",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::SNS::Topic",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261111T063459Z-cloudformation-sns-2-net-new-causes-a-refused.md",
+     "title": "2 net-new causes — a refused AWS::SNS::Topic property value emits no stack-level CREATE_FAILED reason, and the resource-handler failure reason omits the \"(Service: …, Status Code: …, Request ID: …)\" segment"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::SNS::TopicInlinePolicy",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::SNS::TopicPolicy",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::SQS::Queue",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261121T105340Z-cloudformation-lambda-sqs-an-aws-sqs-queue-stack.md",
+     "title": "an AWS::SQS::Queue stack output publishes a queue URL on the real-AWS host, disagreeing with the queue URL SQS itself serves"
+    },
+    {
+     "id": "20261121T115114Z-cloudformation-s3-sqs-ssm-a-nested-stack-s.md",
+     "title": "a nested stack's AWS::SQS::Queue URL passed up to the parent Output is a synthesized real-AWS URL, not the URL SQS serves"
+    },
+    {
+     "id": "20261121T115114Z-cloudformation-sqs-ssm-an-aws-sqs-queue-s.md",
+     "title": "an AWS::SQS::Queue's PhysicalResourceId / Ref / stack Output is a synthesized real-AWS queue URL that disagrees with the URL SQS itself serves"
+    },
+    {
+     "id": "20261121T121249Z-cloudformation-sqs-the-aws-sqs-queue-physical-id.md",
+     "title": "the AWS::SQS::Queue physical id (Ref / Output / change-set identifier) is a synthesized real-AWS-host queue URL, not the URL SQS serves"
+    },
+    {
+     "id": "20261121T200646Z-cloudformation-2-net-new-causes-the-ref-output.md",
+     "title": "2 net-new causes — the Ref/Output of an AWS::SQS::Queue is a real-AWS-host queue URL instead of the URL SQS itself serves, and a replaced AWS::Logs::LogStream is really deleted from the former log group instead of being orphaned"
+    },
+    {
+     "id": "20261123T064443Z-cloudformation-sns-sqs-the-queue-url-a-stack.md",
+     "title": "the queue URL a stack publishes for an AWS::SQS::Queue (Ref / PhysicalResourceId / Output) is refused by SQS as AWS.SimpleQueueService.NonExistentQueue, so no CloudFormation-deployed topic-to-queue delivery can be observed"
+    },
+    {
+     "id": "20261123T115828Z-cloudformation-an-updatestack-that-changes-an-aws-sqs.md",
+     "title": "an UpdateStack that changes an AWS::SQS::Queue's VisibilityTimeout in place fails the Queue resource and rolls the stack back, so no stack-update behaviour layered on a successful queue update is reachable"
+    },
+    {
+     "id": "20261123T115828Z-cloudformation-cloudtrail-the-stack-lifecycle-audit-check-never.md",
+     "title": "the stack-lifecycle audit check never reaches its UpdateStack leg — an in-place AWS::SQS::Queue VisibilityTimeout update fails the Queue resource and the stack settles UPDATE_ROLLBACK_COMPLETE"
+    },
+    {
+     "id": "20261124T195017Z-cloudformation-sqs-2-net-new-causes-a-forced.md",
+     "title": "2 net-new causes — a forced continue-update-rollback ends UPDATE_ROLLBACK_FAILED instead of UPDATE_ROLLBACK_COMPLETE, and an SQS service error relayed by the AWS::SQS::QueuePolicy handler is classified InvalidRequest instead of GeneralServiceException"
+    },
+    {
+     "id": "20261126T173230Z-cloudformation-iam-sqs-a-denied-tagging-call-in.md",
+     "title": "a denied tagging call in the AWS::SQS::Queue handler is reported as bare AccessDenied, without CloudFormation's tagging-permission wrapper or HandlerErrorCode UnauthorizedTaggingOperation"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::SQS::QueueInlinePolicy",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::SQS::QueuePolicy",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::SSM::Association",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::SSM::Document",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::SSM::MaintenanceWindow",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261115T073242Z-cloudformation-ec2-ssm-2-net-new-causes-aws.md",
+     "title": "2 net-new causes — AWS::SSM::MaintenanceWindowTask is an unrecognized resource type, and SSM DescribeInstanceInformation ignores tag:<key> filters"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::SSM::Parameter",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::SSM::PatchBaseline",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261111T133150Z-cloudformation-ec2-ssm-2-net-new-causes-a.md",
+     "title": "2 net-new causes — a stack declaring AWS::SSM::PatchBaseline rolls back, and deleting an SSM::Association stack ends DELETE_FAILED"
+    },
+    {
+     "id": "20261113T232314Z-cloudformation-ssm-2-net-new-causes-a-cfn.md",
+     "title": "2 net-new causes — a CFN-created AWS::SSM::PatchBaseline is invisible to DescribePatchBaselines, and rollback emits DELETE_IN_PROGRESS for a resource the handler never provisioned"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::SSM::ResourceDataSync",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::SSO::Assignment",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::SSO::InstanceAccessControlAttributeConfiguration",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::SSO::PermissionSet",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::SageMaker::Domain",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261123T150355Z-cloudformation-ec2-iam-sagemaker-an-aws-sagemaker-domain.md",
+     "title": "an AWS::SageMaker::Domain with an out-of-enum AppNetworkAccessType rolls the stack back but DescribeEvents emits no VALIDATION_ERROR OperationEvent"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::SageMaker::Endpoint",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::SageMaker::EndpointConfig",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::SageMaker::Model",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::SageMaker::ModelPackageGroup",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::SageMaker::NotebookInstance",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::SageMaker::NotebookInstanceLifecycleConfig",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::SageMaker::Pipeline",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::SageMaker::UserProfile",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::Scheduler::Schedule",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Scheduler::ScheduleGroup",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::SecretsManager::ResourcePolicy",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::SecretsManager::RotationSchedule",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::SecretsManager::Secret",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261113T072129Z-cloudformation-rds-secretsmanager-aws-secretsmanager-secrettargetattachment-is-inert.md",
+     "title": "AWS::SecretsManager::SecretTargetAttachment is inert — Ref/GetAtt Id return a generated physical id instead of the secret ARN, and the target's connection details are never merged into the secret (2 causes)"
+    },
+    {
+     "id": "20261117T143604Z-cloudformation-secretsmanager-2-net-new-causes-the-colliding.md",
+     "title": "2 net-new causes — the colliding-secret-name handler reason uses HandlerErrorCode InvalidRequest and drops the AWS SDK diagnostic, and an in-place (Tags-only) update of AWS::SecretsManager::Secret answers NotImplemented"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::SecretsManager::SecretTargetAttachment",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::SecurityHub::Hub",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Serverless::Api",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Serverless::Application",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Serverless::Function",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Serverless::HttpApi",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Serverless::LayerVersion",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Serverless::SimpleTable",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Serverless::StateMachine",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Serverless::WebSocketApi",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ServiceCatalog::CloudFormationProduct",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ServiceCatalog::Portfolio",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ServiceCatalog::PortfolioProductAssociation",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ServiceCatalogAppRegistry::Application",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ServiceCatalogAppRegistry::AttributeGroup",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ServiceDiscovery::HttpNamespace",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ServiceDiscovery::Instance",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ServiceDiscovery::PrivateDnsNamespace",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ServiceDiscovery::PublicDnsNamespace",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::ServiceDiscovery::Service",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Shield::Protection",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Shield::ProtectionGroup",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Signer::ProfilePermission",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Signer::SigningProfile",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::StepFunctions::Activity",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::StepFunctions::StateMachine",
+   "level": "partial",
+   "notes": "CloudFormation creates it in the service that owns it.",
+   "issues": [
+    {
+     "id": "20261117T143723Z-cloudformation-s3-stepfunctions-aws-stepfunctions-statemachine-definitions3location-is.md",
+     "title": "AWS::StepFunctions::StateMachine DefinitionS3Location is never read from S3 — the resource is refused with an emulator-authored InvalidRequest instead of fetching the object"
+    },
+    {
+     "id": "20261119T062349Z-cloudformation-stepfunctions-the-create-failed-reason-for-a.md",
+     "title": "the CREATE_FAILED reason for a rejected AWS::StepFunctions::StateMachine omits the (Service, Status Code, Request ID) envelope of the wrapped service error"
+    }
+   ]
+  },
+  {
+   "resourceType": "AWS::StepFunctions::StateMachineAlias",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::StepFunctions::StateMachineVersion",
+   "level": "works",
+   "notes": "CloudFormation creates it in the service that owns it."
+  },
+  {
+   "resourceType": "AWS::Timestream::Database",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Timestream::Table",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Transfer::Agreement",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Transfer::Certificate",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Transfer::Connector",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Transfer::Profile",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Transfer::Server",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Transfer::User",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::Transfer::Workflow",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::VpcLattice::Listener",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::VpcLattice::Service",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::VpcLattice::TargetGroup",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::WAF::ByteMatchSet",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::WAF::IPSet",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::WAF::Rule",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::WAF::SizeConstraintSet",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::WAF::SqlInjectionMatchSet",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::WAF::WebACL",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::WAF::XssMatchSet",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::WAFRegional::ByteMatchSet",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::WAFRegional::GeoMatchSet",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::WAFRegional::IPSet",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::WAFRegional::RateBasedRule",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::WAFRegional::RegexPatternSet",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::WAFRegional::Rule",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::WAFRegional::SizeConstraintSet",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::WAFRegional::SqlInjectionMatchSet",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::WAFRegional::WebACL",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::WAFRegional::WebACLAssociation",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::WAFRegional::XssMatchSet",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::WAFv2::IPSet",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::WAFv2::RegexPatternSet",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::WAFv2::RuleGroup",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::WAFv2::WebACL",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::WAFv2::WebACLAssociation",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::WorkSpaces::ConnectionAlias",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::WorkSpaces::Workspace",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::XRay::Group",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  },
+  {
+   "resourceType": "AWS::XRay::SamplingRule",
+   "level": "none",
+   "notes": "Accepted, but nothing is created: the release leaves it declared-only."
+  }
  ]
 }

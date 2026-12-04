@@ -124,6 +124,7 @@ In another shell, from your CDK app:
 
 ```sh
 cdk synth --quiet --output synth.out
+slipwork cdk check synth.out          # what the emulator's release doesn't fully cover
 slipwork cdk strip synth.out cdk.stripped
 
 # Point the AWS and CDK CLIs at the emulator, never at real AWS.
@@ -135,6 +136,11 @@ export NODE_EXTRA_CA_CERTS=$run/ca.pem   # the CDK CLI ignores ca_bundle in the 
 cdk bootstrap "aws://$(aws sts get-caller-identity --query Account --output text)/$(aws configure get region)" --app cdk.stripped
 cdk deploy --app cdk.stripped
 ```
+
+`slipwork cdk check` lists every resource in the app against the release's own CloudFormation:
+custom resources first (they depend on their providers, and the release has known issues open
+about them), then resources it accepts but doesn't create, then resource types with known issues
+open. It exits 3 when anything isn't fully covered.
 
 `slipwork cdk strip` copies a synthesized `cdk.out` without its custom resources (`Custom::*`,
 `AWS::CloudFormation::CustomResource`), which the emulator can't run yet: its CloudFormation either

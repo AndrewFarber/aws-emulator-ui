@@ -97,6 +97,23 @@ if [[ "$MODE" == strip ]]; then
   app="$WORK/cdk.out"
 fi
 
+# What the release is expected to struggle with, for reading a failure below
+# against. It exits 3 when anything isn't fully covered; that's not a failure.
+echo "== slipwork cdk check"
+check_rc=0
+SLIPWORK_INSTANCE="$PORT" "$SLIPWORK" cdk check "$app" >"$WORK/check.log" 2>&1 || check_rc=$?
+sed -n '/^Custom resources/,/^$/p; /^Not created/,/^$/p' "$WORK/check.log"
+if [[ "$MODE" == strip ]]; then
+  check "cdk check finds no custom resources after strip" "" "$(grep '^Custom resources' "$WORK/check.log" || true)"
+else
+  check "cdk check names the custom resources" "Custom resources (4), partial" \
+    "$(grep -o '^Custom resources ([0-9]*), [a-z]*' "$WORK/check.log" || true)"
+fi
+[[ "$check_rc" == 0 || "$check_rc" == 3 ]] || {
+  cat "$WORK/check.log"
+  exit 1
+}
+
 account=$(aws sts get-caller-identity --query Account --output text)
 region=$(aws configure get region)
 echo "== cdk bootstrap aws://$account/$region"

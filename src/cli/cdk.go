@@ -14,7 +14,7 @@ func newCdkCmd() *cobra.Command {
 		Use:   "cdk",
 		Short: "Prepare CDK apps for deploying into AWS Emulator",
 	}
-	cmd.AddCommand(newCdkStripCmd())
+	cmd.AddCommand(newCdkStripCmd(), newCdkCheckCmd())
 	return cmd
 }
 

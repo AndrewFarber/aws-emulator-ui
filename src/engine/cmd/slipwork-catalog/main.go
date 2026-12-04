@@ -1,8 +1,8 @@
 // Command slipwork-catalog extracts AWS Emulator catalogs. `just catalog`
 // runs it; see scripts/catalog.sh.
 //
-//	slipwork-catalog folders
-//	    prints the service folders to check out, one per line
+//	slipwork-catalog paths
+//	    prints the paths of the source to check out, one per line
 //	slipwork-catalog extract -version V -commit C -source DIR [-manifest F -fidelity T] -out DIR
 //	    writes the release's catalog to DIR/V/
 package main
@@ -11,9 +11,7 @@ import (
 	"flag"
 	"fmt"
 	"log"
-	"maps"
 	"os"
-	"slices"
 
 	"github.com/AndrewFarber/slipwork/src/engine/drivers/awsemulator"
 	"github.com/AndrewFarber/slipwork/src/engine/drivers/awsemulator/extract"
@@ -24,12 +22,12 @@ func main() {
 	log.SetFlags(0)
 	log.SetPrefix("slipwork-catalog: ")
 	if len(os.Args) < 2 {
-		log.Fatal("usage: slipwork-catalog folders | extract [flags]")
+		log.Fatal("usage: slipwork-catalog paths | extract [flags]")
 	}
 	switch os.Args[1] {
-	case "folders":
-		for _, folder := range slices.Sorted(maps.Values(extract.Folders)) {
-			fmt.Println(folder)
+	case "paths":
+		for _, path := range extract.SourcePaths() {
+			fmt.Println(path)
 		}
 	case "extract":
 		if err := runExtract(os.Args[2:]); err != nil {

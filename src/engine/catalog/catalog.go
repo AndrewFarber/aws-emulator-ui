@@ -38,6 +38,9 @@ type Catalog struct {
 	Fidelity string `json:"fidelity,omitempty"`
 	// Services are ordered by ID.
 	Services []ServiceCoverage `json:"services"`
+	// ResourceTypes are the resource types the release recognises, ordered by
+	// name; empty when the catalog doesn't cover resource types.
+	ResourceTypes []ResourceTypeCoverage `json:"resourceTypes,omitempty"`
 }
 
 // ServiceCoverage is one service's coverage in a release.
@@ -79,4 +82,15 @@ type RefusedInput struct {
 	Location model.Location `json:"location"`
 	// Name is the header or parameter, when the instance named it.
 	Name string `json:"name,omitempty"`
+}
+
+// ResourceTypeCoverage is how well one release supports one resource type,
+// such as "AWS::S3::Bucket" (rule 14). It has no instance field (rule 5).
+type ResourceTypeCoverage struct {
+	ResourceType string `json:"resourceType"`
+	Level        Level  `json:"level"`
+	// Notes say what the release does with the resource type.
+	Notes string `json:"notes,omitempty"`
+	// Issues are the product's known issues for it, still open in this release.
+	Issues []Issue `json:"issues,omitempty"`
 }

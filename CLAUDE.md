@@ -1,7 +1,8 @@
 # Slipwork
 
 Slipwork runs local AWS emulators and shows what they can do. It ships as a developer CLI
-(`slipwork`: `instances`, `start`, `call`, `cdk strip`) and an Electron desktop app, both built on
+(`slipwork`: `instances`, `start`, `services`, `describe`, `call`, `cdk check`, `cdk strip`) and an
+Electron desktop app, both built on
 one Go engine; the app runs it as `slipwork-engine` and talks JSON-RPC over stdio. S3 is the first
 service in the app.
 
@@ -9,6 +10,8 @@ service in the app.
 emulator can't run yet, for deploying with the official CDK CLI (`cdk`) through the emulator's
 CloudFormation. That CloudFormation has been seen both failing the deploy on a custom resource
 timeout and skipping them silently while reporting success, so don't trust a green deploy.
+`slipwork cdk check` reports what an app needs that the release doesn't fully cover, from the
+catalog's resource types.
 
 ## Ontology (binding)
 
@@ -50,7 +53,7 @@ If a change needs a concept or rule it doesn't have, stop and ask to change the 
       `Process` (runs one as a child, `process_<os>.go` per platform), discovery, and the
       embedded `catalogs/<version>/` (generated; don't edit)
     - `drivers/awsemulator/extract/`: the catalog extractor `just catalog` runs
-    - `cdk/`: cloud-assembly handling (`strip.go` + tests)
+    - `cdk/`: cloud-assembly handling (`strip.go`, `check.go` + tests)
     - `wiring/`: the engine with every driver and invoker; `typegen/`: the TypeScript types
     - `cmd/slipwork-engine/` (what the app runs), `cmd/slipwork-typegen/` (`just types`),
       `cmd/slipwork-catalog/` (`just catalog`, through `scripts/catalog.sh`)
@@ -171,6 +174,10 @@ When reporting, list which checks ran and their results. Never claim a check you
   stub or an unwired operation is none; an implemented one is partial while a known issue for it is
   open in `issues/things-that-do-not-work/`, otherwise works. Verified needs published fidelity
   results, which don't exist yet. Never set a level by hand; change the extractor and re-extract.
+  Resource types (rule 14) come from the release's CloudFormation source: recognised types from
+  `AWS_RESOURCE_TYPES` in `resource_types.rs`, created types from every type the provisioner and
+  provisioning modules name (a heuristic: a type merely mentioned there counts as created), and
+  open issues by title.
 - **Unions**: the AWS SDK writes each union as an interface, so `invoke/aws/unions.go` lists their
   variants. `TestUnionsCoverEveryOperation` fails when an SDK update, or a new service, adds one.
 - **Bumping the CDK CLI**: follow the comment at the top of `nix/aws-cdk.nix`. Bump it whenever

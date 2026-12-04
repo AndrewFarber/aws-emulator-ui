@@ -102,12 +102,17 @@ func Extract(in Input) (Result, error) {
 		if service.ID != id {
 			return Result{}, fmt.Errorf("%s: the model in %s is for %q", id, folder, service.ID)
 		}
-		coverage, err := serviceCoverage(folder, service, tests, issues[id])
+		coverage, err := serviceCoverage(folder, service, tests, issuesByOperation(issues, id))
 		if err != nil {
 			return Result{}, fmt.Errorf("%s: %w", id, err)
 		}
 		result.Catalog.Services = append(result.Catalog.Services, coverage)
 		result.Models = append(result.Models, service)
+	}
+
+	result.Catalog.ResourceTypes, err = readResourceTypes(in.Source, issues)
+	if err != nil {
+		return Result{}, fmt.Errorf("resource types: %w", err)
 	}
 	return result, nil
 }
@@ -344,36 +349,57 @@ func sentence(text string) string {
 }
 
 // issueTitle is an issue's title line: "# s3: GetObject ignores Range (1 cause)".
-var issueTitle = regexp.MustCompile(`^# ([a-z0-9-]+): (.+)$`)
+// An issue across services names them all: "# cloudformation__s3: …".
+var issueTitle = regexp.MustCompile(`^# ([a-z0-9_-]+): (.+)$`)
 
-// readOpenIssues reads the issues still open in the release, by service and
-// operation. An issue names its service in its title and its operations in
-// an "## Operation" section, separated by " / " or ", ".
-func readOpenIssues(dir string) (map[model.ServiceID]map[string][]catalog.Issue, error) {
+// issueSummary is one open issue: its file, the service its title names,
+// its title, and the operations it names.
+type issueSummary struct {
+	id         string
+	service    string
+	title      string
+	operations []string
+}
+
+// readOpenIssues reads the issues still open in the release. An issue names
+// its service in its title and its operations in an "## Operation" section,
+// separated by " / " or ", ". Issues without such a title are skipped.
+func readOpenIssues(dir string) ([]issueSummary, error) {
 	files, err := filepath.Glob(filepath.Join(dir, "*.md"))
 	if err != nil {
 		return nil, err
 	}
-	issues := map[model.ServiceID]map[string][]catalog.Issue{}
+	var issues []issueSummary
 	for _, file := range files {
 		service, title, operations, err := readIssue(file)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}
-		if _, wanted := Folders[service]; !wanted {
+		if title == "" {
 			continue
 		}
-		if issues[service] == nil {
-			issues[service] = map[string][]catalog.Issue{}
-		}
-		for _, operation := range operations {
-			issues[service][operation] = append(issues[service][operation], catalog.Issue{
-				ID:    filepath.Base(file),
-				Title: title,
-			})
-		}
+		issues = append(issues, issueSummary{
+			id:         filepath.Base(file),
+			service:    string(service),
+			title:      title,
+			operations: operations,
+		})
 	}
 	return issues, nil
+}
+
+// issuesByOperation returns one service's open issues, by operation.
+func issuesByOperation(issues []issueSummary, service model.ServiceID) map[string][]catalog.Issue {
+	byOperation := map[string][]catalog.Issue{}
+	for _, issue := range issues {
+		if issue.service != string(service) {
+			continue
+		}
+		for _, operation := range issue.operations {
+			byOperation[operation] = append(byOperation[operation], catalog.Issue{ID: issue.id, Title: issue.title})
+		}
+	}
+	return byOperation
 }
 
 func readIssue(file string) (model.ServiceID, string, []string, error) {
