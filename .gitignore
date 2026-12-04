@@ -1,5 +1,7 @@
 # slipwork dev wrapper binary, e2e work dirs
 /.slipwork/
+# `go build ./src/cli` without -o names the binary after its folder
+/cli
 
 # Nix: `nix build` result links (repo root only; an unanchored `result-*`
 # also matched files like node_modules/execa/types/return/result-all.d.ts)

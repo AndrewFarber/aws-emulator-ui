@@ -125,6 +125,9 @@ if ((deploy_rc == 0)); then
   fn=$(aws lambda list-functions --query "Functions[?contains(FunctionName,'GreeterFn')].FunctionName | [0]" --output text)
 
   check "bucket exists" "ok" "$(aws s3api head-bucket --bucket "$bucket" >/dev/null 2>&1 && echo ok)"
+  check "slipwork call sees the bucket" "$bucket" \
+    "$("$SLIPWORK" call --instance "$PORT" s3 ListBuckets 2>&1 |
+      jq -r --arg name "$bucket" '.Buckets[] | select(.Name == $name) | .Name' 2>&1)"
   check "table exists" "ACTIVE" \
     "$(aws dynamodb describe-table --table-name "$table" --query Table.TableStatus --output text 2>&1)"
   aws lambda invoke --function-name "$fn" --cli-binary-format raw-in-base64-out \

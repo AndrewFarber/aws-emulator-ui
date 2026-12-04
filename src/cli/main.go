@@ -2,6 +2,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"runtime/debug"
@@ -24,18 +25,33 @@ func init() {
 }
 
 func main() {
-	if err := newRootCmd().Execute(); err != nil {
-		os.Exit(1)
+	os.Exit(run(newRootCmd()))
+}
+
+// run executes root and returns the exit code.
+func run(root *cobra.Command) int {
+	failed, err := root.ExecuteContextC(context.Background())
+	if err != nil && failed == root {
+		// The root command only picks a subcommand, so its own errors (an
+		// unknown command) are bad usage.
+		err = usageError(err)
 	}
+	return exitCode(err)
 }
 
 func newRootCmd() *cobra.Command {
 	root := &cobra.Command{
 		Use:          "slipwork",
-		Short:        "Run AWS Emulator locally and prepare CDK apps to deploy into it",
+		Short:        "Run AWS Emulator locally, call it, and prepare CDK apps to deploy into it",
 		SilenceUsage: true,
 	}
+	root.SetFlagErrorFunc(func(_ *cobra.Command, err error) error {
+		return usageError(err)
+	})
 	root.AddCommand(
+		newInstancesCmd(),
+		newStartCmd(),
+		newCallCmd(),
 		newCdkCmd(),
 		newUICmd(),
 		&cobra.Command{
