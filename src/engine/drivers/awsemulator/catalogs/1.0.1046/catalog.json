@@ -883,6 +883,174 @@
      "tests": 0
     }
    ]
+  },
+  {
+   "service": "sqs",
+   "name": "Amazon Simple Queue Service",
+   "operations": [
+    {
+     "operation": "AddPermission",
+     "level": "works",
+     "notes": "Grants the principals a request names the actions it names on the queue its `QueueUrl` addresses, under the `Label` that identifies the permission — once the policies in force let this caller change who may reach that queue.",
+     "tests": 18
+    },
+    {
+     "operation": "CancelMessageMoveTask",
+     "level": "works",
+     "notes": "This operation stops the message movement task a handle names: the messages it has not delivered yet go back to its source queue, the ones it has already delivered stay in the destination queue, and it answers with how many of them had been moved.",
+     "tests": 7
+    },
+    {
+     "operation": "ChangeMessageVisibility",
+     "level": "works",
+     "notes": "Moves the instant one message of a queue becomes visible again, resolving the message through the receipt handle a receive handed the caller.",
+     "tests": 64
+    },
+    {
+     "operation": "ChangeMessageVisibilityBatch",
+     "level": "works",
+     "notes": "This operation applies `crate::state::Queue::change_visibility` — the same change `ChangeMessageVisibility` makes — once per entry, and reports each entry under `Successful` or `Failed` with that entry's own refusal.",
+     "tests": 16
+    },
+    {
+     "operation": "CreateQueue",
+     "level": "partial",
+     "notes": "Allocates a queue in `crate::state::ComAmazonawsSqsAmazonsqsState::queues` and answers with the url a client addresses it by.",
+     "tests": 2562,
+     "issues": [
+      {
+       "id": "20261111T110051Z-sqs-2-net-new-causes-createqueue-publishes-a.md",
+       "title": "2 net-new causes — CreateQueue publishes a QueueUrl on a real-AWS host the emulator does not serve, and a queue is capped at 1000 messages with an unmodeled OverLimit refusal"
+      }
+     ]
+    },
+    {
+     "operation": "DeleteMessage",
+     "level": "works",
+     "notes": "This operation removes the message a receipt handle refers to from the queue in `crate::state`, permanently.",
+     "tests": 1812
+    },
+    {
+     "operation": "DeleteMessageBatch",
+     "level": "works",
+     "notes": "Deletes up to ten messages from one queue, reporting the outcome per entry.",
+     "tests": 98
+    },
+    {
+     "operation": "DeleteQueue",
+     "level": "works",
+     "notes": "This operation removes the queue and everything it holds from `crate::state`.",
+     "tests": 2609
+    },
+    {
+     "operation": "GetQueueAttributes",
+     "level": "works",
+     "notes": "Reports the attributes of the queue a `QueueUrl` addresses, projected from the stored `crate::state::Queue` by `crate::state::Queue::reported_attributes`.",
+     "tests": 2452
+    },
+    {
+     "operation": "GetQueueUrl",
+     "level": "works",
+     "notes": "Reports the url of the queue named `QueueName`, as the create that allocated it minted it — the same url on every call, which is what lets a client that knows only the name address the queue.",
+     "tests": 215
+    },
+    {
+     "operation": "ListDeadLetterSourceQueues",
+     "level": "works",
+     "notes": "The queues whose `RedrivePolicy` names the addressed queue as their dead-letter target, projected from `crate::state` rather than stored anywhere of its own: a source queue is one whose CURRENT `RedrivePolicy` points here, so a policy set at create, changed by `SetQueueAttributes` or left naming another queue is reflected by the very next listing, and a queue that is deleted stops being a source with its record.",
+     "tests": 13
+    },
+    {
+     "operation": "ListMessageMoveTasks",
+     "level": "works",
+     "notes": "This operation reports the message movement tasks `StartMessageMoveTask` recorded in `crate::state` under the source queue the request names, most recent first.",
+     "tests": 26
+    },
+    {
+     "operation": "ListQueueTags",
+     "level": "works",
+     "notes": "Reports the tag map stored on the queue's `crate::state::Queue` record — what `CreateQueue`'s `tags` and every later `TagQueue` wrote, and nothing else.",
+     "tests": 46
+    },
+    {
+     "operation": "ListQueues",
+     "level": "works",
+     "notes": "This operation answers with the urls of the queues actually held in `crate::state`, prefix-filtered and paginated.",
+     "tests": 68
+    },
+    {
+     "operation": "PurgeQueue",
+     "level": "works",
+     "notes": "Empties the queue the request names: every message it holds goes, whatever that message's visibility, and so does every receipt handle naming one, every batch a `ReceiveRequestAttemptId` remembers and every deduplication token that would have suppressed a resend.",
+     "tests": 15
+    },
+    {
+     "operation": "ReceiveMessage",
+     "level": "partial",
+     "notes": "This operation hands out the queue's currently visible messages from `crate::state`, makes each one invisible for the effective visibility timeout and mints a receipt handle per delivery.",
+     "tests": 2133,
+     "issues": [
+      {
+       "id": "20261127T085526Z-sqs-a-delivered-sns-notification-envelope-announces-signingcerturl.md",
+       "title": "a delivered SNS notification envelope announces SigningCertURL/UnsubscribeURL at an authority the receiving client is not reached on (1 cause)"
+      }
+     ]
+    },
+    {
+     "operation": "RemovePermission",
+     "level": "works",
+     "notes": "\"Revokes any permissions in the queue policy that matches the specified Label parameter\": the statement whose `Sid` is that label goes out of the queue's `Policy` attribute and every other statement stays, through `crate::state::Queue::revoke_permission` — once the policies in force let this caller change who may reach that queue.",
+     "tests": 13
+    },
+    {
+     "operation": "SendMessage",
+     "level": "partial",
+     "notes": "This operation appends a message to the queue's arrival-order deque in `crate::state` and answers with its id and content digests.",
+     "tests": 621,
+     "issues": [
+      {
+       "id": "20261203T050924Z-sqs-a-queue-policy-deny-gated-on-aws.md",
+       "title": "a queue-policy Deny gated on aws:PrincipalOrgID = ${aws:ResourceOrgID} refuses a principal of the queue's own organization — SendMessage stays AccessDenied for the whole budget, so the org-perimeter and aws:PrincipalIsAWSService variants are never reached"
+      }
+     ]
+    },
+    {
+     "operation": "SendMessageBatch",
+     "level": "works",
+     "notes": "Appends up to ten messages to one queue's arrival-order deque in `crate::state`, reporting the outcome of each one individually.",
+     "tests": 71
+    },
+    {
+     "operation": "SetQueueAttributes",
+     "level": "partial",
+     "notes": "Changes the configuration attributes of the queue a `QueueUrl` addresses: the supplied names replace the values the stored `crate::state::Queue` carries for them, every other attribute keeps the value it had, and the queue's `LastModifiedTimestamp` moves to now.",
+     "tests": 1196,
+     "issues": [
+      {
+       "id": "20261203T050924Z-sqs-setqueueattributes-stores-a-queue-policy-whose-action.md",
+       "title": "SetQueueAttributes stores a queue Policy whose Action is outside SQS's action list (partial wildcards, SendMessageBatch, unknown names, bare \"*\") with HTTP 200 instead of refusing it with InvalidParameterValue"
+      }
+     ]
+    },
+    {
+     "operation": "StartMessageMoveTask",
+     "level": "works",
+     "notes": "This operation records a task that moves the messages of the source dead-letter queue into the destination queue at the rate it was started at, sizes it over the depth the source queue has at that instant, and answers with the handle the task is recorded under in `crate::state`.",
+     "tests": 25
+    },
+    {
+     "operation": "TagQueue",
+     "level": "works",
+     "notes": "Adds cost allocation tags to one queue, as an UPSERT over the tag map stored on that queue's `crate::state::Queue` record: \"A new tag with a key identical to that of an existing tag overwrites the existing tag\", and every key the request does not name keeps the value it had.",
+     "tests": 45
+    },
+    {
+     "operation": "UntagQueue",
+     "level": "works",
+     "notes": "Removes the tags `TagKeys` names from the queue's one tag map — the inverse of `TagQueue`, which upserts into it, and read back by `ListQueueTags`.",
+     "tests": 13
+    }
+   ]
   }
  ],
  "resourceTypes": [

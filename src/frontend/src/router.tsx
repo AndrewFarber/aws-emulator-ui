@@ -7,6 +7,8 @@ import { InstancesPage } from "@/features/instances/instances-page"
 import { BucketsPage } from "@/features/s3/buckets-page"
 import { ObjectsPage } from "@/features/s3/objects-page"
 import { SettingsPage } from "@/features/s3/settings/settings-page"
+import { QueuePage } from "@/features/sqs/queue-page"
+import { QueuesPage } from "@/features/sqs/queues-page"
 
 // Code-based routes: the instances, the catalog (what each service covers,
 // with a call to any operation), then each service's own UI. Add one here,
@@ -60,6 +62,18 @@ const settingsRoute = createRoute({
   component: SettingsPage,
 })
 
+const queuesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/sqs",
+  component: QueuesPage,
+})
+
+const queueRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/sqs/$queue",
+  component: QueuePage,
+})
+
 const catalogRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/catalog",
@@ -87,6 +101,8 @@ const routeTree = rootRoute.addChildren([
   bucketsRoute,
   objectsRoute,
   settingsRoute,
+  queuesRoute,
+  queueRoute,
 ])
 
 export const router = createRouter({ routeTree })

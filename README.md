@@ -11,10 +11,12 @@ Slipwork comes as two tools on one Go engine:
 - **The desktop app** (Electron), which starts and stops instances, shows their logs, shows what a
   release covers and calls any operation through a form built from its schema, and works with S3:
   create and delete buckets, upload, download and delete objects, and edit every bucket setting
-  the emulator implements.
+  the emulator implements; and with SQS: create, purge and delete queues, send messages, and
+  receive and delete them as a consumer would.
 
 > [!NOTE]
-> Early days: S3 is the only service in the app so far, and the app's UI is built on a beta UI SDK.
+> Early days: S3 and SQS are the services Slipwork knows so far, and the app's UI is built on a
+> beta UI SDK.
 
 ## Install
 

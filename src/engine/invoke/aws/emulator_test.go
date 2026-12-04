@@ -9,6 +9,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -191,6 +192,60 @@ func TestGenericCallsAgainstARealInstance(t *testing.T) {
 		filter, _ := configuration["Filter"].(map[string]any)
 		if filter["Prefix"] != "logs/" {
 			t.Errorf("GetBucketAnalyticsConfiguration = %v, want Filter {\"Prefix\": \"logs/\"}", got)
+		}
+	})
+
+	// Phase 5's check: a second service, over another wire protocol (SQS
+	// speaks JSON, S3 XML), through the same generic call.
+	t.Run("SQS goes through the same generic call", func(t *testing.T) {
+		sqs := func(operation, input string) map[string]any {
+			t.Helper()
+			result, err := caller.Call(context.Background(), invoke.Call{
+				Instance: callee, Service: "sqs", Operation: operation, Input: json.RawMessage(input),
+			})
+			if err != nil {
+				t.Fatalf("%s: %v", operation, err)
+			}
+			var output map[string]any
+			if err := json.Unmarshal(result.Output, &output); err != nil {
+				t.Fatalf("%s output %s: %v", operation, result.Output, err)
+			}
+			return output
+		}
+
+		created := sqs("CreateQueue", `{"QueueName":"generic","Attributes":{"VisibilityTimeout":"5"}}`)
+		url, _ := created["QueueUrl"].(string)
+		if !strings.HasSuffix(url, "/generic") {
+			t.Fatalf("CreateQueue = %v, want the queue's URL", created)
+		}
+		queue := `"QueueUrl":` + strconv.Quote(url)
+
+		sqs("SendMessage", `{`+queue+`,"MessageBody":"hello","MessageAttributes":{"team":{"DataType":"String","StringValue":"x"}}}`)
+		received := sqs("ReceiveMessage", `{`+queue+`,"MaxNumberOfMessages":10,"MessageAttributeNames":["All"]}`)
+		messages, _ := received["Messages"].([]any)
+		if len(messages) != 1 {
+			t.Fatalf("ReceiveMessage = %v, want the one message", received)
+		}
+		message := messages[0].(map[string]any)
+		attributes, _ := message["MessageAttributes"].(map[string]any)
+		team, _ := attributes["team"].(map[string]any)
+		if message["Body"] != "hello" || team["StringValue"] != "x" {
+			t.Errorf("message = %v, want body hello and attribute team=x", message)
+		}
+
+		handle, _ := message["ReceiptHandle"].(string)
+		sqs("DeleteMessage", `{`+queue+`,"ReceiptHandle":`+strconv.Quote(handle)+`}`)
+		counts := sqs("GetQueueAttributes", `{`+queue+`,"AttributeNames":["All"]}`)
+		values, _ := counts["Attributes"].(map[string]any)
+		if values["ApproximateNumberOfMessages"] != "0" || values["ApproximateNumberOfMessagesNotVisible"] != "0" || values["VisibilityTimeout"] != "5" {
+			t.Errorf("attributes after delete = %v, want an empty queue with VisibilityTimeout 5", values)
+		}
+
+		sqs("PurgeQueue", `{`+queue+`}`)
+		sqs("DeleteQueue", `{`+queue+`}`)
+		listed := sqs("ListQueues", `{}`)
+		if urls, _ := listed["QueueUrls"].([]any); len(urls) != 0 {
+			t.Errorf("ListQueues after DeleteQueue = %v", listed)
 		}
 	})
 

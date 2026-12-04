@@ -85,3 +85,33 @@ func TestS3Coverage(t *testing.T) {
 		}
 	}
 }
+
+// TestEveryServiceLoads describes every service the pinned release's catalog
+// has, and reads every operation's schemas: a service added to the extractor
+// (Phase 5 added SQS) needs nothing else to be described.
+func TestEveryServiceLoads(t *testing.T) {
+	store := catalog.NewStore(map[instance.Product]fs.FS{Product: Catalogs()})
+	status := instance.Status{Product: Product, Release: pinnedRelease(t), ReleaseBasis: instance.Known}
+
+	var listed []string
+	for _, summary := range store.ListServices(status, nil).Services {
+		listed = append(listed, string(summary.Service))
+		description, err := store.DescribeService(status, summary.Service, nil)
+		if err != nil {
+			t.Errorf("%s: %v", summary.Service, err)
+			continue
+		}
+		if len(description.Operations) != summary.Operations || summary.Operations == 0 {
+			t.Errorf("%s: %d operations described, %d counted", summary.Service, len(description.Operations), summary.Operations)
+		}
+		for _, operation := range description.Operations {
+			ids := []model.SchemaID{operation.Input, operation.Output}
+			if _, err := store.Schemas(status.Release, summary.Service, ids); err != nil {
+				t.Errorf("%s %s: %v", summary.Service, operation.Name, err)
+			}
+		}
+	}
+	if want := []string{"s3", "sqs"}; !slices.Equal(listed, want) {
+		t.Errorf("services = %v, want %v", listed, want)
+	}
+}

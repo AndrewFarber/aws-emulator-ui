@@ -58,7 +58,7 @@ buildGoModule (finalAttrs: {
     ];
   };
 
-  vendorHash = "sha256-HYWG70U9+Wr3XCcNYr36Xq5qaN1eAHmBkWNqP75i4sg=";
+  vendorHash = "sha256-I3WRV8xDA0NIX7Dc2T1SdUHWQGqdxwi7x9sMUxNZNCE=";
 
   subPackages = [
     "src/cli"

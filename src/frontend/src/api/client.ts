@@ -151,3 +151,146 @@ export const services = {
   call: (instance: string, service: string, operation: string, input: unknown) =>
     invoke("call", { instance, service, operation, input }),
 }
+
+/** A queue: its name, and the URL every SQS call addresses it by. */
+export type Queue = { name: string; url: string }
+
+/** A queue's message counts and settings, from its attributes. */
+export type QueueDetails = {
+  arn: string
+  fifo: boolean
+  /** Messages ready to receive, in flight (received, not deleted) and delayed. */
+  available: number
+  inFlight: number
+  delayed: number
+  visibilityTimeout: number
+  retentionSeconds: number
+}
+
+export type Message = {
+  id: string
+  body: string
+  /** What deleting or changing the visibility of this receipt takes. */
+  receiptHandle: string
+  attributes: Record<string, string>
+  messageAttributes: Record<string, string>
+}
+
+// The parts of SQS's outputs the UI reads, as the engine encodes them.
+type ListQueuesOutput = { QueueUrls: string[] | null; NextToken: string | null }
+type QueueAttributesOutput = { Attributes: Record<string, string> | null }
+type ReceiveMessageOutput = {
+  Messages:
+    | {
+        MessageId: string
+        Body: string
+        ReceiptHandle: string
+        Attributes: Record<string, string> | null
+        MessageAttributes: Record<string, { DataType: string; StringValue: string | null }> | null
+      }[]
+    | null
+}
+
+/** A queue's name is the last part of its URL. */
+export function queueName(url: string): string {
+  return url.slice(url.lastIndexOf("/") + 1)
+}
+
+export const sqs = {
+  listQueues: async (instance: string): Promise<Queue[]> => {
+    const queues: Queue[] = []
+    let token: string | undefined
+    do {
+      const output: ListQueuesOutput = await call(instance, "sqs", "ListQueues", {
+        MaxResults: 1000,
+        ...(token ? { NextToken: token } : {}),
+      })
+      for (const url of output.QueueUrls ?? []) queues.push({ name: queueName(url), url })
+      token = output.NextToken ?? undefined
+    } while (token)
+    return queues.sort((a, b) => a.name.localeCompare(b.name))
+  },
+
+  queueUrl: async (instance: string, name: string): Promise<string> => {
+    const output = await call<{ QueueUrl: string }>(instance, "sqs", "GetQueueUrl", {
+      QueueName: name,
+    })
+    return output.QueueUrl
+  },
+
+  details: async (instance: string, url: string): Promise<QueueDetails> => {
+    const output = await call<QueueAttributesOutput>(instance, "sqs", "GetQueueAttributes", {
+      QueueUrl: url,
+      AttributeNames: ["All"],
+    })
+    const a = output.Attributes ?? {}
+    const count = (name: string) => Number(a[name] ?? 0)
+    return {
+      arn: a.QueueArn ?? "",
+      fifo: a.FifoQueue === "true",
+      available: count("ApproximateNumberOfMessages"),
+      inFlight: count("ApproximateNumberOfMessagesNotVisible"),
+      delayed: count("ApproximateNumberOfMessagesDelayed"),
+      visibilityTimeout: count("VisibilityTimeout"),
+      retentionSeconds: count("MessageRetentionPeriod"),
+    }
+  },
+
+  /** Creates a queue; a FIFO queue's name must end in ".fifo". */
+  createQueue: (instance: string, name: string, fifo: boolean) =>
+    call<{ QueueUrl: string }>(instance, "sqs", "CreateQueue", {
+      QueueName: name,
+      ...(fifo ? { Attributes: { FifoQueue: "true" } } : {}),
+    }),
+
+  deleteQueue: (instance: string, url: string) =>
+    call(instance, "sqs", "DeleteQueue", { QueueUrl: url }),
+
+  purgeQueue: (instance: string, url: string) =>
+    call(instance, "sqs", "PurgeQueue", { QueueUrl: url }),
+
+  sendMessage: (
+    instance: string,
+    url: string,
+    message: { body: string; delaySeconds?: number; groupId?: string },
+  ) =>
+    call<{ MessageId: string }>(instance, "sqs", "SendMessage", {
+      QueueUrl: url,
+      MessageBody: message.body,
+      ...(message.delaySeconds ? { DelaySeconds: message.delaySeconds } : {}),
+      ...(message.groupId ? { MessageGroupId: message.groupId } : {}),
+    }),
+
+  /**
+   * Receives up to 10 messages. They stay in the queue, invisible for
+   * visibilitySeconds, until deleted; 0 leaves them visible to the next receive.
+   */
+  receiveMessages: async (
+    instance: string,
+    url: string,
+    visibilitySeconds: number,
+  ): Promise<Message[]> => {
+    const output = await call<ReceiveMessageOutput>(instance, "sqs", "ReceiveMessage", {
+      QueueUrl: url,
+      MaxNumberOfMessages: 10,
+      VisibilityTimeout: visibilitySeconds,
+      MessageAttributeNames: ["All"],
+      MessageSystemAttributeNames: ["All"],
+    })
+    return (output.Messages ?? []).map((m) => ({
+      id: m.MessageId,
+      body: m.Body,
+      receiptHandle: m.ReceiptHandle,
+      attributes: m.Attributes ?? {},
+      messageAttributes: Object.fromEntries(
+        Object.entries(m.MessageAttributes ?? {}).map(([name, v]) => [
+          name,
+          v.StringValue ?? `(${v.DataType})`,
+        ]),
+      ),
+    }))
+  },
+
+  deleteMessage: (instance: string, url: string, receiptHandle: string) =>
+    call(instance, "sqs", "DeleteMessage", { QueueUrl: url, ReceiptHandle: receiptHandle }),
+}

@@ -1,10 +1,10 @@
-import { DatabaseIcon, type LucideIcon } from "lucide-react"
+import { DatabaseIcon, InboxIcon, type LucideIcon } from "lucide-react"
 
 /** A page of a service's own UI, as the left panel lists it. */
 export interface ServicePage {
   label: string
   /** The route that opens it; routes under it count as this page too. */
-  path: "/s3"
+  path: "/s3" | "/sqs"
 }
 
 /**
@@ -26,5 +26,11 @@ export const serviceViews: ServiceView[] = [
     label: "S3",
     icon: DatabaseIcon,
     pages: [{ label: "Buckets", path: "/s3" }],
+  },
+  {
+    service: "sqs",
+    label: "SQS",
+    icon: InboxIcon,
+    pages: [{ label: "Queues", path: "/sqs" }],
   },
 ]

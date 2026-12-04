@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query"
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react"
 
-import { useInstances } from "@/api/queries"
+import { keys, useInstances } from "@/api/queries"
 import type { InstanceStatus } from "@/api/types"
 
 /** Where the chosen instance is remembered between runs of the app. */
@@ -46,13 +46,14 @@ export function InstanceProvider({ children }: { children: ReactNode }) {
   const current = list?.find((i) => i.id === chosen) ?? list?.find((i) => i.healthy) ?? list?.[0]
 
   // When the current instance comes back (started, or restarted with new
-  // keys), refetch the pages' data so they recover without a reload.
+  // keys), refetch the pages' data so they recover without a reload: every
+  // query but the engine's own, so a new service's pages need nothing here.
   const healthy = current?.healthy
   const wasHealthy = useRef(healthy)
   useEffect(() => {
     if (healthy && wasHealthy.current === false) {
       void qc.invalidateQueries({
-        predicate: (q) => q.queryKey[0] === "s3" || q.queryKey[0] === "services",
+        predicate: (q) => q.queryKey[0] !== keys.instances[0] && q.queryKey[0] !== keys.hello[0],
       })
     }
     wasHealthy.current = healthy

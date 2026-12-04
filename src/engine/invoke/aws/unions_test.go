@@ -135,11 +135,11 @@ func TestUnionsRoundTrip(t *testing.T) {
 	}
 }
 
-// TestUnionsCoverEveryOperation walks every S3 operation's input and output
+// TestUnionsCoverEveryOperation walks every operation's input and output, for
+// every service the invoker calls,
 // and fails on an interface the union table doesn't list, so an SDK update
 // that adds a union fails here rather than at a call.
 func TestUnionsCoverEveryOperation(t *testing.T) {
-	client := reflect.ValueOf(newS3Client(awssdk.Config{Region: "us-east-1"}))
 	readerType := reflect.TypeFor[io.Reader]()
 
 	seen := map[reflect.Type]bool{}
@@ -173,15 +173,18 @@ func TestUnionsCoverEveryOperation(t *testing.T) {
 		}
 	}
 
-	for method := range client.Type().Methods() {
-		if _, err := operationMethod(client, method.Name); err != nil {
-			continue
-		}
-		signature := method.Type
-		missing := walk(signature.In(2), method.Name+"Input")
-		missing = append(missing, walk(signature.Out(0), method.Name+"Output")...)
-		for _, path := range missing {
-			t.Errorf("%s is a union the table doesn't list", path)
+	for service, newClient := range clients {
+		client := reflect.ValueOf(newClient(awssdk.Config{Region: "us-east-1"}))
+		for method := range client.Type().Methods() {
+			if _, err := operationMethod(client, method.Name); err != nil {
+				continue
+			}
+			signature := method.Type
+			missing := walk(signature.In(2), method.Name+"Input")
+			missing = append(missing, walk(signature.Out(0), method.Name+"Output")...)
+			for _, path := range missing {
+				t.Errorf("%s %s is a union the table doesn't list", service, path)
+			}
 		}
 	}
 }

@@ -3,8 +3,11 @@
 Slipwork runs local AWS emulators and shows what they can do. It ships as a developer CLI
 (`slipwork`: `instances`, `start`, `services`, `describe`, `call`, `cdk check`, `cdk strip`) and an
 Electron desktop app, both built on
-one Go engine; the app runs it as `slipwork-engine` and talks JSON-RPC over stdio. S3 is the first
-service in the app.
+one Go engine; the app runs it as `slipwork-engine` and talks JSON-RPC over stdio. S3 and SQS are
+the services it knows. Adding one is a line in `extract.Folders`, a line in the invoker's
+`clients` (plus its SDK module, asked for first, and the `vendorHash` bump), and its own UI under
+`src/frontend/src/features/<service>/`; the engine's methods, the CLI and the app's catalog pages
+need no change.
 
 `slipwork cdk strip` copies a synthesized `cdk.out` without its custom resources, which the
 emulator can't run yet, for deploying with the official CDK CLI (`cdk`) through the emulator's
