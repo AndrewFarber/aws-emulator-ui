@@ -121,20 +121,37 @@ await window.getByText("This bucket is empty").waitFor()
 console.log("change one bucket setting of each kind")
 await window.getByRole("button", { name: "Settings", exact: true }).click()
 const settingsNav = window.getByRole("navigation", { name: "Settings" })
+// Toasts stack at the bottom right, where a long setting's Save button ends up. Their timers
+// pause while the window is inactive (always, under Xvfb) or the pointer is over them, so they
+// never leave on their own here: close them all before each setting.
+const toasts = window.getByRole("region", { name: "Notifications" }).locator('[data-slot="toast"]')
+async function closeToast(title) {
+  const toast = toasts.filter({ hasText: title })
+  await toast.getByRole("button", { name: "Close toast" }).click()
+  await toast.waitFor({ state: "detached" })
+}
+async function closeAllToasts() {
+  while ((await toasts.count()) > 0) {
+    const title = await toasts.first().locator('[data-slot="toast-title"]').textContent()
+    await closeToast(title)
+  }
+}
 async function openSetting(title) {
+  await closeAllToasts()
   await settingsNav.getByRole("button", { name: title, exact: true }).click()
   await window.getByRole("heading", { name: title, exact: true }).waitFor()
 }
-async function saveSetting() {
+async function saveSetting(title) {
   await window.getByRole("button", { name: "Save", exact: true }).click()
   // Saved and read back: a set setting can be removed.
   await window.getByRole("button", { name: "Remove", exact: true }).waitFor()
+  await closeToast(`Saved ${title}`)
 }
 
 // toggle
 await openSetting("Versioning")
 await window.getByRole("switch", { name: "Versioning" }).click()
-await window.getByRole("article").getByText("Versioning: Enabled").waitFor()
+await closeToast("Versioning: Enabled")
 
 // document
 await openSetting("Bucket policy")
@@ -143,14 +160,14 @@ await window
   .fill(
     '{"Version":"2012-10-17","Statement":[{"Effect":"Deny","Principal":"*","Action":"s3:DeleteBucket","Resource":"arn:aws:s3:::smoke-bucket"}]}',
   )
-await saveSetting()
+await saveSetting("Bucket policy")
 
 // keyValue
 await openSetting("Tags")
 await window.getByRole("button", { name: "Add", exact: true }).click()
 await window.getByRole("textbox", { name: "Key 1" }).fill("team")
 await window.getByRole("textbox", { name: "Value 1" }).fill("smoke")
-await saveSetting()
+await saveSetting("Tags")
 
 // ruleList
 await openSetting("CORS rules")
@@ -159,7 +176,7 @@ await window.getByRole("button", { name: "Add to AllowedMethods" }).click()
 await window.getByRole("textbox", { name: "AllowedMethods 1" }).fill("GET")
 await window.getByRole("button", { name: "Add to AllowedOrigins" }).click()
 await window.getByRole("textbox", { name: "AllowedOrigins 1" }).fill("https://example.com")
-await saveSetting()
+await saveSetting("CORS rules")
 await shot("5-bucket-setting")
 
 // collection
@@ -170,13 +187,14 @@ await window
   .getByRole("toolbar", { name: "Configurations" })
   .getByRole("button", { name: "all" })
   .waitFor()
+await closeToast("Saved Request metrics")
 
 // form
 await openSetting("Static website")
 await window.getByRole("button", { name: /^Show \d+ optional members$/ }).click()
 await window.getByRole("button", { name: "Add IndexDocument" }).click()
 await window.getByLabel("Suffix", { exact: true }).fill("index.html")
-await saveSetting()
+await saveSetting("Static website")
 
 console.log("follow the breadcrumb back to the bucket")
 const breadcrumb = window.getByRole("navigation", { name: "breadcrumb" })
@@ -377,7 +395,6 @@ await window.getByLabel("Message", { exact: true }).fill("hello from the logs sm
 await window.getByRole("dialog").getByRole("button", { name: "Write", exact: true }).click()
 await window.getByText("hello from the logs smoke test").waitFor()
 await shot("15-logs")
-
 
 console.log("collapse every service in the left panel, then expand SQS again")
 await mainNav.getByRole("button", { name: "SQS", exact: true }).click()
