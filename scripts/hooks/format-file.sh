@@ -45,12 +45,15 @@ case "$relative" in
   *.go)
     dev golangci-lint fmt --config "$config/golangci.yml" "$file"
     ;;
-  src/frontend/*.ts | src/frontend/*.tsx | src/frontend/*.js | src/frontend/*.jsx | src/frontend/*.json | src/frontend/*.css)
-    frontend_relative="${relative#src/frontend/}"
-    cd "$root/src/frontend"
+  src/frontend/*.ts | src/frontend/*.tsx | src/frontend/*.js | src/frontend/*.jsx | src/frontend/*.json | src/frontend/*.css | \
+    src/desktop/*.ts | src/desktop/*.mjs | src/desktop/*.json)
+    # The package folder: src/frontend or src/desktop.
+    package="${relative%%/*}/$(cut -d/ -f2 <<<"$relative")"
+    package_relative="${relative#"$package"/}"
+    cd "$root/$package"
     # Relative config path on purpose; see the justfile's biome_config.
-    dev biome check --config-path ../../.config/biome.json --linter-enabled=false --write "$frontend_relative"
-    lint biome lint --config-path ../../.config/biome.json "$frontend_relative"
+    dev biome check --config-path ../../.config/biome.json --linter-enabled=false --write "$package_relative"
+    lint biome lint --config-path ../../.config/biome.json "$package_relative"
     ;;
   *.nix)
     dev nixfmt "$file"

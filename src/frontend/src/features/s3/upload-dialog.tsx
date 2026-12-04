@@ -9,7 +9,7 @@ import {
 import { FileIcon, UploadIcon, XIcon } from "lucide-react"
 import { useState } from "react"
 
-import { usePutObject } from "@/api/queries"
+import { useUpload } from "@/api/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -24,10 +24,18 @@ import { toast } from "@/components/ui/toast"
 import { errorMessage, formatFileSize } from "@/lib/format"
 
 /** Uploads files to s3://bucket/prefix<file name>. */
-export function UploadDialog({ bucket, prefix }: { bucket: string; prefix: string }) {
+export function UploadDialog({
+  instance,
+  bucket,
+  prefix,
+}: {
+  instance: string
+  bucket: string
+  prefix: string
+}) {
   const [open, setOpen] = useState(false)
   const [files, setFiles] = useState<File[]>([])
-  const put = usePutObject(bucket)
+  const put = useUpload(instance, bucket)
   // Covers the whole loop: put.isPending drops between files, which would
   // re-enable the button and let a second click start a parallel upload.
   const [uploading, setUploading] = useState(false)

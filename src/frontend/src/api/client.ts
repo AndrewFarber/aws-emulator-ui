@@ -1,31 +1,64 @@
-// Typed access to the slipwork JSON API (internal/api). Keep these
-// types in step with the Go structs there.
+// Typed access to the engine, through the desktop app's bridge
+// (window.slipwork). Engine types are generated (types.ts); the S3 shapes
+// below are the slices of S3's own outputs this UI reads.
 
-export type ProcessState = "stopped" | "starting" | "running" | "stopping" | "exited"
+import type { DownloadOutcome, Envelope, RpcErrorObject } from "./bridge"
+import {
+  type ErrorKind,
+  type InstanceStatus,
+  type LogsResult,
+  type MethodName,
+  type Methods,
+  protocolVersion,
+} from "./types"
 
-/** The emulator slipwork ui started, if any (Go: emulator.ProcessStatus). */
-export type ManagedEmulator = {
-  state: ProcessState
-  pid?: number
-  started?: string
-  error?: string
-}
+/** A failed engine call, with the ontology's error kind and the instance's code. */
+export class EngineError extends Error {
+  readonly kind?: ErrorKind
+  readonly code?: string
 
-export type Status = {
-  emulator: {
-    port: number
-    runDir: string
-    endpoint?: string
-    region?: string
-    healthy: boolean
-    error?: string
-    /** slipwork ui can start and stop an emulator itself. */
-    canStart: boolean
-    managed: ManagedEmulator
+  constructor(error: RpcErrorObject) {
+    super(error.message)
+    this.name = "EngineError"
+    this.kind = error.data?.kind
+    this.code = error.data?.code
   }
 }
 
-export type LogLine = { seq: number; text: string }
+/** Unwraps an envelope: its result, or an EngineError. */
+function unwrap<T>(envelope: Envelope<T>): T {
+  if (!envelope.ok) {
+    throw new EngineError(envelope.error)
+  }
+  return envelope.result
+}
+
+async function invoke<M extends MethodName>(
+  method: M,
+  params: Methods[M]["params"],
+): Promise<Methods[M]["result"]> {
+  return unwrap(await window.slipwork.invoke(method, params))
+}
+
+/** Calls any operation on an instance and returns its output. */
+async function call<T>(instance: string, service: string, operation: string, input?: object) {
+  const result = await invoke("call", { instance, service, operation, input })
+  return result.output as T
+}
+
+export const engine = {
+  hello: () => invoke("engine.hello", { protocol: protocolVersion, client: "slipwork renderer" }),
+  listInstances: async (): Promise<InstanceStatus[]> => (await invoke("instances.list", {})) ?? [],
+  startInstance: (product: string, port: number) => invoke("instances.start", { product, port }),
+  stopInstance: (instance: string) => invoke("instances.stop", { instance }),
+  forgetInstance: (instance: string) => invoke("instances.forget", { instance }),
+  logs: (instance: string, after: number): Promise<LogsResult> =>
+    invoke("instances.logs", { instance, after }),
+  subscribeToLogs: (instance: string) =>
+    invoke("subscribe", { topic: "instance.log", key: instance }),
+  unsubscribeFromLogs: (instance: string) =>
+    invoke("unsubscribe", { topic: "instance.log", key: instance }),
+}
 
 export type Bucket = { name: string; created: string }
 
@@ -37,78 +70,73 @@ export type ObjectPage = {
   nextToken?: string
 }
 
-/** An error response from the API, with the AWS error code when there is one. */
-export class ApiError extends Error {
-  readonly status: number
-  readonly code?: string
-
-  constructor(status: number, message: string, code?: string) {
-    super(message)
-    this.name = "ApiError"
-    this.status = status
-    this.code = code
-  }
+// The parts of S3's outputs the UI reads, as the engine encodes them: member
+// names as keys.
+type ListBucketsOutput = { Buckets: { Name: string; CreationDate: string }[] | null }
+type ListObjectsOutput = {
+  CommonPrefixes: { Prefix: string }[] | null
+  Contents: { Key: string; Size: number; LastModified: string }[] | null
+  IsTruncated: boolean | null
+  NextContinuationToken: string | null
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`/api${path}`, init)
-  if (!res.ok) {
-    let message = `${res.status} ${res.statusText}`
-    let code: string | undefined
-    try {
-      const body = (await res.json()) as { error?: string; code?: string }
-      message = body.error ?? message
-      code = body.code
-    } catch {
-      // Not JSON (a proxy error, say): keep the status line.
+export const s3 = {
+  listBuckets: async (instance: string): Promise<Bucket[]> => {
+    const output = await call<ListBucketsOutput>(instance, "s3", "ListBuckets")
+    return (output.Buckets ?? []).map((b) => ({ name: b.Name, created: b.CreationDate }))
+  },
+
+  createBucket: (instance: string, bucket: string) =>
+    call(instance, "s3", "CreateBucket", { Bucket: bucket }),
+
+  deleteBucket: (instance: string, bucket: string) =>
+    call(instance, "s3", "DeleteBucket", { Bucket: bucket }),
+
+  listObjects: async (
+    instance: string,
+    bucket: string,
+    prefix: string,
+    token?: string,
+  ): Promise<ObjectPage> => {
+    const output = await call<ListObjectsOutput>(instance, "s3", "ListObjectsV2", {
+      Bucket: bucket,
+      Delimiter: "/",
+      MaxKeys: 500,
+      ...(prefix ? { Prefix: prefix } : {}),
+      ...(token ? { ContinuationToken: token } : {}),
+    })
+    return {
+      prefixes: (output.CommonPrefixes ?? []).map((p) => p.Prefix),
+      objects: (output.Contents ?? []).map((o) => ({
+        key: o.Key,
+        size: o.Size,
+        modified: o.LastModified,
+      })),
+      nextToken: output.IsTruncated ? (output.NextContinuationToken ?? undefined) : undefined,
     }
-    throw new ApiError(res.status, message, code)
-  }
-  if (res.status === 204) {
-    return undefined as T
-  }
-  return (await res.json()) as T
-}
-
-const json = (method: string, body: unknown): RequestInit => ({
-  method,
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify(body),
-})
-
-const bucketPath = (bucket: string) => `/s3/buckets/${encodeURIComponent(bucket)}`
-
-const objectPath = (bucket: string, key: string) =>
-  `${bucketPath(bucket)}/object?${new URLSearchParams({ key })}`
-
-export const api = {
-  status: () => request<Status>("/status"),
-
-  emulator: {
-    start: () => request<ManagedEmulator>("/emulator/start", { method: "POST" }),
-    stop: () => request<ManagedEmulator>("/emulator/stop", { method: "POST" }),
-    /** Server-sent events, one LogLine per message. */
-    logsUrl: "/api/emulator/logs",
   },
 
-  s3: {
-    listBuckets: () => request<Bucket[]>("/s3/buckets"),
-    createBucket: (name: string) => request<Bucket>("/s3/buckets", json("POST", { name })),
-    deleteBucket: (bucket: string) => request<void>(bucketPath(bucket), { method: "DELETE" }),
-    listObjects: (bucket: string, prefix: string, token?: string) => {
-      const q = new URLSearchParams({ prefix })
-      if (token) q.set("token", token)
-      return request<ObjectPage>(`${bucketPath(bucket)}/objects?${q}`)
-    },
-    putObject: (bucket: string, key: string, file: File) =>
-      request<void>(objectPath(bucket, key), {
-        method: "PUT",
-        headers: { "Content-Type": file.type || "application/octet-stream" },
-        body: file,
+  deleteObject: (instance: string, bucket: string, key: string) =>
+    call(instance, "s3", "DeleteObject", { Bucket: bucket, Key: key }),
+
+  upload: async (instance: string, bucket: string, key: string, file: File) =>
+    unwrap(
+      await window.slipwork.upload({
+        instance,
+        bucket,
+        key,
+        file,
+        contentType: file.type || undefined,
       }),
-    deleteObject: (bucket: string, key: string) =>
-      request<void>(objectPath(bucket, key), { method: "DELETE" }),
-    /** A URL that downloads the object (the server sends it as an attachment). */
-    downloadUrl: (bucket: string, key: string) => `/api${objectPath(bucket, key)}`,
-  },
+    ),
+
+  download: async (instance: string, bucket: string, key: string): Promise<DownloadOutcome> =>
+    unwrap(
+      await window.slipwork.download({
+        instance,
+        bucket,
+        key,
+        suggestedName: key.split("/").pop() || key,
+      }),
+    ),
 }

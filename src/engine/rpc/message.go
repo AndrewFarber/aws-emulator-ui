@@ -61,12 +61,12 @@ type notification struct {
 type errorObject struct {
 	Code    int        `json:"code"`
 	Message string     `json:"message"`
-	Data    *errorData `json:"data,omitempty"`
+	Data    *ErrorData `json:"data,omitempty"`
 }
 
-// errorData carries the ontology's error kind, and the instance's own error
-// code when it returned one.
-type errorData struct {
+// ErrorData is the data member of an error with a kind: the ontology's error
+// kind, and the instance's own error code when it returned one.
+type ErrorData struct {
 	Kind ErrorKind `json:"kind"`
 	Code string    `json:"code,omitempty"`
 }

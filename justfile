@@ -63,6 +63,12 @@ lint-go:
 test-go *args:
     go test "$@" ./...
 
+# Regenerate the protocol's TypeScript types from the engine's Go types; a Go
+# test fails while src/frontend/src/api/types.ts is stale
+[group('go')]
+types:
+    go run ./src/engine/cmd/slipwork-typegen src/frontend/src/api/types.ts
+
 # --- Web UI (src/frontend) ------------------------------------------------
 
 # Install node_modules from the lockfile when it changed, and link the UI SDK

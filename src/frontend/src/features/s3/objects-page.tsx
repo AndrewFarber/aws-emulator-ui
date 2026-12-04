@@ -2,9 +2,10 @@ import { useNavigate, useParams, useSearch } from "@tanstack/react-router"
 import { DownloadIcon, FileIcon, FolderIcon, FolderOpenIcon, RefreshCwIcon } from "lucide-react"
 import { Fragment } from "react"
 
-import { api } from "@/api/client"
-import { isEmulatorOffline, useDeleteObject, useObjects } from "@/api/queries"
+import { s3 } from "@/api/client"
+import { useDeleteObject, useObjects } from "@/api/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
+import { useHealthyInstance } from "@/components/instance-provider"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import {
   Breadcrumb,
@@ -24,18 +25,34 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { toast } from "@/components/ui/toast"
 import { errorMessage, formatDate, formatFileSize } from "@/lib/format"
 import { baseName, prefixSteps } from "./paths"
 import { UploadDialog } from "./upload-dialog"
 
 export function ObjectsPage() {
+  const instance = useHealthyInstance()
+  const { bucket } = useParams({ from: "/s3/$bucket" })
+  const prefix = useSearch({ from: "/s3/$bucket", select: (s) => s.prefix ?? "" })
+  if (!instance) {
+    // The alert above the page says why there is nothing to show.
+    return (
+      <h1 className="truncate font-heading text-lg font-medium">
+        s3://{bucket}/{prefix}
+      </h1>
+    )
+  }
+  return <ObjectsView instance={instance} />
+}
+
+function ObjectsView({ instance }: { instance: string }) {
   const { bucket } = useParams({ from: "/s3/$bucket" })
   const prefix = useSearch({ from: "/s3/$bucket", select: (s) => s.prefix ?? "" })
   const navigate = useNavigate({ from: "/s3/$bucket" })
   // Another folder of this bucket; "" is the bucket root.
   const openPrefix = (p: string) => navigate({ search: p ? { prefix: p } : {} })
-  const objects = useObjects(bucket, prefix)
-  const deleteObject = useDeleteObject(bucket)
+  const objects = useObjects(instance, bucket, prefix)
+  const deleteObject = useDeleteObject(instance, bucket)
 
   const pages = objects.data?.pages ?? []
   const prefixes = pages.flatMap((p) => p.prefixes)
@@ -104,7 +121,7 @@ export function ObjectsPage() {
           >
             <RefreshCwIcon className={objects.isFetching ? "animate-spin" : undefined} />
           </Button>
-          <UploadDialog bucket={bucket} prefix={prefix} />
+          <UploadDialog instance={instance} bucket={bucket} prefix={prefix} />
         </div>
       </div>
 
@@ -114,7 +131,7 @@ export function ObjectsPage() {
           <Skeleton className="h-8" />
           <Skeleton className="h-8" />
         </div>
-      ) : objects.isError && isEmulatorOffline(objects.error) ? null : objects.isError ? (
+      ) : objects.isError ? (
         <Alert variant="destructive">
           <AlertTitle>
             Couldn't list s3://{bucket}/{prefix}
@@ -176,7 +193,7 @@ export function ObjectsPage() {
                         variant="ghost"
                         size="icon-sm"
                         aria-label={`Download ${o.key}`}
-                        render={<a href={api.s3.downloadUrl(bucket, o.key)} download />}
+                        onClick={() => download(instance, bucket, o.key)}
                       >
                         <DownloadIcon />
                       </Button>
@@ -204,4 +221,16 @@ export function ObjectsPage() {
       )}
     </section>
   )
+}
+
+/** Saves an object to a file the person picks in a save dialog. */
+async function download(instance: string, bucket: string, key: string) {
+  try {
+    const outcome = await s3.download(instance, bucket, key)
+    if (!outcome.canceled) {
+      toast.success(`Saved ${key}`, { description: outcome.path })
+    }
+  } catch (err) {
+    toast.error(`Couldn't download ${key}`, { description: errorMessage(err) })
+  }
 }

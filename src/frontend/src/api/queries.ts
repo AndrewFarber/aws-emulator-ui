@@ -1,106 +1,111 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useEffect, useRef } from "react"
 
-import { ApiError, api } from "./client"
-
-/**
- * True for the API's "no emulator" answer (503). The app shows that once, in
- * the offline banner, so pages can skip their own error for it.
- */
-export function isEmulatorOffline(err: unknown): boolean {
-  return err instanceof ApiError && err.status === 503
-}
+import { engine, s3 } from "./client"
+import type { InstanceStatus } from "./types"
 
 export const keys = {
-  status: ["status"] as const,
-  buckets: ["s3", "buckets"] as const,
-  objects: (bucket: string, prefix: string) => ["s3", "objects", bucket, prefix] as const,
-  bucket: (bucket: string) => ["s3", "objects", bucket] as const,
+  instances: ["instances"] as const,
+  hello: ["hello"] as const,
+  buckets: (instance: string) => ["s3", instance, "buckets"] as const,
+  bucket: (instance: string, bucket: string) => ["s3", instance, "objects", bucket] as const,
+  objects: (instance: string, bucket: string, prefix: string) =>
+    ["s3", instance, "objects", bucket, prefix] as const,
 }
 
-/**
- * Polls the emulator's health. When it comes back (started, or restarted with
- * new keys), every other query refetches, so pages recover without a reload.
- */
-export function useStatus() {
-  const qc = useQueryClient()
-  const status = useQuery({
-    queryKey: keys.status,
-    queryFn: api.status,
-    // Poll fast while a managed emulator is changing state.
-    refetchInterval: (q) => {
-      const state = q.state.data?.emulator.managed.state
-      return state === "starting" || state === "stopping" ? 500 : 5_000
-    },
-  })
-  const healthy = status.data?.emulator.healthy
-  const was = useRef(healthy)
-  useEffect(() => {
-    if (healthy && was.current === false) {
-      void qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== keys.status[0] })
-    }
-    was.current = healthy
-  }, [healthy, qc])
-  return status
+/** Whether an instance's process is changing state, so status should poll fast. */
+function changing(instance: InstanceStatus): boolean {
+  const state = instance.process?.state
+  return state === "starting" || state === "stopping"
 }
 
-export function useStartEmulator() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: api.emulator.start,
-    onSettled: () => qc.invalidateQueries({ queryKey: keys.status }),
+/** Every instance the engine knows, polled: fast while one is starting or stopping. */
+export function useInstances() {
+  return useQuery({
+    queryKey: keys.instances,
+    queryFn: engine.listInstances,
+    refetchInterval: (q) => (q.state.data?.some(changing) ? 500 : 5_000),
   })
 }
 
-export function useStopEmulator() {
+/** What the engine offers: its products, and whether each can be started here. */
+export function useHello() {
+  return useQuery({
+    queryKey: keys.hello,
+    queryFn: engine.hello,
+    staleTime: Number.POSITIVE_INFINITY,
+  })
+}
+
+export function useStartInstance() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: api.emulator.stop,
-    onSettled: () => qc.invalidateQueries({ queryKey: keys.status }),
+    mutationFn: ({ product, port }: { product: string; port: number }) =>
+      engine.startInstance(product, port),
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.instances }),
   })
 }
 
-export function useBuckets() {
-  return useQuery({ queryKey: keys.buckets, queryFn: api.s3.listBuckets })
+export function useStopInstance() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: engine.stopInstance,
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.instances }),
+  })
 }
 
-export function useObjects(bucket: string, prefix: string) {
+export function useForgetInstance() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: engine.forgetInstance,
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.instances }),
+  })
+}
+
+export function useBuckets(instance: string) {
+  return useQuery({
+    queryKey: keys.buckets(instance),
+    queryFn: () => s3.listBuckets(instance),
+  })
+}
+
+export function useObjects(instance: string, bucket: string, prefix: string) {
   return useInfiniteQuery({
-    queryKey: keys.objects(bucket, prefix),
-    queryFn: ({ pageParam }) => api.s3.listObjects(bucket, prefix, pageParam),
+    queryKey: keys.objects(instance, bucket, prefix),
+    queryFn: ({ pageParam }) => s3.listObjects(instance, bucket, prefix, pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextToken,
   })
 }
 
-export function useCreateBucket() {
+export function useCreateBucket(instance: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: api.s3.createBucket,
-    onSettled: () => qc.invalidateQueries({ queryKey: keys.buckets }),
+    mutationFn: (bucket: string) => s3.createBucket(instance, bucket),
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.buckets(instance) }),
   })
 }
 
-export function useDeleteBucket() {
+export function useDeleteBucket(instance: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: api.s3.deleteBucket,
-    onSettled: () => qc.invalidateQueries({ queryKey: keys.buckets }),
+    mutationFn: (bucket: string) => s3.deleteBucket(instance, bucket),
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.buckets(instance) }),
   })
 }
 
-export function usePutObject(bucket: string) {
+export function useUpload(instance: string, bucket: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ key, file }: { key: string; file: File }) => api.s3.putObject(bucket, key, file),
-    onSettled: () => qc.invalidateQueries({ queryKey: keys.bucket(bucket) }),
+    mutationFn: ({ key, file }: { key: string; file: File }) =>
+      s3.upload(instance, bucket, key, file),
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.bucket(instance, bucket) }),
   })
 }
 
-export function useDeleteObject(bucket: string) {
+export function useDeleteObject(instance: string, bucket: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (key: string) => api.s3.deleteObject(bucket, key),
-    onSettled: () => qc.invalidateQueries({ queryKey: keys.bucket(bucket) }),
+    mutationFn: (key: string) => s3.deleteObject(instance, bucket, key),
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.bucket(instance, bucket) }),
   })
 }

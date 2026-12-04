@@ -1,11 +1,11 @@
 import { createRootRoute, createRoute, createRouter, redirect } from "@tanstack/react-router"
 
 import { App } from "@/App"
-import { EmulatorPage } from "@/features/emulator/emulator-page"
+import { InstancesPage } from "@/features/instances/instances-page"
 import { BucketsPage } from "@/features/s3/buckets-page"
 import { ObjectsPage } from "@/features/s3/objects-page"
 
-// Code-based routes: the emulator itself, then one fixed view per service.
+// Code-based routes: the instances, then one fixed view per service.
 // Add services here, under features/, and to the nav in App.tsx.
 
 const rootRoute = createRootRoute({
@@ -21,10 +21,10 @@ const indexRoute = createRoute({
   },
 })
 
-const emulatorRoute = createRoute({
+const instancesRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "/emulator",
-  component: EmulatorPage,
+  path: "/instances",
+  component: InstancesPage,
 })
 
 const bucketsRoute = createRoute({
@@ -45,7 +45,7 @@ const objectsRoute = createRoute({
   component: ObjectsPage,
 })
 
-const routeTree = rootRoute.addChildren([indexRoute, emulatorRoute, bucketsRoute, objectsRoute])
+const routeTree = rootRoute.addChildren([indexRoute, instancesRoute, bucketsRoute, objectsRoute])
 
 export const router = createRouter({ routeTree })
 

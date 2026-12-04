@@ -22,9 +22,9 @@ import (
 // speaks another version is refused by engine.hello.
 const ProtocolVersion = 1
 
-// logTopic is the notification topic for an instance's log lines. Its key
+// LogTopic is the notification topic for an instance's log lines. Its key
 // is the instance ID.
-const logTopic = "instance.log"
+const LogTopic = "instance.log"
 
 // Engine serves instances, calls and logs to one client.
 type Engine struct {
@@ -104,7 +104,7 @@ func (e *Engine) forwardLogs(started instance.Instance) {
 // publishLogs sends every new line in logs as an instance.log notification
 // until ctx is done. The rpc.Conn drops them unless the client subscribed.
 func publishLogs(ctx context.Context, conn *rpc.Conn, id instance.ID, logs *instance.LogBuffer) {
-	topic := rpc.Topic{Name: logTopic, Key: string(id)}
+	topic := rpc.Topic{Name: LogTopic, Key: string(id)}
 	seq := int64(-1)
 	for {
 		lines, more := logs.Since(seq)

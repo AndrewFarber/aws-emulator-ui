@@ -19,13 +19,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/AndrewFarber/slipwork/src/engine"
-	"github.com/AndrewFarber/slipwork/src/engine/catalog"
-	"github.com/AndrewFarber/slipwork/src/engine/drivers/awsemulator"
-	"github.com/AndrewFarber/slipwork/src/engine/instance"
-	"github.com/AndrewFarber/slipwork/src/engine/invoke"
-	awsinvoke "github.com/AndrewFarber/slipwork/src/engine/invoke/aws"
-	"github.com/AndrewFarber/slipwork/src/engine/rpc"
+	"github.com/AndrewFarber/slipwork/src/engine/wiring"
 )
 
 // version is set at build time with -ldflags "-X main.version=...".
@@ -63,16 +57,9 @@ func run(args []string, in io.Reader) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	registry := instance.NewRegistry(awsemulator.NewDriver(*emulatorBin))
-	observations := catalog.NewObservations()
-	caller := invoke.NewCaller(registry, observations, awsinvoke.NewInvoker())
-	eng := engine.New(version, registry, caller, observations)
+	assembly := wiring.New(version, *emulatorBin)
 
-	router := rpc.NewRouter()
-	eng.Register(router)
-	awsinvoke.RegisterTransfers(router, eng)
-
-	serveErr := eng.Serve(ctx, router, in, protocolOut)
+	serveErr := assembly.Engine.Serve(ctx, assembly.Router, in, protocolOut)
 	if errors.Is(serveErr, context.Canceled) {
 		// A signal is a normal way to stop.
 		serveErr = nil
@@ -80,7 +67,7 @@ func run(args []string, in io.Reader) error {
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
 	defer cancel()
-	shutdownErr := registry.Shutdown(shutdownCtx)
+	shutdownErr := assembly.Registry.Shutdown(shutdownCtx)
 
 	return errors.Join(serveErr, shutdownErr)
 }

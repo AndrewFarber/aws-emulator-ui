@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 
-import { api, type LogLine } from "@/api/client"
+import { engine } from "@/api/client"
+import type { LogLine } from "@/api/types"
 
 const maxLines = 2000
 
@@ -43,31 +44,71 @@ const levelColor: Record<string, string> = {
   TRACE: "text-muted-foreground",
 }
 
-/** Live emulator output, streamed from /api/emulator/logs. */
-export function LogView() {
+/** Live output of a managed instance: its kept lines, then new ones as they arrive. */
+export function LogView({ instance }: { instance: string }) {
   const [entries, setEntries] = useState<Entry[]>([])
   const [connected, setConnected] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   const stick = useRef(true) // follow new lines unless the reader scrolled up
 
   useEffect(() => {
-    // EventSource reconnects by itself and resumes after Last-Event-ID. When
-    // the server can't resume (slipwork ui restarted), it sends "reset" and then
-    // every line it keeps, so drop what is shown.
-    const es = new EventSource(api.emulator.logsUrl)
-    es.onopen = () => setConnected(true)
-    es.onerror = () => setConnected(false)
-    es.addEventListener("reset", () => setEntries([]))
-    es.onmessage = (e: MessageEvent<string>) => {
-      const entry = parse(JSON.parse(e.data) as LogLine)
+    // The log buffer's epoch, and the last line shown. A notification from
+    // another epoch means the instance restarted: show its lines afresh.
+    let epoch = ""
+    let lastSeq = -1
+    let active = true
+
+    const show = (lines: LogLine[], replace: boolean) => {
+      const fresh = lines.filter((l) => replace || l.seq > lastSeq)
+      if (fresh.length > 0) {
+        lastSeq = fresh[fresh.length - 1].seq
+      }
       setEntries((prev) => {
-        const next = prev.length >= maxLines ? prev.slice(prev.length - maxLines + 1) : prev.slice()
-        next.push(entry)
-        return next
+        const next = [...(replace ? [] : prev), ...fresh.map(parse)]
+        return next.length > maxLines ? next.slice(next.length - maxLines) : next
       })
     }
-    return () => es.close()
-  }, [])
+
+    // Subscribe first, then read the kept lines, so no line falls between.
+    const load = async () => {
+      setConnected(false)
+      try {
+        await engine.subscribeToLogs(instance)
+        const kept = await engine.logs(instance, -1)
+        if (!active) return
+        epoch = kept.epoch
+        show(kept.lines ?? [], true)
+        setConnected(true)
+      } catch {
+        if (active) setConnected(false)
+      }
+    }
+
+    const stopNotifications = window.slipwork.onNotification((notification) => {
+      if (notification.method !== "instance.log" || notification.params.instance !== instance) {
+        return
+      }
+      const lines = notification.params.lines ?? []
+      if (notification.params.epoch !== epoch) {
+        epoch = notification.params.epoch
+        show(lines, true)
+        return
+      }
+      show(lines, false)
+    })
+    // A restarted engine has lost the subscription; make it again.
+    const stopEngineEvents = window.slipwork.onEngineEvent((event) => {
+      if (event === "restarted") void load()
+    })
+
+    void load()
+    return () => {
+      active = false
+      stopNotifications()
+      stopEngineEvents()
+      void engine.unsubscribeFromLogs(instance).catch(() => {})
+    }
+  }, [instance])
 
   useEffect(() => {
     const el = box.current
@@ -80,12 +121,12 @@ export function LogView() {
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between text-muted-foreground text-xs">
         <span>{entries.length} lines</span>
-        <span>{connected ? "live" : "reconnecting…"}</span>
+        <span>{connected ? "live" : "connecting…"}</span>
       </div>
       <div
         ref={box}
         role="log"
-        aria-label="Emulator output"
+        aria-label={`Output of ${instance}`}
         // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users need focus to scroll the log
         tabIndex={0}
         onScroll={(e) => {
@@ -95,7 +136,7 @@ export function LogView() {
         className="h-96 overflow-auto rounded-lg border bg-muted/30 p-3 font-mono text-xs leading-relaxed"
       >
         {entries.length === 0 ? (
-          <p className="text-muted-foreground">No output yet. Start the emulator to see its log.</p>
+          <p className="text-muted-foreground">No output yet.</p>
         ) : (
           entries.map((e) => (
             <div key={e.seq} className="whitespace-pre-wrap break-all">

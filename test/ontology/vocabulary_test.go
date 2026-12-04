@@ -71,12 +71,13 @@ var skippedGoDirs = []string{
 
 // allowedWords are banned words a domain package may still use: the model
 // package names the "payload" member location (Smithy @httpPayload), and the
-// rpc package and the engine's error mapping carry the ontology's "error kind"
-// closed set.
+// rpc package, the engine's error mapping and the generated protocol types
+// carry the ontology's "error kind" closed set.
 var allowedWords = map[string][]string{
-	"src/engine":       {"kind", "kinds"},
-	"src/engine/model": {"payload"},
-	"src/engine/rpc":   {"kind"},
+	"src/engine":           {"kind", "kinds"},
+	"src/engine/model":     {"payload"},
+	"src/engine/rpc":       {"kind"},
+	"src/frontend/src/api": {"kind"}, // the generated protocol types
 }
 
 // domainTSFiles are generated protocol types, checked if they exist.
@@ -162,7 +163,7 @@ func checkTSFile(t *testing.T, root, file string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	reportFindings(t, file, tsFindings(source))
+	reportFindings(t, file, removeAllowed(tsFindings(source), allowedFor(file)))
 }
 
 func reportFindings(t *testing.T, file string, findings []finding) {

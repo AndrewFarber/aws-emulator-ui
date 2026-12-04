@@ -1,0 +1,112 @@
+// Drives the built desktop app through what the old web UI did, against a
+// fresh instance it starts itself, then quits and checks the instance stopped.
+//
+// Environment:
+//   ELECTRON_PATH          the Electron binary (nixpkgs' electron)
+//   SLIPWORK_ENGINE        the built slipwork-engine
+//   SLIPWORK_RENDERER_DIR  the built UI
+//   SMOKE_PORT             a free port for the instance
+//   SMOKE_SCREENSHOTS      optional folder for screenshots
+//
+// It runs with a temporary HOME, so it never touches ~/.aws/emulator.
+
+import assert from "node:assert/strict"
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs"
+import { createConnection } from "node:net"
+import { tmpdir } from "node:os"
+import { dirname, join } from "node:path"
+import { fileURLToPath } from "node:url"
+import { _electron as electron } from "playwright-core"
+
+const desktopDir = join(dirname(fileURLToPath(import.meta.url)), "..")
+const port = process.env.SMOKE_PORT
+const screenshots = process.env.SMOKE_SCREENSHOTS
+const timeout = 60_000
+
+for (const name of ["ELECTRON_PATH", "SLIPWORK_ENGINE", "SLIPWORK_RENDERER_DIR", "SMOKE_PORT"]) {
+  assert.ok(process.env[name], `${name} is required`)
+}
+
+const home = mkdtempSync(join(tmpdir(), "slipwork-smoke-"))
+const files = mkdtempSync(join(tmpdir(), "slipwork-smoke-files-"))
+const upload = join(files, "hello.txt")
+const downloaded = join(files, "downloaded.txt")
+writeFileSync(upload, "hello from the smoke test\n")
+if (screenshots) mkdirSync(screenshots, { recursive: true })
+
+const app = await electron.launch({
+  executablePath: process.env.ELECTRON_PATH,
+  args: [desktopDir],
+  env: { ...process.env, HOME: home },
+  timeout,
+})
+const window = await app.firstWindow()
+window.setDefaultTimeout(timeout)
+
+async function shot(name) {
+  if (screenshots) await window.screenshot({ path: join(screenshots, `${name}.png`) })
+}
+
+// The save dialog is native, so nothing can click it: answer it here.
+await app.evaluate(({ dialog }, filePath) => {
+  dialog.showSaveDialog = async () => ({ canceled: false, filePath })
+}, downloaded)
+
+await window.getByText("No instance is running").waitFor()
+await shot("1-no-instance")
+
+console.log(`start an instance on port ${port}`)
+await window.getByRole("button", { name: "Start instance" }).first().click()
+await window.getByLabel("Port").fill(port)
+await window.getByRole("button", { name: "Start", exact: true }).click()
+await window.getByRole("button", { name: new RegExp(`aws-emulator:${port} · `) }).waitFor()
+await shot("2-instance-ready")
+
+console.log("create a bucket")
+await window.getByRole("button", { name: "Create bucket" }).click()
+await window.getByLabel("Bucket name").fill("smoke-bucket")
+await window.getByRole("button", { name: "Create", exact: true }).click()
+await window.getByRole("heading", { name: "s3://smoke-bucket/" }).waitFor()
+
+console.log("upload a file")
+await window.getByRole("button", { name: "Upload" }).click()
+await window.locator('input[type="file"]').setInputFiles(upload)
+await window.getByRole("dialog").getByRole("button", { name: "Upload" }).click()
+await window.getByRole("cell", { name: "hello.txt", exact: true }).waitFor()
+await shot("3-uploaded")
+
+console.log("download it")
+await window.getByRole("button", { name: "Download hello.txt" }).click()
+await window.getByText("Saved hello.txt").waitFor()
+assert.equal(readFileSync(downloaded, "utf8"), "hello from the smoke test\n")
+
+console.log("delete it")
+await window.getByRole("button", { name: "Delete s3://smoke-bucket/hello.txt" }).click()
+await window.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click()
+await window.getByText("This bucket is empty").waitFor()
+
+console.log("see the instance's log")
+await window.getByRole("button", { name: "Instances" }).first().click()
+await window
+  .getByRole("log")
+  .getByText(/slipwork: starting/)
+  .waitFor()
+await shot("4-instances")
+
+console.log("quit, which stops the instance")
+await app.close()
+assert.equal(await listening(Number(port)), false, `port ${port} still answers after quitting`)
+
+console.log("smoke test passed")
+
+/** Whether anything accepts connections on the port. */
+function listening(portNumber) {
+  return new Promise((resolve) => {
+    const socket = createConnection({ host: "127.0.0.1", port: portNumber })
+    socket.once("connect", () => {
+      socket.destroy()
+      resolve(true)
+    })
+    socket.once("error", () => resolve(false))
+  })
+}

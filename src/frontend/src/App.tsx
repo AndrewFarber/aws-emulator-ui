@@ -1,21 +1,19 @@
 import { Outlet, useLocation, useNavigate } from "@tanstack/react-router"
 import { DatabaseIcon, ServerIcon } from "lucide-react"
 
-import { useStatus } from "@/api/queries"
-import { EmulatorOfflineAlert, EmulatorStatusBadge } from "@/components/emulator-status"
+import { InstanceBadge, InstanceOfflineAlert } from "@/components/instance-status"
 import { Button } from "@/components/ui/button"
 import { Toaster } from "@/components/ui/toast"
 
-// The emulator itself, then one fixed view per service; add services here, in
+// The instances, then one fixed view per service; add services here, in
 // router.tsx and under features/.
 const sections = [
-  { path: "/emulator", label: "Emulator", icon: ServerIcon },
+  { path: "/instances", label: "Instances", icon: ServerIcon },
   { path: "/s3", label: "S3", icon: DatabaseIcon },
 ] as const
 
 /** The layout around every route (the root route's component). */
 export function App() {
-  const status = useStatus()
   const pathname = useLocation({ select: (l) => l.pathname })
   return (
     <div className="flex min-h-svh flex-col">
@@ -23,11 +21,11 @@ export function App() {
         <span className="font-heading font-medium">Slipwork</span>
         <ServiceNav />
         <div className="ml-auto">
-          <EmulatorStatusBadge status={status.data} error={status.error} />
+          <InstanceBadge />
         </div>
       </header>
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 p-6">
-        {pathname !== "/emulator" && <EmulatorOfflineAlert status={status.data} />}
+        {pathname !== "/instances" && <InstanceOfflineAlert />}
         <Outlet />
       </main>
       <Toaster />

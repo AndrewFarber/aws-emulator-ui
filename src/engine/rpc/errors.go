@@ -64,7 +64,7 @@ func toErrorObject(err error) *errorObject {
 	return &errorObject{
 		Code:    code,
 		Message: rpcErr.Message,
-		Data: &errorData{
+		Data: &ErrorData{
 			Kind: rpcErr.Kind,
 			Code: rpcErr.Code,
 		},

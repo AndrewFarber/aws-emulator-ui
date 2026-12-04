@@ -17,10 +17,16 @@ import { Input } from "@/components/ui/input"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
 
-export function CreateBucketDialog({ onCreated }: { onCreated: (name: string) => void }) {
+export function CreateBucketDialog({
+  instance,
+  onCreated,
+}: {
+  instance: string
+  onCreated: (name: string) => void
+}) {
   const [open, setOpen] = useState(false)
   const [name, setName] = useState("")
-  const create = useCreateBucket()
+  const create = useCreateBucket(instance)
 
   function onOpenChange(next: boolean) {
     setOpen(next)
@@ -53,7 +59,7 @@ export function CreateBucketDialog({ onCreated }: { onCreated: (name: string) =>
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Create bucket</DialogTitle>
-            <DialogDescription>In the emulator only; nothing reaches real AWS.</DialogDescription>
+            <DialogDescription>In {instance} only; nothing reaches real AWS.</DialogDescription>
           </DialogHeader>
           <Field data-invalid={create.isError || undefined}>
             <FieldLabel htmlFor="bucket-name">Bucket name</FieldLabel>
