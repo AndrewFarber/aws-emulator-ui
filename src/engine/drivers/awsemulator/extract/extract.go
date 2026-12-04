@@ -271,6 +271,9 @@ var (
 	implementedPrefix = regexp.MustCompile(`^IMPLEMENTED:\s*`)
 	// docLinks are rustdoc links, such as [`crate::state::X`], kept as code.
 	docLinks = regexp.MustCompile("\\[(`[^`\\]]*`)\\]")
+	// codeAsides are asides naming the emulator's own code, such as
+	// "(`crate::state::NO_SUCH_TAG_SET_MESSAGE`)" or "(see `crate::x`)".
+	codeAsides = regexp.MustCompile("\\s*\\((see )?`crate::[^`]*`\\)")
 	// sentenceEnd ends a sentence: a full stop before a space and a capital
 	// letter or a backquote.
 	sentenceEnd = regexp.MustCompile("\\.\\s+[A-Z`]")
@@ -282,6 +285,7 @@ func summary(comment string) string {
 	text := withoutAuthorNotes(comment)
 	text = implementedPrefix.ReplaceAllString(text, "")
 	text = docLinks.ReplaceAllString(text, "$1")
+	text = codeAsides.ReplaceAllString(text, "")
 	if end := sentenceEnd.FindStringIndex(text); end != nil {
 		text = text[:end[0]+1]
 	}

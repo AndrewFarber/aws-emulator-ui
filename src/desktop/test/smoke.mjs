@@ -98,6 +98,39 @@ await window.getByRole("button", { name: "Delete s3://smoke-bucket/hello.txt" })
 await window.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click()
 await window.getByText("This bucket is empty").waitFor()
 
+console.log("see what the release covers")
+await window.getByRole("button", { name: "Services" }).first().click()
+const s3Row = window.getByRole("row", { name: /Amazon Simple Storage Service/ })
+await s3Row.getByRole("cell", { name: "115", exact: true }).waitFor()
+await shot("5-services")
+
+console.log("tag the bucket through a form built from the schema")
+await s3Row.getByRole("button", { name: "Amazon Simple Storage Service" }).click()
+async function chooseOperation(name) {
+  await window.getByLabel("Find an operation").fill(name)
+  await window.getByRole("navigation", { name: "Operations" }).getByRole("button", { name }).click()
+  await window.getByRole("heading", { name, exact: true }).waitFor()
+}
+await chooseOperation("PutBucketTagging")
+await window.getByLabel("Bucket", { exact: true }).fill("smoke-bucket")
+await window.getByRole("button", { name: "Add to TagSet" }).click()
+await window.getByLabel("Key", { exact: true }).fill("team")
+await window.getByLabel("Value", { exact: true }).fill("smoke")
+await window.getByRole("button", { name: "Call PutBucketTagging" }).click()
+await window.getByRole("region", { name: "Output" }).waitFor()
+
+await chooseOperation("GetBucketTagging")
+await window.getByLabel("Bucket", { exact: true }).fill("smoke-bucket")
+await window.getByRole("button", { name: "Call GetBucketTagging" }).click()
+await window.getByRole("region", { name: "Output" }).getByText('"smoke"').waitFor()
+await shot("6-call")
+
+console.log("a stub answers 501")
+await chooseOperation("GetBucketMetadataTableConfiguration")
+await window.getByLabel("Bucket", { exact: true }).fill("smoke-bucket")
+await window.getByRole("button", { name: "Call GetBucketMetadataTableConfiguration" }).click()
+await window.getByText("The instance doesn't implement this (501)").waitFor()
+
 console.log("see the instance's log")
 await window.getByRole("button", { name: "Instances" }).first().click()
 await window

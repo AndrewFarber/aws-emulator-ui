@@ -140,3 +140,14 @@ export const s3 = {
       }),
     ),
 }
+
+/** What instances' releases cover, and calls to any operation. */
+export const services = {
+  list: (instance: string) => invoke("services.list", { instance }),
+  describe: (instance: string, service: string) =>
+    invoke("services.describe", { instance, service }),
+  schemas: async (instance: string, service: string, ids: string[]) =>
+    (await invoke("schemas.get", { instance, service, ids })) ?? [],
+  call: (instance: string, service: string, operation: string, input: unknown) =>
+    invoke("call", { instance, service, operation, input }),
+}

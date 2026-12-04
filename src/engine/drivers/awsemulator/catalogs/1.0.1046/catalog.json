@@ -13,13 +13,13 @@
     {
      "operation": "AbortMultipartUpload",
      "level": "works",
-     "notes": "This is the DISCARD of the multipart upload loop — it resolves `(Bucket, Key, UploadId)` against the uploads `CreateMultipartUpload` recorded in this service's state (`crate::state::MultipartUpload`), removes that one upload with every part it held and answers the modelled 204.",
+     "notes": "This is the DISCARD of the multipart upload loop — it resolves `(Bucket, Key, UploadId)` against the uploads `CreateMultipartUpload` recorded in this service's state, removes that one upload with every part it held and answers the modelled 204.",
      "tests": 338
     },
     {
      "operation": "CompleteMultipartUpload",
      "level": "partial",
-     "notes": "This is the close of the multipart upload loop — it assembles the parts the request names, in ascending part-number order, into the object at the upload's key (`crate::state::ComAmazonawsS3Amazons3State::complete_multipart_upload`), answers that object's multipart entity tag — the addressed bucket's own (`crate::state::multipart_object_etag` for a general purpose bucket, `crate::state::directory_multipart_object_etag` for a directory bucket) — and leaves the upload id naming nothing.",
+     "notes": "This is the close of the multipart upload loop — it assembles the parts the request names, in ascending part-number order, into the object at the upload's key, answers that object's multipart entity tag — the addressed bucket's own (`crate::state::multipart_object_etag` for a general purpose bucket, `crate::state::directory_multipart_object_etag` for a directory bucket) — and leaves the upload id naming nothing.",
      "tests": 152,
      "issues": [
       {
@@ -79,7 +79,7 @@
     {
      "operation": "CreateMultipartUpload",
      "level": "works",
-     "notes": "An initiation records a multipart upload in this service's state (`crate::state::MultipartUpload`) and answers with the upload id the store minted for it, which `ListParts` reads the upload back by.",
+     "notes": "An initiation records a multipart upload in this service's state and answers with the upload id the store minted for it, which `ListParts` reads the upload back by.",
      "tests": 196
     },
     {
@@ -359,7 +359,7 @@
     {
      "operation": "GetBucketTagging",
      "level": "works",
-     "notes": "Reports the tag set `PutBucketTagging` stored on the named bucket, and answers the documented `NoSuchTagSet` (HTTP 404) with the fixed message the service publishes for that code (`crate::state::NO_SUCH_TAG_SET_MESSAGE`) when the bucket has none.",
+     "notes": "Reports the tag set `PutBucketTagging` stored on the named bucket, and answers the documented `NoSuchTagSet` (HTTP 404) with the fixed message the service publishes for that code when the bucket has none.",
      "tests": 69
     },
     {
@@ -525,7 +525,7 @@
     {
      "operation": "ListMultipartUploads",
      "level": "works",
-     "notes": "This is the read-back for the multipart uploads ONE BUCKET has in progress — it reports the uploads `CreateMultipartUpload` recorded in this service's state (`crate::state::MultipartUpload`), in key order and, within one key, in initiation order, filtered by `prefix`, rolled up by `delimiter` and paged by `max-uploads` from the position `key-marker`/`upload-id-marker` names, reports the position the NEXT page resumes after in `NextKeyMarker`/`NextUploadIdMarker`, and refuses a bucket this emulator does not hold with `NoSuchBucket`.",
+     "notes": "This is the read-back for the multipart uploads ONE BUCKET has in progress — it reports the uploads `CreateMultipartUpload` recorded in this service's state, in key order and, within one key, in initiation order, filtered by `prefix`, rolled up by `delimiter` and paged by `max-uploads` from the position `key-marker`/`upload-id-marker` names, reports the position the NEXT page resumes after in `NextKeyMarker`/`NextUploadIdMarker`, and refuses a bucket this emulator does not hold with `NoSuchBucket`.",
      "tests": 301
     },
     {
@@ -555,7 +555,7 @@
     {
      "operation": "ListParts",
      "level": "partial",
-     "notes": "This is the read-back for ONE multipart upload — it reports the upload `CreateMultipartUpload` recorded in this service's state (`crate::state::MultipartUpload`) and the parts it holds, and refuses an upload this emulator does not have in progress with `NoSuchUpload`.",
+     "notes": "This is the read-back for ONE multipart upload — it reports the upload `CreateMultipartUpload` recorded in this service's state and the parts it holds, and refuses an upload this emulator does not have in progress with `NoSuchUpload`.",
      "tests": 90,
      "issues": [
       {
@@ -807,7 +807,7 @@
     {
      "operation": "PutPublicAccessBlock",
      "level": "works",
-     "notes": "Stores the `PublicAccessBlockConfiguration` a request carries on the bucket it names, so `GetPublicAccessBlock` reports it and `DeletePublicAccessBlock` removes it — after refusing a document the published schema does not validate (`crate::state::public_access_block_document_is_malformed`), which would otherwise be recorded as the weaker posture a codec salvaged from it.",
+     "notes": "Stores the `PublicAccessBlockConfiguration` a request carries on the bucket it names, so `GetPublicAccessBlock` reports it and `DeletePublicAccessBlock` removes it — after refusing a document the published schema does not validate, which would otherwise be recorded as the weaker posture a codec salvaged from it.",
      "tests": 264
     },
     {
@@ -861,7 +861,7 @@
     {
      "operation": "UploadPart",
      "level": "works",
-     "notes": "This is the part-write of the multipart upload loop — it records the request's bytes as the part its `PartNumber` addresses on the upload `CreateMultipartUpload` initiated (`crate::state::MultipartUpload`), answers the part's own entity tag and the digest of its own bytes under the checksum algorithm in force, refuses a declared digest that does not describe those bytes without recording the part, and refuses an upload this emulator does not have in progress with `NoSuchUpload`.",
+     "notes": "This is the part-write of the multipart upload loop — it records the request's bytes as the part its `PartNumber` addresses on the upload `CreateMultipartUpload` initiated, answers the part's own entity tag and the digest of its own bytes under the checksum algorithm in force, refuses a declared digest that does not describe those bytes without recording the part, and refuses an upload this emulator does not have in progress with `NoSuchUpload`.",
      "tests": 151
     },
     {

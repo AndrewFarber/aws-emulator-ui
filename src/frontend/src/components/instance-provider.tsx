@@ -51,7 +51,9 @@ export function InstanceProvider({ children }: { children: ReactNode }) {
   const wasHealthy = useRef(healthy)
   useEffect(() => {
     if (healthy && wasHealthy.current === false) {
-      void qc.invalidateQueries({ predicate: (q) => q.queryKey[0] === "s3" })
+      void qc.invalidateQueries({
+        predicate: (q) => q.queryKey[0] === "s3" || q.queryKey[0] === "services",
+      })
     }
     wasHealthy.current = healthy
   }, [healthy, qc])

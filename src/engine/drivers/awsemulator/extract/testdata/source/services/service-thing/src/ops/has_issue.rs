@@ -1,3 +1,3 @@
 //! @op HasIssue
-//! IMPLEMENTED: does most of the [`crate::thing`]. Then a lot more
+//! IMPLEMENTED: does most of the [`thing`] (see [`crate::state::thing`]). Then a lot more
 //! detail for the authors.

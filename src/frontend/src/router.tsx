@@ -4,9 +4,12 @@ import { App } from "@/App"
 import { InstancesPage } from "@/features/instances/instances-page"
 import { BucketsPage } from "@/features/s3/buckets-page"
 import { ObjectsPage } from "@/features/s3/objects-page"
+import { ServicePage } from "@/features/services/service-page"
+import { ServicesPage } from "@/features/services/services-page"
 
-// Code-based routes: the instances, then one fixed view per service.
-// Add services here, under features/, and to the nav in App.tsx.
+// Code-based routes: the instances, what each service covers (with a call to
+// any operation), then one fixed view per service. Add services here, under
+// features/, and to the nav in App.tsx.
 
 const rootRoute = createRootRoute({
   component: App,
@@ -45,7 +48,33 @@ const objectsRoute = createRoute({
   component: ObjectsPage,
 })
 
-const routeTree = rootRoute.addChildren([indexRoute, instancesRoute, bucketsRoute, objectsRoute])
+const servicesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/services",
+  component: ServicesPage,
+})
+
+/** The operation shown on a service's page, if one is chosen. */
+export type ServiceSearch = { operation?: string }
+
+const serviceRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/services/$service",
+  validateSearch: (search: Record<string, unknown>): ServiceSearch =>
+    typeof search.operation === "string" && search.operation !== ""
+      ? { operation: search.operation }
+      : {},
+  component: ServicePage,
+})
+
+const routeTree = rootRoute.addChildren([
+  indexRoute,
+  instancesRoute,
+  servicesRoute,
+  serviceRoute,
+  bucketsRoute,
+  objectsRoute,
+])
 
 export const router = createRouter({ routeTree })
 

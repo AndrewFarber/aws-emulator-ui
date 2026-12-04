@@ -1,11 +1,16 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
-import { engine, s3 } from "./client"
+import { engine, s3, services } from "./client"
 import type { InstanceStatus } from "./types"
 
 export const keys = {
   instances: ["instances"] as const,
   hello: ["hello"] as const,
+  services: (instance: string) => ["services", instance] as const,
+  serviceList: (instance: string) => ["services", instance, "list"] as const,
+  service: (instance: string, service: string) => ["services", instance, service] as const,
+  schemas: (instance: string, service: string, ids: string[]) =>
+    ["services", instance, service, "schemas", ...ids] as const,
   buckets: (instance: string) => ["s3", instance, "buckets"] as const,
   bucket: (instance: string, bucket: string) => ["s3", instance, "objects", bucket] as const,
   objects: (instance: string, bucket: string, prefix: string) =>
@@ -107,5 +112,47 @@ export function useDeleteObject(instance: string, bucket: string) {
   return useMutation({
     mutationFn: (key: string) => s3.deleteObject(instance, bucket, key),
     onSettled: () => qc.invalidateQueries({ queryKey: keys.bucket(instance, bucket) }),
+  })
+}
+
+/** Each service's coverage counts, for the instance's release. */
+export function useServices(instance: string) {
+  return useQuery({
+    queryKey: keys.serviceList(instance),
+    queryFn: () => services.list(instance),
+  })
+}
+
+/** Every operation of a service, with its coverage and docs. */
+export function useServiceDescription(instance: string, service: string) {
+  return useQuery({
+    queryKey: keys.service(instance, service),
+    queryFn: () => services.describe(instance, service),
+  })
+}
+
+/** Schemas from the instance's release, with every schema they reach. */
+export function useSchemas(instance: string, service: string, ids: string[]) {
+  return useQuery({
+    queryKey: keys.schemas(instance, service, ids),
+    queryFn: () => services.schemas(instance, service, ids),
+    enabled: ids.length > 0,
+    staleTime: Number.POSITIVE_INFINITY,
+  })
+}
+
+/**
+ * Calls an operation. A 501 lowers the operation's level, so coverage is
+ * refetched after every call.
+ */
+export function useCallOperation(instance: string, service: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ operation, input }: { operation: string; input: unknown }) =>
+      services.call(instance, service, operation, input),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: keys.serviceList(instance) })
+      void qc.invalidateQueries({ queryKey: keys.service(instance, service), exact: true })
+    },
   })
 }

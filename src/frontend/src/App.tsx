@@ -1,14 +1,15 @@
 import { Outlet, useLocation, useNavigate } from "@tanstack/react-router"
-import { DatabaseIcon, ServerIcon } from "lucide-react"
+import { DatabaseIcon, ListChecksIcon, ServerIcon } from "lucide-react"
 
 import { InstanceBadge, InstanceOfflineAlert } from "@/components/instance-status"
 import { Button } from "@/components/ui/button"
 import { Toaster } from "@/components/ui/toast"
 
-// The instances, then one fixed view per service; add services here, in
-// router.tsx and under features/.
+// The instances, what each service covers, then one fixed view per service;
+// add services here, in router.tsx and under features/.
 const sections = [
   { path: "/instances", label: "Instances", icon: ServerIcon },
+  { path: "/services", label: "Services", icon: ListChecksIcon },
   { path: "/s3", label: "S3", icon: DatabaseIcon },
 ] as const
 
