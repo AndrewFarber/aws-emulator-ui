@@ -21,15 +21,16 @@ export function App() {
 
   return (
     <div className="flex min-h-svh flex-col">
-      <header className="flex h-12 items-center gap-4 border-b px-4">
+      <header className="sticky top-0 z-10 flex h-12 items-center gap-4 border-b bg-background px-4">
         <span className="font-heading font-medium">Slipwork</span>
         <InstanceMenu />
       </header>
       <div className="flex flex-1">
         {ready && (
-          // The border runs the page's full height; the nav stays in view.
+          // The border runs the page's full height. The nav stays in view below the header
+          // (h-12, 3rem) and scrolls on its own when it's taller than the window.
           <aside className="w-56 shrink-0 border-r">
-            <div className="sticky top-0">
+            <div className="sticky top-12 max-h-[calc(100svh-3rem)] overflow-y-auto">
               <SideNav />
             </div>
           </aside>

@@ -4,7 +4,7 @@ import { ChevronDownIcon, ChevronRightIcon, ListChecksIcon } from "lucide-react"
 import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
-import { type ServiceView, serviceViews } from "@/features/service-views"
+import { type ServiceView, serviceSections, serviceViews } from "@/features/service-views"
 
 /** Whether the route at pathname is path itself or a page under it. */
 function isUnder(pathname: string, path: string): boolean {
@@ -17,9 +17,10 @@ function operationsPath(service: string): string {
 }
 
 /**
- * The left panel: the catalog, then each service with its own UI. A service
- * opens out to its pages while one of them is showing; its chevron collapses or
- * expands it, so every service can be collapsed.
+ * The left panel: the catalog, then each service with its own UI, under its
+ * section (serviceSections, in order). A service opens out to its pages while
+ * one of them is showing; its chevron collapses or expands it, so every service
+ * can be collapsed.
  * Navigation uses Buttons, not links: the agent bridge only sees ui-sdk
  * components, so this keeps every route reachable by an agent too.
  */
@@ -39,12 +40,16 @@ export function SideNav() {
         current={catalogCurrent}
         onClick={() => navigate({ to: "/catalog" })}
       />
-      <div className="flex flex-col gap-0.5">
-        <h2 className="px-2 pb-1 text-xs font-medium text-muted-foreground">Services</h2>
-        {serviceViews.map((view) => (
-          <ServiceEntry key={view.service} view={view} pathname={pathname} />
-        ))}
-      </div>
+      {serviceSections.map((section) => (
+        <div key={section} className="flex flex-col gap-0.5">
+          <h2 className="px-2 pb-1 text-xs font-medium text-muted-foreground">{section}</h2>
+          {serviceViews
+            .filter((view) => view.section === section)
+            .map((view) => (
+              <ServiceEntry key={view.service} view={view} pathname={pathname} />
+            ))}
+        </div>
+      ))}
     </nav>
   )
 }

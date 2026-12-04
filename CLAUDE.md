@@ -76,10 +76,12 @@ If a change needs a concept or rule it doesn't have, stop and ask to change the 
     (coverage, and a call to any operation); `src/components/schema-field.tsx`: forms built from
     schemas; `src/components/ui/`: shadcn components
   - Navigation: the top bar's instance dropdown (`components/instance-menu.tsx`) picks the
-    instance; the left panel (`components/side-nav.tsx`) lists the catalog and each service with
-    its own UI, from `features/service-views.ts`; every page opens with `PageBreadcrumb`. To add
-    a service's UI: build it under `features/<service>/`, add its routes in `router.tsx`, then
-    add it to `service-views.ts`
+    instance; the left panel (`components/side-nav.tsx`, scrolling on its own below the sticky
+    header) lists the catalog and each service with its own UI under its section, from
+    `features/service-views.ts`; every page opens with `PageBreadcrumb`. To add a service's UI:
+    build it under `features/<service>/`, add its routes in `router.tsx`, then add it to
+    `service-views.ts` with one of `serviceSections`. Give a service's pages sibling paths
+    (`/ses/identities`, `/ses/sent`): a page counts as current for every route under its path
   - `src/features/s3/settings/`: bucket settings. `specs.ts` describes each one as data (its
     operations, where its value sits, which of six kinds of view edits it); `views.tsx` holds the
     kinds: toggle, document, keyValue, ruleList, collection, form. Adding a setting is a spec plus

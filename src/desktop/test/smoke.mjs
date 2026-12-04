@@ -850,6 +850,28 @@ await window.getByRole("tab", { name: "Resources" }).click()
 await window.getByRole("button", { name: /smoke-stack-Queue-/ }).click()
 await window.getByRole("heading", { name: /^smoke-stack-Queue-/ }).waitFor()
 
+console.log("the left panel groups services into sections and scrolls within the window")
+for (const section of [
+  "Compute & API",
+  "Data & storage",
+  "Edge, network & security",
+  "Identity & messaging",
+  "Containers & CI",
+  "Observability",
+]) {
+  await mainNav.getByRole("heading", { name: section, exact: true }).waitFor()
+}
+const panel = await mainNav.evaluate((nav) => {
+  const area = nav.parentElement.getBoundingClientRect()
+  return { bottom: Math.round(area.bottom), height: innerHeight }
+})
+assert.ok(
+  panel.bottom <= panel.height,
+  `the panel ends at ${panel.bottom}, below the window (${panel.height})`,
+)
+await mainNav.getByRole("button", { name: "CloudFormation", exact: true }).scrollIntoViewIfNeeded()
+await shot("35-nav-sections")
+
 console.log("collapse every service in the left panel, then expand SQS again")
 await mainNav.getByRole("button", { name: "SQS", exact: true }).click()
 const queuesEntry = mainNav.getByRole("button", { name: "Queues", exact: true })
