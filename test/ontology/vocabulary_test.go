@@ -44,6 +44,11 @@ var bannedWords = map[string]string{
 	"payloads":     "schemas",
 	"emulator":     "instance or product",
 	"emulators":    "instances or products",
+	"project":      "assembly",
+	"projects":     "assemblies",
+	"provision":    "deploy",
+	"provisions":   "deploys",
+	"provisioning": "deployment",
 }
 
 // domainGoDirs are the Go packages the ontology governs, relative to the

@@ -7,7 +7,8 @@ it. Don't work around it with a synonym.
 
 Scope: local emulators. AWS is the only cloud built today, but the model names the cloud so
 others can be added without renaming anything (rule 13). Real AWS and routing across products
-(targets) are out of scope.
+(targets) are out of scope. So is synthesizing an infrastructure-as-code app: Slipwork deploys
+an assembly that was already synthesized, and never runs the app's own code (rule 15).
 
 ## Terms
 
@@ -43,6 +44,17 @@ shared, release-independent model. Identical schemas across releases may be stor
 | Instance    | One running copy of a product                                                         | `<product>:<port>`: `aws-emulator:9297`      |
 | Observation | A 501 NotImplemented seen at runtime                                                  | `(release or instance, service, operation)`  |
 
+### Deployment side: what a person deploys onto an instance
+
+| Term      | Definition                                                                                   | Identity                                         |
+| --------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| Assembly  | A synthesized infrastructure-as-code app: its stacks' templates, the assets they need and the order to deploy them in. AWS: a CDK cloud assembly (`cdk.out`, read through its `manifest.json`). Stripping one writes a new assembly | Its folder's absolute path, on the person's machine |
+| Template  | What the deployment service creates one stack from: its resources, parameters and outputs. AWS: a CloudFormation template | `(assembly, file)`, relative to the assembly: `SampleStack.template.json` |
+| Asset     | A file or folder a template needs on the instance before its stack can deploy, such as a Lambda function's code. AWS: published to the bootstrap's S3 bucket, zipped when it's a folder. Container image assets are out of scope (they need Docker) | `(assembly, asset ID)`. AWS: the manifest's asset hash |
+| Bootstrap | The resources an instance needs before any assembly can deploy onto it: where assets go, and what templates check for. AWS: the CDK bootstrap's S3 bucket and its SSM version parameter, for the default qualifier `hnb659fds` | `(instance, qualifier)`                         |
+| Stack     | A named set of resources the deployment service manages together on one instance, created from one template. An assembly declares its stacks; a deployment creates or updates them | `(instance, stack name)`: `aws-emulator:9297` + `SampleStack` |
+| Resource  | One thing a stack created, of one resource type. The physical ID is the name the service gave it (a bucket's name, a queue's URL) | `(instance, stack name, logical ID)`            |
+
 ### Interaction: exists for one request or one run
 
 | Term     | Definition                                   | Identity                                  |
@@ -51,6 +63,7 @@ shared, release-independent model. Identical schemas across releases may be stor
 | Result   | A call's output                              | Per call                                  |
 | Error    | A failure, with a kind                       | Kind, from the closed set below           |
 | Log line | A line of output from a managed instance     | `(instance, epoch, seq)`                  |
+| Deployment | One run that bootstraps an instance if it needs it, publishes an assembly's assets, then creates or updates the assembly's stacks in order, through calls | `(instance, assembly, start time)` |
 
 ### Slipwork itself
 
@@ -75,6 +88,12 @@ Product  1 ── n     Instance
 Instance n ── 0..1  Release        (known, assumed, or unknown; see rule 6)
 Call     n ── 1     Instance, 1 Operation
 Call     ── a 501 creates ──> Observation
+Assembly 1 ── n     Template, 1 ── n Asset
+Template 1 ── n     Stack          (one per instance it's deployed onto)
+Instance 1 ── 0..1  Bootstrap      (per qualifier)
+Instance 1 ── n     Stack ── n Resource ── 1 Resource type
+Deployment n ── 1   Instance, 1 Assembly
+Deployment 1 ── n   Call
 ```
 
 ## Closed sets
@@ -84,13 +103,14 @@ Adding a value is a change to this file, never a side effect of other work.
 | Set           | Values                                                                                                   |
 | ------------- | -------------------------------------------------------------------------------------------------------- |
 | Cloud      | `aws`                                                                                                    |
-| Ownership     | `managed` (Slipwork started it in this process: it stops it, captures its logs), `external` (started elsewhere: never stopped) |
+| Ownership     | `managed` (Slipwork started it in this process: it stops it, captures its logs), `external` (started elsewhere: never stopped, never deployed onto) |
 | Process state | `stopped`, `starting`, `running`, `stopping`, `exited` (managed instances only)                           |
 | Release basis | `known` (read from the instance), `assumed` (latest release with a catalog), `unknown` (no catalog for the product) |
 | Level         | `unknown`, `none`, `works`, `partial`, `verified`                                                        |
 | Error kind    | `conflict`, `unavailable`, `unsupported`, `notFound`, `invalid`, `instance` (any other error the instance returned, with its error code) |
 | Schema type   | `structure`, `union`, `list`, `map`, `string`, `enum`, `integer`, `long`, `double`, `boolean`, `timestamp`, `blob`, `document` |
 | Member location | `body`, `header`, `query`, `uri`, `payload`                                                            |
+| Deployment state | `bootstrapping`, `publishing` (assets), `deploying` (stacks), `succeeded`, `failed`. A stack's own status is the deployment service's, not a closed set here |
 
 The app shows each level by a display label, which says what calling the operation is like. The
 engine, the protocol, the CLI and all code keep the values above; only the app's text uses the labels.
@@ -123,6 +143,12 @@ Rules marked *planned* get their check with the code they govern, in the Phase 1
 | 12 | Telemetry is off for every instance Slipwork starts. | Driver test |
 | 13 | Cloud-specific code (Smithy parsing, SigV4, the AWS SDK) lives only in packages named for the cloud or product, such as `clouds/aws`, `invoke/aws` and `drivers/awsemulator`. Core packages (`instance`, `model`, `catalog`, `rpc`, the engine itself) stay cloud-neutral: no core type or method mentions a cloud by name. | depguard `cloud-neutral-core` |
 | 14 | A resource type's level comes from the release's own deployment-service source: `works` when the release creates it or serves it itself, `partial` while a known issue that names it is open; `none` when the release accepts it but creates nothing, or doesn't recognise it. Custom resources are `partial` while known issues about them are open, since whether one works depends on its provider. | Catalog extractor test |
+| 15 | Slipwork never synthesizes an assembly or runs its code. A deployment reads only the files already in it. | depguard `process-control` (only `drivers/` run binaries) |
+| 16 | An assembly's path comes only from a folder the person chose. Every method that takes one is `mainOnly`. | Tests (planned): the engine's method flags, `src/desktop` IPC |
+| 17 | A deployment never writes into its assembly. | Test (planned) |
+| 18 | A deployment's result lists the coverage of every resource type in its stacks below `works`, even when the deployment service reports success: the AWS Emulator's CloudFormation has reported success while skipping custom resources. | Test (planned) |
+| 19 | Deploy only onto a managed instance; refuse an external one, which may hold someone else's state. On a managed instance, a deployment that would update an existing stack is destructive, and the app confirms it first; creating new stacks isn't. | Tests (planned): the deployment refuses an external instance; the method flags |
+| 20 | A tool's assembly format (AWS: the CDK's manifest, asset and bootstrap conventions) lives only in packages named for it, such as `cdk/`. The core knows assemblies, stacks and deployments only in the terms above, and stays cloud-neutral (rule 13). | depguard (planned) |
 
 ## Words
 
@@ -141,5 +167,8 @@ Use the terms above in identifiers, protocol fields, UI copy for developers, and
 | capability, support (as a noun for the data) | coverage | The emulator world's term (LocalStack API coverage, moto implementation coverage) |
 | version (alone, for a product version) | release | A release is product plus version |
 | emulator (as a general term) | instance, product | Allowed for the AWS Emulator product (`drivers/awsemulator`) and in user-facing text |
+| app, CDK app, project (for what a person deploys) | assembly | "App" is Slipwork's desktop app. Allowed for the CDK's own `cdk.json` `app` field |
+| provision        | deploy, deployment | One word for creating stacks; "provisioner" stays in the extractor, which reads the release's source |
+| cloud assembly   | assembly    | Allowed in user-facing text and the `cdk/` package, where it's the CDK's own name |
 
 `test/ontology/vocabulary_test.go` enforces this table on the names declared in the domain packages (`src/engine` itself, and its `instance`, `model`, `catalog`, `invoke`, `rpc` and `clouds` packages) and in the generated protocol types. General code, such as CDK assembly handling or React providers, keeps the ordinary programming meaning of words like "target" and "provider".
