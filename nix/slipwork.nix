@@ -60,10 +60,9 @@ buildGoModule (finalAttrs: {
 
   vendorHash = "sha256-YqT8Z5F4Fk/CzHwrAsyVLGQ0qY3OClofun9s4SFLpM8=";
 
-  subPackages = [
-    "src/cli"
-    "src/engine/cmd/slipwork-engine"
-  ];
+  # One binary: slipwork serves the engine when run as slipwork-engine, a link
+  # made below, so the package carries the SDK-heavy code once.
+  subPackages = [ "src/cli" ];
   env.CGO_ENABLED = 0;
   ldflags = [
     "-s"
@@ -80,7 +79,11 @@ buildGoModule (finalAttrs: {
   ''
   + lib.optionalString (aws-emulator != null) ''
     wrapProgram $out/bin/slipwork --suffix PATH : ${lib.makeBinPath [ aws-emulator ]}
-    wrapProgram $out/bin/slipwork-engine --suffix PATH : ${lib.makeBinPath [ aws-emulator ]}
+  ''
+  # After wrapping: the link runs the wrapper, whose exec -a "$0" keeps the
+  # name slipwork-engine for the binary to see.
+  + ''
+    ln -s slipwork $out/bin/slipwork-engine
   '';
 
   passthru = { inherit web; };

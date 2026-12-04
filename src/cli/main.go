@@ -4,10 +4,14 @@ package main
 import (
 	"context"
 	"fmt"
+	"log"
 	"os"
+	"path/filepath"
 	"runtime/debug"
 
 	"github.com/spf13/cobra"
+
+	"github.com/AndrewFarber/slipwork/src/engine/serve"
 )
 
 // version is set at build time with -ldflags "-X main.version=..."; otherwise
@@ -25,6 +29,15 @@ func init() {
 }
 
 func main() {
+	// Installed, slipwork-engine is a link to this binary: under that name it
+	// serves the engine to the desktop app instead of running a command.
+	if filepath.Base(os.Args[0]) == serve.Name {
+		if err := serve.Run(os.Args[1:], os.Stdin, version); err != nil {
+			log.Printf("%s: %v", serve.Name, err)
+			os.Exit(1)
+		}
+		return
+	}
 	os.Exit(run(newRootCmd()))
 }
 
