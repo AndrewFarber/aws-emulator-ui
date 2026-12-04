@@ -71,8 +71,10 @@ var skippedGoDirs = []string{
 
 // allowedWords are banned words a domain package may still use: the model
 // package names the "payload" member location (Smithy @httpPayload), and the
-// rpc package carries the ontology's "error kind" closed set.
+// rpc package and the engine's error mapping carry the ontology's "error kind"
+// closed set.
 var allowedWords = map[string][]string{
+	"src/engine":       {"kind", "kinds"},
 	"src/engine/model": {"payload"},
 	"src/engine/rpc":   {"kind"},
 }

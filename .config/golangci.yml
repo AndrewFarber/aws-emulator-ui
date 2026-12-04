@@ -30,6 +30,8 @@ linters:
           files:
             - $all
             - "!**/src/engine/drivers/**"
+            # Tests may run binaries, such as the engine they test.
+            - "!$test"
           deny:
             - pkg: os/exec
               desc: only drivers run a product's binary (ontology rule 1)

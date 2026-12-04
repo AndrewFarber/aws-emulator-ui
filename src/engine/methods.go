@@ -1,0 +1,192 @@
+package engine
+
+import (
+	"context"
+	"log"
+
+	"github.com/AndrewFarber/slipwork/src/engine/instance"
+	"github.com/AndrewFarber/slipwork/src/engine/invoke"
+	"github.com/AndrewFarber/slipwork/src/engine/rpc"
+)
+
+// HelloParams are engine.hello's params.
+type HelloParams struct {
+	// Protocol is the protocol version the client speaks.
+	Protocol int `json:"protocol"`
+	// Client names the client, such as "slipwork-desktop 0.1.0", for logs.
+	Client string `json:"client"`
+}
+
+// HelloResult tells the client what this engine offers.
+type HelloResult struct {
+	Protocol int                    `json:"protocol"`
+	Version  string                 `json:"version"`
+	Methods  []MethodInfo           `json:"methods"`
+	Products []instance.ProductInfo `json:"products"`
+}
+
+// MethodInfo describes one method, so the app knows what its renderer may
+// call and what needs a confirmation.
+type MethodInfo struct {
+	Name        string `json:"name"`
+	MainOnly    bool   `json:"mainOnly"`
+	Destructive bool   `json:"destructive"`
+}
+
+// InstanceParams name one instance.
+type InstanceParams struct {
+	Instance string `json:"instance"`
+}
+
+// PlaceParams say which product to run, or find, on which port.
+type PlaceParams struct {
+	Product string `json:"product"`
+	Port    int    `json:"port"`
+}
+
+// LogsParams ask for a managed instance's log lines after a sequence number.
+type LogsParams struct {
+	Instance string `json:"instance"`
+	// After is the last sequence number the client has; -1 for every line.
+	After int64 `json:"after"`
+}
+
+// LogsResult are the kept log lines after LogsParams.After.
+type LogsResult struct {
+	// Epoch identifies the log buffer; a new epoch means the instance
+	// restarted, so the client drops the lines it shows.
+	Epoch string             `json:"epoch"`
+	Lines []instance.LogLine `json:"lines"`
+}
+
+// Register adds the engine's methods to router. Register a cloud's own
+// methods, such as S3 file transfers, separately.
+func (e *Engine) Register(router *rpc.Router) {
+	rpc.Handle(router, rpc.Method{Name: "engine.hello"}, func(_ context.Context, p HelloParams) (HelloResult, error) {
+		return e.hello(router, p)
+	})
+	rpc.Handle(router, rpc.Method{Name: "instances.list"}, e.listInstances)
+	rpc.Handle(router, rpc.Method{Name: "instances.start"}, e.startInstance)
+	rpc.Handle(router, rpc.Method{Name: "instances.attach"}, e.attachInstance)
+	rpc.Handle(router, rpc.Method{Name: "instances.stop", Destructive: true}, e.stopInstance)
+	rpc.Handle(router, rpc.Method{Name: "instances.forget"}, e.forgetInstance)
+	rpc.Handle(router, rpc.Method{Name: "instances.logs"}, e.instanceLogs)
+	// The app judges each call's operation: Delete*, Remove*, Terminate*
+	// and Purge* need a confirmation. One method can't say so for all.
+	rpc.Handle(router, rpc.Method{Name: "call"}, e.call)
+}
+
+func (e *Engine) hello(router *rpc.Router, p HelloParams) (HelloResult, error) {
+	if p.Protocol != ProtocolVersion {
+		return HelloResult{}, rpc.NewError(rpc.Invalid,
+			"this engine speaks protocol %d; the client speaks %d", ProtocolVersion, p.Protocol)
+	}
+	log.Printf("engine: hello from %q", p.Client)
+
+	var methods []MethodInfo
+	for _, m := range router.Methods() {
+		methods = append(methods, MethodInfo{Name: m.Name, MainOnly: m.MainOnly, Destructive: m.Destructive})
+	}
+	return HelloResult{
+		Protocol: ProtocolVersion,
+		Version:  e.version,
+		Methods:  methods,
+		Products: e.registry.Products(),
+	}, nil
+}
+
+// listInstances returns every instance, after attaching any newly running
+// external ones. A failed discovery is logged; the list still returns.
+func (e *Engine) listInstances(ctx context.Context, _ struct{}) ([]instance.Status, error) {
+	if err := e.registry.Discover(ctx); err != nil {
+		log.Printf("engine: discover instances: %v", err)
+	}
+	return e.registry.List(ctx), nil
+}
+
+func (e *Engine) startInstance(ctx context.Context, p PlaceParams) (instance.Status, error) {
+	started, err := e.registry.Start(ctx, instance.Product(p.Product), instance.Spec{Port: p.Port})
+	if err != nil {
+		return instance.Status{}, ToRPCError(err)
+	}
+	e.forwardLogs(started)
+	return started.Status(ctx), nil
+}
+
+func (e *Engine) attachInstance(ctx context.Context, p PlaceParams) (instance.Status, error) {
+	attached, err := e.registry.Attach(ctx, instance.Product(p.Product), instance.Spec{Port: p.Port})
+	if err != nil {
+		return instance.Status{}, ToRPCError(err)
+	}
+	return attached.Status(ctx), nil
+}
+
+func (e *Engine) stopInstance(ctx context.Context, p InstanceParams) (instance.Status, error) {
+	found, err := e.findInstance(p.Instance)
+	if err != nil {
+		return instance.Status{}, err
+	}
+	if err := found.Stop(ctx); err != nil {
+		return instance.Status{}, ToRPCError(err)
+	}
+	return found.Status(ctx), nil
+}
+
+func (e *Engine) forgetInstance(ctx context.Context, p InstanceParams) (struct{}, error) {
+	id, err := parseInstanceID(p.Instance)
+	if err != nil {
+		return struct{}{}, err
+	}
+	return struct{}{}, ToRPCError(e.registry.Forget(ctx, id))
+}
+
+func (e *Engine) instanceLogs(_ context.Context, p LogsParams) (LogsResult, error) {
+	found, err := e.findInstance(p.Instance)
+	if err != nil {
+		return LogsResult{}, err
+	}
+	logs := found.Logs()
+	if logs == nil {
+		return LogsResult{}, rpc.NewError(rpc.Conflict,
+			"%s is external: its logs go wherever it was started", found.ID())
+	}
+	lines, _ := logs.Since(p.After)
+	return LogsResult{Epoch: logs.Epoch(), Lines: lines}, nil
+}
+
+func (e *Engine) call(ctx context.Context, c invoke.Call) (invoke.Result, error) {
+	if _, err := parseInstanceID(string(c.Instance)); err != nil {
+		return invoke.Result{}, err
+	}
+	result, err := e.caller.Call(ctx, c)
+	return result, ToRPCError(err)
+}
+
+// findInstance parses an instance ID from params and looks it up.
+func (e *Engine) findInstance(raw string) (instance.Instance, error) {
+	id, err := parseInstanceID(raw)
+	if err != nil {
+		return nil, err
+	}
+	found, err := e.registry.Get(id)
+	if err != nil {
+		return nil, ToRPCError(err)
+	}
+	return found, nil
+}
+
+// parseInstanceID reads an instance ID from params; a malformed one is an
+// Invalid error.
+func parseInstanceID(raw string) (instance.ID, error) {
+	id, err := instance.ParseID(raw)
+	if err != nil {
+		return "", rpc.NewError(rpc.Invalid, "params: %v", err)
+	}
+	return id, nil
+}
+
+// FindInstance looks up an instance for a cloud's own methods, such as S3
+// file transfers, with the same errors as the engine's methods.
+func (e *Engine) FindInstance(raw string) (instance.Instance, error) {
+	return e.findInstance(raw)
+}

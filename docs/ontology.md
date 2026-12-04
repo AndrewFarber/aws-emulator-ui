@@ -96,7 +96,7 @@ Rules marked *planned* get their check with the code they govern, in the Phase 1
 
 | #  | Rule | Enforced by |
 | -- | ---- | ----------- |
-| 1  | Only drivers touch a product's binary, run folder or health route. | depguard `process-control`: only `drivers/` import `os/exec`. Run folders and health routes: test (planned) |
+| 1  | Only drivers touch a product's binary, run folder or health route. | depguard `process-control`: only `drivers/` import `os/exec` (tests may, to run binaries). Run folders and health routes: test (planned) |
 | 2  | Only the invoker and the S3 file transfers send AWS calls. Nothing else builds an AWS SDK service client. | depguard `aws-calls`. `internal/api` is exempt until Phase 1 step 8 removes it |
 | 3  | Only the registry creates instances. | Unexported constructors, test (planned) |
 | 4  | Never stop an external instance. Never start an instance on a busy port. | Tests: `instance/registry_test.go`, `drivers/awsemulator/driver_test.go`, `process_test.go` |
@@ -117,7 +117,7 @@ Use the terms above in identifiers, protocol fields, UI copy for developers, and
 | Don't use        | Use instead | Why |
 | ---------------- | ----------- | --- |
 | backend          | instance    | Vague, and the spec uses it for data stores |
-| kind             | product     | Vague. Except "error kind", the closed set above (allowed in `rpc`) |
+| kind             | product     | Vague. Except "error kind", the closed set above (allowed in `rpc` and the engine's error mapping) |
 | target           | instance    | Routing is out of scope |
 | provider         | cloud       | One word for whose API is spoken |
 | environment      | instance    | Clashes with CDK environments (account plus region) |
