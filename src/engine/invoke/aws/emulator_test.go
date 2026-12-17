@@ -114,8 +114,8 @@ func TestGenericCallsAgainstARealInstance(t *testing.T) {
 		_, err := caller.Call(context.Background(), invoke.Call{
 			Instance:  callee,
 			Service:   "s3",
-			Operation: "GetBucketMetadataTableConfiguration",
-			Input:     json.RawMessage(`{"Bucket":"demo"}`),
+			Operation: "CreateBucketMetadataTableConfiguration",
+			Input:     json.RawMessage(`{"Bucket":"demo","MetadataTableConfiguration":{"S3TablesDestination":{"TableBucketArn":"arn:aws:s3tables:us-east-1:000000000000:bucket/metadata","TableName":"metadata"}}}`),
 		})
 		var instanceErr *invoke.InstanceError
 		if !errors.As(err, &instanceErr) || !instanceErr.Unsupported() {
@@ -126,7 +126,7 @@ func TestGenericCallsAgainstARealInstance(t *testing.T) {
 			t.Fatal("a managed instance has no known release")
 		}
 		observed := observations.List(release.String())
-		if len(observed) != 1 || observed[0].Operation != "GetBucketMetadataTableConfiguration" {
+		if len(observed) != 1 || observed[0].Operation != "CreateBucketMetadataTableConfiguration" {
 			t.Errorf("observations under %s = %+v, want the stub", release, observed)
 		}
 	})

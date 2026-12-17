@@ -8335,7 +8335,7 @@
      "name": "Status",
      "schema": "com.amazonaws.rds#DBClusterGroupStatus",
      "location": "body",
-     "docs": "The status of the DB cluster group.\n\nValid Values:\n- creating - Amazon RDS is creating the DB cluster group.\n- available - The DB cluster group is ready to use.\n- modifying - Amazon RDS is applying a change to the DB cluster group.\n- deleting - Amazon RDS is deleting the DB cluster group.\n- incompatible-restore - Amazon RDS couldn't restore the DB cluster group."
+     "docs": "The status of the DB cluster group.\n\nValid Values:\n- creating - Amazon RDS is creating the DB cluster group.\n- available - The DB cluster group is ready to use.\n- modifying - Amazon RDS is applying a change to the DB cluster group.\n- upgrading - Amazon RDS is upgrading the DB cluster group.\n- deleting - Amazon RDS is deleting the DB cluster group.\n- incompatible-restore - Amazon RDS couldn't restore the DB cluster group."
     },
     {
      "name": "Engine",
@@ -8974,7 +8974,8 @@
     "available",
     "deleting",
     "modifying",
-    "incompatible-restore"
+    "incompatible-restore",
+    "upgrading"
    ]
   },
   "com.amazonaws.rds#DBClusterIdentifier": {
@@ -24016,6 +24017,12 @@
      "docs": "Tags to assign to resources associated with the DB instance.\n\nValid Values:\n- auto-backup - The DB instance's automated backup."
     },
     {
+     "name": "KmsKeyId",
+     "schema": "com.amazonaws.rds#String",
+     "location": "body",
+     "docs": "The Amazon Web Services KMS key identifier to use to encrypt the restored DB instance.\n\nThe Amazon Web Services KMS key identifier is the key ARN, key ID, alias ARN, or alias name for the KMS key. To use a KMS key in a different Amazon Web Services account, specify the key ARN or alias ARN.\n\nIf you specify a value for the KmsKeyId parameter, Amazon RDS encrypts the restored DB instance with the specified KMS key. You can use this parameter to do the following:\n- Encrypt a DB instance that you restore from an unencrypted DB snapshot.\n- Re-encrypt the restored DB instance with a different KMS key from the one that encrypts the DB snapshot.\n\nIf you don't specify a value for the KmsKeyId parameter, the following occurs:\n- If the DB snapshot in DBSnapshotIdentifier is encrypted, then Amazon RDS encrypts the restored DB instance with the KMS key that was used to encrypt the DB snapshot.\n- If the DB snapshot in DBSnapshotIdentifier isn't encrypted, then the restored DB instance isn't encrypted.\n\nIf you restore from an encrypted DB snapshot that's shared from another Amazon Web Services account, then you must specify a value for this parameter."
+    },
+    {
      "name": "ManageMasterUserPassword",
      "schema": "com.amazonaws.rds#BooleanOptional",
      "location": "body",
@@ -24703,6 +24710,12 @@
      "schema": "com.amazonaws.rds#TagSpecificationList",
      "location": "body",
      "docs": "Tags to assign to resources associated with the DB instance.\n\nValid Values:\n- auto-backup - The DB instance's automated backup."
+    },
+    {
+     "name": "KmsKeyId",
+     "schema": "com.amazonaws.rds#String",
+     "location": "body",
+     "docs": "The Amazon Web Services KMS key identifier to use to encrypt the restored DB instance.\n\nThe Amazon Web Services KMS key identifier is the key ARN, key ID, alias ARN, or alias name for the KMS key.\n\nIf you specify a value for the KmsKeyId parameter, Amazon RDS encrypts the restored DB instance with the specified KMS key. You can use this parameter to do the following:\n- Encrypt a DB instance that you restore from an unencrypted source DB instance or automated backup.\n- Re-encrypt the restored DB instance with a different KMS key from the one that encrypts the source DB instance or automated backup.\n\nIf you don't specify a value for the KmsKeyId parameter, the following occurs:\n- If the source DB instance in SourceDBInstanceIdentifier is encrypted, then Amazon RDS encrypts the restored DB instance with the KMS key that was used to encrypt the source DB instance.\n- If the source DB instance in SourceDBInstanceIdentifier isn't encrypted, then the restored DB instance isn't encrypted."
     },
     {
      "name": "ManageMasterUserPassword",

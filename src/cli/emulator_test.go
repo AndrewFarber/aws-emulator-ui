@@ -114,7 +114,7 @@ func TestCommandsAgainstARealInstance(t *testing.T) {
 		t.Errorf("ListBuckets result = %+v, want cli-test and a duration", decoded)
 	}
 
-	if code, _ := runCLIOutput(t, "call", "s3", "GetBucketMetadataTableConfiguration", `{"Bucket":"cli-test"}`); code != exitUnsupported {
+	if code, _ := runCLIOutput(t, "call", "s3", "CreateBucketMetadataTableConfiguration", `{"Bucket":"cli-test","MetadataTableConfiguration":{"S3TablesDestination":{"TableBucketArn":"arn:aws:s3tables:us-east-1:000000000000:bucket/metadata","TableName":"metadata"}}}`); code != exitUnsupported {
 		t.Errorf("a stub operation: exit %d, want %d", code, exitUnsupported)
 	}
 
@@ -123,7 +123,7 @@ func TestCommandsAgainstARealInstance(t *testing.T) {
 		t.Errorf("services = exit %d\n%s", code, services)
 	}
 	code, operations := runCLIOutput(t, "describe", "s3")
-	if code != exitOK || !regexp.MustCompile(`GetBucketMetadataTableConfiguration +none`).MatchString(operations) {
+	if code != exitOK || !regexp.MustCompile(`CreateBucketMetadataTableConfiguration +none`).MatchString(operations) {
 		t.Errorf("describe s3 = exit %d\n%s", code, operations)
 	}
 	code, operation := runCLIOutput(t, "describe", "s3", "PutBucketCors")

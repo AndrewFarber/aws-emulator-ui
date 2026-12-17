@@ -9548,20 +9548,25 @@
      "name": "LimitDefinition",
      "schema": "com.amazonaws.cognitoidentityprovider#LimitDefinitionType",
      "required": true,
-     "location": "body"
+     "location": "body",
+     "docs": "The definition that identifies this limit, including the class and attributes."
     },
     {
      "name": "ProvisionedLimitValue",
      "schema": "com.amazonaws.cognitoidentityprovider#IntegerType",
-     "location": "body"
+     "required": true,
+     "location": "body",
+     "docs": "The provisioned limit value, in requests per second (RPS). This is the rate that Amazon Cognito currently enforces for your account."
     },
     {
      "name": "FreeLimitValue",
      "schema": "com.amazonaws.cognitoidentityprovider#IntegerType",
      "required": true,
-     "location": "body"
+     "location": "body",
+     "docs": "The default (free) limit value, in requests per second (RPS). This is the rate included at no additional cost."
     }
-   ]
+   ],
+   "docs": "The limit definition and current limit values for a provisioned limit."
   },
   "com.amazonaws.cognitoidentityprovider#LinkUrlType": {
    "id": "com.amazonaws.cognitoidentityprovider#LinkUrlType",
@@ -10777,7 +10782,8 @@
    "enum": [
     "code",
     "implicit",
-    "client_credentials"
+    "client_credentials",
+    "jwt_bearer"
    ]
   },
   "com.amazonaws.cognitoidentityprovider#OAuthFlowsType": {
@@ -14471,89 +14477,79 @@
     {
      "name": "JobName",
      "schema": "com.amazonaws.cognitoidentityprovider#UserImportJobNameType",
-     "location": "body",
-     "docs": "The friendly name of the user import job."
+     "location": "body"
     },
     {
      "name": "JobId",
      "schema": "com.amazonaws.cognitoidentityprovider#UserImportJobIdType",
-     "location": "body",
-     "docs": "The ID of the user import job."
+     "location": "body"
     },
     {
      "name": "UserPoolId",
      "schema": "com.amazonaws.cognitoidentityprovider#UserPoolIdType",
-     "location": "body",
-     "docs": "The ID of the user pool that the users are being imported into."
+     "location": "body"
     },
     {
      "name": "PreSignedUrl",
      "schema": "com.amazonaws.cognitoidentityprovider#PreSignedUrlType",
-     "location": "body",
-     "docs": "The pre-signed URL target for uploading the CSV file."
+     "location": "body"
     },
     {
      "name": "CreationDate",
      "schema": "com.amazonaws.cognitoidentityprovider#DateType",
-     "location": "body",
-     "docs": "The date and time when the item was created. Amazon Cognito returns this timestamp in UNIX epoch time format. Your SDK might render the output in a human-readable format like ISO 8601 or a Java Date object."
+     "location": "body"
     },
     {
      "name": "StartDate",
      "schema": "com.amazonaws.cognitoidentityprovider#DateType",
-     "location": "body",
-     "docs": "The date when the user import job was started."
+     "location": "body"
     },
     {
      "name": "CompletionDate",
      "schema": "com.amazonaws.cognitoidentityprovider#DateType",
-     "location": "body",
-     "docs": "The date when the user import job was completed."
+     "location": "body"
     },
     {
      "name": "Status",
      "schema": "com.amazonaws.cognitoidentityprovider#UserImportJobStatusType",
-     "location": "body",
-     "docs": "The status of the user import job. One of the following:\n- Created - The job was created but not started.\n- Pending - A transition state. You have started the job, but it has not begun importing users yet.\n- InProgress - The job has started, and users are being imported.\n- Stopping - You have stopped the job, but the job has not stopped importing users yet.\n- Stopped - You have stopped the job, and the job has stopped importing users.\n- Succeeded - The job has completed successfully.\n- Failed - The job has stopped due to an error.\n- Expired - You created a job, but did not start the job within 24-48 hours. All data associated with the job was deleted, and the job can't be started."
+     "location": "body"
     },
     {
      "name": "CloudWatchLogsRoleArn",
      "schema": "com.amazonaws.cognitoidentityprovider#ArnType",
-     "location": "body",
-     "docs": "The role Amazon Resource Name (ARN) for the Amazon CloudWatch Logging role for the user import job. For more information, see \"Creating the CloudWatch Logs IAM Role\" in the Amazon Cognito Developer Guide."
+     "location": "body"
     },
     {
      "name": "ImportedUsers",
      "schema": "com.amazonaws.cognitoidentityprovider#LongType",
-     "location": "body",
-     "docs": "The number of users that were successfully imported."
+     "location": "body"
     },
     {
      "name": "SkippedUsers",
      "schema": "com.amazonaws.cognitoidentityprovider#LongType",
-     "location": "body",
-     "docs": "The number of users that were skipped."
+     "location": "body"
     },
     {
      "name": "FailedUsers",
      "schema": "com.amazonaws.cognitoidentityprovider#LongType",
-     "location": "body",
-     "docs": "The number of users that couldn't be imported."
+     "location": "body"
     },
     {
      "name": "CompletionMessage",
      "schema": "com.amazonaws.cognitoidentityprovider#CompletionMessageType",
-     "location": "body",
-     "docs": "The message returned when the user import job is completed."
+     "location": "body"
     },
     {
      "name": "PasswordHashingAlgorithm",
      "schema": "com.amazonaws.cognitoidentityprovider#PasswordHashingAlgorithmType",
-     "location": "body",
-     "docs": "The password hashing algorithm used to generate the hashes in the CSV file for this import job.\n\nValid values: BCRYPT | SCRYPT | ARGON2ID | PBKDF2_SHA256"
+     "location": "body"
+    },
+    {
+     "name": "LogGroupName",
+     "schema": "com.amazonaws.cognitoidentityprovider#StringType",
+     "location": "body"
     }
-   ],
-   "docs": "A user import job in a user pool. Describes the status of user import with a CSV file. For more information, see Importing users into user pools from a CSV file."
+   ]
   },
   "com.amazonaws.cognitoidentityprovider#UserImportJobsListType": {
    "id": "com.amazonaws.cognitoidentityprovider#UserImportJobsListType",

@@ -40,7 +40,7 @@ func TestCatalogsHoldThePinnedReleaseOnly(t *testing.T) {
 }
 
 // TestS3Coverage is Phase 2's check: S3 in the pinned release has 115
-// operations modeled, 110 implemented, 4 stubs and 1 not wired.
+// operations modeled, 112 implemented, 2 stubs and 1 not wired.
 func TestS3Coverage(t *testing.T) {
 	store := catalog.NewStore(map[instance.Product]fs.FS{Product: Catalogs()})
 	status := instance.Status{Product: Product, Release: pinnedRelease(t), ReleaseBasis: instance.Known}
@@ -61,18 +61,16 @@ func TestS3Coverage(t *testing.T) {
 	if len(description.Operations) != 115 {
 		t.Errorf("%d operations modeled, want 115", len(description.Operations))
 	}
-	if implemented := counts[catalog.Works] + counts[catalog.Partial]; implemented != 110 {
-		t.Errorf("%d implemented, want 110", implemented)
+	if implemented := counts[catalog.Works] + counts[catalog.Partial]; implemented != 112 {
+		t.Errorf("%d implemented, want 112", implemented)
 	}
 	wantNone := []string{
 		"CreateBucketMetadataTableConfiguration",
-		"DeleteBucketMetadataTableConfiguration",
-		"GetBucketMetadataTableConfiguration",
 		"SelectObjectContent",
 		"WriteGetObjectResponse",
 	}
 	if !slices.Equal(none, wantNone) {
-		t.Errorf("none = %v, want the 4 stubs and SelectObjectContent, which isn't wired", none)
+		t.Errorf("none = %v, want the 2 stubs and SelectObjectContent, which isn't wired", none)
 	}
 	if counts[catalog.Unknown] != 0 || counts[catalog.Verified] != 0 {
 		t.Errorf("counts = %v: the source can't say unknown or verified", counts)

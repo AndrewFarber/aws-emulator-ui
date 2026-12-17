@@ -8101,20 +8101,17 @@
      "name": "InstanceIds",
      "schema": "com.amazonaws.ssm#InstanceIdList",
      "required": true,
-     "location": "body",
-     "docs": "The ID of the managed node for which patch state information should be retrieved."
+     "location": "body"
     },
     {
      "name": "NextToken",
      "schema": "com.amazonaws.ssm#NextToken",
-     "location": "body",
-     "docs": "The token for the next set of items to return. (You received this token from a previous call.)"
+     "location": "body"
     },
     {
      "name": "MaxResults",
      "schema": "com.amazonaws.ssm#PatchComplianceMaxResults",
-     "location": "body",
-     "docs": "The maximum number of managed nodes to return (per page)."
+     "location": "body"
     }
    ]
   },
@@ -19690,8 +19687,8 @@
    "id": "com.amazonaws.ssm#PatchComplianceMaxResults",
    "type": "integer",
    "constraints": {
-    "min": 10,
-    "max": 100
+    "min": 1,
+    "max": 50
    }
   },
   "com.amazonaws.ssm#PatchComplianceStatus": {

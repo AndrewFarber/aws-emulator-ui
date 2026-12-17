@@ -4199,24 +4199,35 @@
      "name": "StagingDistributionDnsNames",
      "schema": "com.amazonaws.cloudfront#StagingDistributionDnsNames",
      "required": true,
-     "location": "body",
-     "docs": "The CloudFront domain name of the staging distribution. For example: d111111abcdef8.cloudfront.net."
+     "location": "body"
     },
     {
      "name": "Enabled",
      "schema": "com.amazonaws.cloudfront#boolean",
      "required": true,
-     "location": "body",
-     "docs": "A Boolean that indicates whether this continuous deployment policy is enabled (in effect). When this value is true, this policy is enabled and in effect. When this value is false, this policy is not enabled and has no effect."
+     "location": "body"
     },
     {
      "name": "TrafficConfig",
      "schema": "com.amazonaws.cloudfront#TrafficConfig",
-     "location": "body",
-     "docs": "Contains the parameters for routing production traffic from your primary to staging distributions."
+     "location": "body"
+    },
+    {
+     "name": "Type",
+     "schema": "com.amazonaws.cloudfront#ContinuousDeploymentPolicyType",
+     "location": "body"
+    },
+    {
+     "name": "SingleWeightPolicyConfig",
+     "schema": "com.amazonaws.cloudfront#ContinuousDeploymentSingleWeightConfig",
+     "location": "body"
+    },
+    {
+     "name": "SingleHeaderPolicyConfig",
+     "schema": "com.amazonaws.cloudfront#ContinuousDeploymentSingleHeaderConfig",
+     "location": "body"
     }
-   ],
-   "docs": "Contains the configuration for a continuous deployment policy."
+   ]
   },
   "com.amazonaws.cloudfront#ContinuousDeploymentPolicyInUse": {
    "id": "com.amazonaws.cloudfront#ContinuousDeploymentPolicyInUse",
@@ -7071,179 +7082,162 @@
      "name": "Id",
      "schema": "com.amazonaws.cloudfront#string",
      "required": true,
-     "location": "body",
-     "docs": "The identifier for the distribution. For example: EDFDVBD632BHDS5."
+     "location": "body"
     },
     {
      "name": "ARN",
      "schema": "com.amazonaws.cloudfront#string",
      "required": true,
-     "location": "body",
-     "docs": "The ARN (Amazon Resource Name) for the distribution. For example: arn:aws:cloudfront::123456789012:distribution/EDFDVBD632BHDS5, where 123456789012 is your Amazon Web Services account ID."
+     "location": "body"
     },
     {
      "name": "ETag",
      "schema": "com.amazonaws.cloudfront#string",
-     "location": "body",
-     "docs": "The current version of the distribution."
+     "location": "body"
     },
     {
      "name": "Status",
      "schema": "com.amazonaws.cloudfront#string",
      "required": true,
-     "location": "body",
-     "docs": "The current status of the distribution. When the status is Deployed, the distribution's information is propagated to all CloudFront edge locations."
+     "location": "body"
     },
     {
      "name": "LastModifiedTime",
      "schema": "com.amazonaws.cloudfront#timestamp",
      "required": true,
-     "location": "body",
-     "docs": "The date and time the distribution was last modified."
+     "location": "body"
     },
     {
      "name": "DomainName",
      "schema": "com.amazonaws.cloudfront#string",
      "required": true,
-     "location": "body",
-     "docs": "The domain name that corresponds to the distribution, for example, d111111abcdef8.cloudfront.net."
+     "location": "body"
     },
     {
      "name": "Aliases",
      "schema": "com.amazonaws.cloudfront#Aliases",
      "required": true,
-     "location": "body",
-     "docs": "A complex type that contains information about CNAMEs (alternate domain names), if any, for this distribution."
+     "location": "body"
     },
     {
      "name": "Origins",
      "schema": "com.amazonaws.cloudfront#Origins",
      "required": true,
-     "location": "body",
-     "docs": "A complex type that contains information about origins for this distribution."
+     "location": "body"
     },
     {
      "name": "OriginGroups",
      "schema": "com.amazonaws.cloudfront#OriginGroups",
-     "location": "body",
-     "docs": "A complex type that contains information about origin groups for this distribution."
+     "location": "body"
     },
     {
      "name": "DefaultCacheBehavior",
      "schema": "com.amazonaws.cloudfront#DefaultCacheBehavior",
      "required": true,
-     "location": "body",
-     "docs": "A complex type that describes the default cache behavior if you don't specify a CacheBehavior element or if files don't match any of the values of PathPattern in CacheBehavior elements. You must create exactly one default cache behavior."
+     "location": "body"
     },
     {
      "name": "CacheBehaviors",
      "schema": "com.amazonaws.cloudfront#CacheBehaviors",
      "required": true,
-     "location": "body",
-     "docs": "A complex type that contains zero or more CacheBehavior elements."
+     "location": "body"
     },
     {
      "name": "CustomErrorResponses",
      "schema": "com.amazonaws.cloudfront#CustomErrorResponses",
      "required": true,
-     "location": "body",
-     "docs": "A complex type that contains zero or more CustomErrorResponses elements."
+     "location": "body"
     },
     {
      "name": "Comment",
      "schema": "com.amazonaws.cloudfront#sensitiveStringType",
      "required": true,
-     "location": "body",
-     "docs": "The comment originally specified when this distribution was created."
+     "location": "body"
+    },
+    {
+     "name": "Logging",
+     "schema": "com.amazonaws.cloudfront#LoggingConfig",
+     "location": "body"
     },
     {
      "name": "PriceClass",
      "schema": "com.amazonaws.cloudfront#PriceClass",
      "required": true,
-     "location": "body",
-     "docs": "This field only supports standard distributions. You can't specify this field for multi-tenant distributions. For more information, see Unsupported features for SaaS Manager for Amazon CloudFront in the Amazon CloudFront Developer Guide.\n\nA complex type that contains information about price class for this streaming distribution."
+     "location": "body"
     },
     {
      "name": "Enabled",
      "schema": "com.amazonaws.cloudfront#boolean",
      "required": true,
-     "location": "body",
-     "docs": "Whether the distribution is enabled to accept user requests for content."
+     "location": "body"
+    },
+    {
+     "name": "AdminEnabled",
+     "schema": "com.amazonaws.cloudfront#boolean",
+     "location": "body"
     },
     {
      "name": "ViewerCertificate",
      "schema": "com.amazonaws.cloudfront#ViewerCertificate",
      "required": true,
-     "location": "body",
-     "docs": "A complex type that determines the distribution's SSL/TLS configuration for communicating with viewers."
+     "location": "body"
     },
     {
      "name": "Restrictions",
      "schema": "com.amazonaws.cloudfront#Restrictions",
      "required": true,
-     "location": "body",
-     "docs": "A complex type that identifies ways in which you want to restrict distribution of your content."
+     "location": "body"
     },
     {
      "name": "WebACLId",
      "schema": "com.amazonaws.cloudfront#string",
      "required": true,
-     "location": "body",
-     "docs": "The Web ACL Id (if any) associated with the distribution."
+     "location": "body"
     },
     {
      "name": "HttpVersion",
      "schema": "com.amazonaws.cloudfront#HttpVersion",
      "required": true,
-     "location": "body",
-     "docs": "Specify the maximum HTTP version that you want viewers to use to communicate with CloudFront. The default value for new web distributions is http2. Viewers that don't support HTTP/2 will automatically use an earlier version."
+     "location": "body"
     },
     {
      "name": "IsIPV6Enabled",
      "schema": "com.amazonaws.cloudfront#boolean",
      "required": true,
-     "location": "body",
-     "docs": "Whether CloudFront responds to IPv6 DNS requests with an IPv6 address for your distribution."
+     "location": "body"
     },
     {
      "name": "AliasICPRecordals",
      "schema": "com.amazonaws.cloudfront#AliasICPRecordals",
-     "location": "body",
-     "docs": "Amazon Web Services services in China customers must file for an Internet Content Provider (ICP) recordal if they want to serve content publicly on an alternate domain name, also known as a CNAME, that they've added to CloudFront. AliasICPRecordal provides the ICP recordal status for CNAMEs associated with distributions.\n\nFor more information about ICP recordals, see Signup, Accounts, and Credentials in Getting Started with Amazon Web Services services in China."
+     "location": "body"
     },
     {
      "name": "Staging",
      "schema": "com.amazonaws.cloudfront#boolean",
      "required": true,
-     "location": "body",
-     "docs": "A Boolean that indicates whether this is a staging distribution. When this value is true, this is a staging distribution. When this value is false, this is not a staging distribution."
+     "location": "body"
     },
     {
      "name": "ConnectionMode",
      "schema": "com.amazonaws.cloudfront#ConnectionMode",
-     "location": "body",
-     "docs": "This field specifies whether the connection mode is through a standard distribution (direct) or a multi-tenant distribution with distribution tenants (tenant-only)."
+     "location": "body"
     },
     {
      "name": "AnycastIpListId",
      "schema": "com.amazonaws.cloudfront#string",
-     "location": "body",
-     "docs": "ID of the Anycast static IP list that is associated with the distribution."
+     "location": "body"
     },
     {
      "name": "ViewerMtlsConfig",
      "schema": "com.amazonaws.cloudfront#ViewerMtlsConfig",
-     "location": "body",
-     "docs": "The distribution's viewer mTLS configuration."
+     "location": "body"
     },
     {
      "name": "ConnectionFunctionAssociation",
      "schema": "com.amazonaws.cloudfront#ConnectionFunctionAssociation",
-     "location": "body",
-     "docs": "The distribution's connection function association."
+     "location": "body"
     }
-   ],
-   "docs": "A summary of the information about a CloudFront distribution."
+   ]
   },
   "com.amazonaws.cloudfront#DistributionSummaryList": {
    "id": "com.amazonaws.cloudfront#DistributionSummaryList",

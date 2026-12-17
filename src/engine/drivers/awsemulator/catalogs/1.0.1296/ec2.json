@@ -2523,7 +2523,7 @@
     "items": "InstanceStatuses",
     "pageSize": "MaxResults"
    },
-   "docs": "Describes the status of the specified instances or all of your instances. By default, only running instances are described, unless you specifically indicate to return the status of all instances.\n\nInstance status includes the following components:\n- Status checks - Amazon EC2 performs status checks on running EC2 instances to identify hardware and software issues. For more information, see Status checks for your instances and Troubleshoot instances with failed status checks in the Amazon EC2 User Guide.\n- Application status checks - Amazon EC2 reports application-level health status for instances, indicating whether applications running on the instance are functioning properly.\n- Scheduled events - Amazon EC2 can schedule events (such as reboot, stop, or terminate) for your instances related to hardware issues, software updates, or system maintenance. For more information, see Scheduled events for your instances in the Amazon EC2 User Guide.\n- Instance state - You can manage your instances from the moment you launch them through their termination. For more information, see Instance lifecycle in the Amazon EC2 User Guide.\n\nThe Amazon EC2 API follows an eventual consistency model. This means that the result of an API command you run that creates or modifies resources might not be immediately available to all subsequent commands you run. For guidance on how to manage eventual consistency, see Eventual consistency in the Amazon EC2 API in the Amazon EC2 Developer Guide.\n\nThe order of the elements in the response, including those within nested structures, might vary. Applications should not assume the elements appear in a particular order."
+   "docs": "Describes the status of the specified instances or all of your instances. By default, only running instances are described, unless you specifically indicate to return the status of all instances.\n\nInstance status includes the following components:\n- Status checks - Amazon EC2 performs status checks on running EC2 instances to identify hardware and software issues. For more information, see Status checks for your instances and Troubleshoot instances with failed status checks in the Amazon EC2 User Guide.\n- Application status checks - Amazon EC2 reports application-level health status for instances, indicating whether applications running on the instance are functioning properly.\n- Performance status checks - Amazon EC2 monitors for hardware issues that affect the performance of accelerated computing instances without making the instance unreachable. Performance status checks run only on supported accelerated instance types. For more information, see Status checks for your instances in the Amazon EC2 User Guide.\n- Scheduled events - Amazon EC2 can schedule events (such as reboot, stop, or terminate) for your instances related to hardware issues, software updates, or system maintenance. For more information, see Scheduled events for your instances in the Amazon EC2 User Guide.\n- Instance state - You can manage your instances from the moment you launch them through their termination. For more information, see Instance lifecycle in the Amazon EC2 User Guide.\n\nThe Amazon EC2 API follows an eventual consistency model. This means that the result of an API command you run that creates or modifies resources might not be immediately available to all subsequent commands you run. For guidance on how to manage eventual consistency, see Eventual consistency in the Amazon EC2 API in the Amazon EC2 Developer Guide.\n\nThe order of the elements in the response, including those within nested structures, might vary. Applications should not assume the elements appear in a particular order."
   },
   {
    "name": "DescribeInstanceTopology",
@@ -4046,6 +4046,18 @@
    "docs": "Disables Infrastructure Performance metric subscriptions."
   },
   {
+   "name": "DisableAwsOrganizationsFeature",
+   "input": "com.amazonaws.ec2#DisableAwsOrganizationsFeatureRequest",
+   "output": "com.amazonaws.ec2#DisableAwsOrganizationsFeatureResult",
+   "docs": "Disables the specified feature of the Amazon EC2 integration with Amazon Web Services Organizations for your organization in the specified Amazon Web Services Region. Call this operation from the management account or the delegated administrator for Amazon EC2.\n\nDisabling image organization path stamping stops Amazon EC2 from recording the organization path on new AMIs. AMIs that already have an organization path keep it.\n\nFor more information, see Manage image organization path stamping in the Amazon EC2 User Guide."
+  },
+  {
+   "name": "DisableAwsOrganizationsManagement",
+   "input": "com.amazonaws.ec2#DisableAwsOrganizationsManagementRequest",
+   "output": "com.amazonaws.ec2#DisableAwsOrganizationsManagementResult",
+   "docs": "Disables the Amazon EC2 integration with Amazon Web Services Organizations for your organization in the specified Amazon Web Services Region. Call this operation from the management account. You must first disable every feature of the integration with DisableAwsOrganizationsFeature. While any feature is enabled, this operation returns OperationNotPermitted.\n\nAfter you turn off the integration, Amazon EC2 no longer reads your organization's structure in that Region. AMIs that already have an organization path keep it.\n\nFor more information, see Turn off the integration in the Amazon EC2 User Guide."
+  },
+  {
    "name": "DisableCapacityManager",
    "input": "com.amazonaws.ec2#DisableCapacityManagerRequest",
    "output": "com.amazonaws.ec2#DisableCapacityManagerResult",
@@ -4301,6 +4313,18 @@
    "docs": "Enables Infrastructure Performance subscriptions."
   },
   {
+   "name": "EnableAwsOrganizationsFeature",
+   "input": "com.amazonaws.ec2#EnableAwsOrganizationsFeatureRequest",
+   "output": "com.amazonaws.ec2#EnableAwsOrganizationsFeatureResult",
+   "docs": "Enables the specified feature of the Amazon EC2 integration with Amazon Web Services Organizations for your organization in the specified Amazon Web Services Region. Feature enablement is per Region, so enable the feature in each Region where you want it to apply. Call this operation from the management account or the delegated administrator for Amazon EC2. You must first turn on the integration with EnableAwsOrganizationsManagement.\n\nAfter you enable image organization path stamping, you can see the organization path of the owning account on AMIs that accounts in your organization create in that Region.\n\nFor more information, see Manage image organization path stamping in the Amazon EC2 User Guide."
+  },
+  {
+   "name": "EnableAwsOrganizationsManagement",
+   "input": "com.amazonaws.ec2#EnableAwsOrganizationsManagementRequest",
+   "output": "com.amazonaws.ec2#EnableAwsOrganizationsManagementResult",
+   "docs": "Enables the Amazon EC2 integration with Amazon Web Services Organizations for your organization in the specified Amazon Web Services Region. Call this operation from the management account, after you enable trusted access for the service principal organizations.ec2.amazonaws.com in Amazon Web Services Organizations.\n\nThis operation creates the service-linked role AWSServiceRoleForEC2Organizations in the management account if it doesn't exist yet. No feature is enabled by default. To enable image organization path stamping in the same call, pass image-organization-path-stamping in the Features parameter.\n\nFor more information, see Set up the Amazon EC2 integration with Amazon Web Services Organizations in the Amazon EC2 User Guide."
+  },
+  {
    "name": "EnableCapacityManager",
    "input": "com.amazonaws.ec2#EnableCapacityManagerRequest",
    "output": "com.amazonaws.ec2#EnableCapacityManagerResult",
@@ -4501,6 +4525,12 @@
     "pageSize": "MaxResults"
    },
    "docs": "Gets network performance data."
+  },
+  {
+   "name": "GetAwsOrganizationsFeatureState",
+   "input": "com.amazonaws.ec2#GetAwsOrganizationsFeatureStateRequest",
+   "output": "com.amazonaws.ec2#GetAwsOrganizationsFeatureStateResult",
+   "docs": "Gets the state of the specified feature of the Amazon EC2 integration with Amazon Web Services Organizations for your organization in the specified Amazon Web Services Region. Call this operation from the management account or the delegated administrator for Amazon EC2.\n\nFor more information, see Manage image organization path stamping in the Amazon EC2 User Guide."
   },
   {
    "name": "GetCapacityManagerAttributes",
@@ -5494,6 +5524,12 @@
    "docs": "Modifies the configuration of an existing route server.\n\nAmazon VPC Route Server simplifies routing for traffic between workloads that are deployed within a VPC and its internet gateways. With this feature, VPC Route Server dynamically updates VPC and internet gateway route tables with your preferred IPv4 or IPv6 routes to achieve routing fault tolerance for those workloads. This enables you to automatically reroute traffic within a VPC, which increases the manageability of VPC routing and interoperability with third-party workloads.\n\nRoute server supports the follow route table types:\n- VPC route tables not associated with subnets\n- Subnet route tables\n- Internet gateway route tables\n\nRoute server does not support route tables associated with virtual private gateways. To propagate routes into a transit gateway route table, use Transit Gateway Connect.\n\nFor more information see Dynamic routing in your VPC with VPC Route Server in the Amazon VPC User Guide."
   },
   {
+   "name": "ModifySecurityGroupAttribute",
+   "input": "com.amazonaws.ec2#ModifySecurityGroupAttributeRequest",
+   "output": "com.amazonaws.ec2#ModifySecurityGroupAttributeResult",
+   "docs": "Modifies an attribute of the specified security group. To modify the maximum number of inbound or outbound rules, specify MaxRules. If you don't specify an attribute, the request fails. Use MaxRules to set a limit for one security group that differs from your quota for inbound or outbound rules per security group. The value applies separately to IPv4 inbound, IPv4 outbound, IPv6 inbound, and IPv6 outbound rules.\n\nThe update is asynchronous. The operation returns maxRulesUpdate with a status of modify-in-progress. To check the result, use DescribeSecurityGroups. The update fails if the security group has more rules than the new value, or if a network interface that uses the security group would exceed its quota for security group rules per network interface. If another update is in progress, the request fails with an IncorrectState error. To remove MaxRules, use ResetSecurityGroupAttribute.\n\nFor more information about MaxRules and security group quotas, see Amazon VPC quotas in the Amazon VPC User Guide."
+  },
+  {
    "name": "ModifySecurityGroupRules",
    "input": "com.amazonaws.ec2#ModifySecurityGroupRulesRequest",
    "output": "com.amazonaws.ec2#ModifySecurityGroupRulesResult",
@@ -5763,7 +5799,7 @@
    "name": "ProvisionByoipCidr",
    "input": "com.amazonaws.ec2#ProvisionByoipCidrRequest",
    "output": "com.amazonaws.ec2#ProvisionByoipCidrResult",
-   "docs": "Provisions an IPv4 or IPv6 address range for use with your Amazon Web Services resources through bring your own IP addresses (BYOIP) and creates a corresponding address pool. After the address range is provisioned, it is ready to be advertised.\n\nAmazon Web Services verifies that you own the address range and are authorized to advertise it. You must ensure that the address range is registered to you and that you created an RPKI ROA to authorize Amazon ASNs 16509 and 14618 to advertise the address range. For the Amazon Web Services GovCloud (US) Regions, authorize only ASN 8987. For the Amazon Web Services European Sovereign Cloud, authorize ASNs 16509 and 214101. For more information, see Bring your own IP addresses (BYOIP) in the Amazon EC2 User Guide.\n\nProvisioning an address range is an asynchronous operation, so the call returns immediately, but the address range is not ready to use until its status changes from pending-provision to provisioned. For more information, see Onboard your address range."
+   "docs": "Provisions an IPv4 or IPv6 address range for use with your Amazon Web Services resources through bring your own IP addresses (BYOIP) and creates a corresponding address pool. After the address range is provisioned, it is ready to be advertised.\n\nAmazon Web Services verifies that you own the address range and are authorized to advertise it. You must ensure that the address range is registered to you and that you created an RPKI ROA to authorize Amazon ASNs 16509 and 14618 to advertise the address range. For the Amazon Web Services GovCloud (US) Regions, authorize only ASN 8987. For the Amazon Web Services European Sovereign Cloud, authorize only ASN 214101. For more information, see Bring your own IP addresses (BYOIP) in the Amazon EC2 User Guide.\n\nProvisioning an address range is an asynchronous operation, so the call returns immediately, but the address range is not ready to use until its status changes from pending-provision to provisioned. For more information, see Onboard your address range."
   },
   {
    "name": "ProvisionIpamByoasn",
@@ -6008,6 +6044,12 @@
    "name": "ResetNetworkInterfaceAttribute",
    "input": "com.amazonaws.ec2#ResetNetworkInterfaceAttributeRequest",
    "docs": "Resets a network interface attribute. You can specify only one attribute at a time."
+  },
+  {
+   "name": "ResetSecurityGroupAttribute",
+   "input": "com.amazonaws.ec2#ResetSecurityGroupAttributeRequest",
+   "output": "com.amazonaws.ec2#ResetSecurityGroupAttributeResult",
+   "docs": "Resets an attribute of the specified security group to its default value. To reset MaxRules and use your account-level quota for inbound or outbound rules per security group, specify maxRules for Attribute.\n\nThe reset is asynchronous. To check the result, use DescribeSecurityGroups. The reset fails if the security group has more rules than that quota, or if a network interface that uses the security group would exceed one of its security group quotas. If another update is in progress, the request fails with an IncorrectState error.\n\nFor more information about MaxRules and security group quotas, see Amazon VPC quotas in the Amazon VPC User Guide."
   },
   {
    "name": "ResetSnapshotAttribute",
@@ -11483,6 +11525,26 @@
    "id": "com.amazonaws.ec2#AvailableInstanceCapacityList",
    "type": "list",
    "element": "com.amazonaws.ec2#InstanceCapacity"
+  },
+  "com.amazonaws.ec2#AwsOrganizationsFeature": {
+   "id": "com.amazonaws.ec2#AwsOrganizationsFeature",
+   "type": "enum",
+   "enum": [
+    "image-organization-path-stamping"
+   ]
+  },
+  "com.amazonaws.ec2#AwsOrganizationsFeatureList": {
+   "id": "com.amazonaws.ec2#AwsOrganizationsFeatureList",
+   "type": "list",
+   "element": "com.amazonaws.ec2#AwsOrganizationsFeature"
+  },
+  "com.amazonaws.ec2#AwsOrganizationsFeatureStateValue": {
+   "id": "com.amazonaws.ec2#AwsOrganizationsFeatureStateValue",
+   "type": "enum",
+   "enum": [
+    "enabled",
+    "disabled"
+   ]
   },
   "com.amazonaws.ec2#BandwidthWeightingType": {
    "id": "com.amazonaws.ec2#BandwidthWeightingType",
@@ -21917,6 +21979,12 @@
      "docs": "The tags to assign to the security group."
     },
     {
+     "name": "MaxRules",
+     "schema": "com.amazonaws.ec2#BoxedInteger",
+     "location": "body",
+     "docs": "The maximum number of inbound or outbound rules for the security group. Use this parameter to set a limit that differs from your quota for inbound or outbound rules per security group. The value applies separately to IPv4 inbound, IPv4 outbound, IPv6 inbound, and IPv6 outbound rules. The value must be at least 1 and can't exceed your quota for security group rules per network interface."
+    },
+    {
      "name": "DryRun",
      "schema": "com.amazonaws.ec2#Boolean",
      "location": "body",
@@ -21945,6 +22013,12 @@
      "schema": "com.amazonaws.ec2#String",
      "location": "body",
      "docs": "The security group ARN."
+    },
+    {
+     "name": "MaxRules",
+     "schema": "com.amazonaws.ec2#BoxedInteger",
+     "location": "body",
+     "docs": "The maximum number of inbound or outbound rules for the security group."
     }
    ]
   },
@@ -24606,6 +24680,12 @@
      "schema": "com.amazonaws.ec2#String",
      "location": "body",
      "docs": "Unique, case-sensitive identifier that you provide to ensure the idempotency of the request. For more information, see Ensure Idempotency."
+    },
+    {
+     "name": "VolumePlacement",
+     "schema": "com.amazonaws.ec2#VolumePlacement",
+     "location": "body",
+     "docs": "Reserved for future use."
     },
     {
      "name": "VolumeInitializationRate",
@@ -33577,7 +33657,7 @@
      "name": "Filters",
      "schema": "com.amazonaws.ec2#FilterList",
      "location": "body",
-     "docs": "The filters.\n- architecture - The image architecture (i386 | x86_64 | arm64 | x86_64_mac | arm64_mac).\n- block-device-mapping.delete-on-termination - A Boolean value that indicates whether the Amazon EBS volume is deleted on instance termination.\n- block-device-mapping.device-name - The device name specified in the block device mapping (for example, /dev/sdh or xvdh).\n- block-device-mapping.snapshot-id - The ID of the snapshot used for the Amazon EBS volume.\n- block-device-mapping.volume-size - The volume size of the Amazon EBS volume, in GiB.\n- block-device-mapping.volume-type - The volume type of the Amazon EBS volume (io1 | io2 | io2a | gp2 | gp3 | gp3a | sc1 | st1 | standard).\n- block-device-mapping.encrypted - A Boolean that indicates whether the Amazon EBS volume is encrypted.\n- boot-mode – The boot mode of the image (legacy-bios | uefi | uefi-preferred).\n- creation-date - The time when the image was created, in the ISO 8601 format in the UTC time zone (YYYY-MM-DDThh:mm:ss.sssZ), for example, 2021-09-29T11:04:43.305Z. You can use a wildcard (*), for example, 2021-09-29T*, which matches an entire day.\n- description - The description of the image (provided during image creation).\n- ena-support - A Boolean that indicates whether enhanced networking with ENA is enabled.\n- free-tier-eligible - A Boolean that indicates whether this image can be used under the Amazon Web Services Free Tier (true | false).\n- hypervisor - The hypervisor type (ovm | xen).\n- image-allowed - A Boolean that indicates whether the image meets the criteria specified for Allowed AMIs.\n- image-id - The ID of the image.\n- image-watermark.source-image-creation-time - The creation date of the source AMI, in the ISO 8601 format in the UTC time zone ( YYYY-MM-DDTHH:MM:SS.ssssss+HH:MM ). You can use a wildcard (*), for example, 2021-09-29T*, which matches an entire day.\n- image-watermark.source-image-id - The ID of the AMI to which the watermark was originally attached.\n- image-watermark.source-image-region - The Region where the watermark was originally attached.\n- image-watermark.watermark-creation-time - The date and time the watermark was attached to the AMI, in the ISO 8601 format in the UTC time zone ( YYYY-MM-DDTHH:MM:SS.ssssss+HH:MM ). You can use a wildcard (*), for example, 2021-09-29T*, which matches an entire day.\n- image-watermark.watermark-key - The watermark identifier, in accountId:watermarkName format (for example, 123456789012:approvedAmi).\n- image-type - The image type (machine | kernel | ramdisk).\n- instance-type-specification.supported-instance-type – The instance types that are compatible with the AMI, as specified by the AMI owner. Values can be individual instance types (for example, t3.micro) or wildcard patterns that match multiple instance types (for example, t3.*).\n- instance-type-specification.unsupported-instance-type – The instance types that are not compatible with the AMI, as specified by the AMI owner. Values can be individual instance types (for example, t3.micro) or wildcard patterns that match multiple instance types (for example, t3.*).\n- is-public - A Boolean that indicates whether the image is public.\n- kernel-id - The kernel ID.\n- manifest-location - The location of the image manifest.\n- name - The name of the AMI (provided during image creation).\n- owner-alias - The owner alias (amazon | aws-backup-vault | aws-marketplace). The valid aliases are defined in an Amazon-maintained list. This is not the Amazon Web Services account alias that can be set using the IAM console. We recommend that you use the Owner request parameter instead of this filter.\n- owner-id - The Amazon Web Services account ID of the owner. We recommend that you use the Owner request parameter instead of this filter.\n- platform - The platform. The only supported value is windows.\n- product-code - The product code.\n- product-code.type - The type of the product code (marketplace).\n- public-ssm-parameter-name - The name of a public Systems Manager parameter associated with the AMI. The parameter must be in a trusted Amazon Web Services namespace under aws/service/. Returns all AMIs that have ever been associated with the parameter, including previous versions.\n- ramdisk-id - The RAM disk ID.\n- root-device-name - The device name of the root device volume (for example, /dev/sda1).\n- root-device-type - The type of the root device volume (ebs | instance-store).\n- scan-result.critical-fix-available-since - The earliest date and time, in the ISO 8601 format in the UTC time zone (YYYY-MM-DDThh:mm:ss.sssZ), at which Amazon Inspector reported a fix as available for a critical severity finding on the AMI.\n- scan-result.finding-scan-date - The date and time, in the ISO 8601 format in the UTC time zone (YYYY-MM-DDThh:mm:ss.sssZ), of the most recent Amazon Inspector scan of the AMI.\n- scan-result.high-fix-available-since - The earliest date and time, in the ISO 8601 format in the UTC time zone (YYYY-MM-DDThh:mm:ss.sssZ), at which Amazon Inspector reported a fix as available for a high severity finding on the AMI.\n- scan-result.highest-finding-severity-label - The highest severity among the AMI's Amazon Inspector findings, whether or not a fix is available. The valid values are the following Amazon Inspector severity levels:\n- informational - CVSS score of 0.\n- low - CVSS score of 0.1 to 3.9.\n- medium - CVSS score of 4.0 to 6.9.\n- high - CVSS score of 7.0 to 8.9.\n- critical - CVSS score of 9.0 to 10.0.\n- scan-result.informational-fix-available-since - The earliest date and time, in the ISO 8601 format in the UTC time zone (YYYY-MM-DDThh:mm:ss.sssZ), at which Amazon Inspector reported a fix as available for an informational severity finding on the AMI.\n- scan-result.low-fix-available-since - The earliest date and time, in the ISO 8601 format in the UTC time zone (YYYY-MM-DDThh:mm:ss.sssZ), at which Amazon Inspector reported a fix as available for a low severity finding on the AMI.\n- scan-result.medium-fix-available-since - The earliest date and time, in the ISO 8601 format in the UTC time zone (YYYY-MM-DDThh:mm:ss.sssZ), at which Amazon Inspector reported a fix as available for a medium severity finding on the AMI.\n- source-image-id - The ID of the source AMI from which the AMI was created.\n- source-image-region - The Region of the source AMI.\n- source-instance-id - The ID of the instance that the AMI was created from if the AMI was created using CreateImage. This filter is applicable only if the AMI was created using CreateImage.\n- state - The state of the image (available | pending | failed).\n- state-reason-code - The reason code for the state change.\n- state-reason-message - The message for the state change.\n- sriov-net-support - A value of simple indicates that enhanced networking with the Intel 82599 VF interface is enabled.\n- tag: - The key/value combination of a tag assigned to the resource. Use the tag key in the filter name and the tag value as the filter value. For example, to find all resources that have a tag with the key Owner and the value TeamA, specify tag:Owner for the filter name and TeamA for the filter value.\n- tag-key - The key of a tag assigned to the resource. Use this filter to find all resources assigned a tag with a specific key, regardless of the tag value.\n- virtualization-type - The virtualization type (paravirtual | hvm)."
+     "docs": "The filters.\n- architecture - The image architecture (i386 | x86_64 | arm64 | x86_64_mac | arm64_mac).\n- block-device-mapping.delete-on-termination - A Boolean value that indicates whether the Amazon EBS volume is deleted on instance termination.\n- block-device-mapping.device-name - The device name specified in the block device mapping (for example, /dev/sdh or xvdh).\n- block-device-mapping.snapshot-id - The ID of the snapshot used for the Amazon EBS volume.\n- block-device-mapping.volume-size - The volume size of the Amazon EBS volume, in GiB.\n- block-device-mapping.volume-type - The volume type of the Amazon EBS volume (io1 | io2 | io2a | gp2 | gp3 | gp3a | sc1 | st1 | standard).\n- block-device-mapping.encrypted - A Boolean that indicates whether the Amazon EBS volume is encrypted.\n- boot-mode – The boot mode of the image (legacy-bios | uefi | uefi-preferred).\n- creation-date - The time when the image was created, in the ISO 8601 format in the UTC time zone (YYYY-MM-DDThh:mm:ss.sssZ), for example, 2021-09-29T11:04:43.305Z. You can use a wildcard (*), for example, 2021-09-29T*, which matches an entire day.\n- description - The description of the image (provided during image creation).\n- ena-support - A Boolean that indicates whether enhanced networking with ENA is enabled.\n- free-tier-eligible - A Boolean that indicates whether this image can be used under the Amazon Web Services Free Tier (true | false).\n- hypervisor - The hypervisor type (ovm | xen).\n- image-allowed - A Boolean that indicates whether the image meets the criteria specified for Allowed AMIs.\n- image-id - The ID of the image.\n- image-watermark.source-image-creation-time - The creation date of the source AMI, in the ISO 8601 format in the UTC time zone ( YYYY-MM-DDTHH:MM:SS.ssssss+HH:MM ). You can use a wildcard (*), for example, 2021-09-29T*, which matches an entire day.\n- image-watermark.source-image-id - The ID of the AMI to which the watermark was originally attached.\n- image-watermark.source-image-region - The Region where the watermark was originally attached.\n- image-watermark.watermark-creation-time - The date and time the watermark was attached to the AMI, in the ISO 8601 format in the UTC time zone ( YYYY-MM-DDTHH:MM:SS.ssssss+HH:MM ). You can use a wildcard (*), for example, 2021-09-29T*, which matches an entire day.\n- image-watermark.watermark-key - The watermark identifier, in accountId:watermarkName format (for example, 123456789012:approvedAmi).\n- image-type - The image type (machine | kernel | ramdisk).\n- instance-type-specification.supported-instance-type – The instance types that are compatible with the AMI, as specified by the AMI owner. Values can be individual instance types (for example, t3.micro) or wildcard patterns that match multiple instance types (for example, t3.*).\n- instance-type-specification.unsupported-instance-type – The instance types that are not compatible with the AMI, as specified by the AMI owner. Values can be individual instance types (for example, t3.micro) or wildcard patterns that match multiple instance types (for example, t3.*).\n- is-public - A Boolean that indicates whether the image is public.\n- kernel-id - The kernel ID.\n- manifest-location - The location of the image manifest.\n- name - The name of the AMI (provided during image creation).\n- owner-alias - The owner alias (amazon | aws-backup-vault | aws-marketplace). The valid aliases are defined in an Amazon-maintained list. This is not the Amazon Web Services account alias that can be set using the IAM console. We recommend that you use the Owner request parameter instead of this filter.\n- owner-id - The Amazon Web Services account ID of the owner. We recommend that you use the Owner request parameter instead of this filter.\n- owner-organization-path - The organization path of the owning account, in the format of the aws:PrincipalOrgPaths condition key (for example, o-123/r-xxx/ou-def/ou-abc/).\n- platform - The platform. The only supported value is windows.\n- product-code - The product code.\n- product-code.type - The type of the product code (marketplace).\n- public-ssm-parameter-name - The name of a public Systems Manager parameter associated with the AMI. The parameter must be in a trusted Amazon Web Services namespace under aws/service/. Returns all AMIs that have ever been associated with the parameter, including previous versions.\n- ramdisk-id - The RAM disk ID.\n- root-device-name - The device name of the root device volume (for example, /dev/sda1).\n- root-device-type - The type of the root device volume (ebs | instance-store).\n- scan-result.critical-fix-available-since - The earliest date and time, in the ISO 8601 format in the UTC time zone (YYYY-MM-DDThh:mm:ss.sssZ), at which Amazon Inspector reported a fix as available for a critical severity finding on the AMI.\n- scan-result.finding-scan-date - The date and time, in the ISO 8601 format in the UTC time zone (YYYY-MM-DDThh:mm:ss.sssZ), of the most recent Amazon Inspector scan of the AMI.\n- scan-result.high-fix-available-since - The earliest date and time, in the ISO 8601 format in the UTC time zone (YYYY-MM-DDThh:mm:ss.sssZ), at which Amazon Inspector reported a fix as available for a high severity finding on the AMI.\n- scan-result.highest-finding-severity-label - The highest severity among the AMI's Amazon Inspector findings, whether or not a fix is available. The valid values are the following Amazon Inspector severity levels:\n- informational - CVSS score of 0.\n- low - CVSS score of 0.1 to 3.9.\n- medium - CVSS score of 4.0 to 6.9.\n- high - CVSS score of 7.0 to 8.9.\n- critical - CVSS score of 9.0 to 10.0.\n- scan-result.informational-fix-available-since - The earliest date and time, in the ISO 8601 format in the UTC time zone (YYYY-MM-DDThh:mm:ss.sssZ), at which Amazon Inspector reported a fix as available for an informational severity finding on the AMI.\n- scan-result.low-fix-available-since - The earliest date and time, in the ISO 8601 format in the UTC time zone (YYYY-MM-DDThh:mm:ss.sssZ), at which Amazon Inspector reported a fix as available for a low severity finding on the AMI.\n- scan-result.medium-fix-available-since - The earliest date and time, in the ISO 8601 format in the UTC time zone (YYYY-MM-DDThh:mm:ss.sssZ), at which Amazon Inspector reported a fix as available for a medium severity finding on the AMI.\n- source-image-id - The ID of the source AMI from which the AMI was created.\n- source-image-region - The Region of the source AMI.\n- source-instance-id - The ID of the instance that the AMI was created from if the AMI was created using CreateImage. This filter is applicable only if the AMI was created using CreateImage.\n- state - The state of the image (available | pending | failed).\n- state-reason-code - The reason code for the state change.\n- state-reason-message - The message for the state change.\n- sriov-net-support - A value of simple indicates that enhanced networking with the Intel 82599 VF interface is enabled.\n- tag: - The key/value combination of a tag assigned to the resource. Use the tag key in the filter name and the tag value as the filter value. For example, to find all resources that have a tag with the key Owner and the value TeamA, specify tag:Owner for the filter name and TeamA for the filter value.\n- tag-key - The key of a tag assigned to the resource. Use this filter to find all resources assigned a tag with a specific key, regardless of the tag value.\n- virtualization-type - The virtualization type (paravirtual | hvm)."
     }
    ]
   },
@@ -34156,7 +34236,7 @@
      "name": "Filters",
      "schema": "com.amazonaws.ec2#FilterList",
      "location": "body",
-     "docs": "The filters.\n- availability-zone - The Availability Zone of the instance.\n- availability-zone-id - The ID of the Availability Zone of the instance.\n- event.code - The code for the scheduled event (instance-reboot | system-reboot | system-maintenance | instance-retirement | instance-stop).\n- event.description - A description of the event.\n- event.instance-event-id - The ID of the event whose date and time you are modifying.\n- event.not-after - The latest end time for the scheduled event (for example, 2014-09-15T17:15:20.000Z).\n- event.not-before - The earliest start time for the scheduled event (for example, 2014-09-15T17:15:20.000Z).\n- event.not-before-deadline - The deadline for starting the event (for example, 2014-09-15T17:15:20.000Z).\n- instance-state-code - The code for the instance state, as a 16-bit unsigned integer. The high byte is used for internal purposes and should be ignored. The low byte is set based on the state represented. The valid values are 0 (pending), 16 (running), 32 (shutting-down), 48 (terminated), 64 (stopping), and 80 (stopped).\n- instance-state-name - The state of the instance (pending | running | shutting-down | terminated | stopping | stopped).\n- instance-status.reachability - Filters on instance status where the name is reachability (passed | failed | initializing | insufficient-data).\n- instance-status.status - The status of the instance (ok | impaired | initializing | insufficient-data | not-applicable).\n- operator.managed - A Boolean that indicates whether this is a managed instance.\n- operator.principal - The principal that manages the instance. Only valid for managed instances, where managed is true.\n- system-status.reachability - Filters on system status where the name is reachability (passed | failed | initializing | insufficient-data).\n- system-status.status - The system status of the instance (ok | impaired | initializing | insufficient-data | not-applicable).\n- attached-ebs-status.status - The status of the attached EBS volume for the instance (ok | impaired | initializing | insufficient-data | not-applicable).\n- application-status.status - The application status of the instance (ok | impaired | initializing | insufficient-data | not-applicable)."
+     "docs": "The filters.\n- availability-zone - The Availability Zone of the instance.\n- availability-zone-id - The ID of the Availability Zone of the instance.\n- event.code - The code for the scheduled event (instance-reboot | system-reboot | system-maintenance | instance-retirement | instance-stop).\n- event.description - A description of the event.\n- event.instance-event-id - The ID of the event whose date and time you are modifying.\n- event.not-after - The latest end time for the scheduled event (for example, 2014-09-15T17:15:20.000Z).\n- event.not-before - The earliest start time for the scheduled event (for example, 2014-09-15T17:15:20.000Z).\n- event.not-before-deadline - The deadline for starting the event (for example, 2014-09-15T17:15:20.000Z).\n- instance-state-code - The code for the instance state, as a 16-bit unsigned integer. The high byte is used for internal purposes and should be ignored. The low byte is set based on the state represented. The valid values are 0 (pending), 16 (running), 32 (shutting-down), 48 (terminated), 64 (stopping), and 80 (stopped).\n- instance-state-name - The state of the instance (pending | running | shutting-down | terminated | stopping | stopped).\n- instance-status.reachability - Filters on instance status where the name is reachability (passed | failed | initializing | insufficient-data).\n- instance-status.status - The status of the instance (ok | impaired | initializing | insufficient-data | not-applicable).\n- operator.managed - A Boolean that indicates whether this is a managed instance.\n- operator.principal - The principal that manages the instance. Only valid for managed instances, where managed is true.\n- system-status.reachability - Filters on system status where the name is reachability (passed | failed | initializing | insufficient-data).\n- system-status.status - The system status of the instance (ok | impaired | initializing | insufficient-data | not-applicable).\n- attached-ebs-status.status - The status of the attached EBS volume for the instance (ok | impaired | initializing | insufficient-data | not-applicable).\n- application-status.status - The application status of the instance (ok | impaired | initializing | insufficient-data | not-applicable).\n- performance-status.status - The performance status of the instance (ok | impaired | initializing | insufficient-data | not-applicable).\n- performance-status.impaired-since - The date and time when the performance status became impaired (for example, 2014-09-15T17:15:20.000Z).\n- performance-status.remediation - The recommended action to remediate the impaired instance, if one is available (for example, reboot)."
     },
     {
      "name": "IncludeAllInstances",
@@ -42744,6 +42824,61 @@
     }
    ]
   },
+  "com.amazonaws.ec2#DisableAwsOrganizationsFeatureRequest": {
+   "id": "com.amazonaws.ec2#DisableAwsOrganizationsFeatureRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Feature",
+     "schema": "com.amazonaws.ec2#AwsOrganizationsFeature",
+     "required": true,
+     "location": "body",
+     "docs": "The feature to disable, for example image-organization-path-stamping."
+    },
+    {
+     "name": "DryRun",
+     "schema": "com.amazonaws.ec2#Boolean",
+     "location": "body",
+     "docs": "Checks whether you have the required permissions for the action, without actually making the request, and provides an error response. If you have the required permissions, the error response is DryRunOperation. Otherwise, it is UnauthorizedOperation."
+    }
+   ]
+  },
+  "com.amazonaws.ec2#DisableAwsOrganizationsFeatureResult": {
+   "id": "com.amazonaws.ec2#DisableAwsOrganizationsFeatureResult",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Return",
+     "schema": "com.amazonaws.ec2#Boolean",
+     "location": "body",
+     "docs": "Returns true if the request succeeds; otherwise, it returns an error."
+    }
+   ]
+  },
+  "com.amazonaws.ec2#DisableAwsOrganizationsManagementRequest": {
+   "id": "com.amazonaws.ec2#DisableAwsOrganizationsManagementRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "DryRun",
+     "schema": "com.amazonaws.ec2#Boolean",
+     "location": "body",
+     "docs": "Checks whether you have the required permissions for the action, without actually making the request, and provides an error response. If you have the required permissions, the error response is DryRunOperation. Otherwise, it is UnauthorizedOperation."
+    }
+   ]
+  },
+  "com.amazonaws.ec2#DisableAwsOrganizationsManagementResult": {
+   "id": "com.amazonaws.ec2#DisableAwsOrganizationsManagementResult",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Return",
+     "schema": "com.amazonaws.ec2#Boolean",
+     "location": "body",
+     "docs": "Returns true if the request succeeds; otherwise, it returns an error."
+    }
+   ]
+  },
   "com.amazonaws.ec2#DisableCapacityManagerRequest": {
    "id": "com.amazonaws.ec2#DisableCapacityManagerRequest",
    "type": "structure",
@@ -44726,6 +44861,12 @@
      "schema": "com.amazonaws.ec2#Integer",
      "location": "body",
      "docs": "The index of the EBS card. Some instance types support multiple EBS cards. The default EBS card index is 0."
+    },
+    {
+     "name": "VolumePlacement",
+     "schema": "com.amazonaws.ec2#VolumePlacement",
+     "location": "body",
+     "docs": "Reserved for future use."
     }
    ],
    "docs": "Describes a block device for an EBS volume."
@@ -44968,7 +45109,7 @@
      "name": "MultiAvailabilityZoneConfiguration",
      "schema": "com.amazonaws.ec2#MultiAvailabilityZoneVolumeConfiguration",
      "location": "body",
-     "docs": "The Multi-Availability Zone configuration of the volume. Returned only for Multi-Availability Zone volumes."
+     "docs": "Reserved for future use."
     },
     {
      "name": "TrimState",
@@ -45803,6 +45944,67 @@
      "schema": "com.amazonaws.ec2#Boolean",
      "location": "body",
      "docs": "Indicates whether the subscribe action was successful."
+    }
+   ]
+  },
+  "com.amazonaws.ec2#EnableAwsOrganizationsFeatureRequest": {
+   "id": "com.amazonaws.ec2#EnableAwsOrganizationsFeatureRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Feature",
+     "schema": "com.amazonaws.ec2#AwsOrganizationsFeature",
+     "required": true,
+     "location": "body",
+     "docs": "The feature to enable, for example image-organization-path-stamping."
+    },
+    {
+     "name": "DryRun",
+     "schema": "com.amazonaws.ec2#Boolean",
+     "location": "body",
+     "docs": "Checks whether you have the required permissions for the action, without actually making the request, and provides an error response. If you have the required permissions, the error response is DryRunOperation. Otherwise, it is UnauthorizedOperation."
+    }
+   ]
+  },
+  "com.amazonaws.ec2#EnableAwsOrganizationsFeatureResult": {
+   "id": "com.amazonaws.ec2#EnableAwsOrganizationsFeatureResult",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Return",
+     "schema": "com.amazonaws.ec2#Boolean",
+     "location": "body",
+     "docs": "Returns true if the request succeeds; otherwise, it returns an error."
+    }
+   ]
+  },
+  "com.amazonaws.ec2#EnableAwsOrganizationsManagementRequest": {
+   "id": "com.amazonaws.ec2#EnableAwsOrganizationsManagementRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "DryRun",
+     "schema": "com.amazonaws.ec2#Boolean",
+     "location": "body",
+     "docs": "Checks whether you have the required permissions for the action, without actually making the request, and provides an error response. If you have the required permissions, the error response is DryRunOperation. Otherwise, it is UnauthorizedOperation."
+    },
+    {
+     "name": "Features",
+     "schema": "com.amazonaws.ec2#AwsOrganizationsFeatureList",
+     "location": "body",
+     "docs": "The features to enable in the specified Amazon Web Services Region when you turn on the integration. Features that you pass here need no further enablement in that Region. To enable a feature later in the same Region, use EnableAwsOrganizationsFeature."
+    }
+   ]
+  },
+  "com.amazonaws.ec2#EnableAwsOrganizationsManagementResult": {
+   "id": "com.amazonaws.ec2#EnableAwsOrganizationsManagementResult",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Return",
+     "schema": "com.amazonaws.ec2#Boolean",
+     "location": "body",
+     "docs": "Returns true if the request succeeds; otherwise, it returns an error."
     }
    ]
   },
@@ -50397,6 +50599,43 @@
      "schema": "com.amazonaws.ec2#String",
      "location": "body",
      "docs": "The token to use to retrieve the next page of results. This value is null when there are no more results to return."
+    }
+   ]
+  },
+  "com.amazonaws.ec2#GetAwsOrganizationsFeatureStateRequest": {
+   "id": "com.amazonaws.ec2#GetAwsOrganizationsFeatureStateRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Feature",
+     "schema": "com.amazonaws.ec2#AwsOrganizationsFeature",
+     "required": true,
+     "location": "body",
+     "docs": "The feature to check, for example image-organization-path-stamping."
+    },
+    {
+     "name": "DryRun",
+     "schema": "com.amazonaws.ec2#Boolean",
+     "location": "body",
+     "docs": "Checks whether you have the required permissions for the action, without actually making the request, and provides an error response. If you have the required permissions, the error response is DryRunOperation. Otherwise, it is UnauthorizedOperation."
+    }
+   ]
+  },
+  "com.amazonaws.ec2#GetAwsOrganizationsFeatureStateResult": {
+   "id": "com.amazonaws.ec2#GetAwsOrganizationsFeatureStateResult",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Feature",
+     "schema": "com.amazonaws.ec2#AwsOrganizationsFeature",
+     "location": "body",
+     "docs": "The feature whose state is returned."
+    },
+    {
+     "name": "State",
+     "schema": "com.amazonaws.ec2#AwsOrganizationsFeatureStateValue",
+     "location": "body",
+     "docs": "The state of the feature in the specified Amazon Web Services Region."
     }
    ]
   },
@@ -55848,6 +56087,12 @@
      "docs": "The instance type specification for the AMI, which defines which instance types are compatible with this image."
     },
     {
+     "name": "OwnerOrganizationPaths",
+     "schema": "com.amazonaws.ec2#OwnerOrganizationPathList",
+     "location": "body",
+     "docs": "The organization path of the account that owns the AMI, as it was when the AMI was created, in the format of the aws:PrincipalOrgPaths condition key. When present, the list contains one path. Amazon EC2 records the path when the owning account creates the AMI, if the account's organization has image organization path stamping enabled in that Amazon Web Services Region. The path doesn't change if the account later moves to another organizational unit or organization, and Amazon EC2 doesn't add it to AMIs that already exist.\n\nFor more information, see Organization path on AMIs in the Amazon EC2 User Guide."
+    },
+    {
      "name": "ImageId",
      "schema": "com.amazonaws.ec2#String",
      "location": "body",
@@ -56096,7 +56341,7 @@
      "name": "ImageProviders",
      "schema": "com.amazonaws.ec2#ImageProviderList",
      "location": "body",
-     "docs": "The image providers whose images are allowed.\n\nPossible values:\n- amazon: Allow AMIs created by Amazon or verified providers.\n- aws-marketplace: Allow AMIs created by verified providers in the Amazon Web Services Marketplace.\n- aws-backup-vault: Allow AMIs created by Amazon Web Services Backup.\n- 12-digit account ID: Allow AMIs created by this account. One or more account IDs can be specified.\n- none: Allow AMIs created by your own account only.\n\nMaximum: 200 values"
+     "docs": "The image providers whose images are allowed.\n\nPossible values:\n- amazon: Allow AMIs created by Amazon or verified providers.\n- aws-marketplace: Allow AMIs created by verified providers in the Amazon Web Services Marketplace.\n- aws-backup-vault: Allow AMIs created by Amazon Web Services Backup.\n- 12-digit account ID: Allow AMIs created by this account. One or more account IDs can be specified.\n- Organization path: Allow AMIs whose owning account is in the specified organization or organizational unit (OU). Use the format of the aws:PrincipalOrgPaths condition key, for example o-123/* for an organization or o-123/r-xxx/ou-def/ for an OU. An AMI matches only if it has an organization path. For more information, see Allow AMIs by organization path in the Amazon EC2 User Guide.\n- none: Allow AMIs created by your own account only.\n\nMaximum: 200 values"
     },
     {
      "name": "MarketplaceProductCodes",
@@ -56150,7 +56395,7 @@
      "name": "ImageProviders",
      "schema": "com.amazonaws.ec2#ImageProviderRequestList",
      "location": "body",
-     "docs": "The image providers whose images are allowed.\n\nPossible values:\n- amazon: Allow AMIs created by Amazon or verified providers.\n- aws-marketplace: Allow AMIs created by verified providers in the Amazon Web Services Marketplace.\n- aws-backup-vault: Allow AMIs created by Amazon Web Services Backup.\n- 12-digit account ID: Allow AMIs created by the specified accounts. One or more account IDs can be specified.\n- none: Allow AMIs created by your own account only. When none is specified, no other values can be specified.\n\nMaximum: 200 values"
+     "docs": "The image providers whose images are allowed.\n\nPossible values:\n- amazon: Allow AMIs created by Amazon or verified providers.\n- aws-marketplace: Allow AMIs created by verified providers in the Amazon Web Services Marketplace.\n- aws-backup-vault: Allow AMIs created by Amazon Web Services Backup.\n- 12-digit account ID: Allow AMIs created by the specified accounts. One or more account IDs can be specified.\n- Organization path: Allow AMIs whose owning account is in the specified organization or organizational unit (OU). Use the format of the aws:PrincipalOrgPaths condition key, for example o-123/* for an organization or o-123/r-xxx/ou-def/ for an OU. An AMI matches only if it has an organization path. For more information, see Allow AMIs by organization path in the Amazon EC2 User Guide.\n- none: Allow AMIs created by your own account only. When none is specified, no other values can be specified.\n\nMaximum: 200 values"
     },
     {
      "name": "MarketplaceProductCodes",
@@ -70323,6 +70568,40 @@
     "max": 100
    }
   },
+  "com.amazonaws.ec2#MaxRulesUpdate": {
+   "id": "com.amazonaws.ec2#MaxRulesUpdate",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Value",
+     "schema": "com.amazonaws.ec2#Integer",
+     "location": "body",
+     "docs": "The requested MaxRules value. This value isn't present if the update removes MaxRules from the security group, or if you set MaxRules when you created the security group."
+    },
+    {
+     "name": "Status",
+     "schema": "com.amazonaws.ec2#MaxRulesUpdateStatusCode",
+     "location": "body",
+     "docs": "The status of the update can be one of the following:\n- modify-in-progress: The update is in progress.\n- modify-complete: The update succeeded.\n- modify-failed: The update failed. For the reason, see message."
+    },
+    {
+     "name": "Message",
+     "schema": "com.amazonaws.ec2#String",
+     "location": "body",
+     "docs": "The reason that the update failed. This value is present only if the status is modify-failed."
+    }
+   ],
+   "docs": "Describes the status and requested value of an update to the maximum number of inbound or outbound rules (MaxRules) for a security group."
+  },
+  "com.amazonaws.ec2#MaxRulesUpdateStatusCode": {
+   "id": "com.amazonaws.ec2#MaxRulesUpdateStatusCode",
+   "type": "enum",
+   "enum": [
+    "modify-in-progress",
+    "modify-complete",
+    "modify-failed"
+   ]
+  },
   "com.amazonaws.ec2#MaximumBandwidthInMbps": {
    "id": "com.amazonaws.ec2#MaximumBandwidthInMbps",
    "type": "integer"
@@ -73733,6 +74012,49 @@
      "schema": "com.amazonaws.ec2#RouteServer",
      "location": "body",
      "docs": "Information about the modified route server."
+    }
+   ]
+  },
+  "com.amazonaws.ec2#ModifySecurityGroupAttributeRequest": {
+   "id": "com.amazonaws.ec2#ModifySecurityGroupAttributeRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "GroupId",
+     "schema": "com.amazonaws.ec2#SecurityGroupId",
+     "required": true,
+     "location": "body",
+     "docs": "The ID of the security group."
+    },
+    {
+     "name": "MaxRules",
+     "schema": "com.amazonaws.ec2#Integer",
+     "location": "body",
+     "docs": "The maximum number of inbound or outbound rules for the security group. The value must be at least 1 and can't exceed your quota for security group rules per network interface. If the security group has a MaxRules value, the new value must differ from it."
+    },
+    {
+     "name": "DryRun",
+     "schema": "com.amazonaws.ec2#Boolean",
+     "location": "body",
+     "docs": "Checks whether you have the required permissions for the action, without actually making the request, and provides an error response. If you have the required permissions, the error response is DryRunOperation. Otherwise, it is UnauthorizedOperation."
+    }
+   ]
+  },
+  "com.amazonaws.ec2#ModifySecurityGroupAttributeResult": {
+   "id": "com.amazonaws.ec2#ModifySecurityGroupAttributeResult",
+   "type": "structure",
+   "members": [
+    {
+     "name": "GroupId",
+     "schema": "com.amazonaws.ec2#SecurityGroupId",
+     "location": "body",
+     "docs": "The ID of the security group."
+    },
+    {
+     "name": "MaxRulesUpdate",
+     "schema": "com.amazonaws.ec2#MaxRulesUpdate",
+     "location": "body",
+     "docs": "The status and requested value of the update."
     }
    ]
   },
@@ -77563,7 +77885,7 @@
      "name": "FirewallOnboardingStatus",
      "schema": "com.amazonaws.ec2#FirewallOnboardingStatus",
      "location": "body",
-     "docs": "The status of the firewall for the VPC. Possible values:\n- active: The firewall inspects traffic for the VPC.\n- disabling: AWS is removing the firewall from the VPC.\n- pending: AWS is setting up the firewall for the VPC. The firewall might not inspect traffic yet."
+     "docs": "The status of the firewall for the VPC. Possible values:\n- active: The firewall inspects traffic for the VPC.\n- disabling: Amazon Web Services is removing the firewall from the VPC.\n- pending: Amazon Web Services is setting up the firewall for the VPC. The firewall might not inspect traffic yet."
     },
     {
      "name": "FirewallMode",
@@ -79256,6 +79578,24 @@
     "csv",
     "parquet"
    ]
+  },
+  "com.amazonaws.ec2#OwnerOrganizationPath": {
+   "id": "com.amazonaws.ec2#OwnerOrganizationPath",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Path",
+     "schema": "com.amazonaws.ec2#String",
+     "location": "body",
+     "docs": "The organization path, in the format of the aws:PrincipalOrgPaths condition key. The path starts with the organization ID and the root ID, followed by the organizational units (OUs) from the root down to the account's parent, for example o-123/r-xxx/ou-def/ou-abc/."
+    }
+   ],
+   "docs": "The organization path of the account that owns an AMI, as it was when the AMI was created."
+  },
+  "com.amazonaws.ec2#OwnerOrganizationPathList": {
+   "id": "com.amazonaws.ec2#OwnerOrganizationPathList",
+   "type": "list",
+   "element": "com.amazonaws.ec2#OwnerOrganizationPath"
   },
   "com.amazonaws.ec2#OwnerStringList": {
    "id": "com.amazonaws.ec2#OwnerStringList",
@@ -85032,6 +85372,50 @@
    ],
    "docs": "Contains the parameters for ResetNetworkInterfaceAttribute."
   },
+  "com.amazonaws.ec2#ResetSecurityGroupAttributeRequest": {
+   "id": "com.amazonaws.ec2#ResetSecurityGroupAttributeRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "GroupId",
+     "schema": "com.amazonaws.ec2#SecurityGroupId",
+     "required": true,
+     "location": "body",
+     "docs": "The ID of the security group."
+    },
+    {
+     "name": "Attribute",
+     "schema": "com.amazonaws.ec2#SecurityGroupAttributeName",
+     "required": true,
+     "location": "body",
+     "docs": "The name of the attribute to reset. Specify maxRules."
+    },
+    {
+     "name": "DryRun",
+     "schema": "com.amazonaws.ec2#Boolean",
+     "location": "body",
+     "docs": "Checks whether you have the required permissions for the action, without actually making the request, and provides an error response. If you have the required permissions, the error response is DryRunOperation. Otherwise, it is UnauthorizedOperation."
+    }
+   ]
+  },
+  "com.amazonaws.ec2#ResetSecurityGroupAttributeResult": {
+   "id": "com.amazonaws.ec2#ResetSecurityGroupAttributeResult",
+   "type": "structure",
+   "members": [
+    {
+     "name": "GroupId",
+     "schema": "com.amazonaws.ec2#SecurityGroupId",
+     "location": "body",
+     "docs": "The ID of the security group."
+    },
+    {
+     "name": "MaxRulesUpdate",
+     "schema": "com.amazonaws.ec2#MaxRulesUpdate",
+     "location": "body",
+     "docs": "The status of the update."
+    }
+   ]
+  },
   "com.amazonaws.ec2#ResetSnapshotAttributeRequest": {
    "id": "com.amazonaws.ec2#ResetSnapshotAttributeRequest",
    "type": "structure",
@@ -89706,6 +90090,18 @@
      "docs": "The ARN of the security group."
     },
     {
+     "name": "MaxRules",
+     "schema": "com.amazonaws.ec2#Integer",
+     "location": "body",
+     "docs": "The maximum number of inbound or outbound rules for the security group."
+    },
+    {
+     "name": "MaxRulesUpdate",
+     "schema": "com.amazonaws.ec2#MaxRulesUpdate",
+     "location": "body",
+     "docs": "The status of the most recent update to MaxRules for the security group. This information is present while an update is in progress and for a limited time after it completes or fails. Setting MaxRules when you create a security group also counts as an update. To find the current value, check maxRules."
+    },
+    {
      "name": "OwnerId",
      "schema": "com.amazonaws.ec2#String",
      "location": "body",
@@ -89731,6 +90127,13 @@
     }
    ],
    "docs": "Describes a security group."
+  },
+  "com.amazonaws.ec2#SecurityGroupAttributeName": {
+   "id": "com.amazonaws.ec2#SecurityGroupAttributeName",
+   "type": "enum",
+   "enum": [
+    "maxRules"
+   ]
   },
   "com.amazonaws.ec2#SecurityGroupForVpc": {
    "id": "com.amazonaws.ec2#SecurityGroupForVpc",
@@ -89771,6 +90174,12 @@
      "schema": "com.amazonaws.ec2#String",
      "location": "body",
      "docs": "The VPC ID in which the security group was created."
+    },
+    {
+     "name": "MaxRules",
+     "schema": "com.amazonaws.ec2#Integer",
+     "location": "body",
+     "docs": "The maximum number of inbound or outbound rules for the security group."
     }
    ],
    "docs": "A security group that can be used by interfaces in the VPC."
@@ -100857,6 +101266,12 @@
      "docs": "The Amazon EBS Provisioned Rate for Volume Initialization (volume initialization rate) specified for the volume during creation, in MiB/s. If no volume initialization rate was specified, the value is null."
     },
     {
+     "name": "VolumePlacement",
+     "schema": "com.amazonaws.ec2#VolumePlacementResponse",
+     "location": "body",
+     "docs": "Reserved for future use."
+    },
+    {
      "name": "VolumeArn",
      "schema": "com.amazonaws.ec2#String",
      "location": "body",
@@ -101277,6 +101692,44 @@
     "completed",
     "failed"
    ]
+  },
+  "com.amazonaws.ec2#VolumePlacement": {
+   "id": "com.amazonaws.ec2#VolumePlacement",
+   "type": "structure",
+   "members": [
+    {
+     "name": "GroupId",
+     "schema": "com.amazonaws.ec2#PlacementGroupId",
+     "location": "body",
+     "docs": "Reserved for future use."
+    },
+    {
+     "name": "PartitionNumber",
+     "schema": "com.amazonaws.ec2#Integer",
+     "location": "body",
+     "docs": "Reserved for future use."
+    }
+   ],
+   "docs": "Reserved for future use."
+  },
+  "com.amazonaws.ec2#VolumePlacementResponse": {
+   "id": "com.amazonaws.ec2#VolumePlacementResponse",
+   "type": "structure",
+   "members": [
+    {
+     "name": "GroupId",
+     "schema": "com.amazonaws.ec2#PlacementGroupId",
+     "location": "body",
+     "docs": "Reserved for future use."
+    },
+    {
+     "name": "PartitionNumber",
+     "schema": "com.amazonaws.ec2#Integer",
+     "location": "body",
+     "docs": "Reserved for future use."
+    }
+   ],
+   "docs": "Reserved for future use."
   },
   "com.amazonaws.ec2#VolumeRecycleBinInfo": {
    "id": "com.amazonaws.ec2#VolumeRecycleBinInfo",

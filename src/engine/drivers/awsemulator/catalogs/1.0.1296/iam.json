@@ -214,7 +214,7 @@
     "com.amazonaws.iam#OpenIdIdpCommunicationErrorException",
     "com.amazonaws.iam#ServiceFailureException"
    ],
-   "docs": "Creates an IAM entity to describe an identity provider (IdP) that supports OpenID Connect (OIDC).\n\nThe OIDC provider that you create with this operation can be used as a principal in a role's trust policy. Such a policy establishes a trust relationship between Amazon Web Services and the OIDC provider.\n\nIf you are using an OIDC identity provider from Google, Facebook, or Amazon Cognito, you don't need to create a separate IAM identity provider. These OIDC identity providers are already built-in to Amazon Web Services and are available for your use. Instead, you can move directly to creating new roles using your identity provider. To learn more, see Creating a role for web identity or OpenID connect federation in the IAM User Guide.\n\nWhen you create the IAM OIDC provider, you specify the following:\n- The URL of the OIDC identity provider (IdP) to trust\n- A list of client IDs (also known as audiences) that identify the application or applications allowed to authenticate using the OIDC provider\n- A list of tags that are attached to the specified IAM OIDC provider\n- A list of thumbprints of one or more server certificates that the IdP uses\n\nYou get all of this information from the OIDC IdP you want to use to access Amazon Web Services.\n\nAmazon Web Services secures communication with OIDC identity providers (IdPs) using our library of trusted root certificate authorities (CAs) to verify the JSON Web Key Set (JWKS) endpoint's TLS certificate. If your OIDC IdP relies on a certificate that is not signed by one of these trusted CAs, only then we secure communication using the thumbprints set in the IdP's configuration.\n\nThe trust for the OIDC provider is derived from the IAM provider that this operation creates. Therefore, it is best to limit access to the CreateOpenIDConnectProvider operation to highly privileged users."
+   "docs": "Creates an IAM entity to describe an identity provider (IdP) that supports OpenID Connect (OIDC).\n\nThe OIDC provider that you create with this operation can be used as a principal in a role's trust policy. Such a policy establishes a trust relationship between Amazon Web Services and the OIDC provider.\n\nIf you are using an OIDC identity provider from Google, Facebook, or Amazon Cognito, you don't need to create a separate IAM identity provider. These OIDC identity providers are already built-in to Amazon Web Services and are available for your use. Instead, you can move directly to creating new roles using your identity provider. To learn more, see Creating a role for web identity or OpenID connect federation in the IAM User Guide.\n\nWhen you create the IAM OIDC provider, you specify the following:\n- The URL of the OIDC identity provider (IdP) to trust\n- A list of client IDs (also known as audiences) that identify the application or applications allowed to authenticate using the OIDC provider\n- A list of tags that are attached to the specified IAM OIDC provider\n- A list of thumbprints of one or more server certificates that the IdP uses\n- A trusted identity propagation context provider that defines how the subject is derived and how keys from the provider's token are mapped into trusted context keys. Specifying a context provider enables trusted identity propagation for the provider. For more information, see ContextProvider.\n- The ARN of an IAM Identity Center instance to associate with the OIDC provider. If you specify an IAM Identity Center instance, you must also specify a context provider.\n\nYou get the URL, client IDs, and thumbprints from the OIDC IdP you want to use to access Amazon Web Services.\n\nAmazon Web Services secures communication with OIDC identity providers (IdPs) using our library of trusted root certificate authorities (CAs) to verify the JSON Web Key Set (JWKS) endpoint's TLS certificate. If your OIDC IdP relies on a certificate that is not signed by one of these trusted CAs, only then we secure communication using the thumbprints set in the IdP's configuration.\n\nThe trust for the OIDC provider is derived from the IAM provider that this operation creates. Therefore, it is best to limit access to the CreateOpenIDConnectProvider operation to highly privileged users.\n\nTo control who can configure trusted identity propagation on an OIDC provider, use the iam:EnableIdentityPropagation, iam:EnableIdentityCenterAssociation, iam:RequestIdentityProviderIssuers, iam:ResourceIdentityProviderIssuers, iam:RequestIdentityCenterInstanceArn, and iam:ResourceIdentityCenterInstanceArn condition keys in IAM policies. The Request keys contain the values in the request. The Resource keys contain the values stored on the provider."
   },
   {
    "name": "CreatePolicy",
@@ -268,7 +268,7 @@
     "com.amazonaws.iam#LimitExceededException",
     "com.amazonaws.iam#ServiceFailureException"
    ],
-   "docs": "Creates an IAM resource that describes an identity provider (IdP) that supports SAML 2.0.\n\nThe SAML provider resource that you create with this operation can be used as a principal in an IAM role's trust policy. Such a policy can enable federated users who sign in using the SAML IdP to assume the role. You can create an IAM role that supports Web-based single sign-on (SSO) to the Amazon Web Services Management Console or one that supports API access to Amazon Web Services.\n\nWhen you create the SAML provider resource, you upload a SAML metadata document that you get from your IdP. That document includes the issuer's name, expiration information, and keys that can be used to validate the SAML authentication response (assertions) that the IdP sends. You must generate the metadata document using the identity management software that is used as your organization's IdP.\n\nThis operation requires Signature Version 4.\n\nFor more information, see Enabling SAML 2.0 federated users to access the Amazon Web Services Management Console and About SAML 2.0-based federation in the IAM User Guide."
+   "docs": "Creates an IAM resource that describes an identity provider (IdP) that supports SAML 2.0.\n\nThe SAML provider resource that you create with this operation can be used as a principal in an IAM role's trust policy. Such a policy can enable federated users who sign in using the SAML IdP to assume the role. You can create an IAM role that supports Web-based single sign-on (SSO) to the Amazon Web Services Management Console or one that supports API access to Amazon Web Services.\n\nWhen you create the SAML provider resource, you upload a SAML metadata document that you get from your IdP. That document includes the issuer's name, expiration information, and keys that can be used to validate the SAML authentication response (assertions) that the IdP sends. You must generate the metadata document using the identity management software that is used as your organization's IdP.\n\nThis operation requires Signature Version 4.\n\nFor more information, see Enabling SAML 2.0 federated users to access the Amazon Web Services Management Console and About SAML 2.0-based federation in the IAM User Guide.\n\nTo control who can configure trusted identity propagation on a SAML provider, use the iam:EnableIdentityPropagation, iam:EnableIdentityCenterAssociation, iam:RequestIdentityProviderIssuers, iam:ResourceIdentityProviderIssuers, iam:RequestIdentityCenterInstanceArn, and iam:ResourceIdentityCenterInstanceArn condition keys in IAM policies. The Request keys contain the values in the request. The Resource keys contain the values stored on the provider."
   },
   {
    "name": "CreateServiceLinkedRole",
@@ -319,6 +319,47 @@
     "com.amazonaws.iam#ServiceFailureException"
    ],
    "docs": "Creates a new virtual MFA device for the Amazon Web Services account. After creating the virtual MFA, use EnableMFADevice to attach the MFA device to an IAM user. For more information about creating and working with virtual MFA devices, see Using a virtual MFA device in the IAM User Guide.\n\nFor information about the maximum number of MFA devices you can create, see IAM and STS quotas in the IAM User Guide.\n\nThe seed information contained in the QR code and the Base32 string should be treated like any other secret access information. In other words, protect the seed information as you would your Amazon Web Services access keys or your passwords. After you provision your virtual device, you should ensure that the information is destroyed following secure procedures."
+  },
+  {
+   "name": "CreateWorkloadIdentityProvider",
+   "input": "com.amazonaws.iam#CreateWorkloadIdentityProviderRequest",
+   "output": "com.amazonaws.iam#CreateWorkloadIdentityProviderResponse",
+   "errors": [
+    "com.amazonaws.iam#ConcurrentModificationException",
+    "com.amazonaws.iam#EntityAlreadyExistsException",
+    "com.amazonaws.iam#InvalidInputException",
+    "com.amazonaws.iam#LimitExceededException",
+    "com.amazonaws.iam#ServiceFailureException"
+   ],
+   "docs": "Creates a workload identity provider in your account or in your organization, according to ResourceScope. A provider is the issuer and the trust boundary for every workload identifier minted under it.\n\nThe provider's name must be unique within the collection it is created in. A name conflict returns EntityAlreadyExistsException.\n\nIAM creates one JSON Web Token (JWT) outbound signer for each supported signing algorithm along with the provider."
+  },
+  {
+   "name": "CreateWorkloadIdentityProviderOutboundSigner",
+   "input": "com.amazonaws.iam#CreateWorkloadIdentityProviderOutboundSignerRequest",
+   "output": "com.amazonaws.iam#CreateWorkloadIdentityProviderOutboundSignerResponse",
+   "errors": [
+    "com.amazonaws.iam#ConcurrentModificationException",
+    "com.amazonaws.iam#EntityAlreadyExistsException",
+    "com.amazonaws.iam#InvalidInputException",
+    "com.amazonaws.iam#NoSuchEntityException",
+    "com.amazonaws.iam#ServiceFailureException"
+   ],
+   "docs": "Attaches an Amazon Web Services Private CA certificate authority to a workload identity provider as an X.509 outbound signer, in a slot that is empty. An outbound signer is the signing authority a provider uses to issue credentials of one format. It belongs to its provider and has no ARN of its own. IAM groups X.509 signers into slots by key algorithm.\n\nFor an organization-scoped provider, only the organization's management account or a delegated administrator can call this operation.\n\nThe new signer starts in IN_TRANSITION and begins signing after SigningDelayInHours. Until then, the provider issues no X.509 credentials from it. To see the new signer and its StartSigningTime, call GetWorkloadIdentityProvider or ListWorkloadIdentityProviderOutboundSigners.\n\nIf the slot for the certificate authority's key algorithm already holds any signer, the request fails with EntityAlreadyExistsException. That includes a signer that is disabled, VALIDATING or INACTIVE. To replace the authority in a slot, use UpdateWorkloadIdentityProviderOutboundSigner. To free the slot, use DeleteWorkloadIdentityProviderOutboundSigner.\n\nThe certificate authority must meet all of the following requirements, and a certificate authority that fails any of them returns InvalidInputException:\n- It is in the US East (N. Virginia) Amazon Web Services Region, us-east-1.\n- Its status is ACTIVE.\n- Its type is ROOT or SUBORDINATE. A subordinate certificate authority must chain up to a root certificate authority, which is the certificate IAM publishes as the trust anchor.\n- Its key algorithm is one of EC_prime256v1, EC_secp384r1, EC_secp521r1, RSA_2048, RSA_3072 or RSA_4096. ML-DSA and SM2 keys are not supported.\n- It is a service-affiliated certificate authority created for use with IAM Workload Identity, with a UsageMode of SERVICE_AFFILIATED and a service affiliation code of IAM_WORKLOAD_IDENTITY.\n\nIAM chooses the signature algorithm from the certificate authority's key algorithm rather than from the certificate authority's configured signing algorithm:\n- EC_prime256v1 signs with ECDSA_SHA_256.\n- EC_secp384r1 signs with ECDSA_SHA_384.\n- EC_secp521r1 signs with ECDSA_SHA_512.\n- RSA_2048 signs with RSASSA_PKCS1_V1_5_SHA_256.\n- RSA_3072 and RSA_4096 sign with RSASSA_PKCS1_V1_5_SHA_384.\n\nIAM calls Amazon Web Services Private CA with your credentials, so you need the acm-pca permissions on the certificate authority. If the certificate authority is in another account, that certificate authority's resource policy must grant them too."
+  },
+  {
+   "name": "CreateWorkloadIdentityTemplate",
+   "input": "com.amazonaws.iam#CreateWorkloadIdentityTemplateRequest",
+   "output": "com.amazonaws.iam#CreateWorkloadIdentityTemplateResponse",
+   "errors": [
+    "com.amazonaws.iam#ConcurrentModificationException",
+    "com.amazonaws.iam#EntityAlreadyExistsException",
+    "com.amazonaws.iam#InvalidInputException",
+    "com.amazonaws.iam#LimitExceededException",
+    "com.amazonaws.iam#MalformedPolicyDocumentException",
+    "com.amazonaws.iam#NoSuchEntityException",
+    "com.amazonaws.iam#ServiceFailureException"
+   ],
+   "docs": "Creates a workload identity template under a workload identity provider.\n\nThe operation accepts two mutually exclusive modes, and the member you supply decides which one you are in. TemplateDefinition puts the request in template definition mode, and PathPattern puts it in direct authoring mode.\n\nUse template definition mode when a service-owned definition already covers the workload you are onboarding. IAM then renders the pattern and the attestation policy for you, so there is less to get wrong. Use direct authoring mode when no definition covers your case, or when you need a pattern or an attestation policy that the available definitions do not offer.\n- Template definition mode – You name a service-owned definition through TemplateDefinition and supply only the values that definition leaves open. WorkloadIdentityTemplateDefinitionType carries which values a given definition leaves open and the name it gives each one. IAM renders PathPattern and AttestationPolicy from the definition, so you author neither. In this mode, Tags is the only other request parameter you can supply.\n- Direct authoring mode – You must supply Name, WorkloadIdentityProviderArn and PathPattern yourself, and you can supply Description, PathPrefix, AttestationPolicy and Tags.\n\nBecause the two modes make different members mandatory, no member of this request is unconditionally required, and every parameter below therefore reads Required: No. The per-mode rules are what govern. TemplateDefinition is required in template definition mode and forbidden in direct authoring mode. Name, WorkloadIdentityProviderArn and PathPattern are required in direct authoring mode and forbidden in template definition mode, where IAM renders all three from the definition.\n\nAttestationPolicy is optional on this operation. A policy supplied here is equivalent to one supplied later by PutWorkloadIdentityTemplateAttestationPolicy, and a template created without one admits nothing until a policy is set."
   },
   {
    "name": "DeactivateMFADevice",
@@ -409,11 +450,12 @@
    "name": "DeleteOpenIDConnectProvider",
    "input": "com.amazonaws.iam#DeleteOpenIDConnectProviderRequest",
    "errors": [
+    "com.amazonaws.iam#ConcurrentModificationException",
     "com.amazonaws.iam#InvalidInputException",
     "com.amazonaws.iam#NoSuchEntityException",
     "com.amazonaws.iam#ServiceFailureException"
    ],
-   "docs": "Deletes an OpenID Connect identity provider (IdP) resource object in IAM.\n\nDeleting an IAM OIDC provider resource does not update any roles that reference the provider as a principal in their trust policies. Any attempt to assume a role that references a deleted provider fails.\n\nThis operation is idempotent; it does not fail or return an error if you call the operation for a provider that does not exist."
+   "docs": "Deletes an OpenID Connect identity provider (IdP) resource object in IAM. Deleting the provider also deletes its trusted identity propagation context provider and removes any IAM Identity Center instance association.\n\nDeleting an IAM OIDC provider resource does not update any roles that reference the provider as a principal in their trust policies. Any attempt to assume a role that references a deleted provider fails."
   },
   {
    "name": "DeletePolicy",
@@ -477,6 +519,7 @@
    "name": "DeleteSAMLProvider",
    "input": "com.amazonaws.iam#DeleteSAMLProviderRequest",
    "errors": [
+    "com.amazonaws.iam#ConcurrentModificationException",
     "com.amazonaws.iam#InvalidInputException",
     "com.amazonaws.iam#LimitExceededException",
     "com.amazonaws.iam#NoSuchEntityException",
@@ -577,6 +620,67 @@
    "docs": "Deletes a virtual MFA device.\n\nYou must deactivate a user's virtual MFA device before you can delete it. For information about deactivating MFA devices, see DeactivateMFADevice."
   },
   {
+   "name": "DeleteWorkloadIdentityProvider",
+   "input": "com.amazonaws.iam#DeleteWorkloadIdentityProviderRequest",
+   "output": "com.amazonaws.iam#DeleteWorkloadIdentityProviderResponse",
+   "errors": [
+    "com.amazonaws.iam#ConcurrentModificationException",
+    "com.amazonaws.iam#DeleteConflictException",
+    "com.amazonaws.iam#InvalidInputException",
+    "com.amazonaws.iam#NoSuchEntityException",
+    "com.amazonaws.iam#ServiceFailureException"
+   ],
+   "docs": "Deletes a workload identity provider.\n\nThe provider must be empty first. A workload identity template that still references it causes DeleteConflictException. Delete every X.509 outbound signer on the provider before you delete the provider itself. A provider that does not exist returns NoSuchEntityException rather than success, so a mis-addressed ARN cannot read as a completed delete.\n\nThe response carries a DeletionTaskId, a unique token that expires 24 hours after the call. Pass it to GetWorkloadIdentityProviderDeletionStatus to read the status of the deletion."
+  },
+  {
+   "name": "DeleteWorkloadIdentityProviderOutboundSigner",
+   "input": "com.amazonaws.iam#DeleteWorkloadIdentityProviderOutboundSignerRequest",
+   "output": "com.amazonaws.iam#DeleteWorkloadIdentityProviderOutboundSignerResponse",
+   "errors": [
+    "com.amazonaws.iam#ConcurrentModificationException",
+    "com.amazonaws.iam#InvalidInputException",
+    "com.amazonaws.iam#NoSuchEntityException",
+    "com.amazonaws.iam#ServiceFailureException"
+   ],
+   "docs": "Permanently removes one X.509 outbound signer entry from a workload identity provider. The provider stops signing with that entry's certificate authority, and IAM stops publishing the entry's trust material. The certificate authority itself is not deleted.\n\nFor an organization-scoped provider, only the organization's management account or a delegated administrator can call this operation.\n\nCredentials issued by a deleted signer can no longer be verified. To stop signing while keeping existing credentials verifiable, use DisableWorkloadIdentityProviderOutboundSigner and wait until the signer is INACTIVE before you delete it.\n\nYou can delete a VALIDATING or an INACTIVE entry. IAM rejects an ACTIVE or an IN_TRANSITION entry with InvalidInputException, so disable the signer first.\n\nYou identify the entry by its certificate authority, through the identifier and the account. IAM removes only that entry, even if the slot holds others. After you delete the last entry in a slot, CreateWorkloadIdentityProviderOutboundSigner can fill the slot again.\n\nIAM releases the association in Amazon Web Services Private CA using your credentials. If Amazon Web Services Private CA refuses to release the association, IAM removes nothing. If Amazon Web Services Private CA reports that the association is already gone, the deletion goes ahead. In neither case is the certificate authority or its certificate deleted. The certificate authority remains in Amazon Web Services Private CA in your account, and deleting it there is a separate action that you take yourself.\n\nDelete every X.509 outbound signer on a provider before you delete the provider itself."
+  },
+  {
+   "name": "DeleteWorkloadIdentityProviderResourcePolicy",
+   "input": "com.amazonaws.iam#DeleteWorkloadIdentityProviderResourcePolicyRequest",
+   "output": "com.amazonaws.iam#DeleteWorkloadIdentityProviderResourcePolicyResponse",
+   "errors": [
+    "com.amazonaws.iam#ConcurrentModificationException",
+    "com.amazonaws.iam#InvalidInputException",
+    "com.amazonaws.iam#NoSuchEntityException",
+    "com.amazonaws.iam#ServiceFailureException"
+   ],
+   "docs": "Removes the resource policy from a workload identity provider and leaves the provider in place.\n\nRemoving the policy while member accounts hold records bound to this provider leaves those members unable to delete their own records, because DeleteWorkloadIdentityTemplate requires iam:DisassociateWorkloadIdentityTemplate permission on the provider."
+  },
+  {
+   "name": "DeleteWorkloadIdentityTemplate",
+   "input": "com.amazonaws.iam#DeleteWorkloadIdentityTemplateRequest",
+   "output": "com.amazonaws.iam#DeleteWorkloadIdentityTemplateResponse",
+   "errors": [
+    "com.amazonaws.iam#ConcurrentModificationException",
+    "com.amazonaws.iam#InvalidInputException",
+    "com.amazonaws.iam#NoSuchEntityException",
+    "com.amazonaws.iam#ServiceFailureException"
+   ],
+   "docs": "Deletes a workload identity template, addressed by its own ARN. A template that does not exist returns NoSuchEntityException rather than success, so a mis-addressed ARN cannot read as a completed delete."
+  },
+  {
+   "name": "DeleteWorkloadIdentityTemplateAttestationPolicy",
+   "input": "com.amazonaws.iam#DeleteWorkloadIdentityTemplateAttestationPolicyRequest",
+   "output": "com.amazonaws.iam#DeleteWorkloadIdentityTemplateAttestationPolicyResponse",
+   "errors": [
+    "com.amazonaws.iam#ConcurrentModificationException",
+    "com.amazonaws.iam#InvalidInputException",
+    "com.amazonaws.iam#NoSuchEntityException",
+    "com.amazonaws.iam#ServiceFailureException"
+   ],
+   "docs": "Removes a workload identity template's attestation policy and leaves the template itself in place. The template admits nothing until a policy is set again.\n\nA template that holds no policy returns NoSuchEntityException rather than success."
+  },
+  {
    "name": "DetachGroupPolicy",
    "input": "com.amazonaws.iam#DetachGroupPolicyRequest",
    "errors": [
@@ -611,6 +715,20 @@
    "docs": "Removes the specified managed policy from the specified user.\n\nA user can also have inline policies embedded with it. To delete an inline policy, use DeleteUserPolicy. For information about policies, see Managed policies and inline policies in the IAM User Guide."
   },
   {
+   "name": "DisableOrganizationLevelResources",
+   "input": "com.amazonaws.iam#DisableOrganizationLevelResourcesRequest",
+   "output": "com.amazonaws.iam#DisableOrganizationLevelResourcesResponse",
+   "errors": [
+    "com.amazonaws.iam#CallerIsNotManagementAccountException",
+    "com.amazonaws.iam#OrganizationLevelResourcesExistException",
+    "com.amazonaws.iam#OrganizationNotFoundException",
+    "com.amazonaws.iam#OrganizationNotInAllFeaturesModeException",
+    "com.amazonaws.iam#ServiceAccessNotEnabledException",
+    "com.amazonaws.iam#ServiceFailureException"
+   ],
+   "docs": "Disables your organization's ability to create organization-level resources. An organization-level resource is an IAM resource that your organization owns instead of an individual Amazon Web Services account owning it. After you disable this capability, your organization returns to its default state and cannot create organization-level resources until the management account enables the capability again.\n\nThe organization-level resources that this capability governs include workload identity providers and workload identity templates that you create with a ResourceScope of ORGANIZATION.\n\nDelete your organization's organization-level resources before you call this operation. If any organization-level resource still exists, IAM rejects the request with OrganizationLevelResourcesExistException. To delete an organization-scoped workload identity provider or workload identity template, see DeleteWorkloadIdentityProvider and DeleteWorkloadIdentityTemplate.\n\nThis operation acts on the organization that the calling account belongs to. Only the management account of that organization can call this operation. A delegated administrator for IAM cannot call it."
+  },
+  {
    "name": "DisableOrganizationsRootCredentialsManagement",
    "input": "com.amazonaws.iam#DisableOrganizationsRootCredentialsManagementRequest",
    "output": "com.amazonaws.iam#DisableOrganizationsRootCredentialsManagementResponse",
@@ -642,6 +760,18 @@
    "docs": "Disables the outbound identity federation feature for your Amazon Web Services account. When disabled, IAM principals in the account cannot use the GetWebIdentityToken API to obtain JSON Web Tokens (JWTs) for authentication with external services. This operation does not affect tokens that were issued before the feature was disabled."
   },
   {
+   "name": "DisableWorkloadIdentityProviderOutboundSigner",
+   "input": "com.amazonaws.iam#DisableWorkloadIdentityProviderOutboundSignerRequest",
+   "output": "com.amazonaws.iam#DisableWorkloadIdentityProviderOutboundSignerResponse",
+   "errors": [
+    "com.amazonaws.iam#ConcurrentModificationException",
+    "com.amazonaws.iam#InvalidInputException",
+    "com.amazonaws.iam#NoSuchEntityException",
+    "com.amazonaws.iam#ServiceFailureException"
+   ],
+   "docs": "Immediately stops a workload identity provider from issuing X.509 credentials.\n\nFor an organization-scoped provider, only the organization's management account or a delegated administrator can call this operation.\n- It stops every X.509 signer that is signing or waiting to sign – That includes both halves of a rotation in progress, across all slots. A signing entry gets an EndSigningTime of now, and an entry still in IN_TRANSITION stops before it ever signs.\n- It keeps trust material published for 12 hours – Every stopped entry gets a DiscoveryExpirationTime of now plus 12 hours, so credentials it already issued keep verifying. Stopped entries become VALIDATING, then INACTIVE after 12 hours.\n- It removes nothing – IAM keeps the certificate authority associations and the signer configuration, so EnableWorkloadIdentityProviderOutboundSigner can resume signing.\n- It is idempotent – Calling it again while a signer is still VALIDATING succeeds and changes nothing."
+  },
+  {
    "name": "EnableMFADevice",
    "input": "com.amazonaws.iam#EnableMFADeviceRequest",
    "errors": [
@@ -654,6 +784,19 @@
     "com.amazonaws.iam#ServiceFailureException"
    ],
    "docs": "Enables the specified MFA device and associates it with the specified IAM user. When enabled, the MFA device is required for every subsequent login by the IAM user associated with the device."
+  },
+  {
+   "name": "EnableOrganizationLevelResources",
+   "input": "com.amazonaws.iam#EnableOrganizationLevelResourcesRequest",
+   "output": "com.amazonaws.iam#EnableOrganizationLevelResourcesResponse",
+   "errors": [
+    "com.amazonaws.iam#CallerIsNotManagementAccountException",
+    "com.amazonaws.iam#OrganizationNotFoundException",
+    "com.amazonaws.iam#OrganizationNotInAllFeaturesModeException",
+    "com.amazonaws.iam#ServiceAccessNotEnabledException",
+    "com.amazonaws.iam#ServiceFailureException"
+   ],
+   "docs": "Enables your organization to create organization-level resources. An organization-level resource is an IAM resource that your organization owns instead of an individual Amazon Web Services account owning it.\n\nCreating organization-level resources is an opt-in capability. Your organization cannot create organization-level resources until the management account enables the capability by calling this operation.\n\nThe organization-level resources that this capability governs include workload identity providers and workload identity templates that you create with a ResourceScope of ORGANIZATION. For more information, see CreateWorkloadIdentityProvider and CreateWorkloadIdentityTemplate.\n\nThis operation acts on the organization that the calling account belongs to. Only the management account of that organization can call this operation. A delegated administrator for IAM cannot call it.\n\nBefore you call this operation, your organization must be configured with the following settings:\n- You must manage your Amazon Web Services accounts in Organizations.\n- Your organization must have All features enabled. For more information, see Available feature sets in the Organizations User Guide.\n- Enable trusted access for Identity and Access Management in Organizations. For details, see IAM and Organizations in the Organizations User Guide."
   },
   {
    "name": "EnableOrganizationsRootCredentialsManagement",
@@ -688,6 +831,18 @@
     "com.amazonaws.iam#FeatureEnabledException"
    ],
    "docs": "Enables the outbound identity federation feature for your Amazon Web Services account. When enabled, IAM principals in your account can use the GetWebIdentityToken API to obtain JSON Web Tokens (JWTs) for secure authentication with external services. This operation also generates a unique issuer URL for your Amazon Web Services account."
+  },
+  {
+   "name": "EnableWorkloadIdentityProviderOutboundSigner",
+   "input": "com.amazonaws.iam#EnableWorkloadIdentityProviderOutboundSignerRequest",
+   "output": "com.amazonaws.iam#EnableWorkloadIdentityProviderOutboundSignerResponse",
+   "errors": [
+    "com.amazonaws.iam#ConcurrentModificationException",
+    "com.amazonaws.iam#InvalidInputException",
+    "com.amazonaws.iam#NoSuchEntityException",
+    "com.amazonaws.iam#ServiceFailureException"
+   ],
+   "docs": "Resumes X.509 signing that was stopped with DisableWorkloadIdentityProviderOutboundSigner.\n\nFor an organization-scoped provider, only the organization's management account or a delegated administrator can call this operation.\n\nIn each slot, IAM resumes the entry that stopped signing most recently, even if that entry has already become INACTIVE. Each resumed entry returns to IN_TRANSITION and IAM clears its end and expiration times. The entry starts signing after SigningDelayInHours, so its trust material reaches verifiers again first. Other entries keep retiring on their own schedule.\n\nTwo rules govern which entries IAM can resume. IAM never resumes an entry that a cancelled rotation stopped before it ever signed, and it does resume an entry that you disabled during its IN_TRANSITION period.\n\nIAM does not recheck the certificate authority when it resumes a signer. Confirm that the certificate authority is still active in Amazon Web Services Private CA before you enable the signer. Otherwise, credentials issued after signing resumes fail."
   },
   {
    "name": "GenerateCredentialReport",
@@ -1033,6 +1188,61 @@
     "com.amazonaws.iam#ServiceFailureException"
    ],
    "docs": "Retrieves the specified inline policy document that is embedded in the specified IAM user.\n\nPolicies returned by this operation are URL-encoded compliant with RFC 3986. You can use a URL decoding method to convert the policy back to plain JSON text. For example, if you use Java, you can use the decode method of the java.net.URLDecoder utility class in the Java SDK. Other languages and SDKs provide similar functionality, and some SDKs do this decoding automatically.\n\nAn IAM user can also have managed policies attached to it. To retrieve a managed policy document that is attached to a user, use GetPolicy to determine the policy's default version. Then use GetPolicyVersion to retrieve the policy document.\n\nFor more information about policies, see Managed policies and inline policies in the IAM User Guide."
+  },
+  {
+   "name": "GetWorkloadIdentityProvider",
+   "input": "com.amazonaws.iam#GetWorkloadIdentityProviderRequest",
+   "output": "com.amazonaws.iam#GetWorkloadIdentityProviderResponse",
+   "errors": [
+    "com.amazonaws.iam#InvalidInputException",
+    "com.amazonaws.iam#NoSuchEntityException",
+    "com.amazonaws.iam#ServiceFailureException"
+   ],
+   "docs": "Retrieves a workload identity provider by ARN, including its tags and its outbound signers."
+  },
+  {
+   "name": "GetWorkloadIdentityProviderDeletionStatus",
+   "input": "com.amazonaws.iam#GetWorkloadIdentityProviderDeletionStatusRequest",
+   "output": "com.amazonaws.iam#GetWorkloadIdentityProviderDeletionStatusResponse",
+   "errors": [
+    "com.amazonaws.iam#InvalidInputException",
+    "com.amazonaws.iam#NoSuchEntityException",
+    "com.amazonaws.iam#ServiceFailureException"
+   ],
+   "docs": "Reads the status of the deletion whose identifier DeleteWorkloadIdentityProvider returned. Only the account that sent the delete can read it, and only until the identifier expires."
+  },
+  {
+   "name": "GetWorkloadIdentityProviderResourcePolicy",
+   "input": "com.amazonaws.iam#GetWorkloadIdentityProviderResourcePolicyRequest",
+   "output": "com.amazonaws.iam#GetWorkloadIdentityProviderResourcePolicyResponse",
+   "errors": [
+    "com.amazonaws.iam#InvalidInputException",
+    "com.amazonaws.iam#NoSuchEntityException",
+    "com.amazonaws.iam#ServiceFailureException"
+   ],
+   "docs": "Reads the resource policy on a workload identity provider.\n\nNoSuchEntityException covers both a provider that does not exist and a provider that has no resource policy."
+  },
+  {
+   "name": "GetWorkloadIdentityTemplate",
+   "input": "com.amazonaws.iam#GetWorkloadIdentityTemplateRequest",
+   "output": "com.amazonaws.iam#GetWorkloadIdentityTemplateResponse",
+   "errors": [
+    "com.amazonaws.iam#InvalidInputException",
+    "com.amazonaws.iam#NoSuchEntityException",
+    "com.amazonaws.iam#ServiceFailureException"
+   ],
+   "docs": "Retrieves a workload identity template, including its tags, addressed by its own ARN rather than by any name.\n\nThe attestation policy is deliberately not returned here. It is read through GetWorkloadIdentityTemplateAttestationPolicy, so a principal that is granted the template read does not thereby learn what the template will attest."
+  },
+  {
+   "name": "GetWorkloadIdentityTemplateAttestationPolicy",
+   "input": "com.amazonaws.iam#GetWorkloadIdentityTemplateAttestationPolicyRequest",
+   "output": "com.amazonaws.iam#GetWorkloadIdentityTemplateAttestationPolicyResponse",
+   "errors": [
+    "com.amazonaws.iam#InvalidInputException",
+    "com.amazonaws.iam#NoSuchEntityException",
+    "com.amazonaws.iam#ServiceFailureException"
+   ],
+   "docs": "Retrieves a workload identity template's attestation policy.\n\nNoSuchEntityException covers both a template that does not exist and a template that holds no policy."
   },
   {
    "name": "ListAccessKeys",
@@ -1572,6 +1782,90 @@
    "docs": "Lists the virtual MFA devices defined in the Amazon Web Services account by assignment status. If you do not specify an assignment status, the operation returns a list of all virtual MFA devices. Assignment status can be Assigned, Unassigned, or Any.\n\nIAM resource-listing operations return a subset of the available attributes for the resource. For example, this operation does not return tags, even though they are an attribute of the returned object. To view tag information for a virtual MFA device, see ListMFADeviceTags.\n\nYou can paginate the results using the MaxItems and Marker parameters."
   },
   {
+   "name": "ListWorkloadIdentityProviderOutboundSigners",
+   "input": "com.amazonaws.iam#ListWorkloadIdentityProviderOutboundSignersRequest",
+   "output": "com.amazonaws.iam#ListWorkloadIdentityProviderOutboundSignersResponse",
+   "errors": [
+    "com.amazonaws.iam#InvalidInputException",
+    "com.amazonaws.iam#NoSuchEntityException",
+    "com.amazonaws.iam#ServiceFailureException"
+   ],
+   "pagination": {
+    "inputToken": "Marker",
+    "outputToken": "Marker",
+    "items": "OutboundSigners",
+    "pageSize": "MaxItems"
+   },
+   "docs": "Lists every outbound signer of a workload identity provider: X.509 and JWT, in every status, including retired (INACTIVE) entries.\n\nFor an organization-scoped provider, any account in the organization can call this operation.\n\nGetWorkloadIdentityProvider also returns the provider's signers, but at most ten per credential format and without retired entries. Use this operation to see every entry, for example to find retired entries to delete.\n- One flat list – SignerType on each entry tells you its format and which member of Configuration is set.\n- Consistent order, not chronological – Signers are returned in the same order on every call, but that order is not by signing time, so a signer recorded later can appear before one recorded earlier. Sort on StartSigningTime if you need time order.\n- Consistent paging – Signers created or deleted between calls do not shift the page boundary, so each entry appears at most once.\n- Markers are tied to the request – A marker only works with the same provider ARN, spelled exactly as in the request that returned it.\n\nA provider with no signers returns an empty list with IsTruncated set to false. You can paginate the results using the MaxItems and Marker parameters. If IsTruncated is true, pass the returned Marker in the next request to retrieve the next page, and repeat until IsTruncated is false."
+  },
+  {
+   "name": "ListWorkloadIdentityProviderTags",
+   "input": "com.amazonaws.iam#ListWorkloadIdentityProviderTagsRequest",
+   "output": "com.amazonaws.iam#ListWorkloadIdentityProviderTagsResponse",
+   "errors": [
+    "com.amazonaws.iam#InvalidInputException",
+    "com.amazonaws.iam#NoSuchEntityException",
+    "com.amazonaws.iam#ServiceFailureException"
+   ],
+   "pagination": {
+    "inputToken": "Marker",
+    "outputToken": "Marker",
+    "items": "Tags",
+    "pageSize": "MaxItems"
+   },
+   "docs": "Lists the tags that are attached to the specified workload identity provider. If no tags are attached to the specified resource, the response contains an empty list. For more information about tagging, see Tagging IAM resources in the IAM User Guide.\n\nYou can paginate the results using the MaxItems and Marker parameters. If IsTruncated is true, pass the returned Marker in the next request to retrieve the next page."
+  },
+  {
+   "name": "ListWorkloadIdentityProviders",
+   "input": "com.amazonaws.iam#ListWorkloadIdentityProvidersRequest",
+   "output": "com.amazonaws.iam#ListWorkloadIdentityProvidersResponse",
+   "errors": [
+    "com.amazonaws.iam#InvalidInputException",
+    "com.amazonaws.iam#ServiceFailureException"
+   ],
+   "pagination": {
+    "inputToken": "Marker",
+    "outputToken": "Marker",
+    "items": "WorkloadIdentityProviders",
+    "pageSize": "MaxItems"
+   },
+   "docs": "Lists the workload identity providers in one collection. If there are none, the operation returns an empty list.\n\nResourceScope selects the collection and defaults to ACCOUNT, matching the create default, so you list an organization's providers by passing ORGANIZATION.\n\nYou can paginate the results using the MaxItems and Marker parameters."
+  },
+  {
+   "name": "ListWorkloadIdentityTemplateTags",
+   "input": "com.amazonaws.iam#ListWorkloadIdentityTemplateTagsRequest",
+   "output": "com.amazonaws.iam#ListWorkloadIdentityTemplateTagsResponse",
+   "errors": [
+    "com.amazonaws.iam#InvalidInputException",
+    "com.amazonaws.iam#NoSuchEntityException",
+    "com.amazonaws.iam#ServiceFailureException"
+   ],
+   "pagination": {
+    "inputToken": "Marker",
+    "outputToken": "Marker",
+    "items": "Tags",
+    "pageSize": "MaxItems"
+   },
+   "docs": "Lists the tags that are attached to the specified workload identity template. If no tags are attached to the specified resource, the response contains an empty list. For more information about tagging, see Tagging IAM resources in the IAM User Guide.\n\nYou can paginate the results using the MaxItems and Marker parameters. If IsTruncated is true, pass the returned Marker in the next request to retrieve the next page."
+  },
+  {
+   "name": "ListWorkloadIdentityTemplates",
+   "input": "com.amazonaws.iam#ListWorkloadIdentityTemplatesRequest",
+   "output": "com.amazonaws.iam#ListWorkloadIdentityTemplatesResponse",
+   "errors": [
+    "com.amazonaws.iam#InvalidInputException",
+    "com.amazonaws.iam#NoSuchEntityException",
+    "com.amazonaws.iam#ServiceFailureException"
+   ],
+   "pagination": {
+    "inputToken": "Marker",
+    "outputToken": "Marker",
+    "items": "WorkloadIdentityTemplates",
+    "pageSize": "MaxItems"
+   },
+   "docs": "Lists the workload identity templates under a workload identity provider. If there are none, the operation returns an empty list.\n\nYou can paginate the results using the MaxItems and Marker parameters."
+  },
+  {
    "name": "PutAccountProperties",
    "input": "com.amazonaws.iam#PutAccountPropertiesRequest",
    "output": "com.amazonaws.iam#PutAccountPropertiesResponse",
@@ -1638,6 +1932,34 @@
     "com.amazonaws.iam#ServiceFailureException"
    ],
    "docs": "Adds or updates an inline policy document that is embedded in the specified IAM user.\n\nAn IAM user can also have a managed policy attached to it. To attach a managed policy to a user, use AttachUserPolicy . To create a new managed policy, use CreatePolicy . For information about policies, see Managed policies and inline policies in the IAM User Guide.\n\nFor information about the maximum number of inline policies that you can embed in a user, see IAM and STS quotas in the IAM User Guide.\n\nBecause policy documents can be large, you should use POST rather than GET when calling PutUserPolicy. For general information about using the Query API with IAM, see Making query requests in the IAM User Guide."
+  },
+  {
+   "name": "PutWorkloadIdentityProviderResourcePolicy",
+   "input": "com.amazonaws.iam#PutWorkloadIdentityProviderResourcePolicyRequest",
+   "output": "com.amazonaws.iam#PutWorkloadIdentityProviderResourcePolicyResponse",
+   "errors": [
+    "com.amazonaws.iam#ConcurrentModificationException",
+    "com.amazonaws.iam#InvalidInputException",
+    "com.amazonaws.iam#LimitExceededException",
+    "com.amazonaws.iam#MalformedPolicyDocumentException",
+    "com.amazonaws.iam#NoSuchEntityException",
+    "com.amazonaws.iam#ServiceFailureException"
+   ],
+   "docs": "Attaches a resource policy to a workload identity provider, or replaces the one attached. A provider carries at most one resource policy, and the policy is a property of the provider rather than a resource of its own.\n\nA member account binding to an organization-scoped provider needs a matching Allow here for iam:AssociateWorkloadIdentityTemplate or iam:DisassociateWorkloadIdentityTemplate, in addition to its own identity policy."
+  },
+  {
+   "name": "PutWorkloadIdentityTemplateAttestationPolicy",
+   "input": "com.amazonaws.iam#PutWorkloadIdentityTemplateAttestationPolicyRequest",
+   "output": "com.amazonaws.iam#PutWorkloadIdentityTemplateAttestationPolicyResponse",
+   "errors": [
+    "com.amazonaws.iam#ConcurrentModificationException",
+    "com.amazonaws.iam#InvalidInputException",
+    "com.amazonaws.iam#LimitExceededException",
+    "com.amazonaws.iam#MalformedPolicyDocumentException",
+    "com.amazonaws.iam#NoSuchEntityException",
+    "com.amazonaws.iam#ServiceFailureException"
+   ],
+   "docs": "Sets a workload identity template's attestation policy. The operation is an upsert, so any previous policy is superseded."
   },
   {
    "name": "RejectDelegationRequest",
@@ -1863,6 +2185,30 @@
    "docs": "Adds one or more tags to an IAM user. If a tag with the same key name already exists, then that tag is overwritten with the new value.\n\nA tag consists of a key name and an associated value. By assigning tags to your resources, you can do the following:\n- Administrative grouping and discovery - Attach tags to resources to aid in organization and search. For example, you could search for all resources with the key name Project and the value MyImportantProject. Or search for all resources with the key name Cost Center and the value 41200.\n- Access control - Include tags in IAM identity-based and resource-based policies. You can use tags to restrict access to only an IAM requesting user that has a specified tag attached. You can also restrict access to only those resources that have a certain tag attached. For examples of policies that show how to use tags to control access, see Control access using IAM tags in the IAM User Guide.\n- Cost allocation - Use tags to help track which individuals and teams are using which Amazon Web Services resources.\n- If any one of the tags is invalid or if you exceed the allowed maximum number of tags, then the entire request fails and the resource is not created. For more information about tagging, see Tagging IAM resources in the IAM User Guide.\n- Amazon Web Services always interprets the tag Value as a single string. If you need to store an array, you can store comma-separated values in the string. However, you must interpret the value in your code.\n\nFor more information about tagging, see Tagging IAM identities in the IAM User Guide."
   },
   {
+   "name": "TagWorkloadIdentityProvider",
+   "input": "com.amazonaws.iam#TagWorkloadIdentityProviderRequest",
+   "errors": [
+    "com.amazonaws.iam#ConcurrentModificationException",
+    "com.amazonaws.iam#InvalidInputException",
+    "com.amazonaws.iam#LimitExceededException",
+    "com.amazonaws.iam#NoSuchEntityException",
+    "com.amazonaws.iam#ServiceFailureException"
+   ],
+   "docs": "Adds tags to the specified workload identity provider. A supplied key replaces the value of an existing tag with that key, and tags with other keys are unchanged. Tag keys are case sensitive. A request that would leave the provider with two tag keys that differ only in case is rejected with InvalidInputException, whether both keys are in the request or one is already attached. For more information about tagging, see Tagging IAM resources in the IAM User Guide."
+  },
+  {
+   "name": "TagWorkloadIdentityTemplate",
+   "input": "com.amazonaws.iam#TagWorkloadIdentityTemplateRequest",
+   "errors": [
+    "com.amazonaws.iam#ConcurrentModificationException",
+    "com.amazonaws.iam#InvalidInputException",
+    "com.amazonaws.iam#LimitExceededException",
+    "com.amazonaws.iam#NoSuchEntityException",
+    "com.amazonaws.iam#ServiceFailureException"
+   ],
+   "docs": "Adds tags to the specified workload identity template. A supplied key replaces the value of an existing tag with that key, and tags with other keys are unchanged. Tag keys are case sensitive. A request that would leave the template with two tag keys that differ only in case is rejected with InvalidInputException, whether both keys are in the request or one is already attached. For more information about tagging, see Tagging IAM resources in the IAM User Guide."
+  },
+  {
    "name": "UntagInstanceProfile",
    "input": "com.amazonaws.iam#UntagInstanceProfileRequest",
    "errors": [
@@ -1949,6 +2295,28 @@
    "docs": "Removes the specified tags from the user. For more information about tagging, see Tagging IAM resources in the IAM User Guide."
   },
   {
+   "name": "UntagWorkloadIdentityProvider",
+   "input": "com.amazonaws.iam#UntagWorkloadIdentityProviderRequest",
+   "errors": [
+    "com.amazonaws.iam#ConcurrentModificationException",
+    "com.amazonaws.iam#InvalidInputException",
+    "com.amazonaws.iam#NoSuchEntityException",
+    "com.amazonaws.iam#ServiceFailureException"
+   ],
+   "docs": "Removes the specified tag keys from the workload identity provider. In a valid request, IAM ignores keys that are not attached to the resource. For more information about tagging, see Tagging IAM resources in the IAM User Guide."
+  },
+  {
+   "name": "UntagWorkloadIdentityTemplate",
+   "input": "com.amazonaws.iam#UntagWorkloadIdentityTemplateRequest",
+   "errors": [
+    "com.amazonaws.iam#ConcurrentModificationException",
+    "com.amazonaws.iam#InvalidInputException",
+    "com.amazonaws.iam#NoSuchEntityException",
+    "com.amazonaws.iam#ServiceFailureException"
+   ],
+   "docs": "Removes the specified tag keys from the workload identity template. In a valid request, IAM ignores keys that are not attached to the resource. For more information about tagging, see Tagging IAM resources in the IAM User Guide."
+  },
+  {
    "name": "UpdateAccessKey",
    "input": "com.amazonaws.iam#UpdateAccessKeyRequest",
    "errors": [
@@ -2009,12 +2377,24 @@
    "input": "com.amazonaws.iam#UpdateLoginProfileRequest",
    "errors": [
     "com.amazonaws.iam#EntityTemporarilyUnmodifiableException",
+    "com.amazonaws.iam#InvalidInputException",
     "com.amazonaws.iam#LimitExceededException",
     "com.amazonaws.iam#NoSuchEntityException",
     "com.amazonaws.iam#PasswordPolicyViolationException",
     "com.amazonaws.iam#ServiceFailureException"
    ],
-   "docs": "Changes the password for the specified IAM user. You can use the CLI, the Amazon Web Services API, or the Users page in the IAM console to change the password for any IAM user. Use ChangePassword to change your own password in the My Security Credentials page in the Amazon Web Services Management Console.\n\nFor more information about modifying passwords, see Managing passwords in the IAM User Guide."
+   "docs": "Changes the password or the maximum sign-in session duration for the specified IAM user. You can use the CLI, the Amazon Web Services API, or the Users page in the IAM console to change the password for any IAM user. Use ChangePassword to change your own password in the My Security Credentials page in the Amazon Web Services Management Console.\n\nFor more information about modifying passwords, see Managing passwords in the IAM User Guide."
+  },
+  {
+   "name": "UpdateOpenIDConnectProvider",
+   "input": "com.amazonaws.iam#UpdateOpenIDConnectProviderRequest",
+   "errors": [
+    "com.amazonaws.iam#ConcurrentModificationException",
+    "com.amazonaws.iam#InvalidInputException",
+    "com.amazonaws.iam#NoSuchEntityException",
+    "com.amazonaws.iam#ServiceFailureException"
+   ],
+   "docs": "Updates the configuration of an existing IAM OpenID Connect (OIDC) identity provider resource object. Use this operation to set, change, or remove the trusted identity propagation context provider, and to associate or disassociate an IAM Identity Center instance with the provider.\n\nThis operation does not update the OIDC provider's server certificate thumbprints. Thumbprints are managed only by the UpdateOpenIDConnectProviderThumbprint operation. To change a provider's thumbprints, call that operation instead.\n\nTo remove a configuration rather than replace it, use the RemoveContextProvider and RemoveIdentityCenterInstance parameters. For each configuration, provide either the new value or the corresponding Remove flag in a single request, but not both. For example, specifying both ContextProvider and RemoveContextProvider in the same request is not allowed.\n\nA single request can change either the context provider or the IAM Identity Center association, but not both. To change both, make separate UpdateOpenIDConnectProvider requests. To remove the context provider, first remove the IAM Identity Center association in a separate request.\n\nTo control who can configure trusted identity propagation on an OIDC provider, use the iam:EnableIdentityPropagation, iam:EnableIdentityCenterAssociation, iam:ResourceIdentityProviderIssuers, iam:RequestIdentityCenterInstanceArn, and iam:ResourceIdentityCenterInstanceArn condition keys in IAM policies. The Request keys contain the values in the request. The Resource keys contain the values stored on the provider."
   },
   {
    "name": "UpdateOpenIDConnectProviderThumbprint",
@@ -2032,11 +2412,12 @@
    "input": "com.amazonaws.iam#UpdateRoleRequest",
    "output": "com.amazonaws.iam#UpdateRoleResponse",
    "errors": [
+    "com.amazonaws.iam#InvalidInputException",
     "com.amazonaws.iam#NoSuchEntityException",
     "com.amazonaws.iam#ServiceFailureException",
     "com.amazonaws.iam#UnmodifiableEntityException"
    ],
-   "docs": "Updates the description or maximum session duration setting of a role."
+   "docs": "Updates the description, maximum session duration, or maximum sign-in session duration of a role. You cannot change the maximum sign-in session duration of a service-linked role."
   },
   {
    "name": "UpdateRoleDescription",
@@ -2060,7 +2441,7 @@
     "com.amazonaws.iam#NoSuchEntityException",
     "com.amazonaws.iam#ServiceFailureException"
    ],
-   "docs": "Updates the metadata document, SAML encryption settings, and private keys for an existing SAML provider. To rotate private keys, add your new private key and then remove the old key in a separate request."
+   "docs": "Updates the metadata document, SAML encryption settings, and private keys for an existing SAML provider. To rotate private keys, add your new private key and then remove the old key in a separate request.\n\nYou can also use this operation to set, change, or remove the trusted identity propagation context provider, and to associate or disassociate an IAM Identity Center instance with the provider. To remove a configuration rather than replace it, use the RemoveContextProvider and RemoveIdentityCenterInstance parameters. For each configuration, provide either the new value or the corresponding Remove flag in a single request, but not both.\n\nA single request can change either the context provider or the provider metadata, but not both. Provider metadata includes the SAML metadata document, assertion encryption mode, private keys, and IAM Identity Center association. To change both, make separate UpdateSAMLProvider requests. To remove the context provider, first remove the IAM Identity Center association in a separate request.\n\nTo control who can configure trusted identity propagation on a SAML provider, use the iam:EnableIdentityPropagation, iam:EnableIdentityCenterAssociation, iam:RequestIdentityProviderIssuers, iam:ResourceIdentityProviderIssuers, iam:RequestIdentityCenterInstanceArn, and iam:ResourceIdentityCenterInstanceArn condition keys in IAM policies. The Request keys contain the values in the request. The Resource keys contain the values stored on the provider."
   },
   {
    "name": "UpdateSSHPublicKey",
@@ -2113,6 +2494,19 @@
     "com.amazonaws.iam#ServiceFailureException"
    ],
    "docs": "Updates the name and/or the path of the specified IAM user.\n\nYou should understand the implications of changing an IAM user's path or name. For more information, see Renaming an IAM user and Renaming an IAM group in the IAM User Guide.\n\nTo change a user name, the requester must have appropriate permissions on both the source object and the target object. For example, to change Bob to Robert, the entity making the request must have permission on Bob and Robert, or must have permission on all (*). For more information about permissions, see Permissions and policies."
+  },
+  {
+   "name": "UpdateWorkloadIdentityProviderOutboundSigner",
+   "input": "com.amazonaws.iam#UpdateWorkloadIdentityProviderOutboundSignerRequest",
+   "output": "com.amazonaws.iam#UpdateWorkloadIdentityProviderOutboundSignerResponse",
+   "errors": [
+    "com.amazonaws.iam#ConcurrentModificationException",
+    "com.amazonaws.iam#InvalidInputException",
+    "com.amazonaws.iam#LimitExceededException",
+    "com.amazonaws.iam#NoSuchEntityException",
+    "com.amazonaws.iam#ServiceFailureException"
+   ],
+   "docs": "Rotates the X.509 outbound signer in a slot to a different Amazon Web Services Private CA certificate authority with the same key algorithm. You can also use it to cancel or re-time a rotation that is already in progress.\n\nFor an organization-scoped provider, only the organization's management account or a delegated administrator can call this operation.\n\nThe certificate authority you specify determines what happens:\n- A new authority – IAM adds a new entry that starts signing after SigningDelayInHours. The current signer keeps signing until that moment and then stops, so there is no gap and no overlap in signing. The current signer stays VALIDATING for 12 hours after it stops, then becomes INACTIVE.\n- The authority that is currently signing – If a rotation is pending, IAM cancels it and signing continues without interruption. If no rotation is pending, the request makes no change.\n- The authority that is being rotated in – This changes the rotation's timing. Its start time moves to now plus SigningDelayInHours, and the current signer stops at that same moment. IAM adds no entry. You can shorten the delay, and IAM does not check that the delay leaves verifiers enough time to obtain the new trust material.\n- An authority whose entry in the slot has stopped signing – An entry that is disabled, VALIDATING or INACTIVE attaches again as the incoming signer, following the rotation process above.\n\nA slot holds at most five entries. When a rotation would exceed that, IAM first deletes the oldest INACTIVE entries in the slot, calling DeleteWorkloadIdentityProviderOutboundSigner on your behalf. Those deletions are permanent even if the rotation then fails. If there are not enough INACTIVE entries, the request fails with LimitExceededException.\n\nThis operation only rotates within a slot. The certificate authority must therefore use the same key algorithm as the slot's signer, and it must meet the certificate authority requirements listed under CreateWorkloadIdentityProviderOutboundSigner. To start using a different key algorithm, use CreateWorkloadIdentityProviderOutboundSigner to fill that slot."
   },
   {
    "name": "UploadSSHPublicKey",
@@ -2736,6 +3130,58 @@
    "id": "com.amazonaws.iam#ContextKeyValueType",
    "type": "string"
   },
+  "com.amazonaws.iam#ContextProvider": {
+   "id": "com.amazonaws.iam#ContextProvider",
+   "type": "structure",
+   "members": [
+    {
+     "name": "KeyDefinitionList",
+     "schema": "com.amazonaws.iam#keyDefinitionListType",
+     "location": "body",
+     "docs": "A list of source-to-target key mappings that define how keys from the external identity provider's assertion or token are mapped into trusted context keys. You can specify from 0 to 10 mappings."
+    },
+    {
+     "name": "SubjectSourceKey",
+     "schema": "com.amazonaws.iam#contextProviderSourceKeyType",
+     "required": true,
+     "location": "body",
+     "docs": "The source key that is used to derive the subject for the injected trusted context. This value identifies the claim or attribute in the external identity provider's assertion or token that supplies the subject.\n\nThe key can contain only ASCII letters (A-Z, a-z), numbers (0-9), single spaces, and the following characters: _ . : / = + - @ #. It can't start or end with a space or contain two spaces in a row."
+    },
+    {
+     "name": "SubjectTypeValue",
+     "schema": "com.amazonaws.iam#subjectTypeValueType",
+     "location": "body",
+     "docs": "A static value for the subject type, such as user or workload.\n\nThis parameter is optional and is mutually exclusive with SubjectTypeSourceKey. Specify either SubjectTypeValue or SubjectTypeSourceKey, but not both."
+    },
+    {
+     "name": "SubjectTypeSourceKey",
+     "schema": "com.amazonaws.iam#contextProviderSourceKeyType",
+     "location": "body",
+     "docs": "The source key that supplies the subject type from the external identity provider's assertion or token.\n\nThe key can contain only ASCII letters (A-Z, a-z), numbers (0-9), single spaces, and the following characters: _ . : / = + - @ #. It can't start or end with a space or contain two spaces in a row.\n\nThis parameter is mutually exclusive with SubjectTypeValue. Specify either SubjectTypeSourceKey or SubjectTypeValue, but not both."
+    }
+   ],
+   "docs": "Contains the trusted identity propagation context provider configuration for a SAML or OpenID Connect (OIDC) identity provider. The context provider defines how the subject is derived and how keys from the external identity provider's assertion or token are mapped into trusted context keys.\n\nThis data type is used as a request parameter in the CreateOpenIDConnectProvider, UpdateOpenIDConnectProvider, CreateSAMLProvider, and UpdateSAMLProvider operations, and as a response element in the GetOpenIDConnectProvider and GetSAMLProvider operations."
+  },
+  "com.amazonaws.iam#ContextProviderKeyDefinition": {
+   "id": "com.amazonaws.iam#ContextProviderKeyDefinition",
+   "type": "structure",
+   "members": [
+    {
+     "name": "SourceKey",
+     "schema": "com.amazonaws.iam#contextProviderSourceKeyType",
+     "required": true,
+     "location": "body",
+     "docs": "The key in the external identity provider's assertion or token to read the value from.\n\nThe key can contain only ASCII letters (A-Z, a-z), numbers (0-9), single spaces, and the following characters: _ . : / = + - @ #. It can't start or end with a space or contain two spaces in a row."
+    },
+    {
+     "name": "TargetKey",
+     "schema": "com.amazonaws.iam#contextProviderTargetKeyType",
+     "location": "body",
+     "docs": "The trusted context key to map the source value into.\n\nThe key can contain only ASCII letters (A-Z, a-z), numbers (0-9), single spaces, and the following characters: _ . : / = + - @ #. It can't start or end with a space or contain two spaces in a row."
+    }
+   ],
+   "docs": "Defines a single mapping from a source key in the external identity provider's assertion or token to a target trusted context key.\n\nThis data type is used as a member of the ContextProvider data type."
+  },
   "com.amazonaws.iam#CreateAccessKeyRequest": {
    "id": "com.amazonaws.iam#CreateAccessKeyRequest",
    "type": "structure",
@@ -2951,6 +3397,12 @@
      "schema": "com.amazonaws.iam#booleanType",
      "location": "body",
      "docs": "Specifies whether the user is required to set a new password on next sign-in."
+    },
+    {
+     "name": "MaxSigninSessionDuration",
+     "schema": "com.amazonaws.iam#maxSigninSessionDurationType",
+     "location": "body",
+     "docs": "The maximum duration (in seconds) of an Amazon Web Services Sign-In session that uses this login profile, which is the IAM user's user name and password. This setting can have a value from 1 hour (3600 seconds) to 90 days (7776000 seconds), inclusive. If you do not specify a value, the setting remains unset and the existing sign-in session behavior applies.\n\nThis setting applies only to sessions created through OAuth-based flows (signin:CreateOAuth2Token). It does not affect Amazon Web Services Management Console browser sessions or traditional STS sessions.\n\nThis setting is not supported for the root user."
     }
    ]
   },
@@ -2996,6 +3448,18 @@
      "schema": "com.amazonaws.iam#tagListType",
      "location": "body",
      "docs": "A list of tags that you want to attach to the new IAM OpenID Connect (OIDC) provider. Each tag consists of a key name and an associated value. For more information about tagging, see Tagging IAM resources in the IAM User Guide.\n\nIf any one of the tags is invalid or if you exceed the allowed maximum number of tags, then the entire request fails and the resource is not created."
+    },
+    {
+     "name": "ContextProvider",
+     "schema": "com.amazonaws.iam#ContextProvider",
+     "location": "body",
+     "docs": "The trusted identity propagation context provider configuration to associate with the OpenID Connect (OIDC) provider. The context provider defines how the subject is derived and how keys from the provider's token are mapped into trusted context keys. Specifying a context provider enables trusted identity propagation for the provider. For more information, see ContextProvider."
+    },
+    {
+     "name": "IdentityCenterInstanceArn",
+     "schema": "com.amazonaws.iam#identityCenterInstanceArnType",
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the IAM Identity Center instance to associate with the OpenID Connect (OIDC) provider. If you specify this parameter, you must also specify ContextProvider.\n\nFor the format, see InstanceMetadata in the IAM Identity Center API Reference."
     }
    ]
   },
@@ -3145,6 +3609,12 @@
      "docs": "The maximum session duration (in seconds) that you want to set for the specified role. If you do not specify a value for this setting, the default value of one hour is applied. This setting can have a value from 1 hour to 12 hours.\n\nAnyone who assumes the role from the CLI or API can use the DurationSeconds API parameter or the duration-seconds CLI parameter to request a longer session. The MaxSessionDuration setting determines the maximum duration that can be requested using the DurationSeconds parameter. If users don't specify a value for the DurationSeconds parameter, their security credentials are valid for one hour by default. This applies when you use the AssumeRole* API operations or the assume-role* CLI operations but does not apply when you use those operations to create a console URL. For more information, see Using IAM roles in the IAM User Guide."
     },
     {
+     "name": "MaxSigninSessionDuration",
+     "schema": "com.amazonaws.iam#maxSigninSessionDurationType",
+     "location": "body",
+     "docs": "The maximum Amazon Web Services Sign-In duration (in seconds) for users who authenticate with the specified role through OAuth-based flows (signin:CreateOAuth2Token), such as the AWS CLI (aws login), Amazon Web Services SDKs, and MCP clients. This setting does not affect Amazon Web Services Management Console browser sessions or traditional STS sessions. This setting can have a value from 1 hour (3600 seconds) to 90 days (7776000 seconds), inclusive. This setting is independent of MaxSessionDuration. If this parameter is not set, the default session duration equals the role's MaxSessionDuration."
+    },
+    {
      "name": "PermissionsBoundary",
      "schema": "com.amazonaws.iam#arnType",
      "location": "body",
@@ -3207,6 +3677,18 @@
      "schema": "com.amazonaws.iam#privateKeyType",
      "location": "body",
      "docs": "The private key generated from your external identity provider. The private key must be a .pem file that uses AES-GCM or AES-CBC encryption algorithm to decrypt SAML assertions."
+    },
+    {
+     "name": "ContextProvider",
+     "schema": "com.amazonaws.iam#ContextProvider",
+     "location": "body",
+     "docs": "The trusted identity propagation context provider configuration to associate with the SAML provider. The context provider defines how the subject is derived and how keys from the provider's SAML assertion are mapped into trusted context keys. Specifying a context provider enables trusted identity propagation for the provider. For more information, see ContextProvider."
+    },
+    {
+     "name": "IdentityCenterInstanceArn",
+     "schema": "com.amazonaws.iam#identityCenterInstanceArnType",
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the IAM Identity Center instance to associate with the SAML provider. If you specify this parameter, you must also specify ContextProvider.\n\nFor the format, see InstanceMetadata in the IAM Identity Center API Reference."
     }
    ]
   },
@@ -3386,6 +3868,293 @@
     }
    ],
    "docs": "Contains the response to a successful CreateVirtualMFADevice request."
+  },
+  "com.amazonaws.iam#CreateWorkloadIdentityProviderOutboundSignerRequest": {
+   "id": "com.amazonaws.iam#CreateWorkloadIdentityProviderOutboundSignerRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "WorkloadIdentityProviderArn",
+     "schema": "com.amazonaws.iam#arnType",
+     "required": true,
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the workload identity provider."
+    },
+    {
+     "name": "OutboundSigner",
+     "schema": "com.amazonaws.iam#WorkloadIdentityOutboundSignerConfiguration",
+     "required": true,
+     "location": "body",
+     "docs": "The certificate authority to attach. Specify the X509 member."
+    },
+    {
+     "name": "SigningDelayInHours",
+     "schema": "com.amazonaws.iam#workloadIdentitySigningDelayInHoursType",
+     "location": "body",
+     "docs": "The number of hours before the new signer starts signing. During that time IAM publishes the signer's trust material, so verifiers can obtain it before the signer starts signing.\n\nDefault: 1."
+    }
+   ]
+  },
+  "com.amazonaws.iam#CreateWorkloadIdentityProviderOutboundSignerResponse": {
+   "id": "com.amazonaws.iam#CreateWorkloadIdentityProviderOutboundSignerResponse",
+   "type": "structure"
+  },
+  "com.amazonaws.iam#CreateWorkloadIdentityProviderRequest": {
+   "id": "com.amazonaws.iam#CreateWorkloadIdentityProviderRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "ProviderName",
+     "schema": "com.amazonaws.iam#workloadIdentityProviderNameType",
+     "required": true,
+     "location": "body",
+     "docs": "The friendly name of the provider to create. The name must be unique within the collection the provider is created in, and it becomes the resource name segment of the provider's ARN."
+    },
+    {
+     "name": "Description",
+     "schema": "com.amazonaws.iam#workloadIdentityProviderDescriptionType",
+     "location": "body",
+     "docs": "A description of the provider. If you omit it, the provider carries no description and responses omit the Description element."
+    },
+    {
+     "name": "Scheme",
+     "schema": "com.amazonaws.iam#workloadIdentityProviderSchemeType",
+     "required": true,
+     "location": "body",
+     "docs": "The naming scheme of the identifiers minted under the provider.\n- SPIFFE – Renders the identifier in the form defined by SPIFFE (Secure Production Identity Framework For Everyone), an open standard for workload identity, rooted at the provider's WorkloadIdentityDomain.\n- NONE – Renders the path alone, with neither the spiffe:// prefix nor the domain."
+    },
+    {
+     "name": "WorkloadIdentityDomain",
+     "schema": "com.amazonaws.iam#WorkloadIdentityDomainType",
+     "location": "body",
+     "docs": "The domain that roots the identifiers minted under the provider. Use lowercase characters only.\n\nThis parameter is required when Scheme is SPIFFE, because the domain is the naming root rendered into every identifier. Do not include it when Scheme is NONE."
+    },
+    {
+     "name": "ResourceScope",
+     "schema": "com.amazonaws.iam#workloadIdentityProviderScopeType",
+     "location": "body",
+     "docs": "The scope the provider is created at, which is fixed at creation. ACCOUNT creates the provider in your account and ORGANIZATION creates it in your organization. If you do not include this parameter, it defaults to ACCOUNT."
+    },
+    {
+     "name": "Tags",
+     "schema": "com.amazonaws.iam#tagListType",
+     "location": "body",
+     "docs": "A list of tags that you want to attach to the new provider. Each tag consists of a key name and an associated value. Both members of a tag are required. Tag keys are case sensitive, and two tag keys that differ only in case are rejected with InvalidInputException. For more information about tagging, see Tagging IAM resources in the IAM User Guide.\n\nIf any one of the tags is invalid or if you exceed the allowed maximum number of tags, then the entire request fails and the resource is not created."
+    }
+   ]
+  },
+  "com.amazonaws.iam#CreateWorkloadIdentityProviderResponse": {
+   "id": "com.amazonaws.iam#CreateWorkloadIdentityProviderResponse",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Arn",
+     "schema": "com.amazonaws.iam#arnType",
+     "required": true,
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) specifying the provider, for example arn:aws:iam::111122223333:workload-identity-provider/PaymentsProd. For more information about ARNs, see Amazon Resource Names (ARNs) in the Amazon Web Services General Reference."
+    },
+    {
+     "name": "ResourceScope",
+     "schema": "com.amazonaws.iam#workloadIdentityProviderScopeType",
+     "required": true,
+     "location": "body",
+     "docs": "The resolved scope of the provider, so ACCOUNT is reported when the request omitted it."
+    },
+    {
+     "name": "ProviderName",
+     "schema": "com.amazonaws.iam#workloadIdentityProviderNameType",
+     "required": true,
+     "location": "body",
+     "docs": "The friendly name of the provider, as supplied on the request."
+    },
+    {
+     "name": "ProviderId",
+     "schema": "com.amazonaws.iam#idType",
+     "required": true,
+     "location": "body",
+     "docs": "The unique identifier of the provider, which does not change for the life of the provider. IAM prefixes it with AWPA for an account-scoped provider and AWPO for an organization-scoped provider."
+    },
+    {
+     "name": "Description",
+     "schema": "com.amazonaws.iam#workloadIdentityProviderDescriptionType",
+     "location": "body",
+     "docs": "The description of the provider. Present only when the provider carries one."
+    },
+    {
+     "name": "Scheme",
+     "schema": "com.amazonaws.iam#workloadIdentityProviderSchemeType",
+     "required": true,
+     "location": "body",
+     "docs": "The naming scheme of the provider. SPIFFE roots every identifier at the provider's domain, and NONE renders the path alone."
+    },
+    {
+     "name": "WorkloadIdentityDomain",
+     "schema": "com.amazonaws.iam#WorkloadIdentityDomainType",
+     "location": "body",
+     "docs": "The domain that roots the identifiers minted under the provider. Present only when a domain is claimed."
+    },
+    {
+     "name": "OutboundSigners",
+     "schema": "com.amazonaws.iam#WorkloadIdentityOutboundSigners",
+     "location": "body",
+     "docs": "The provider's outbound signing material. On a create this carries the JWT signers only, one for each supported signing algorithm, plus the publishing endpoints. The X509 list is empty, because you attach a certificate authority after the provider exists. Present only when the provider holds signing material."
+    },
+    {
+     "name": "Tags",
+     "schema": "com.amazonaws.iam#tagListType",
+     "location": "body",
+     "docs": "The tags attached to the provider. Present only when the provider carries tags. For more information about tagging, see Tagging IAM resources in the IAM User Guide."
+    },
+    {
+     "name": "CreateDate",
+     "schema": "com.amazonaws.iam#dateType",
+     "required": true,
+     "location": "body",
+     "docs": "The date and time, in ISO 8601 date-time format, when the provider was created."
+    }
+   ],
+   "docs": "Contains the response to a successful CreateWorkloadIdentityProvider request."
+  },
+  "com.amazonaws.iam#CreateWorkloadIdentityTemplateRequest": {
+   "id": "com.amazonaws.iam#CreateWorkloadIdentityTemplateRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Name",
+     "schema": "com.amazonaws.iam#WorkloadIdentityTemplateNameType",
+     "location": "body",
+     "docs": "The name of the template. It is the leaf of the template's own resource ARN and it does not appear in any rendered identifier.\n\nRequired in direct authoring mode, and forbidden in template definition mode."
+    },
+    {
+     "name": "Description",
+     "schema": "com.amazonaws.iam#WorkloadIdentityDescriptionType",
+     "location": "body",
+     "docs": "A description of the template. If you omit it, the template carries no description and responses omit the Description element.\n\nForbidden in template definition mode."
+    },
+    {
+     "name": "ResourceScope",
+     "schema": "com.amazonaws.iam#WorkloadIdentityResourceScopeType",
+     "location": "body",
+     "docs": "The scope the template is created at. An ORGANIZATION-scoped template belongs to your organization. If you do not include this parameter, it defaults to ACCOUNT.\n\nAn ORGANIZATION-scoped template must reference an organization-scoped provider. An ACCOUNT-scoped template can reference an account-scoped provider in your account or an organization-scoped provider in your organization.\n\nForbidden in template definition mode."
+    },
+    {
+     "name": "WorkloadIdentityProviderArn",
+     "schema": "com.amazonaws.iam#arnType",
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the workload identity provider to create the template under.\n\nRequired in direct authoring mode, and forbidden in template definition mode, where the service renders it from the definition."
+    },
+    {
+     "name": "PathPrefix",
+     "schema": "com.amazonaws.iam#WorkloadIdentityPathPrefixType",
+     "location": "body",
+     "docs": "The namespace between the provider's naming root and the rendered pattern. Segments only, with no leading slash, no trailing slash and no empty segment.\n\nForbidden in template definition mode."
+    },
+    {
+     "name": "PathPattern",
+     "schema": "com.amazonaws.iam#WorkloadIdentityTemplatePathPatternType",
+     "location": "body",
+     "docs": "The pattern that workload identifiers are rendered from. For the pattern grammar, and for the checks the regular expression cannot express, see WorkloadIdentityTemplatePathPatternType.\n\nRequired in direct authoring mode, and forbidden in template definition mode, where the service renders it from the definition."
+    },
+    {
+     "name": "AttestationPolicy",
+     "schema": "com.amazonaws.iam#policyDocumentType",
+     "location": "body",
+     "docs": "The attestation policy that decides which workloads can be attested through the template. A policy supplied here is equivalent to one supplied later by PutWorkloadIdentityTemplateAttestationPolicy.\n\nForbidden in template definition mode, where the service renders the policy from the definition."
+    },
+    {
+     "name": "Tags",
+     "schema": "com.amazonaws.iam#tagListType",
+     "location": "body",
+     "docs": "A list of tags that you want to attach to the new template. Each tag consists of a key name and an associated value. Tag keys are case sensitive, and two tag keys that differ only in case are rejected with InvalidInputException. For more information about tagging, see Tagging IAM resources in the IAM User Guide.\n\nTags is accepted in both modes. A template definition never carries tags of its own.\n\nIf any one of the tags is invalid or if you exceed the allowed maximum number of tags, then the entire request fails and the resource is not created."
+    },
+    {
+     "name": "TemplateDefinition",
+     "schema": "com.amazonaws.iam#WorkloadIdentityTemplateDefinitionType",
+     "location": "body",
+     "docs": "The service-owned definition to render the template from, carrying only the values that definition leaves open. For the values a definition leaves open and the name of each, see WorkloadIdentityTemplateDefinitionType.\n\nSupplying this parameter selects template definition mode. It is forbidden in direct authoring mode."
+    }
+   ]
+  },
+  "com.amazonaws.iam#CreateWorkloadIdentityTemplateResponse": {
+   "id": "com.amazonaws.iam#CreateWorkloadIdentityTemplateResponse",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Name",
+     "schema": "com.amazonaws.iam#WorkloadIdentityTemplateNameType",
+     "required": true,
+     "location": "body",
+     "docs": "The name of the template. In template definition mode, the service renders it from the definition."
+    },
+    {
+     "name": "TemplateId",
+     "schema": "com.amazonaws.iam#idType",
+     "required": true,
+     "location": "body",
+     "docs": "The template's immutable identifier, which is distinct from its ARN. IAM prefixes it with AWTA for an account-scoped template and AWTO for an organization-scoped template. A template that is deleted and recreated under the same name keeps the ARN but gets a new identifier."
+    },
+    {
+     "name": "Description",
+     "schema": "com.amazonaws.iam#WorkloadIdentityDescriptionType",
+     "location": "body",
+     "docs": "The description of the template. Omitted when none was supplied."
+    },
+    {
+     "name": "ResourceScope",
+     "schema": "com.amazonaws.iam#WorkloadIdentityResourceScopeType",
+     "required": true,
+     "location": "body",
+     "docs": "The resolved scope, so you learn which scope applied even when you omitted the parameter."
+    },
+    {
+     "name": "Arn",
+     "schema": "com.amazonaws.iam#arnType",
+     "required": true,
+     "location": "body",
+     "docs": "The template's own Amazon Resource Name (ARN). Name is its leaf. For more information about ARNs, see Amazon Resource Names (ARNs) in the Amazon Web Services General Reference.\n\nFor an ORGANIZATION-scoped template, the account segment of the ARN is the organization ID, for example arn:aws:iam::o-abc123def4:workload-identity-template/PaymentsFleet."
+    },
+    {
+     "name": "WorkloadIdentityProviderArn",
+     "schema": "com.amazonaws.iam#arnType",
+     "required": true,
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the provider the template was created under. In template definition mode, the service renders it from the definition."
+    },
+    {
+     "name": "PathPrefix",
+     "schema": "com.amazonaws.iam#WorkloadIdentityPathPrefixType",
+     "location": "body",
+     "docs": "The namespace the pattern sits under. Omitted when none was supplied."
+    },
+    {
+     "name": "PathPattern",
+     "schema": "com.amazonaws.iam#WorkloadIdentityTemplatePathPatternType",
+     "required": true,
+     "location": "body",
+     "docs": "The pattern that workload identifiers are rendered from."
+    },
+    {
+     "name": "AttestationPolicy",
+     "schema": "com.amazonaws.iam#policyDocumentType",
+     "location": "body",
+     "docs": "The attestation policy set by this call. Echoed when a policy was set by this call, and omitted otherwise."
+    },
+    {
+     "name": "Tags",
+     "schema": "com.amazonaws.iam#tagListType",
+     "location": "body",
+     "docs": "The tags attached to the template. Omitted when no tags were supplied. For more information about tagging, see Tagging IAM resources in the IAM User Guide."
+    },
+    {
+     "name": "CreateDate",
+     "schema": "com.amazonaws.iam#dateType",
+     "required": true,
+     "location": "body",
+     "docs": "The date and time, in ISO 8601 date-time format, when the template was created."
+    }
+   ],
+   "docs": "Contains the response to a successful CreateWorkloadIdentityTemplate request."
   },
   "com.amazonaws.iam#CredentialReportExpiredException": {
    "id": "com.amazonaws.iam#CredentialReportExpiredException",
@@ -3848,7 +4617,7 @@
      "schema": "com.amazonaws.iam#DeletionTaskIdType",
      "required": true,
      "location": "body",
-     "docs": "The deletion task identifier that you can use to check the status of the deletion. This identifier is returned in the format task/aws-service-role///."
+     "docs": "The deletion task identifier that you can use to check the status of the deletion. This identifier is returned in the format task/aws-service-role/<service-principal-name>/<role-name>/<task-uuid>."
     }
    ]
   },
@@ -3949,6 +4718,148 @@
     }
    ]
   },
+  "com.amazonaws.iam#DeleteWorkloadIdentityProviderOutboundSignerRequest": {
+   "id": "com.amazonaws.iam#DeleteWorkloadIdentityProviderOutboundSignerRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "WorkloadIdentityProviderArn",
+     "schema": "com.amazonaws.iam#arnType",
+     "required": true,
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the workload identity provider."
+    },
+    {
+     "name": "OutboundSigner",
+     "schema": "com.amazonaws.iam#WorkloadIdentityOutboundSignerConfiguration",
+     "required": true,
+     "location": "body",
+     "docs": "The certificate authority of the signer to delete. Specify the X509 member. AccountId must match the account recorded for the signer."
+    }
+   ]
+  },
+  "com.amazonaws.iam#DeleteWorkloadIdentityProviderOutboundSignerResponse": {
+   "id": "com.amazonaws.iam#DeleteWorkloadIdentityProviderOutboundSignerResponse",
+   "type": "structure",
+   "members": [
+    {
+     "name": "WorkloadIdentityProviderArn",
+     "schema": "com.amazonaws.iam#arnType",
+     "required": true,
+     "location": "body",
+     "docs": "The provider's Amazon Resource Name (ARN), exactly as specified in the request."
+    },
+    {
+     "name": "OutboundSigner",
+     "schema": "com.amazonaws.iam#WorkloadIdentityOutboundSignerConfiguration",
+     "required": true,
+     "location": "body",
+     "docs": "The certificate authority whose signer was removed, exactly as specified in the request."
+    },
+    {
+     "name": "Status",
+     "schema": "com.amazonaws.iam#workloadIdentityOutboundSignerDeletionStatusType",
+     "required": true,
+     "location": "body",
+     "docs": "The status of the deletion. The value is SUCCEEDED."
+    }
+   ],
+   "docs": "Contains the response to a successful DeleteWorkloadIdentityProviderOutboundSigner request."
+  },
+  "com.amazonaws.iam#DeleteWorkloadIdentityProviderRequest": {
+   "id": "com.amazonaws.iam#DeleteWorkloadIdentityProviderRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "WorkloadIdentityProviderArn",
+     "schema": "com.amazonaws.iam#arnType",
+     "required": true,
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the provider to delete."
+    }
+   ]
+  },
+  "com.amazonaws.iam#DeleteWorkloadIdentityProviderResourcePolicyRequest": {
+   "id": "com.amazonaws.iam#DeleteWorkloadIdentityProviderResourcePolicyRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "WorkloadIdentityProviderArn",
+     "schema": "com.amazonaws.iam#arnType",
+     "required": true,
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the provider whose resource policy you want to remove."
+    }
+   ]
+  },
+  "com.amazonaws.iam#DeleteWorkloadIdentityProviderResourcePolicyResponse": {
+   "id": "com.amazonaws.iam#DeleteWorkloadIdentityProviderResourcePolicyResponse",
+   "type": "structure"
+  },
+  "com.amazonaws.iam#DeleteWorkloadIdentityProviderResponse": {
+   "id": "com.amazonaws.iam#DeleteWorkloadIdentityProviderResponse",
+   "type": "structure",
+   "members": [
+    {
+     "name": "DeletionTaskId",
+     "schema": "com.amazonaws.iam#DeletionTaskIdType",
+     "location": "body",
+     "docs": "The identifier of the deletion. Pass it to GetWorkloadIdentityProviderDeletionStatus to read the deletion's status."
+    }
+   ],
+   "docs": "Contains the response to a successful DeleteWorkloadIdentityProvider request."
+  },
+  "com.amazonaws.iam#DeleteWorkloadIdentityTemplateAttestationPolicyRequest": {
+   "id": "com.amazonaws.iam#DeleteWorkloadIdentityTemplateAttestationPolicyRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "WorkloadIdentityTemplateArn",
+     "schema": "com.amazonaws.iam#arnType",
+     "required": true,
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the template whose policy is removed."
+    }
+   ]
+  },
+  "com.amazonaws.iam#DeleteWorkloadIdentityTemplateAttestationPolicyResponse": {
+   "id": "com.amazonaws.iam#DeleteWorkloadIdentityTemplateAttestationPolicyResponse",
+   "type": "structure"
+  },
+  "com.amazonaws.iam#DeleteWorkloadIdentityTemplateRequest": {
+   "id": "com.amazonaws.iam#DeleteWorkloadIdentityTemplateRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "WorkloadIdentityTemplateArn",
+     "schema": "com.amazonaws.iam#arnType",
+     "required": true,
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the template to delete."
+    }
+   ]
+  },
+  "com.amazonaws.iam#DeleteWorkloadIdentityTemplateResponse": {
+   "id": "com.amazonaws.iam#DeleteWorkloadIdentityTemplateResponse",
+   "type": "structure",
+   "members": [
+    {
+     "name": "WorkloadIdentityTemplateArn",
+     "schema": "com.amazonaws.iam#arnType",
+     "required": true,
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the deleted template."
+    },
+    {
+     "name": "Status",
+     "schema": "com.amazonaws.iam#WorkloadIdentityTemplateDeletionStatusType",
+     "required": true,
+     "location": "body",
+     "docs": "The status of the deletion."
+    }
+   ],
+   "docs": "Contains the response to a successful DeleteWorkloadIdentityTemplate request."
+  },
   "com.amazonaws.iam#DeletionTaskFailureReasonType": {
    "id": "com.amazonaws.iam#DeletionTaskFailureReasonType",
    "type": "structure",
@@ -4046,6 +4957,28 @@
     }
    ]
   },
+  "com.amazonaws.iam#DisableOrganizationLevelResourcesRequest": {
+   "id": "com.amazonaws.iam#DisableOrganizationLevelResourcesRequest",
+   "type": "structure"
+  },
+  "com.amazonaws.iam#DisableOrganizationLevelResourcesResponse": {
+   "id": "com.amazonaws.iam#DisableOrganizationLevelResourcesResponse",
+   "type": "structure",
+   "members": [
+    {
+     "name": "OrganizationId",
+     "schema": "com.amazonaws.iam#OrganizationIdType",
+     "location": "body",
+     "docs": "The unique identifier (ID) of the organization that the calling account belongs to."
+    },
+    {
+     "name": "EnabledFeatures",
+     "schema": "com.amazonaws.iam#FeaturesListType",
+     "location": "body",
+     "docs": "The features that are enabled for your organization after this call. This is the organization's complete set of enabled features, so the feature that you disabled is no longer in the list."
+    }
+   ]
+  },
   "com.amazonaws.iam#DisableOrganizationsRootCredentialsManagementRequest": {
    "id": "com.amazonaws.iam#DisableOrganizationsRootCredentialsManagementRequest",
    "type": "structure"
@@ -4089,6 +5022,30 @@
      "docs": "The features you have enabled for centralized root access of member accounts in your organization."
     }
    ]
+  },
+  "com.amazonaws.iam#DisableWorkloadIdentityProviderOutboundSignerRequest": {
+   "id": "com.amazonaws.iam#DisableWorkloadIdentityProviderOutboundSignerRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "WorkloadIdentityProviderArn",
+     "schema": "com.amazonaws.iam#arnType",
+     "required": true,
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the workload identity provider."
+    },
+    {
+     "name": "SignerType",
+     "schema": "com.amazonaws.iam#workloadIdentityOutboundSignerTypeType",
+     "required": true,
+     "location": "body",
+     "docs": "The credential format to disable. The value must be X509. IAM rejects JWT, because IAM manages the outbound signers for JWT credentials, and you cannot disable, enable or delete them."
+    }
+   ]
+  },
+  "com.amazonaws.iam#DisableWorkloadIdentityProviderOutboundSignerResponse": {
+   "id": "com.amazonaws.iam#DisableWorkloadIdentityProviderOutboundSignerResponse",
+   "type": "structure"
   },
   "com.amazonaws.iam#DuplicateCertificateException": {
    "id": "com.amazonaws.iam#DuplicateCertificateException",
@@ -4148,6 +5105,28 @@
     }
    ]
   },
+  "com.amazonaws.iam#EnableOrganizationLevelResourcesRequest": {
+   "id": "com.amazonaws.iam#EnableOrganizationLevelResourcesRequest",
+   "type": "structure"
+  },
+  "com.amazonaws.iam#EnableOrganizationLevelResourcesResponse": {
+   "id": "com.amazonaws.iam#EnableOrganizationLevelResourcesResponse",
+   "type": "structure",
+   "members": [
+    {
+     "name": "OrganizationId",
+     "schema": "com.amazonaws.iam#OrganizationIdType",
+     "location": "body",
+     "docs": "The unique identifier (ID) of the organization that the calling account belongs to."
+    },
+    {
+     "name": "EnabledFeatures",
+     "schema": "com.amazonaws.iam#FeaturesListType",
+     "location": "body",
+     "docs": "The features that are enabled for your organization after this call. This is the organization's complete set of enabled features, not only the feature that you enabled."
+    }
+   ]
+  },
   "com.amazonaws.iam#EnableOrganizationsRootCredentialsManagementRequest": {
    "id": "com.amazonaws.iam#EnableOrganizationsRootCredentialsManagementRequest",
    "type": "structure"
@@ -4203,6 +5182,36 @@
      "docs": "A unique issuer URL for your Amazon Web Services account that hosts the OpenID Connect (OIDC) discovery endpoints at /.well-known/openid-configuration and /.well-known/jwks.json. The OpenID Connect (OIDC) discovery endpoints contain verification keys and metadata necessary for token verification."
     }
    ]
+  },
+  "com.amazonaws.iam#EnableWorkloadIdentityProviderOutboundSignerRequest": {
+   "id": "com.amazonaws.iam#EnableWorkloadIdentityProviderOutboundSignerRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "WorkloadIdentityProviderArn",
+     "schema": "com.amazonaws.iam#arnType",
+     "required": true,
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the workload identity provider."
+    },
+    {
+     "name": "SignerType",
+     "schema": "com.amazonaws.iam#workloadIdentityOutboundSignerTypeType",
+     "required": true,
+     "location": "body",
+     "docs": "The credential format to resume. The value must be X509. IAM rejects JWT, because IAM manages the outbound signers for JWT credentials, and you cannot disable, enable or delete them."
+    },
+    {
+     "name": "SigningDelayInHours",
+     "schema": "com.amazonaws.iam#workloadIdentitySigningDelayInHoursType",
+     "location": "body",
+     "docs": "The number of hours before each resumed signer starts signing.\n\nDefault: 1."
+    }
+   ]
+  },
+  "com.amazonaws.iam#EnableWorkloadIdentityProviderOutboundSignerResponse": {
+   "id": "com.amazonaws.iam#EnableWorkloadIdentityProviderOutboundSignerResponse",
+   "type": "structure"
   },
   "com.amazonaws.iam#EntityAlreadyExistsException": {
    "id": "com.amazonaws.iam#EntityAlreadyExistsException",
@@ -4443,7 +5452,8 @@
    "type": "enum",
    "enum": [
     "RootCredentialsManagement",
-    "RootSessions"
+    "RootSessions",
+    "OrganizationIamResources"
    ]
   },
   "com.amazonaws.iam#FeaturesListType": {
@@ -5085,6 +6095,24 @@
      "schema": "com.amazonaws.iam#tagListType",
      "location": "body",
      "docs": "A list of tags that are attached to the specified IAM OIDC provider. The returned list of tags is sorted by tag key. For more information about tagging, see Tagging IAM resources in the IAM User Guide."
+    },
+    {
+     "name": "ContextProvider",
+     "schema": "com.amazonaws.iam#ContextProvider",
+     "location": "body",
+     "docs": "The trusted identity propagation context provider configuration associated with the IAM OIDC provider resource object. For more information, see ContextProvider.\n\nThis element is returned only when a trusted identity propagation context provider is configured for the OIDC provider."
+    },
+    {
+     "name": "IdentityCenterInstanceArn",
+     "schema": "com.amazonaws.iam#identityCenterInstanceArnType",
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the IAM Identity Center instance associated with the IAM OIDC provider resource object.\n\nFor the format, see InstanceMetadata in the IAM Identity Center API Reference.\n\nThis element is returned only when an IAM Identity Center instance is associated with the OIDC provider."
+    },
+    {
+     "name": "IdentityStoreArn",
+     "schema": "com.amazonaws.iam#identityStoreArnType",
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the identity store that is resolved from the associated IAM Identity Center instance.\n\nFor the format, see InstanceMetadata in the IAM Identity Center API Reference.\n\nThis element is returned only when an IAM Identity Center instance is associated with the OIDC provider."
     }
    ],
    "docs": "Contains the response to a successful GetOpenIDConnectProvider request."
@@ -5395,6 +6423,18 @@
      "docs": "The XML metadata document that includes information about an identity provider."
     },
     {
+     "name": "ContextProvider",
+     "schema": "com.amazonaws.iam#ContextProvider",
+     "location": "body",
+     "docs": "The trusted identity propagation context provider configuration associated with the SAML provider. For more information, see ContextProvider.\n\nThis element is returned only when a trusted identity propagation context provider is configured for the SAML provider."
+    },
+    {
+     "name": "SAMLKeyHashes",
+     "schema": "com.amazonaws.iam#SAMLKeyHashListType",
+     "location": "body",
+     "docs": "The key hashes associated with the SAML provider, grouped by identity provider issuer. For more information, see SAMLKeyHashEntry."
+    },
+    {
      "name": "CreateDate",
      "schema": "com.amazonaws.iam#dateType",
      "location": "body",
@@ -5423,6 +6463,18 @@
      "schema": "com.amazonaws.iam#privateKeyList",
      "location": "body",
      "docs": "The private key metadata for the SAML provider."
+    },
+    {
+     "name": "IdentityCenterInstanceArn",
+     "schema": "com.amazonaws.iam#identityCenterInstanceArnType",
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the IAM Identity Center instance associated with the SAML provider.\n\nFor the format, see InstanceMetadata in the IAM Identity Center API Reference.\n\nThis element is returned only when an IAM Identity Center instance is associated with the SAML provider."
+    },
+    {
+     "name": "IdentityStoreArn",
+     "schema": "com.amazonaws.iam#identityStoreArnType",
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the identity store that is resolved from the associated IAM Identity Center instance.\n\nFor the format, see InstanceMetadata in the IAM Identity Center API Reference.\n\nThis element is returned only when an IAM Identity Center instance is associated with the SAML provider."
     }
    ],
    "docs": "Contains the response to a successful GetSAMLProvider request."
@@ -5670,7 +6722,7 @@
      "schema": "com.amazonaws.iam#DeletionTaskIdType",
      "required": true,
      "location": "body",
-     "docs": "The deletion task identifier. This identifier is returned by the DeleteServiceLinkedRole operation in the format task/aws-service-role///."
+     "docs": "The deletion task identifier. This identifier is returned by the DeleteServiceLinkedRole operation in the format task/aws-service-role/<service-principal-name>/<role-name>/<task-uuid>."
     }
    ]
   },
@@ -5766,6 +6818,281 @@
     }
    ],
    "docs": "Contains the response to a successful GetUser request."
+  },
+  "com.amazonaws.iam#GetWorkloadIdentityProviderDeletionStatusRequest": {
+   "id": "com.amazonaws.iam#GetWorkloadIdentityProviderDeletionStatusRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "DeletionTaskId",
+     "schema": "com.amazonaws.iam#DeletionTaskIdType",
+     "required": true,
+     "location": "body",
+     "docs": "The identifier of the deletion to read, which is the value returned by DeleteWorkloadIdentityProvider."
+    }
+   ]
+  },
+  "com.amazonaws.iam#GetWorkloadIdentityProviderDeletionStatusResponse": {
+   "id": "com.amazonaws.iam#GetWorkloadIdentityProviderDeletionStatusResponse",
+   "type": "structure",
+   "members": [
+    {
+     "name": "WorkloadIdentityProviderArn",
+     "schema": "com.amazonaws.iam#arnType",
+     "required": true,
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the provider the deletion applied to."
+    },
+    {
+     "name": "Status",
+     "schema": "com.amazonaws.iam#DeletionTaskStatusType",
+     "required": true,
+     "location": "body",
+     "docs": "The state of the deletion. SUCCEEDED means the deletion completed."
+    }
+   ],
+   "docs": "Contains the response to a successful GetWorkloadIdentityProviderDeletionStatus request."
+  },
+  "com.amazonaws.iam#GetWorkloadIdentityProviderRequest": {
+   "id": "com.amazonaws.iam#GetWorkloadIdentityProviderRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "WorkloadIdentityProviderArn",
+     "schema": "com.amazonaws.iam#arnType",
+     "required": true,
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the provider to read."
+    }
+   ]
+  },
+  "com.amazonaws.iam#GetWorkloadIdentityProviderResourcePolicyRequest": {
+   "id": "com.amazonaws.iam#GetWorkloadIdentityProviderResourcePolicyRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "WorkloadIdentityProviderArn",
+     "schema": "com.amazonaws.iam#arnType",
+     "required": true,
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the provider whose resource policy you want to read."
+    }
+   ]
+  },
+  "com.amazonaws.iam#GetWorkloadIdentityProviderResourcePolicyResponse": {
+   "id": "com.amazonaws.iam#GetWorkloadIdentityProviderResourcePolicyResponse",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Arn",
+     "schema": "com.amazonaws.iam#arnType",
+     "required": true,
+     "location": "body",
+     "docs": "The provider's Amazon Resource Name (ARN). Note that this element is named Arn, not WorkloadIdentityProviderArn as on the request."
+    },
+    {
+     "name": "PolicyDocument",
+     "schema": "com.amazonaws.iam#policyDocumentType",
+     "required": true,
+     "location": "body",
+     "docs": "The resource policy attached to the provider, returned exactly as stored."
+    }
+   ],
+   "docs": "Contains the response to a successful GetWorkloadIdentityProviderResourcePolicy request."
+  },
+  "com.amazonaws.iam#GetWorkloadIdentityProviderResponse": {
+   "id": "com.amazonaws.iam#GetWorkloadIdentityProviderResponse",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Arn",
+     "schema": "com.amazonaws.iam#arnType",
+     "required": true,
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) specifying the provider. For more information about ARNs, see Amazon Resource Names (ARNs) in the Amazon Web Services General Reference."
+    },
+    {
+     "name": "ResourceScope",
+     "schema": "com.amazonaws.iam#workloadIdentityProviderScopeType",
+     "required": true,
+     "location": "body",
+     "docs": "The scope the provider was created at."
+    },
+    {
+     "name": "ProviderName",
+     "schema": "com.amazonaws.iam#workloadIdentityProviderNameType",
+     "required": true,
+     "location": "body",
+     "docs": "The friendly name of the provider."
+    },
+    {
+     "name": "ProviderId",
+     "schema": "com.amazonaws.iam#idType",
+     "required": true,
+     "location": "body",
+     "docs": "The unique identifier of the provider, which does not change for the life of the provider. IAM prefixes it with AWPA for an account-scoped provider and AWPO for an organization-scoped provider."
+    },
+    {
+     "name": "Description",
+     "schema": "com.amazonaws.iam#workloadIdentityProviderDescriptionType",
+     "location": "body",
+     "docs": "The description of the provider. Present only when the provider carries one."
+    },
+    {
+     "name": "Scheme",
+     "schema": "com.amazonaws.iam#workloadIdentityProviderSchemeType",
+     "required": true,
+     "location": "body",
+     "docs": "The naming scheme of the provider. SPIFFE roots every identifier at the provider's domain, and NONE renders the path alone."
+    },
+    {
+     "name": "WorkloadIdentityDomain",
+     "schema": "com.amazonaws.iam#WorkloadIdentityDomainType",
+     "location": "body",
+     "docs": "The domain that roots the identifiers minted under the provider. Present only when a domain is claimed."
+    },
+    {
+     "name": "OutboundSigners",
+     "schema": "com.amazonaws.iam#WorkloadIdentityOutboundSigners",
+     "location": "body",
+     "docs": "The provider's outbound signing material. Present only when the provider holds signing material.\n\nThis element reports at most ten signers per credential format and omits retired entries. To see every entry, including retired ones, call ListWorkloadIdentityProviderOutboundSigners."
+    },
+    {
+     "name": "Tags",
+     "schema": "com.amazonaws.iam#tagListType",
+     "location": "body",
+     "docs": "The tags attached to the provider. Present only when the provider carries tags. For more information about tagging, see Tagging IAM resources in the IAM User Guide."
+    },
+    {
+     "name": "CreateDate",
+     "schema": "com.amazonaws.iam#dateType",
+     "required": true,
+     "location": "body",
+     "docs": "The date and time, in ISO 8601 date-time format, when the provider was created."
+    }
+   ],
+   "docs": "Contains the response to a successful GetWorkloadIdentityProvider request."
+  },
+  "com.amazonaws.iam#GetWorkloadIdentityTemplateAttestationPolicyRequest": {
+   "id": "com.amazonaws.iam#GetWorkloadIdentityTemplateAttestationPolicyRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "WorkloadIdentityTemplateArn",
+     "schema": "com.amazonaws.iam#arnType",
+     "required": true,
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the template whose policy is retrieved."
+    }
+   ]
+  },
+  "com.amazonaws.iam#GetWorkloadIdentityTemplateAttestationPolicyResponse": {
+   "id": "com.amazonaws.iam#GetWorkloadIdentityTemplateAttestationPolicyResponse",
+   "type": "structure",
+   "members": [
+    {
+     "name": "WorkloadIdentityTemplateArn",
+     "schema": "com.amazonaws.iam#arnType",
+     "required": true,
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the template, echoed from the request."
+    },
+    {
+     "name": "AttestationPolicy",
+     "schema": "com.amazonaws.iam#policyDocumentType",
+     "required": true,
+     "location": "body",
+     "docs": "The template's attestation policy. A success always carries a policy."
+    }
+   ],
+   "docs": "Contains the response to a successful GetWorkloadIdentityTemplateAttestationPolicy request."
+  },
+  "com.amazonaws.iam#GetWorkloadIdentityTemplateRequest": {
+   "id": "com.amazonaws.iam#GetWorkloadIdentityTemplateRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "WorkloadIdentityTemplateArn",
+     "schema": "com.amazonaws.iam#arnType",
+     "required": true,
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the template to retrieve."
+    }
+   ]
+  },
+  "com.amazonaws.iam#GetWorkloadIdentityTemplateResponse": {
+   "id": "com.amazonaws.iam#GetWorkloadIdentityTemplateResponse",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Name",
+     "schema": "com.amazonaws.iam#WorkloadIdentityTemplateNameType",
+     "required": true,
+     "location": "body",
+     "docs": "The name of the template."
+    },
+    {
+     "name": "TemplateId",
+     "schema": "com.amazonaws.iam#idType",
+     "required": true,
+     "location": "body",
+     "docs": "The template's immutable identifier, which is distinct from its ARN. IAM prefixes it with AWTA for an account-scoped template and AWTO for an organization-scoped template. A template that is deleted and recreated under the same name keeps the ARN but gets a new identifier."
+    },
+    {
+     "name": "Description",
+     "schema": "com.amazonaws.iam#WorkloadIdentityDescriptionType",
+     "location": "body",
+     "docs": "The description of the template. Omitted when the template carries none."
+    },
+    {
+     "name": "ResourceScope",
+     "schema": "com.amazonaws.iam#WorkloadIdentityResourceScopeType",
+     "required": true,
+     "location": "body",
+     "docs": "The scope the template is stored at."
+    },
+    {
+     "name": "Arn",
+     "schema": "com.amazonaws.iam#arnType",
+     "required": true,
+     "location": "body",
+     "docs": "The template's own Amazon Resource Name (ARN). For more information about ARNs, see Amazon Resource Names (ARNs) in the Amazon Web Services General Reference.\n\nFor an ORGANIZATION-scoped template, the account segment of the ARN is the organization ID, for example arn:aws:iam::o-abc123def4:workload-identity-template/PaymentsFleet."
+    },
+    {
+     "name": "WorkloadIdentityProviderArn",
+     "schema": "com.amazonaws.iam#arnType",
+     "required": true,
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the provider the template was created under."
+    },
+    {
+     "name": "PathPrefix",
+     "schema": "com.amazonaws.iam#WorkloadIdentityPathPrefixType",
+     "location": "body",
+     "docs": "The namespace the pattern sits under. Omitted when the template carries none."
+    },
+    {
+     "name": "PathPattern",
+     "schema": "com.amazonaws.iam#WorkloadIdentityTemplatePathPatternType",
+     "required": true,
+     "location": "body",
+     "docs": "The pattern that workload identifiers are rendered from."
+    },
+    {
+     "name": "Tags",
+     "schema": "com.amazonaws.iam#tagListType",
+     "location": "body",
+     "docs": "The tags attached to the template. Omitted when the template carries none. For more information about tagging, see Tagging IAM resources in the IAM User Guide."
+    },
+    {
+     "name": "CreateDate",
+     "schema": "com.amazonaws.iam#dateType",
+     "required": true,
+     "location": "body",
+     "docs": "The date and time, in ISO 8601 date-time format, when the template was created."
+    }
+   ],
+   "docs": "Contains the response to a successful GetWorkloadIdentityTemplate request."
   },
   "com.amazonaws.iam#Group": {
    "id": "com.amazonaws.iam#Group",
@@ -6020,6 +7347,12 @@
     }
    ],
    "docs": "The request was rejected because the type of user for the transaction was incorrect."
+  },
+  "com.amazonaws.iam#KeyHashListType": {
+   "id": "com.amazonaws.iam#KeyHashListType",
+   "type": "list",
+   "element": "com.amazonaws.iam#stringType",
+   "docs": "Contains a list of key hashes for a SAML identity provider issuer."
   },
   "com.amazonaws.iam#KeyPairMismatchException": {
    "id": "com.amazonaws.iam#KeyPairMismatchException",
@@ -7846,6 +9179,274 @@
    ],
    "docs": "Contains the response to a successful ListVirtualMFADevices request."
   },
+  "com.amazonaws.iam#ListWorkloadIdentityProviderOutboundSignersRequest": {
+   "id": "com.amazonaws.iam#ListWorkloadIdentityProviderOutboundSignersRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "WorkloadIdentityProviderArn",
+     "schema": "com.amazonaws.iam#arnType",
+     "required": true,
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the workload identity provider."
+    },
+    {
+     "name": "Marker",
+     "schema": "com.amazonaws.iam#markerType",
+     "location": "body",
+     "docs": "Use this parameter only when paginating results and only after you receive a response indicating that the results are truncated. Set it to the value of the Marker element in the response that you received to indicate where the next call should start.\n\nPass the value unmodified. A marker only works with the same provider ARN, spelled exactly as in the request that returned it."
+    },
+    {
+     "name": "MaxItems",
+     "schema": "com.amazonaws.iam#maxItemsType",
+     "location": "body",
+     "docs": "Use this only when paginating results to indicate the maximum number of items you want in the response. If additional items exist beyond the maximum you specify, the IsTruncated response element is true.\n\nIf you do not include this parameter, the number of items defaults to 100. Note that IAM might return fewer results, even when there are more results available. In that case, the IsTruncated response element returns true, and Marker contains a value to include in the subsequent call that tells the service where to continue from."
+    }
+   ]
+  },
+  "com.amazonaws.iam#ListWorkloadIdentityProviderOutboundSignersResponse": {
+   "id": "com.amazonaws.iam#ListWorkloadIdentityProviderOutboundSignersResponse",
+   "type": "structure",
+   "members": [
+    {
+     "name": "OutboundSigners",
+     "schema": "com.amazonaws.iam#workloadIdentityOutboundSignerSummaryListType",
+     "required": true,
+     "location": "body",
+     "docs": "The outbound signers on this page. The list is empty when the provider has no signers."
+    },
+    {
+     "name": "IsTruncated",
+     "schema": "com.amazonaws.iam#booleanType",
+     "required": true,
+     "location": "body",
+     "docs": "A flag that indicates whether there are more items to return. If your results were truncated, you can make a subsequent pagination request using the Marker request parameter to retrieve more items. Note that IAM might return fewer than the MaxItems number of results even when there are more results available. We recommend that you check IsTruncated after every call to ensure that you receive all your results."
+    },
+    {
+     "name": "Marker",
+     "schema": "com.amazonaws.iam#responseMarkerType",
+     "location": "body",
+     "docs": "When IsTruncated is true, this element is present and contains the value to use for the Marker parameter in a subsequent pagination request."
+    }
+   ],
+   "docs": "Contains the response to a successful ListWorkloadIdentityProviderOutboundSigners request."
+  },
+  "com.amazonaws.iam#ListWorkloadIdentityProviderTagsRequest": {
+   "id": "com.amazonaws.iam#ListWorkloadIdentityProviderTagsRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "WorkloadIdentityProviderArn",
+     "schema": "com.amazonaws.iam#arnType",
+     "required": true,
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the workload identity provider for which you want to see the list of tags."
+    },
+    {
+     "name": "Marker",
+     "schema": "com.amazonaws.iam#markerType",
+     "location": "body",
+     "docs": "Use this parameter only when paginating results and only after you receive a response indicating that the results are truncated. Set it to the value of the Marker element in the response that you received to indicate where the next call should start.\n\nOmit it on the first call."
+    },
+    {
+     "name": "MaxItems",
+     "schema": "com.amazonaws.iam#maxItemsType",
+     "location": "body",
+     "docs": "Use this only when paginating results to indicate the maximum number of tags you want in the response. If additional tags exist beyond the maximum you specify, the IsTruncated response element is true.\n\nThere is no default value, so a request that omits this parameter leaves the page size to the service. IAM might return fewer results even when there are more results available. In that case, the IsTruncated response element returns true, and Marker contains a value to include in the subsequent call that tells the service where to continue from."
+    }
+   ]
+  },
+  "com.amazonaws.iam#ListWorkloadIdentityProviderTagsResponse": {
+   "id": "com.amazonaws.iam#ListWorkloadIdentityProviderTagsResponse",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Tags",
+     "schema": "com.amazonaws.iam#tagListType",
+     "required": true,
+     "location": "body",
+     "docs": "The tags that are currently attached to the workload identity provider. Each tag consists of a key name and an associated value. The list is empty when the provider carries no tags."
+    },
+    {
+     "name": "IsTruncated",
+     "schema": "com.amazonaws.iam#booleanType",
+     "location": "body",
+     "docs": "A flag that indicates whether there are more items to return. If your results were truncated, you can make a subsequent pagination request using the Marker request parameter to retrieve more items. Note that IAM might return fewer than the MaxItems number of results even when there are more results available. We recommend that you check IsTruncated after every call to ensure that you receive all your results."
+    },
+    {
+     "name": "Marker",
+     "schema": "com.amazonaws.iam#responseMarkerType",
+     "location": "body",
+     "docs": "When IsTruncated is true, this element is present and contains the value to use for the Marker parameter in a subsequent pagination request."
+    }
+   ],
+   "docs": "Contains the response to a successful ListWorkloadIdentityProviderTags request."
+  },
+  "com.amazonaws.iam#ListWorkloadIdentityProvidersRequest": {
+   "id": "com.amazonaws.iam#ListWorkloadIdentityProvidersRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "ResourceScope",
+     "schema": "com.amazonaws.iam#workloadIdentityProviderScopeType",
+     "location": "body",
+     "docs": "The collection to list. ACCOUNT lists the providers in your account and ORGANIZATION lists the providers in your organization. If you do not include this parameter, it defaults to ACCOUNT."
+    },
+    {
+     "name": "Marker",
+     "schema": "com.amazonaws.iam#markerType",
+     "location": "body",
+     "docs": "Use this parameter only when paginating results and only after you receive a response indicating that the results are truncated. Set it to the value of the Marker element in the response that you received to indicate where the next call should start."
+    },
+    {
+     "name": "MaxItems",
+     "schema": "com.amazonaws.iam#maxItemsType",
+     "location": "body",
+     "docs": "Use this only when paginating results to indicate the maximum number of items you want in the response. If additional items exist beyond the maximum you specify, the IsTruncated response element is true. Note that IAM might return fewer results, even when there are more results available. In that case, the IsTruncated response element returns true, and Marker contains a value to include in the subsequent call that tells the service where to continue from."
+    }
+   ]
+  },
+  "com.amazonaws.iam#ListWorkloadIdentityProvidersResponse": {
+   "id": "com.amazonaws.iam#ListWorkloadIdentityProvidersResponse",
+   "type": "structure",
+   "members": [
+    {
+     "name": "WorkloadIdentityProviders",
+     "schema": "com.amazonaws.iam#workloadIdentityProviderListType",
+     "required": true,
+     "location": "body",
+     "docs": "A list of providers. The list is empty when the collection holds no provider."
+    },
+    {
+     "name": "IsTruncated",
+     "schema": "com.amazonaws.iam#booleanType",
+     "location": "body",
+     "docs": "A flag that indicates whether there are more items to return. If your results were truncated, you can make a subsequent pagination request using the Marker request parameter to retrieve more items. Note that IAM might return fewer than the MaxItems number of results even when there are more results available. We recommend that you check IsTruncated after every call to ensure that you receive all your results."
+    },
+    {
+     "name": "Marker",
+     "schema": "com.amazonaws.iam#responseMarkerType",
+     "location": "body",
+     "docs": "When IsTruncated is true, this element is present and contains the value to use for the Marker parameter in a subsequent pagination request."
+    }
+   ],
+   "docs": "Contains the response to a successful ListWorkloadIdentityProviders request."
+  },
+  "com.amazonaws.iam#ListWorkloadIdentityTemplateTagsRequest": {
+   "id": "com.amazonaws.iam#ListWorkloadIdentityTemplateTagsRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "WorkloadIdentityTemplateArn",
+     "schema": "com.amazonaws.iam#arnType",
+     "required": true,
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the workload identity template for which you want to see the list of tags."
+    },
+    {
+     "name": "Marker",
+     "schema": "com.amazonaws.iam#markerType",
+     "location": "body",
+     "docs": "Use this parameter only when paginating results and only after you receive a response indicating that the results are truncated. Set it to the value of the Marker element in the response that you received to indicate where the next call should start.\n\nOmit it on the first call."
+    },
+    {
+     "name": "MaxItems",
+     "schema": "com.amazonaws.iam#maxItemsType",
+     "location": "body",
+     "docs": "Use this only when paginating results to indicate the maximum number of tags you want in the response. If additional tags exist beyond the maximum you specify, the IsTruncated response element is true.\n\nThere is no default value, so a request that omits this parameter leaves the page size to the service. IAM might return fewer results even when there are more results available. In that case, the IsTruncated response element returns true, and Marker contains a value to include in the subsequent call that tells the service where to continue from."
+    }
+   ]
+  },
+  "com.amazonaws.iam#ListWorkloadIdentityTemplateTagsResponse": {
+   "id": "com.amazonaws.iam#ListWorkloadIdentityTemplateTagsResponse",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Tags",
+     "schema": "com.amazonaws.iam#tagListType",
+     "required": true,
+     "location": "body",
+     "docs": "The tags that are currently attached to the workload identity template. Each tag consists of a key name and an associated value. The list is empty when the template carries no tags."
+    },
+    {
+     "name": "IsTruncated",
+     "schema": "com.amazonaws.iam#booleanType",
+     "location": "body",
+     "docs": "A flag that indicates whether there are more items to return. If your results were truncated, you can make a subsequent pagination request using the Marker request parameter to retrieve more items. Note that IAM might return fewer than the MaxItems number of results even when there are more results available. We recommend that you check IsTruncated after every call to ensure that you receive all your results."
+    },
+    {
+     "name": "Marker",
+     "schema": "com.amazonaws.iam#responseMarkerType",
+     "location": "body",
+     "docs": "When IsTruncated is true, this element is present and contains the value to use for the Marker parameter in a subsequent pagination request."
+    }
+   ],
+   "docs": "Contains the response to a successful ListWorkloadIdentityTemplateTags request."
+  },
+  "com.amazonaws.iam#ListWorkloadIdentityTemplatesRequest": {
+   "id": "com.amazonaws.iam#ListWorkloadIdentityTemplatesRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "WorkloadIdentityProviderArn",
+     "schema": "com.amazonaws.iam#arnType",
+     "required": true,
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the workload identity provider whose templates are listed."
+    },
+    {
+     "name": "ResourceScope",
+     "schema": "com.amazonaws.iam#WorkloadIdentityResourceScopeType",
+     "location": "body",
+     "docs": "The scope to list templates at."
+    },
+    {
+     "name": "Marker",
+     "schema": "com.amazonaws.iam#markerType",
+     "location": "body",
+     "docs": "Use this parameter only when paginating results and only after you receive a response indicating that the results are truncated. Set it to the value of the Marker element in the response that you received to indicate where the next call should start."
+    },
+    {
+     "name": "MaxItems",
+     "schema": "com.amazonaws.iam#maxItemsType",
+     "location": "body",
+     "docs": "Use this only when paginating results to indicate the maximum number of items you want in the response. If additional items exist beyond the maximum you specify, the IsTruncated response element is true. Note that IAM might return fewer results, even when there are more results available. In that case, the IsTruncated response element returns true, and Marker contains a value to include in the subsequent call that tells the service where to continue from."
+    },
+    {
+     "name": "Filter",
+     "schema": "com.amazonaws.iam#workloadIdentityTemplateFilterType",
+     "location": "body",
+     "docs": "A filter expression that narrows the page to templates whose attestation policy admits a given service principal.\n\nThe only supported attribute is service_principal and the only supported filter type is =, so an expression reads service_principal = \"eks.amazonaws.com\". The value is the service principal as it is written in a policy, for example eks.amazonaws.com. Whitespace around = is optional. If you omit the filter, the list is not filtered. A filter that is present but blank is rejected. A value that IAM does not recognize as a service principal returns InvalidInputException rather than an empty page."
+    }
+   ]
+  },
+  "com.amazonaws.iam#ListWorkloadIdentityTemplatesResponse": {
+   "id": "com.amazonaws.iam#ListWorkloadIdentityTemplatesResponse",
+   "type": "structure",
+   "members": [
+    {
+     "name": "WorkloadIdentityTemplates",
+     "schema": "com.amazonaws.iam#workloadIdentityTemplateSummaryListType",
+     "required": true,
+     "location": "body",
+     "docs": "A list of templates. The list is empty when nothing matches."
+    },
+    {
+     "name": "IsTruncated",
+     "schema": "com.amazonaws.iam#booleanType",
+     "required": true,
+     "location": "body",
+     "docs": "A flag that indicates whether there are more items to return. If your results were truncated, you can make a subsequent pagination request using the Marker request parameter to retrieve more items. Note that IAM might return fewer than the MaxItems number of results even when there are more results available. We recommend that you check IsTruncated after every call to ensure that you receive all your results."
+    },
+    {
+     "name": "Marker",
+     "schema": "com.amazonaws.iam#responseMarkerType",
+     "location": "body",
+     "docs": "When IsTruncated is true, this element is present and contains the value to use for the Marker parameter in a subsequent pagination request."
+    }
+   ],
+   "docs": "Contains the response to a successful ListWorkloadIdentityTemplates request."
+  },
   "com.amazonaws.iam#LoginProfile": {
    "id": "com.amazonaws.iam#LoginProfile",
    "type": "structure",
@@ -7869,6 +9470,12 @@
      "schema": "com.amazonaws.iam#booleanType",
      "location": "body",
      "docs": "Specifies whether the user is required to set a new password on next sign-in."
+    },
+    {
+     "name": "MaxSigninSessionDuration",
+     "schema": "com.amazonaws.iam#maxSigninSessionDurationType",
+     "location": "body",
+     "docs": "The maximum duration (in seconds) of an Amazon Web Services Sign-In session that uses this login profile (the user name and password).\n\nThis setting applies only to sessions created through OAuth-based flows (signin:CreateOAuth2Token). It does not affect Amazon Web Services Management Console browser sessions or traditional STS sessions.\n\nIf no value is configured, the existing sign-in session behavior applies."
     }
    ],
    "docs": "Contains the user name and password create date for a user.\n\nThis data type is used as a response element in the CreateLoginProfile and GetLoginProfile operations."
@@ -8040,6 +9647,12 @@
      "name": "Arn",
      "schema": "com.amazonaws.iam#arnType",
      "location": "body"
+    },
+    {
+     "name": "IsTrustedIdentityPropagationEnabled",
+     "schema": "com.amazonaws.iam#booleanType",
+     "location": "body",
+     "docs": "Specifies whether trusted identity propagation is enabled for the OpenID Connect (OIDC) provider. This is true when an IAM Identity Center instance is associated with the provider."
     }
    ],
    "docs": "Contains the Amazon Resource Name (ARN) for an IAM OpenID Connect provider."
@@ -8092,6 +9705,18 @@
     "maxLength": 34,
     "pattern": "^o-[a-z0-9]{10,32}$"
    }
+  },
+  "com.amazonaws.iam#OrganizationLevelResourcesExistException": {
+   "id": "com.amazonaws.iam#OrganizationLevelResourcesExistException",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Message",
+     "schema": "com.amazonaws.iam#ExceptionMessage",
+     "location": "body"
+    }
+   ],
+   "docs": "The request was rejected because your organization still has organization-level resources. Delete them before you disable organization-level resources for your organization."
   },
   "com.amazonaws.iam#OrganizationNotFoundException": {
    "id": "com.amazonaws.iam#OrganizationNotFoundException",
@@ -8822,6 +10447,54 @@
     }
    ]
   },
+  "com.amazonaws.iam#PutWorkloadIdentityProviderResourcePolicyRequest": {
+   "id": "com.amazonaws.iam#PutWorkloadIdentityProviderResourcePolicyRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "WorkloadIdentityProviderArn",
+     "schema": "com.amazonaws.iam#arnType",
+     "required": true,
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the provider to attach the policy to."
+    },
+    {
+     "name": "PolicyDocument",
+     "schema": "com.amazonaws.iam#policyDocumentType",
+     "required": true,
+     "location": "body",
+     "docs": "The resource policy to attach, written whole.\n\nApplication-level quotas can bind sooner than the length constraint shown here, in which case the request returns LimitExceededException."
+    }
+   ]
+  },
+  "com.amazonaws.iam#PutWorkloadIdentityProviderResourcePolicyResponse": {
+   "id": "com.amazonaws.iam#PutWorkloadIdentityProviderResourcePolicyResponse",
+   "type": "structure"
+  },
+  "com.amazonaws.iam#PutWorkloadIdentityTemplateAttestationPolicyRequest": {
+   "id": "com.amazonaws.iam#PutWorkloadIdentityTemplateAttestationPolicyRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "WorkloadIdentityTemplateArn",
+     "schema": "com.amazonaws.iam#arnType",
+     "required": true,
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the template whose policy is set."
+    },
+    {
+     "name": "AttestationPolicy",
+     "schema": "com.amazonaws.iam#policyDocumentType",
+     "required": true,
+     "location": "body",
+     "docs": "The attestation policy to set on the template.\n\nThe policy's conditions must fit the template's stored PathPattern. A policy that does not returns InvalidInputException."
+    }
+   ]
+  },
+  "com.amazonaws.iam#PutWorkloadIdentityTemplateAttestationPolicyResponse": {
+   "id": "com.amazonaws.iam#PutWorkloadIdentityTemplateAttestationPolicyResponse",
+   "type": "structure"
+  },
   "com.amazonaws.iam#ReasonType": {
    "id": "com.amazonaws.iam#ReasonType",
    "type": "string",
@@ -9161,6 +10834,12 @@
      "docs": "The maximum session duration (in seconds) for the specified role. Anyone who uses the CLI, or API to assume the role can specify the duration using the optional DurationSeconds API parameter or duration-seconds CLI parameter."
     },
     {
+     "name": "MaxSigninSessionDuration",
+     "schema": "com.amazonaws.iam#maxSigninSessionDurationType",
+     "location": "body",
+     "docs": "The maximum Amazon Web Services Sign-In duration (in seconds) for users who authenticate with the specified role through OAuth-based flows (signin:CreateOAuth2Token), such as the AWS CLI (aws login), Amazon Web Services SDKs, and MCP clients. This setting does not affect Amazon Web Services Management Console browser sessions or traditional STS sessions. This setting is independent of MaxSessionDuration. If this setting is not set, the existing session duration behavior applies."
+    },
+    {
      "name": "PermissionsBoundary",
      "schema": "com.amazonaws.iam#AttachedPermissionsBoundary",
      "location": "body",
@@ -9477,6 +11156,40 @@
    ],
    "docs": "An object that contains details about how a service-linked role is used, if that information is returned by the service.\n\nThis data type is used as a response element in the GetServiceLinkedRoleDeletionStatus operation."
   },
+  "com.amazonaws.iam#SAMLIssuerURLType": {
+   "id": "com.amazonaws.iam#SAMLIssuerURLType",
+   "type": "string",
+   "constraints": {
+    "minLength": 1,
+    "maxLength": 1024
+   },
+   "docs": "Contains the issuer URL for a SAML identity provider. The value can be from 1 to 1024 characters in length."
+  },
+  "com.amazonaws.iam#SAMLKeyHashEntry": {
+   "id": "com.amazonaws.iam#SAMLKeyHashEntry",
+   "type": "structure",
+   "members": [
+    {
+     "name": "IssuerURL",
+     "schema": "com.amazonaws.iam#SAMLIssuerURLType",
+     "location": "body",
+     "docs": "The issuer URL of the SAML identity provider that the key hashes are associated with."
+    },
+    {
+     "name": "KeyHashes",
+     "schema": "com.amazonaws.iam#KeyHashListType",
+     "location": "body",
+     "docs": "The list of key hashes for the SAML identity provider issuer."
+    }
+   ],
+   "docs": "Contains the key hashes that are associated with a SAML identity provider issuer.\n\nThis data type is used as a response element in the GetSAMLProvider operation."
+  },
+  "com.amazonaws.iam#SAMLKeyHashListType": {
+   "id": "com.amazonaws.iam#SAMLKeyHashListType",
+   "type": "list",
+   "element": "com.amazonaws.iam#SAMLKeyHashEntry",
+   "docs": "Contains a list of SAMLKeyHashEntry values, each of which pairs a SAML identity provider issuer with its key hashes."
+  },
   "com.amazonaws.iam#SAMLMetadataDocumentType": {
    "id": "com.amazonaws.iam#SAMLMetadataDocumentType",
    "type": "string",
@@ -9525,6 +11238,12 @@
      "schema": "com.amazonaws.iam#dateType",
      "location": "body",
      "docs": "The date and time when the SAML provider was created."
+    },
+    {
+     "name": "IsTrustedIdentityPropagationEnabled",
+     "schema": "com.amazonaws.iam#booleanType",
+     "location": "body",
+     "docs": "Specifies whether trusted identity propagation is enabled for the SAML provider. This is true when an IAM Identity Center instance is associated with the provider."
     }
    ],
    "docs": "Contains the list of SAML providers for this account."
@@ -10482,6 +12201,46 @@
     }
    ]
   },
+  "com.amazonaws.iam#TagWorkloadIdentityProviderRequest": {
+   "id": "com.amazonaws.iam#TagWorkloadIdentityProviderRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "WorkloadIdentityProviderArn",
+     "schema": "com.amazonaws.iam#arnType",
+     "required": true,
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the workload identity provider to which you want to add tags."
+    },
+    {
+     "name": "Tags",
+     "schema": "com.amazonaws.iam#tagListType",
+     "required": true,
+     "location": "body",
+     "docs": "The tags to add to the workload identity provider. Each tag consists of a key name and an associated value. No member can be null, and IAM rejects a tag key in the reserved aws: namespace.\n\nIf any one of the tags is invalid or if you exceed the allowed maximum number of tags, then the entire request fails and the provider's tags are not changed."
+    }
+   ]
+  },
+  "com.amazonaws.iam#TagWorkloadIdentityTemplateRequest": {
+   "id": "com.amazonaws.iam#TagWorkloadIdentityTemplateRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "WorkloadIdentityTemplateArn",
+     "schema": "com.amazonaws.iam#arnType",
+     "required": true,
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the workload identity template to which you want to add tags."
+    },
+    {
+     "name": "Tags",
+     "schema": "com.amazonaws.iam#tagListType",
+     "required": true,
+     "location": "body",
+     "docs": "The tags to add to the workload identity template. Each tag consists of a key name and an associated value. No member can be null, and IAM rejects a tag key in the reserved aws: namespace.\n\nIf any one of the tags is invalid or if you exceed the allowed maximum number of tags, then the entire request fails and the template's tags are not changed."
+    }
+   ]
+  },
   "com.amazonaws.iam#TrackedActionLastAccessed": {
    "id": "com.amazonaws.iam#TrackedActionLastAccessed",
    "type": "structure",
@@ -10701,6 +12460,46 @@
     }
    ]
   },
+  "com.amazonaws.iam#UntagWorkloadIdentityProviderRequest": {
+   "id": "com.amazonaws.iam#UntagWorkloadIdentityProviderRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "WorkloadIdentityProviderArn",
+     "schema": "com.amazonaws.iam#arnType",
+     "required": true,
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the workload identity provider from which you want to remove tags."
+    },
+    {
+     "name": "TagKeys",
+     "schema": "com.amazonaws.iam#tagKeyListType",
+     "required": true,
+     "location": "body",
+     "docs": "A list of key names as a simple array of strings. The tags with matching keys are removed from the specified workload identity provider. No member can be null."
+    }
+   ]
+  },
+  "com.amazonaws.iam#UntagWorkloadIdentityTemplateRequest": {
+   "id": "com.amazonaws.iam#UntagWorkloadIdentityTemplateRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "WorkloadIdentityTemplateArn",
+     "schema": "com.amazonaws.iam#arnType",
+     "required": true,
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the workload identity template from which you want to remove tags."
+    },
+    {
+     "name": "TagKeys",
+     "schema": "com.amazonaws.iam#tagKeyListType",
+     "required": true,
+     "location": "body",
+     "docs": "A list of key names as a simple array of strings. The tags with matching keys are removed from the specified workload identity template. No member can be null."
+    }
+   ]
+  },
   "com.amazonaws.iam#UpdateAccessKeyRequest": {
    "id": "com.amazonaws.iam#UpdateAccessKeyRequest",
    "type": "structure",
@@ -10873,6 +12672,55 @@
      "schema": "com.amazonaws.iam#booleanObjectType",
      "location": "body",
      "docs": "Allows this new password to be used only once by requiring the specified IAM user to set a new password on next sign-in."
+    },
+    {
+     "name": "MaxSigninSessionDuration",
+     "schema": "com.amazonaws.iam#maxSigninSessionDurationType",
+     "location": "body",
+     "docs": "The maximum duration (in seconds) of an Amazon Web Services Sign-In session that uses the specified IAM user's login profile (user name and password). This setting can have a value from 1 hour (3600 seconds) to 90 days (7776000 seconds), inclusive.\n\nThis setting applies only to sessions created through OAuth-based flows (signin:CreateOAuth2Token). It does not affect Amazon Web Services Management Console browser sessions or traditional STS sessions.\n\nIf you omit both this parameter and ResetMaxSigninSessionDuration, the current setting is unchanged. You cannot specify this parameter and set ResetMaxSigninSessionDuration to true in the same request. If you update only the sign-in session duration, the user's password and PasswordResetRequired setting do not change.\n\nChanges to this setting apply to new sign-in sessions. Sessions that are already established are not affected.\n\nThis setting is not supported for the root user."
+    },
+    {
+     "name": "ResetMaxSigninSessionDuration",
+     "schema": "com.amazonaws.iam#booleanObjectType",
+     "location": "body",
+     "docs": "Specifies whether to clear the maximum sign-in session duration on the specified IAM user's login profile. Set this value to true to return the setting to its unset state, so that the existing sign-in session behavior applies.\n\nIf you set this value to false or omit it, the current setting is not cleared. You cannot set this value to true and specify MaxSigninSessionDuration in the same request. Clearing a setting that is already unset has no effect."
+    }
+   ]
+  },
+  "com.amazonaws.iam#UpdateOpenIDConnectProviderRequest": {
+   "id": "com.amazonaws.iam#UpdateOpenIDConnectProviderRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "OpenIDConnectProviderArn",
+     "schema": "com.amazonaws.iam#arnType",
+     "required": true,
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the IAM OIDC provider resource object to update. You can get a list of OIDC provider resource ARNs by using the ListOpenIDConnectProviders operation.\n\nFor more information about ARNs, see Amazon Resource Names (ARNs) in the Amazon Web Services General Reference."
+    },
+    {
+     "name": "ContextProvider",
+     "schema": "com.amazonaws.iam#ContextProvider",
+     "location": "body",
+     "docs": "The trusted identity propagation context provider configuration to set on the OIDC provider. This configuration defines the subject mapping and the source-to-target key mappings that are used when trusted context is injected. For more information, see ContextProvider.\n\nTo remove the existing context provider instead of replacing it, use RemoveContextProvider. Do not specify both ContextProvider and RemoveContextProvider in the same request."
+    },
+    {
+     "name": "IdentityCenterInstanceArn",
+     "schema": "com.amazonaws.iam#identityCenterInstanceArnType",
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the IAM Identity Center instance to associate with the OIDC provider.\n\nFor the format, see InstanceMetadata in the IAM Identity Center API Reference.\n\nTo disassociate the currently associated instance instead of changing it, use RemoveIdentityCenterInstance. Do not specify both IdentityCenterInstanceArn and RemoveIdentityCenterInstance in the same request."
+    },
+    {
+     "name": "RemoveContextProvider",
+     "schema": "com.amazonaws.iam#booleanType",
+     "location": "body",
+     "docs": "Specifies whether to remove the existing context provider configuration from the OIDC provider. Set this value to true to remove the context provider.\n\nThis parameter is mutually exclusive with ContextProvider. In a single request, specify either a new ContextProvider value or RemoveContextProvider, but not both."
+    },
+    {
+     "name": "RemoveIdentityCenterInstance",
+     "schema": "com.amazonaws.iam#booleanType",
+     "location": "body",
+     "docs": "Specifies whether to disassociate the IAM Identity Center instance from the OIDC provider. Set this value to true to remove the association.\n\nThis parameter is mutually exclusive with IdentityCenterInstanceArn. In a single request, specify either a new IdentityCenterInstanceArn value or RemoveIdentityCenterInstance, but not both."
     }
    ]
   },
@@ -10950,6 +12798,18 @@
      "schema": "com.amazonaws.iam#roleMaxSessionDurationType",
      "location": "body",
      "docs": "The maximum session duration (in seconds) that you want to set for the specified role. If you do not specify a value for this setting, the default value of one hour is applied. This setting can have a value from 1 hour to 12 hours.\n\nAnyone who assumes the role from the CLI or API can use the DurationSeconds API parameter or the duration-seconds CLI parameter to request a longer session. The MaxSessionDuration setting determines the maximum duration that can be requested using the DurationSeconds parameter. If users don't specify a value for the DurationSeconds parameter, their security credentials are valid for one hour by default. This applies when you use the AssumeRole* API operations or the assume-role* CLI operations but does not apply when you use those operations to create a console URL. For more information, see Using IAM roles in the IAM User Guide.\n\nIAM role credentials provided by Amazon EC2 instances assigned to the role are not subject to the specified maximum session duration."
+    },
+    {
+     "name": "MaxSigninSessionDuration",
+     "schema": "com.amazonaws.iam#maxSigninSessionDurationType",
+     "location": "body",
+     "docs": "The maximum Amazon Web Services Sign-In duration (in seconds) for users who authenticate with the specified role through OAuth-based flows (signin:CreateOAuth2Token), such as the AWS CLI (aws login), Amazon Web Services SDKs, and MCP clients. This setting does not affect Amazon Web Services Management Console browser sessions or traditional STS sessions. This setting can have a value from 1 hour (3600 seconds) to 90 days (7776000 seconds), inclusive, and overrides any value currently configured for the role. This setting is independent of MaxSessionDuration. If this parameter is not set, the default session duration equals the role's MaxSessionDuration.\n\nIf you omit both this parameter and ResetMaxSigninSessionDuration, the current setting is unchanged. You cannot specify this parameter and set ResetMaxSigninSessionDuration to true in the same request.\n\nChanges to this setting apply to new sign-in sessions. Sessions that are already established are not affected.\n\nYou cannot set this value on a service-linked role."
+    },
+    {
+     "name": "ResetMaxSigninSessionDuration",
+     "schema": "com.amazonaws.iam#booleanObjectType",
+     "location": "body",
+     "docs": "Specifies whether to clear the role's maximum sign-in session duration. Set this value to true to return the setting to its unset state, so that the existing sign-in session behavior applies.\n\nIf you set this value to false or omit it, the current setting is not cleared. You cannot set this value to true and specify MaxSigninSessionDuration in the same request. Clearing a setting that is already unset has no effect.\n\nYou cannot reset this value on a service-linked role."
     }
    ]
   },
@@ -10991,6 +12851,30 @@
      "schema": "com.amazonaws.iam#privateKeyIdType",
      "location": "body",
      "docs": "The Key ID of the private key to remove."
+    },
+    {
+     "name": "ContextProvider",
+     "schema": "com.amazonaws.iam#ContextProvider",
+     "location": "body",
+     "docs": "The trusted identity propagation context provider configuration to associate with the SAML provider. This replaces the existing context provider configuration. For more information, see ContextProvider."
+    },
+    {
+     "name": "IdentityCenterInstanceArn",
+     "schema": "com.amazonaws.iam#identityCenterInstanceArnType",
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the IAM Identity Center instance to associate with the SAML provider.\n\nFor the format, see InstanceMetadata in the IAM Identity Center API Reference."
+    },
+    {
+     "name": "RemoveContextProvider",
+     "schema": "com.amazonaws.iam#booleanType",
+     "location": "body",
+     "docs": "Specifies whether to remove the existing trusted identity propagation context provider configuration from the SAML provider. When set to true, the context provider is removed. This parameter is mutually exclusive with ContextProvider."
+    },
+    {
+     "name": "RemoveIdentityCenterInstance",
+     "schema": "com.amazonaws.iam#booleanType",
+     "location": "body",
+     "docs": "Specifies whether to disassociate the IAM Identity Center instance from the SAML provider. When set to true, the instance is disassociated. This parameter is mutually exclusive with IdentityCenterInstanceArn."
     }
    ]
   },
@@ -11135,6 +13019,36 @@
      "docs": "New name for the user. Include this parameter only if you're changing the user's name.\n\nIAM user, group, role, and policy names must be unique within the account. Names are not distinguished by case. For example, you cannot create resources named both \"MyResource\" and \"myresource\"."
     }
    ]
+  },
+  "com.amazonaws.iam#UpdateWorkloadIdentityProviderOutboundSignerRequest": {
+   "id": "com.amazonaws.iam#UpdateWorkloadIdentityProviderOutboundSignerRequest",
+   "type": "structure",
+   "members": [
+    {
+     "name": "WorkloadIdentityProviderArn",
+     "schema": "com.amazonaws.iam#arnType",
+     "required": true,
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the workload identity provider."
+    },
+    {
+     "name": "OutboundSigner",
+     "schema": "com.amazonaws.iam#WorkloadIdentityOutboundSignerConfiguration",
+     "required": true,
+     "location": "body",
+     "docs": "The certificate authority to rotate to. Specify the X509 member."
+    },
+    {
+     "name": "SigningDelayInHours",
+     "schema": "com.amazonaws.iam#workloadIdentitySigningDelayInHoursType",
+     "location": "body",
+     "docs": "The number of hours before the incoming authority starts signing.\n\nDefault: 24."
+    }
+   ]
+  },
+  "com.amazonaws.iam#UpdateWorkloadIdentityProviderOutboundSignerResponse": {
+   "id": "com.amazonaws.iam#UpdateWorkloadIdentityProviderOutboundSignerResponse",
+   "type": "structure"
   },
   "com.amazonaws.iam#UploadSSHPublicKeyRequest": {
    "id": "com.amazonaws.iam#UploadSSHPublicKeyRequest",
@@ -11436,6 +13350,440 @@
    ],
    "docs": "Contains information about a virtual MFA device."
   },
+  "com.amazonaws.iam#WorkloadIdentityDescriptionType": {
+   "id": "com.amazonaws.iam#WorkloadIdentityDescriptionType",
+   "type": "string",
+   "constraints": {
+    "minLength": 0,
+    "maxLength": 1000,
+    "pattern": "^[\\u0009\\u000A\\u000D\\u0020-\\u007E\\u00A1-\\u00FF]*$"
+   },
+   "docs": "Contains the description of a workload identity or of a workload identity template."
+  },
+  "com.amazonaws.iam#WorkloadIdentityDomainType": {
+   "id": "com.amazonaws.iam#WorkloadIdentityDomainType",
+   "type": "string",
+   "constraints": {
+    "minLength": 1,
+    "maxLength": 64,
+    "pattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?){0,31}$"
+   },
+   "docs": "Contains the domain that roots the identifiers minted under a workload identity provider.\n\nThe value is a sequence of lowercase DNS labels separated by dots, for example example.org."
+  },
+  "com.amazonaws.iam#WorkloadIdentityJwtOutboundSignerDetail": {
+   "id": "com.amazonaws.iam#WorkloadIdentityJwtOutboundSignerDetail",
+   "type": "structure",
+   "members": [
+    {
+     "name": "SigningAlgorithm",
+     "schema": "com.amazonaws.iam#workloadIdentitySignerAlgorithmType",
+     "location": "body",
+     "docs": "The JSON Web Signature (JWS) algorithm, alg, that the key signs under. It matches both the alg header of the credentials this key issues and the alg of its JWKS entry."
+    },
+    {
+     "name": "Configuration",
+     "schema": "com.amazonaws.iam#WorkloadIdentityJwtSignerConfiguration",
+     "location": "body",
+     "docs": "The key's own configuration."
+    },
+    {
+     "name": "StartSigningTime",
+     "schema": "com.amazonaws.iam#dateType",
+     "location": "body",
+     "docs": "The date and time, in ISO 8601 date-time format, when the provider was created. These keys sign from the moment the provider exists, with no propagation wait."
+    }
+   ],
+   "docs": "Contains the read-only form of one JWT outbound signer, as reported in the Jwt member of a WorkloadIdentityOutboundSigners object.\n\nIAM creates these keys with the provider and rotates them on its own schedule, so you attach nothing here. What you read back is which algorithm each key signs under, and since when.\n\nThis data type carries no status and no retirement times, unlike the X.509 signer detail, because these keys are never disabled, deleted or scheduled to stop. Every key reported is signing."
+  },
+  "com.amazonaws.iam#WorkloadIdentityJwtSignerConfiguration": {
+   "id": "com.amazonaws.iam#WorkloadIdentityJwtSignerConfiguration",
+   "type": "structure",
+   "members": [
+    {
+     "name": "KeyAlgorithm",
+     "schema": "com.amazonaws.iam#workloadIdentitySignerAlgorithmType",
+     "required": true,
+     "location": "body",
+     "docs": "The key's algorithm, for example ECC_NIST_P384."
+    }
+   ],
+   "docs": "Contains the configuration of an IAM-managed JWT signing key."
+  },
+  "com.amazonaws.iam#WorkloadIdentityOutboundSignerConfiguration": {
+   "id": "com.amazonaws.iam#WorkloadIdentityOutboundSignerConfiguration",
+   "type": "union",
+   "members": [
+    {
+     "name": "X509",
+     "schema": "com.amazonaws.iam#WorkloadIdentityPrivateCa",
+     "location": "body",
+     "docs": "The Amazon Web Services Private CA certificate authority of the X.509 signer."
+    }
+   ],
+   "docs": "Contains the certificate authority of an X.509 outbound signer, as you specify it on the CreateWorkloadIdentityProviderOutboundSigner, UpdateWorkloadIdentityProviderOutboundSigner and DeleteWorkloadIdentityProviderOutboundSigner operations.\n\nThis data type is a union, and X509 is its only member. There is no JWT member, because IAM manages JWT signing keys itself."
+  },
+  "com.amazonaws.iam#WorkloadIdentityOutboundSignerDetailConfiguration": {
+   "id": "com.amazonaws.iam#WorkloadIdentityOutboundSignerDetailConfiguration",
+   "type": "union",
+   "members": [
+    {
+     "name": "X509",
+     "schema": "com.amazonaws.iam#WorkloadIdentityPrivateCa",
+     "location": "body",
+     "docs": "The Amazon Web Services Private CA certificate authority of the signer. Set when SignerType is X509."
+    },
+    {
+     "name": "Jwt",
+     "schema": "com.amazonaws.iam#WorkloadIdentityJwtSignerConfiguration",
+     "location": "body",
+     "docs": "The IAM-managed signing key of the signer. Set when SignerType is JWT."
+    }
+   ],
+   "docs": "Contains the authority of a listed outbound signer.\n\nThis data type is a union: only one member is set, and SignerType on the enclosing WorkloadIdentityOutboundSignerSummary says which one."
+  },
+  "com.amazonaws.iam#WorkloadIdentityOutboundSignerSummary": {
+   "id": "com.amazonaws.iam#WorkloadIdentityOutboundSignerSummary",
+   "type": "structure",
+   "members": [
+    {
+     "name": "SignerType",
+     "schema": "com.amazonaws.iam#workloadIdentityOutboundSignerTypeType",
+     "required": true,
+     "location": "body",
+     "docs": "The credential format of the signer. It is also the value you pass to DisableWorkloadIdentityProviderOutboundSigner or EnableWorkloadIdentityProviderOutboundSigner to act on the signers of that format."
+    },
+    {
+     "name": "Configuration",
+     "schema": "com.amazonaws.iam#WorkloadIdentityOutboundSignerDetailConfiguration",
+     "location": "body",
+     "docs": "The signer's authority. The X509 member is set for X.509 signers and the Jwt member for JWT signers."
+    },
+    {
+     "name": "Status",
+     "schema": "com.amazonaws.iam#workloadIdentityOutboundSignerStatusType",
+     "location": "body",
+     "docs": "The signer's status. IAM calculates it from the signer's times rather than storing it. The start time counts as inside the signing window and the end time as outside it. Returned for X.509 signers only.\n- IN_TRANSITION – Attached, but StartSigningTime has not arrived. IAM publishes the signer's trust material so that verifiers can obtain it before the signer starts signing.\n- ACTIVE – Signing new credentials. This is the only status that issues credentials.\n- VALIDATING – No longer signing, but IAM still publishes the signer's trust material, so credentials it issued still verify.\n- INACTIVE – Retired. The signer neither signs nor verifies."
+    },
+    {
+     "name": "SigningAlgorithm",
+     "schema": "com.amazonaws.iam#workloadIdentitySignerAlgorithmType",
+     "location": "body",
+     "docs": "The JSON Web Signature (JWS) algorithm, alg, that the signer uses. Returned for JWT signers only."
+    },
+    {
+     "name": "StartSigningTime",
+     "schema": "com.amazonaws.iam#dateType",
+     "required": true,
+     "location": "body",
+     "docs": "The date and time, in ISO 8601 date-time format, when the signer starts or started signing. For JWT signers, this is when the provider was created."
+    },
+    {
+     "name": "EndSigningTime",
+     "schema": "com.amazonaws.iam#dateType",
+     "location": "body",
+     "docs": "The date and time, in ISO 8601 date-time format, when the signer stops or stopped signing. Absent while there is no end to the signing window. Returned for X.509 signers only."
+    },
+    {
+     "name": "DiscoveryExpirationTime",
+     "schema": "com.amazonaws.iam#dateType",
+     "location": "body",
+     "docs": "The date and time, in ISO 8601 date-time format, when the signer's trust material stops being published. Absent while the trust material remains published. Returned for X.509 signers only."
+    }
+   ],
+   "docs": "Contains information about one outbound signer of a workload identity provider.\n\nThis data type is used as a response element in the ListWorkloadIdentityProviderOutboundSigners operation. It is the flat form of what WorkloadIdentityOutboundSigners reports per credential format, so SignerType tells you an entry's format and which member of Configuration is set."
+  },
+  "com.amazonaws.iam#WorkloadIdentityOutboundSigners": {
+   "id": "com.amazonaws.iam#WorkloadIdentityOutboundSigners",
+   "type": "structure",
+   "members": [
+    {
+     "name": "X509",
+     "schema": "com.amazonaws.iam#workloadIdentityX509OutboundSignerListType",
+     "location": "body",
+     "docs": "The provider's X.509 outbound signers. The list is empty until a certificate authority is attached."
+    },
+    {
+     "name": "Jwt",
+     "schema": "com.amazonaws.iam#workloadIdentityJwtOutboundSignerListType",
+     "location": "body",
+     "docs": "The provider's JSON Web Token (JWT) outbound signers, one for each supported signing algorithm, created with the provider."
+    },
+    {
+     "name": "OidcIssuerUri",
+     "schema": "com.amazonaws.iam#workloadIdentitySignerUriType",
+     "location": "body",
+     "docs": "The issuer URI of the provider. It matches the iss claim of the JWT SPIFFE Verifiable Identity Document (SVID) credentials that the provider issues, and it is the OpenID Connect (OIDC) discovery root for the provider's JSON Web Key Set (JWKS)."
+    },
+    {
+     "name": "BundleEndpointUrl",
+     "schema": "com.amazonaws.iam#workloadIdentitySignerUriType",
+     "location": "body",
+     "docs": "The SPIFFE trust bundle endpoint for the provider's trust domain."
+    }
+   ],
+   "docs": "Contains a workload identity provider's outbound signing material. An outbound signer is the signing authority a provider uses to issue credentials of one format.\n\nThis data type is used as a response element in the CreateWorkloadIdentityProvider and GetWorkloadIdentityProvider operations. None of the outbound signer operations returns it.\n\nThe two format members are named X509 and Jwt, after the credential the signers under them issue, and they are spelled the way the SignerType enumeration spells them. A format with no signer reports an empty list, a format in the middle of a rotation reports both entries, and retired entries are omitted. There is one OidcIssuerUri and one BundleEndpointUrl per provider, covering every signer reported here."
+  },
+  "com.amazonaws.iam#WorkloadIdentityPathPrefixType": {
+   "id": "com.amazonaws.iam#WorkloadIdentityPathPrefixType",
+   "type": "string",
+   "constraints": {
+    "minLength": 1,
+    "maxLength": 64,
+    "pattern": "^(?!\\.{1,2}(?:/|$))[A-Za-z0-9._-]+(?:/(?!\\.{1,2}(?:/|$))[A-Za-z0-9._-]+)*$"
+   },
+   "docs": "Contains the namespace segments between a workload identity provider's naming root and the leaf of a rendered workload identifier.\n\nThe value is segments only, with no leading slash, no trailing slash and no empty segment, for example analytics/jobs. No segment can be exactly . or .., because a rendered identifier must not carry a relative path modifier."
+  },
+  "com.amazonaws.iam#WorkloadIdentityPrivateCa": {
+   "id": "com.amazonaws.iam#WorkloadIdentityPrivateCa",
+   "type": "structure",
+   "members": [
+    {
+     "name": "CertificateAuthorityId",
+     "schema": "com.amazonaws.iam#workloadIdentityCertificateAuthorityIdType",
+     "required": true,
+     "location": "body",
+     "docs": "The certificate authority's ID, which is the last segment of its Amazon Resource Name (ARN), for example a1b2c3d4-5678-90ab-cdef-EXAMPLE11111. IAM looks the certificate authority up in the Amazon Web Services Region of the IAM endpoint you call."
+    },
+    {
+     "name": "AccountId",
+     "schema": "com.amazonaws.iam#accountIdType",
+     "required": true,
+     "location": "body",
+     "docs": "The account that owns the certificate authority. You must specify it even when the certificate authority is in your own account."
+    }
+   ],
+   "docs": "Contains an Amazon Web Services Private CA certificate authority, identified by its ID and its owning account."
+  },
+  "com.amazonaws.iam#WorkloadIdentityProviderListEntry": {
+   "id": "com.amazonaws.iam#WorkloadIdentityProviderListEntry",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Arn",
+     "schema": "com.amazonaws.iam#arnType",
+     "required": true,
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) specifying the provider. For more information about ARNs, see Amazon Resource Names (ARNs) in the Amazon Web Services General Reference."
+    },
+    {
+     "name": "ProviderName",
+     "schema": "com.amazonaws.iam#workloadIdentityProviderNameType",
+     "required": true,
+     "location": "body",
+     "docs": "The friendly name that identifies the provider."
+    },
+    {
+     "name": "ProviderId",
+     "schema": "com.amazonaws.iam#idType",
+     "required": true,
+     "location": "body",
+     "docs": "The unique identifier of the provider, which does not change for the life of the provider. IAM prefixes it with AWPA for an account-scoped provider and AWPO for an organization-scoped provider."
+    },
+    {
+     "name": "ResourceScope",
+     "schema": "com.amazonaws.iam#workloadIdentityProviderScopeType",
+     "required": true,
+     "location": "body",
+     "docs": "The scope the provider was created at."
+    },
+    {
+     "name": "Scheme",
+     "schema": "com.amazonaws.iam#workloadIdentityProviderSchemeType",
+     "required": true,
+     "location": "body",
+     "docs": "The naming scheme of the identifiers minted under the provider. SPIFFE roots every identifier at the provider's domain, and NONE renders the path alone."
+    },
+    {
+     "name": "Description",
+     "schema": "com.amazonaws.iam#workloadIdentityProviderDescriptionType",
+     "location": "body",
+     "docs": "The description of the provider. Present only when the provider carries one."
+    },
+    {
+     "name": "WorkloadIdentityDomain",
+     "schema": "com.amazonaws.iam#WorkloadIdentityDomainType",
+     "location": "body",
+     "docs": "The rendered naming root of the provider. Present only when a domain is claimed."
+    },
+    {
+     "name": "CreateDate",
+     "schema": "com.amazonaws.iam#dateType",
+     "required": true,
+     "location": "body",
+     "docs": "The date and time, in ISO 8601 date-time format, when the provider was created."
+    }
+   ],
+   "docs": "Contains information about one workload identity provider. This data type is used as a response element in the ListWorkloadIdentityProviders operation.\n\nThe entry is trimmed for enumeration, so a principal that is granted the list operation does not thereby read every provider's full configuration. To read a provider whole, call GetWorkloadIdentityProvider."
+  },
+  "com.amazonaws.iam#WorkloadIdentityReplacementValueEntry": {
+   "id": "com.amazonaws.iam#WorkloadIdentityReplacementValueEntry",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Values",
+     "schema": "com.amazonaws.iam#workloadIdentityReplacementValueListType",
+     "required": true,
+     "location": "body",
+     "docs": "The values this entry supplies to the template definition.\n\nThe value is a list rather than a single string because a policy condition routinely takes several values."
+    }
+   ],
+   "docs": "Contains one entry of the ReplacementValues map of a WorkloadIdentityTemplateDefinitionType object."
+  },
+  "com.amazonaws.iam#WorkloadIdentityResourceScopeType": {
+   "id": "com.amazonaws.iam#WorkloadIdentityResourceScopeType",
+   "type": "enum",
+   "enum": [
+    "ACCOUNT",
+    "ORGANIZATION"
+   ],
+   "docs": "Contains the scope a workload identity or a workload identity template is created at. ACCOUNT is your account and ORGANIZATION is your organization."
+  },
+  "com.amazonaws.iam#WorkloadIdentityTemplateDefinitionType": {
+   "id": "com.amazonaws.iam#WorkloadIdentityTemplateDefinitionType",
+   "type": "structure",
+   "members": [
+    {
+     "name": "TemplateDefinitionArn",
+     "schema": "com.amazonaws.iam#arnType",
+     "required": true,
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the service-owned template definition to render from."
+    },
+    {
+     "name": "ReplacementValues",
+     "schema": "com.amazonaws.iam#mapStringWorkloadIdentityReplacementValueEntry",
+     "location": "body",
+     "docs": "The values the definition leaves open, keyed by the name the definition gives each one."
+    }
+   ],
+   "docs": "Names a service-owned template definition and carries only the values that definition leaves open.\n\nThis data type is used as a request parameter in the CreateWorkloadIdentityTemplate operation, where supplying it selects the template definition mode. In that mode the service renders PathPattern and AttestationPolicy from the definition, so you author neither.\n\nThere is no Tags member here. Tags are the request's top-level Tags parameter in both modes, as on every other create operation, so a definition carries only the values it leaves open and ReplacementValues is never a channel for tags."
+  },
+  "com.amazonaws.iam#WorkloadIdentityTemplateDeletionStatusType": {
+   "id": "com.amazonaws.iam#WorkloadIdentityTemplateDeletionStatusType",
+   "type": "enum",
+   "enum": [
+    "SUCCEEDED"
+   ],
+   "docs": "Contains the status of a workload identity template deletion, returned as Status by the DeleteWorkloadIdentityTemplate operation.\n\nThe deletion is synchronous, so SUCCEEDED is the only value a response can carry."
+  },
+  "com.amazonaws.iam#WorkloadIdentityTemplateNameType": {
+   "id": "com.amazonaws.iam#WorkloadIdentityTemplateNameType",
+   "type": "string",
+   "constraints": {
+    "minLength": 1,
+    "maxLength": 128,
+    "pattern": "^[A-Za-z0-9_-]+$"
+   },
+   "docs": "Contains the name of a workload identity template.\n\nThe name is the leaf of the template's own resource Amazon Resource Name (ARN), and it does not appear in any rendered workload identifier."
+  },
+  "com.amazonaws.iam#WorkloadIdentityTemplatePathPatternType": {
+   "id": "com.amazonaws.iam#WorkloadIdentityTemplatePathPatternType",
+   "type": "string",
+   "constraints": {
+    "minLength": 3,
+    "maxLength": 16384,
+    "pattern": "^(?=.*\\{)(?:\\{[A-Za-z0-9:/._-]+\\}|(?!\\.{1,2}(?:/|$))[A-Za-z0-9._-]+)(?:/(?:\\{[A-Za-z0-9:/._-]+\\}|(?!\\.{1,2}(?:/|$))[A-Za-z0-9._-]+))*$"
+   },
+   "docs": "Contains the pattern that a workload identity template renders workload identifiers from.\n\nThe value is slash-delimited segments with no leading slash, no trailing slash and no empty segment. Each segment is either a plain literal or exactly one whole placeholder, never a mix of the two, and at least one placeholder is required. A placeholder is an attestation context key wrapped in braces, spelled exactly as the condition key is spelled. For example:\n\n{aws:WorkloadAttestation/aws/eks/ClusterName}/prod/{aws:WorkloadAttestation/aws/eks/Namespace}\n\nA placeholder can contain slashes of its own, so you cannot find the number of segments in a pattern by splitting the value on the slash character. Every placeholder must name a context key that is known for its attestation source. IAM rejects the pattern when you write it if a key is unknown, or if a key resolves to the caller's identity rather than to something the workload proved. The maximum length is generous, because one service-qualified placeholder costs roughly 45 characters."
+  },
+  "com.amazonaws.iam#WorkloadIdentityTemplateSummary": {
+   "id": "com.amazonaws.iam#WorkloadIdentityTemplateSummary",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Name",
+     "schema": "com.amazonaws.iam#WorkloadIdentityTemplateNameType",
+     "required": true,
+     "location": "body",
+     "docs": "The name of the template, and the leaf of its own resource ARN."
+    },
+    {
+     "name": "Arn",
+     "schema": "com.amazonaws.iam#arnType",
+     "required": true,
+     "location": "body",
+     "docs": "The template's own Amazon Resource Name (ARN). For more information about ARNs, see Amazon Resource Names (ARNs) in the Amazon Web Services General Reference."
+    },
+    {
+     "name": "WorkloadIdentityProviderArn",
+     "schema": "com.amazonaws.iam#arnType",
+     "required": true,
+     "location": "body",
+     "docs": "The Amazon Resource Name (ARN) of the provider the template was created under."
+    },
+    {
+     "name": "ResourceScope",
+     "schema": "com.amazonaws.iam#WorkloadIdentityResourceScopeType",
+     "required": true,
+     "location": "body",
+     "docs": "The scope the template is stored at."
+    },
+    {
+     "name": "Description",
+     "schema": "com.amazonaws.iam#WorkloadIdentityDescriptionType",
+     "location": "body",
+     "docs": "The description of the template."
+    },
+    {
+     "name": "PathPrefix",
+     "schema": "com.amazonaws.iam#WorkloadIdentityPathPrefixType",
+     "location": "body",
+     "docs": "The namespace the pattern sits under."
+    },
+    {
+     "name": "PathPattern",
+     "schema": "com.amazonaws.iam#WorkloadIdentityTemplatePathPatternType",
+     "required": true,
+     "location": "body",
+     "docs": "The pattern that workload identifiers are rendered from."
+    },
+    {
+     "name": "CreateDate",
+     "schema": "com.amazonaws.iam#dateType",
+     "required": true,
+     "location": "body",
+     "docs": "The date and time, in ISO 8601 date-time format, when the template was created."
+    }
+   ],
+   "docs": "Contains information about one workload identity template, as the template appears on a ListWorkloadIdentityTemplates page.\n\nThe summary does not carry the attestation policy or the tags. Both are read through their own operations, GetWorkloadIdentityTemplateAttestationPolicy and ListWorkloadIdentityTemplateTags."
+  },
+  "com.amazonaws.iam#WorkloadIdentityX509OutboundSignerDetail": {
+   "id": "com.amazonaws.iam#WorkloadIdentityX509OutboundSignerDetail",
+   "type": "structure",
+   "members": [
+    {
+     "name": "Configuration",
+     "schema": "com.amazonaws.iam#WorkloadIdentityPrivateCa",
+     "location": "body",
+     "docs": "The certificate authority that you attached, read back."
+    },
+    {
+     "name": "Status",
+     "schema": "com.amazonaws.iam#workloadIdentityOutboundSignerStatusType",
+     "location": "body",
+     "docs": "The signer's status, which IAM derives from the signer's times rather than storing. For what each value means, see WorkloadIdentityOutboundSignerSummary."
+    },
+    {
+     "name": "StartSigningTime",
+     "schema": "com.amazonaws.iam#dateType",
+     "location": "body",
+     "docs": "The date and time, in ISO 8601 date-time format, when the signer begins or began signing."
+    },
+    {
+     "name": "EndSigningTime",
+     "schema": "com.amazonaws.iam#dateType",
+     "location": "body",
+     "docs": "The date and time, in ISO 8601 date-time format, when the signer stops or stopped signing. Absent while the signer has no scheduled end, which is the steady state. It is set once a rotation, a disable or a delete takes the signer out of service."
+    },
+    {
+     "name": "DiscoveryExpirationTime",
+     "schema": "com.amazonaws.iam#dateType",
+     "location": "body",
+     "docs": "The date and time, in ISO 8601 date-time format, when the signer's trust material stops being published. Absent while the trust material stays published. Once set, it is later than EndSigningTime, because the trust material outlives the signing window so that credentials the signer already issued keep verifying until they expire."
+    }
+   ],
+   "docs": "Contains the read-only form of one X.509 outbound signer, as reported in the X509 member of a WorkloadIdentityOutboundSigners object.\n\nThe times and the status say the same thing two ways. The times are authoritative, so you can always reconstruct the state by comparing them to the current time. Status is IAM's own reading of those times, so the common question of whether a signer is signing does not require the arithmetic."
+  },
   "com.amazonaws.iam#accessKeyIdType": {
    "id": "com.amazonaws.iam#accessKeyIdType",
    "type": "string",
@@ -11610,6 +13958,24 @@
     "maxLength": 255
    }
   },
+  "com.amazonaws.iam#contextProviderSourceKeyType": {
+   "id": "com.amazonaws.iam#contextProviderSourceKeyType",
+   "type": "string",
+   "constraints": {
+    "minLength": 1,
+    "maxLength": 128
+   },
+   "docs": "Contains a source key for a trusted identity propagation context provider. The value can be from 1 to 128 characters in length.\n\nThe key can contain only ASCII letters (A-Z, a-z), numbers (0-9), single spaces, and the following characters: _ . : / = + - @ #. It can't start or end with a space or contain two spaces in a row."
+  },
+  "com.amazonaws.iam#contextProviderTargetKeyType": {
+   "id": "com.amazonaws.iam#contextProviderTargetKeyType",
+   "type": "string",
+   "constraints": {
+    "minLength": 1,
+    "maxLength": 128
+   },
+   "docs": "Contains a target trusted context key for a trusted identity propagation context provider. The value can be from 1 to 128 characters in length.\n\nThe key can contain only ASCII letters (A-Z, a-z), numbers (0-9), single spaces, and the following characters: _ . : / = + - @ #. It can't start or end with a space or contain two spaces in a row."
+  },
   "com.amazonaws.iam#credentialAgeDays": {
    "id": "com.amazonaws.iam#credentialAgeDays",
    "type": "integer",
@@ -11764,6 +14130,23 @@
     "pattern": "^[\\w]+$"
    }
   },
+  "com.amazonaws.iam#identityCenterInstanceArnType": {
+   "id": "com.amazonaws.iam#identityCenterInstanceArnType",
+   "type": "string",
+   "constraints": {
+    "minLength": 10,
+    "maxLength": 1224
+   },
+   "docs": "Contains the Amazon Resource Name (ARN) of an IAM Identity Center instance. The value can be from 10 to 1224 characters in length.\n\nFor the format, see InstanceMetadata in the IAM Identity Center API Reference."
+  },
+  "com.amazonaws.iam#identityStoreArnType": {
+   "id": "com.amazonaws.iam#identityStoreArnType",
+   "type": "string",
+   "constraints": {
+    "minLength": 62,
+    "maxLength": 93
+   }
+  },
   "com.amazonaws.iam#inlinePolicyTemplateListType": {
    "id": "com.amazonaws.iam#inlinePolicyTemplateListType",
    "type": "list",
@@ -11825,6 +14208,16 @@
     "FAILED"
    ]
   },
+  "com.amazonaws.iam#keyDefinitionListType": {
+   "id": "com.amazonaws.iam#keyDefinitionListType",
+   "type": "list",
+   "element": "com.amazonaws.iam#ContextProviderKeyDefinition",
+   "constraints": {
+    "minLength": 0,
+    "maxLength": 10
+   },
+   "docs": "Contains a list of source-to-target key mappings for a trusted identity propagation context provider. The list can contain from 0 to 10 ContextProviderKeyDefinition values."
+  },
   "com.amazonaws.iam#keyPairMismatchMessage": {
    "id": "com.amazonaws.iam#keyPairMismatchMessage",
    "type": "string"
@@ -11884,6 +14277,17 @@
     "maxLength": 30
    }
   },
+  "com.amazonaws.iam#mapStringWorkloadIdentityReplacementValueEntry": {
+   "id": "com.amazonaws.iam#mapStringWorkloadIdentityReplacementValueEntry",
+   "type": "map",
+   "element": "com.amazonaws.iam#WorkloadIdentityReplacementValueEntry",
+   "key": "com.amazonaws.iam#stringType",
+   "constraints": {
+    "minLength": 0,
+    "maxLength": 30
+   },
+   "docs": "Contains the values you supply to a service-owned template definition, keyed by the name the definition gives each one.\n\nKeys are plain strings with no declared constraints, and each value is a WorkloadIdentityReplacementValueEntry object."
+  },
   "com.amazonaws.iam#markerType": {
    "id": "com.amazonaws.iam#markerType",
    "type": "string",
@@ -11908,6 +14312,15 @@
     "min": 1,
     "max": 1095
    }
+  },
+  "com.amazonaws.iam#maxSigninSessionDurationType": {
+   "id": "com.amazonaws.iam#maxSigninSessionDurationType",
+   "type": "integer",
+   "constraints": {
+    "min": 3600,
+    "max": 7776000
+   },
+   "docs": "A maximum sign-in session duration in seconds. Valid values range from 3600 through 7776000, inclusive. This type is distinct from roleMaxSessionDurationType."
   },
   "com.amazonaws.iam#mfaDeviceListType": {
    "id": "com.amazonaws.iam#mfaDeviceListType",
@@ -12560,6 +14973,15 @@
    "id": "com.amazonaws.iam#stringType",
    "type": "string"
   },
+  "com.amazonaws.iam#subjectTypeValueType": {
+   "id": "com.amazonaws.iam#subjectTypeValueType",
+   "type": "string",
+   "constraints": {
+    "minLength": 0,
+    "maxLength": 128
+   },
+   "docs": "Contains a static subject type value for a trusted identity propagation context provider, such as user or workload. The value can be from 0 to 128 characters in length. An empty value indicates that no static subject type is set."
+  },
   "com.amazonaws.iam#summaryContentType": {
    "id": "com.amazonaws.iam#summaryContentType",
    "type": "string",
@@ -12745,6 +15167,165 @@
    "constraints": {
     "minLength": 1,
     "pattern": "^[\\w+=,.@-]+$"
+   }
+  },
+  "com.amazonaws.iam#workloadIdentityCertificateAuthorityIdType": {
+   "id": "com.amazonaws.iam#workloadIdentityCertificateAuthorityIdType",
+   "type": "string",
+   "constraints": {
+    "minLength": 1,
+    "maxLength": 256,
+    "pattern": "^[a-zA-Z0-9_-]+$"
+   }
+  },
+  "com.amazonaws.iam#workloadIdentityJwtOutboundSignerListType": {
+   "id": "com.amazonaws.iam#workloadIdentityJwtOutboundSignerListType",
+   "type": "list",
+   "element": "com.amazonaws.iam#WorkloadIdentityJwtOutboundSignerDetail",
+   "constraints": {
+    "minLength": 0,
+    "maxLength": 10
+   }
+  },
+  "com.amazonaws.iam#workloadIdentityOutboundSignerDeletionStatusType": {
+   "id": "com.amazonaws.iam#workloadIdentityOutboundSignerDeletionStatusType",
+   "type": "enum",
+   "enum": [
+    "SUCCEEDED"
+   ]
+  },
+  "com.amazonaws.iam#workloadIdentityOutboundSignerStatusType": {
+   "id": "com.amazonaws.iam#workloadIdentityOutboundSignerStatusType",
+   "type": "enum",
+   "enum": [
+    "IN_TRANSITION",
+    "ACTIVE",
+    "VALIDATING",
+    "INACTIVE"
+   ]
+  },
+  "com.amazonaws.iam#workloadIdentityOutboundSignerSummaryListType": {
+   "id": "com.amazonaws.iam#workloadIdentityOutboundSignerSummaryListType",
+   "type": "list",
+   "element": "com.amazonaws.iam#WorkloadIdentityOutboundSignerSummary",
+   "constraints": {
+    "minLength": 0,
+    "maxLength": 1000
+   }
+  },
+  "com.amazonaws.iam#workloadIdentityOutboundSignerTypeType": {
+   "id": "com.amazonaws.iam#workloadIdentityOutboundSignerTypeType",
+   "type": "enum",
+   "enum": [
+    "X509",
+    "JWT"
+   ]
+  },
+  "com.amazonaws.iam#workloadIdentityProviderDescriptionType": {
+   "id": "com.amazonaws.iam#workloadIdentityProviderDescriptionType",
+   "type": "string",
+   "constraints": {
+    "minLength": 0,
+    "maxLength": 255,
+    "pattern": "^[\\u0009\\u000A\\u000D\\u0020-\\u007E\\u00A1-\\u00FF]*$"
+   },
+   "docs": "Contains the description of a workload identity provider."
+  },
+  "com.amazonaws.iam#workloadIdentityProviderListType": {
+   "id": "com.amazonaws.iam#workloadIdentityProviderListType",
+   "type": "list",
+   "element": "com.amazonaws.iam#WorkloadIdentityProviderListEntry",
+   "constraints": {
+    "minLength": 0,
+    "maxLength": 1000
+   },
+   "docs": "Contains a list of workload identity providers.\n\nThis data type is used as a response element in the ListWorkloadIdentityProviders operation."
+  },
+  "com.amazonaws.iam#workloadIdentityProviderNameType": {
+   "id": "com.amazonaws.iam#workloadIdentityProviderNameType",
+   "type": "string",
+   "constraints": {
+    "minLength": 1,
+    "maxLength": 128,
+    "pattern": "^[A-Za-z0-9_.-]+$"
+   },
+   "docs": "Contains the friendly name of a workload identity provider.\n\nThe name must be unique within the collection the provider is created in, and it becomes the resource name segment of the provider's Amazon Resource Name (ARN)."
+  },
+  "com.amazonaws.iam#workloadIdentityProviderSchemeType": {
+   "id": "com.amazonaws.iam#workloadIdentityProviderSchemeType",
+   "type": "enum",
+   "enum": [
+    "NONE",
+    "SPIFFE"
+   ],
+   "docs": "Contains the naming scheme of the identifiers minted under a workload identity provider.\n- SPIFFE – Renders the identifier in the form defined by SPIFFE (Secure Production Identity Framework For Everyone), an open standard for workload identity, rooted at the provider's WorkloadIdentityDomain.\n- NONE – Renders the path alone, with neither the spiffe:// prefix nor the domain."
+  },
+  "com.amazonaws.iam#workloadIdentityProviderScopeType": {
+   "id": "com.amazonaws.iam#workloadIdentityProviderScopeType",
+   "type": "enum",
+   "enum": [
+    "ACCOUNT",
+    "ORGANIZATION"
+   ],
+   "docs": "Contains the scope a workload identity provider is created at, which is fixed at creation. ACCOUNT is your account and ORGANIZATION is your organization."
+  },
+  "com.amazonaws.iam#workloadIdentityReplacementValueListType": {
+   "id": "com.amazonaws.iam#workloadIdentityReplacementValueListType",
+   "type": "list",
+   "element": "com.amazonaws.iam#stringType",
+   "constraints": {
+    "minLength": 1,
+    "maxLength": 20
+   },
+   "docs": "Contains the values that one entry of a template definition's ReplacementValues map supplies."
+  },
+  "com.amazonaws.iam#workloadIdentitySignerAlgorithmType": {
+   "id": "com.amazonaws.iam#workloadIdentitySignerAlgorithmType",
+   "type": "string",
+   "constraints": {
+    "minLength": 1,
+    "maxLength": 64,
+    "pattern": "^[A-Z0-9_]+$"
+   }
+  },
+  "com.amazonaws.iam#workloadIdentitySignerUriType": {
+   "id": "com.amazonaws.iam#workloadIdentitySignerUriType",
+   "type": "string",
+   "constraints": {
+    "minLength": 1,
+    "maxLength": 255
+   }
+  },
+  "com.amazonaws.iam#workloadIdentitySigningDelayInHoursType": {
+   "id": "com.amazonaws.iam#workloadIdentitySigningDelayInHoursType",
+   "type": "integer",
+   "constraints": {
+    "min": 1,
+    "max": 48
+   }
+  },
+  "com.amazonaws.iam#workloadIdentityTemplateFilterType": {
+   "id": "com.amazonaws.iam#workloadIdentityTemplateFilterType",
+   "type": "string",
+   "constraints": {
+    "minLength": 1,
+    "maxLength": 256
+   },
+   "docs": "Contains the filter expression of the ListWorkloadIdentityTemplates operation.\n\nThe only supported attribute is service_principal and the only supported filter type is =, so an expression reads service_principal = \"eks.amazonaws.com\". If you omit the filter, the list is not filtered. A filter that is present but blank is rejected."
+  },
+  "com.amazonaws.iam#workloadIdentityTemplateSummaryListType": {
+   "id": "com.amazonaws.iam#workloadIdentityTemplateSummaryListType",
+   "type": "list",
+   "element": "com.amazonaws.iam#WorkloadIdentityTemplateSummary",
+   "docs": "Contains a list of workload identity templates.\n\nThis data type is used as a response element in the ListWorkloadIdentityTemplates operation. The list itself carries no length bound. The size of a page is bounded by the MaxItems request parameter, which admits 1 to 1000."
+  },
+  "com.amazonaws.iam#workloadIdentityX509OutboundSignerListType": {
+   "id": "com.amazonaws.iam#workloadIdentityX509OutboundSignerListType",
+   "type": "list",
+   "element": "com.amazonaws.iam#WorkloadIdentityX509OutboundSignerDetail",
+   "constraints": {
+    "minLength": 0,
+    "maxLength": 10
    }
   }
  }
