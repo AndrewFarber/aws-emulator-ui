@@ -68,17 +68,17 @@ var Folders = map[model.ServiceID]string{
 
 // Paths within the source and a service folder.
 const (
-	servicesDir    = "services"
-	openIssuesDir  = "issues/things-that-do-not-work"
-	modelDir       = "smithy-model"
-	additionsFile  = "local-additions.json"
-	operationsDir  = "src/ops"
-	skippedFile    = "SKIPPED_STUBS.md"
-	stubMarker     = "SCAFFOLDED, NOT IMPLEMENTED"
-	operationTag   = "//! @op "
-	docLinePrefix  = "//!"
-	skippedPrefix  = "// SKIPPED: "
-	issueOperation = "## Operation"
+	servicesDir     = "services"
+	openIssuesDir   = "issues/things-that-do-not-work"
+	modelDir        = "smithy-model"
+	additionsPrefix = "local-additions"
+	operationsDir   = "src/ops"
+	skippedFile     = "SKIPPED_STUBS.md"
+	stubMarker      = "SCAFFOLDED, NOT IMPLEMENTED"
+	operationTag    = "//! @op "
+	docLinePrefix   = "//!"
+	skippedPrefix   = "// SKIPPED: "
+	issueOperation  = "## Operation"
 )
 
 // Input says where a release's source is and what it is.
@@ -143,7 +143,8 @@ func Extract(in Input) (Result, error) {
 }
 
 // loadModel reads a service folder's Smithy model and its local additions:
-// the release's own model, nothing else (rule 9).
+// the release's own model, nothing else (rule 9). The additions are every
+// local-additions*.json file, merged after the model in name order.
 func loadModel(folder string) (model.Service, error) {
 	dir := filepath.Join(folder, modelDir)
 	entries, err := os.ReadDir(dir)
@@ -151,7 +152,7 @@ func loadModel(folder string) (model.Service, error) {
 		return model.Service{}, fmt.Errorf("read the model: %w", err)
 	}
 	var documents [][]byte
-	var additions []byte
+	var additions [][]byte
 	for _, entry := range entries {
 		if entry.IsDir() || filepath.Ext(entry.Name()) != ".json" {
 			continue
@@ -160,18 +161,16 @@ func loadModel(folder string) (model.Service, error) {
 		if err != nil {
 			return model.Service{}, err
 		}
-		if entry.Name() == additionsFile {
-			additions = data
+		if strings.HasPrefix(entry.Name(), additionsPrefix) {
+			additions = append(additions, data)
 			continue
 		}
 		documents = append(documents, data)
 	}
 	if len(documents) != 1 {
-		return model.Service{}, fmt.Errorf("%s: want one model file besides %s, found %d", dir, additionsFile, len(documents))
+		return model.Service{}, fmt.Errorf("%s: want one model file besides %s*.json, found %d", dir, additionsPrefix, len(documents))
 	}
-	if additions != nil {
-		documents = append(documents, additions)
-	}
+	documents = append(documents, additions...)
 	return smithy.Load(awscloud.Cloud, documents...)
 }
 

@@ -139,6 +139,31 @@ func TestExtractCatalogAndModel(t *testing.T) {
 	}
 }
 
+func TestExtractMergesEveryLocalAdditionsFile(t *testing.T) {
+	useFixture(t)
+	source := t.TempDir()
+	copyTree(t, "testdata/source/services", filepath.Join(source, "services"))
+	more := filepath.Join(source, "services/service-thing/smithy-model/local-additions-input.json")
+	input := `{"smithy": "2.0", "shapes": {"example.thing#Input": {"type": "structure", "members": {
+		"Name": {"target": "example.thing#Name"}, "Size": {"target": "smithy.api#Integer"}}}}}`
+	if err := os.WriteFile(more, []byte(input), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	result, err := Extract(Input{Release: fixtureRelease, Source: source, Commit: "abc123"})
+	if err != nil {
+		t.Fatalf("Extract: %v", err)
+	}
+
+	schemas := result.Models[0].Schemas
+	if got := len(schemas["example.thing#Input"].Members); got != 2 {
+		t.Errorf("Input has %d members, want 2: local-additions-input.json wasn't merged", got)
+	}
+	if got := schemas["example.thing#Name"].Type; got != model.Enum {
+		t.Errorf("Name is %q: local-additions.json wasn't merged", got)
+	}
+}
+
 func TestExtractRefusesAHandlerTheModelLacks(t *testing.T) {
 	useFixture(t)
 	source := t.TempDir()
