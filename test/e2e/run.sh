@@ -117,11 +117,11 @@ fi
 account=$(aws sts get-caller-identity --query Account --output text)
 region=$(aws configure get region)
 echo "== cdk bootstrap aws://$account/$region"
-timeout "$TIMEOUT" cdk bootstrap "aws://$account/$region" --app "$app" \
-  >"$WORK/bootstrap.log" 2>&1 || {
+bootstrap=(timeout "$TIMEOUT" cdk bootstrap "aws://$account/$region" --app "$app")
+if ! "${bootstrap[@]}" >"$WORK/bootstrap.log" 2>&1; then
   tail -15 "$WORK/bootstrap.log"
   exit 1
-}
+fi
 
 echo "== cdk deploy"
 start=$SECONDS
