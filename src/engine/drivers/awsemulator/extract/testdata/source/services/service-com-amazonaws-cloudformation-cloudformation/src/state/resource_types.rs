@@ -10,6 +10,9 @@ pub const AWS_RESOURCE_TYPES: &[&str] = &[
     "AWS::S3::Bucket",
     "AWS::Lambda::Function",
     "AWS::Glue::Job",
-    "AWS::KMS::Key",
-    "AWS::Events::EventBus",
+    "AWS::AppConfig::Environment",
+    // Later releases list most entries as constants defined elsewhere; a comment
+    // naming one, such as NOT_RECOGNISED_BUT_NAMED, adds nothing.
+    KMS_KEY,
+    event_bridge::EVENTS_EVENT_BUS,
 ];

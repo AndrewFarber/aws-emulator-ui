@@ -1,6 +1,7 @@
 package extract
 
 import (
+	"fmt"
 	"io/fs"
 	"maps"
 	"os"
@@ -21,9 +22,14 @@ const cloudFormationState = "services/service-com-amazonaws-cloudformation-cloud
 
 var (
 	recognisedFile = filepath.Join(cloudFormationState, "resource_types.rs")
-	// dispatchFile holds provisioner_for, which matches each type the release
-	// creates, mostly by constants defined elsewhere under cloudFormationState.
-	dispatchFile = filepath.Join(cloudFormationState, "provisioner.rs")
+	// dispatchFiles are where a release may keep provisioner_for, which matches
+	// each type the release creates, mostly by constants defined elsewhere
+	// under cloudFormationState. Releases up to 1.0.1046 kept it in
+	// provisioner.rs; later ones in a file of its own.
+	dispatchFiles = []string{
+		filepath.Join(cloudFormationState, "provisioner.rs"),
+		filepath.Join(cloudFormationState, "provisioner", "provisioner_for.rs"),
+	}
 	// provisioningPaths are files and folders naming the types the release creates.
 	provisioningPaths = []string{
 		filepath.Join(cloudFormationState, "provisioner.rs"),
@@ -51,12 +57,15 @@ var (
 	// builtInList is the list of types CloudFormation serves itself.
 	builtInList = regexp.MustCompile(`BUILT_IN_RESOURCE_TYPES: &\[&str\] = &\[([^\]]*)\]`)
 	// stringConst is a string constant: const CDK_METADATA: &str = "AWS::CDK::Metadata";
-	stringConst = regexp.MustCompile(`const ([A-Z0-9_]+): &str = "([^"]*)"`)
+	// rustfmt may wrap a long one, putting its value on the next line.
+	stringConst = regexp.MustCompile(`const ([A-Z0-9_]+): &str =\s*"([^"]*)"`)
 	// provisionerFor is provisioner_for, up to its closing brace at the start of a line.
 	provisionerFor = regexp.MustCompile(`(?s)fn provisioner_for\(.*?\n\}`)
 	// constantName is a Rust constant's name, such as EVENTS_EVENT_BUS (after
 	// any module path: event_bridge::EVENTS_EVENT_BUS).
 	constantName = regexp.MustCompile(`\b[A-Z][A-Z0-9_]*\b`)
+	// lineComment is a Rust line comment, up to the end of its line.
+	lineComment = regexp.MustCompile(`//[^\n]*`)
 	// customIssue is an issue title about custom resources.
 	customIssue = regexp.MustCompile(`(?i)custom resource|custom::|custom_resources|customresource`)
 )
@@ -79,21 +88,28 @@ func readResourceTypes(source string, issues []issueSummary) ([]catalog.Resource
 	if err != nil {
 		return nil, err
 	}
+	// Later releases name most types by constants defined anywhere under
+	// cloudFormationState, rather than as strings.
+	constants, err := typeConstantsUnder(filepath.Join(source, cloudFormationState))
+	if err != nil {
+		return nil, err
+	}
+
 	recognised := map[string]bool{}
 	if list := awsResourceTypes.FindStringSubmatch(string(recognisedSource)); list != nil {
-		recognised = literals(list[1])
+		recognised = namedTypes(list[1], constants)
 	}
 	builtIn := builtInTypes(string(recognisedSource))
 
 	provisioned := map[string]bool{}
 	for _, path := range provisioningPaths {
-		found, err := literalsUnder(filepath.Join(source, path))
+		found, err := namedTypesUnder(filepath.Join(source, path), constants)
 		if err != nil {
 			return nil, err
 		}
 		maps.Copy(provisioned, found)
 	}
-	dispatched, err := dispatchedTypes(source)
+	dispatched, err := dispatchedTypes(source, constants)
 	if err != nil {
 		return nil, err
 	}
@@ -145,9 +161,22 @@ func literals(source string) map[string]bool {
 	return found
 }
 
-// literalsUnder returns the resource types written in a Rust file, or in
+// namedTypes returns the resource types Rust code names, as strings or as
+// the constants given. Names in its line comments don't count.
+func namedTypes(code string, constants map[string][]string) map[string]bool {
+	withoutComments := lineComment.ReplaceAllString(code, "")
+	found := literals(withoutComments)
+	for _, name := range constantName.FindAllString(withoutComments, -1) {
+		for _, resourceType := range constants[name] {
+			found[resourceType] = true
+		}
+	}
+	return found
+}
+
+// namedTypesUnder returns the resource types named in a Rust file, or in
 // every Rust file under a folder. A path that isn't there names none.
-func literalsUnder(path string) (map[string]bool, error) {
+func namedTypesUnder(path string, constants map[string][]string) (map[string]bool, error) {
 	found := map[string]bool{}
 	err := filepath.WalkDir(path, func(file string, entry fs.DirEntry, err error) error {
 		if os.IsNotExist(err) {
@@ -163,7 +192,7 @@ func literalsUnder(path string) (map[string]bool, error) {
 		if err != nil {
 			return err
 		}
-		maps.Copy(found, literals(string(data)))
+		maps.Copy(found, namedTypes(string(data), constants))
 		return nil
 	})
 	return found, err
@@ -221,31 +250,32 @@ func SourcePaths() []string {
 }
 
 // dispatchedTypes returns the types provisioner_for matches by constant,
-// each resolved through the constants defined under cloudFormationState.
-// Without the file or the function, it returns none.
-func dispatchedTypes(source string) (map[string]bool, error) {
-	found := map[string]bool{}
-	dispatch, err := os.ReadFile(filepath.Join(source, dispatchFile)) //nolint:gosec // a file in the source checkout being extracted
-	if os.IsNotExist(err) {
-		return found, nil
-	}
+// each resolved through the constants given. It fails when no dispatch file holds the function: every type the release
+// creates would otherwise read as declared-only.
+func dispatchedTypes(source string, constants map[string][]string) (map[string]bool, error) {
+	body, err := provisionerForBody(source)
 	if err != nil {
 		return nil, err
 	}
-	body := provisionerFor.Find(dispatch)
-	if body == nil {
-		return found, nil
-	}
-	constants, err := typeConstantsUnder(filepath.Join(source, cloudFormationState))
-	if err != nil {
-		return nil, err
-	}
-	for _, name := range constantName.FindAllString(string(body), -1) {
-		for _, resourceType := range constants[name] {
-			found[resourceType] = true
+	return namedTypes(string(body), constants), nil
+}
+
+// provisionerForBody returns provisioner_for from the first dispatch file
+// that holds it.
+func provisionerForBody(source string) ([]byte, error) {
+	for _, path := range dispatchFiles {
+		dispatch, err := os.ReadFile(filepath.Join(source, path)) //nolint:gosec // a file in the source checkout being extracted
+		if os.IsNotExist(err) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		if body := provisionerFor.Find(dispatch); body != nil {
+			return body, nil
 		}
 	}
-	return found, nil
+	return nil, fmt.Errorf("provisioner_for not found in any of %v", dispatchFiles)
 }
 
 // typeConstantsUnder returns the resource types each string constant names
