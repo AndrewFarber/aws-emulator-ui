@@ -565,28 +565,298 @@ rm -rf "$tmp"
 
 ## Plan
 
-Waiting on Andrew's sign-off of the research.
-
 ### Operations
 
-<The operations the console calls, by tier, each with the page that calls it. Out of scope,
-each with why.>
+Everything goes through `sdkCall` from the renderer, typed with the `XRay` namespace that
+`src/engine/src/sdk.ts` already exports. Nothing needs the engine: no operation the console calls
+streams, takes a file or signs anything, so there is no **engine** mark below and no new
+protocol method. Pages are named as in layout A; layouts B and C put the same calls on other
+pages (see Layouts).
+
+**Core**
+
+| Operation | Page | For |
+| --- | --- | --- |
+| PutTraceSegments | Traces | already there; gains presets and pasted documents (below) |
+| GetTraceSummaries | Traces, Groups | already there (the list, polled); gains more (below) |
+| BatchGetTraces | A trace | already there (the timeline); gains a segment panel by kind |
+| GetTraceGraph | A trace | already there (the trace's services as a table) |
+| GetServiceGraph | Traces | new: "Services in this range" (below) |
+
+- PutTraceSegments: "Send a test trace" gains presets that cross two services, annotations, a
+  user and an exception, and a tab to paste segment documents, listing each rejected one's
+  error code and message.
+- GetTraceSummaries: the list gains columns from what summaries carry, click to filter and a
+  group picker; on Groups, "Try it" counts the traces a filter expression matches.
+- GetServiceGraph: a table of every service and its calls across the list's time range and
+  group; a row adds `service("…")` to the filter.
+
+**Common**
+
+| Operation | Page | For |
+| --- | --- | --- |
+| GetGroups | Groups; Traces | new: the list of groups; the group picker |
+| CreateGroup | Groups | new: create (name, expression, insights, tags); clone |
+| UpdateGroup | Groups | new: edit the filter expression and insights |
+| DeleteGroup | Groups | new: delete, not the Default group |
+| GetSamplingRules | Sampling rules | new: every rule, in priority order |
+| CreateSamplingRule | Sampling rules | new: create |
+| UpdateSamplingRule | Sampling rules | new: edit; the Default rule's reservoir and rate only |
+| DeleteSamplingRule | Sampling rules | new: delete, not the Default rule |
+| GetSamplingStatisticSummaries | Sampling rules | new: matched, sampled, borrowed; polled |
+| GetTraceSegmentDestination | Traces | already there (the destination card) |
+| UpdateTraceSegmentDestination | Traces | new: switch to X-Ray or CloudWatch Logs |
+| ListTagsForResource | Groups, Sampling rules | new: tags in the edit dialogs |
+| TagResource, UntagResource | Groups, Sampling rules | new: save changed tags |
+| GetTimeSeriesServiceStatistics | Trace map (B only) | one service's statistics over time |
+
+GetGroup isn't called: GetGroups returns every field the Groups page shows.
+
+**Left out**, reachable from the generic console and the catalog (ontology rule 12):
+
+- Insights (`GetInsight`, `GetInsightSummaries`, `GetInsightEvents`, `GetInsightImpactGraph`):
+  they need X-Ray's anomaly detection over time, which means little on a local instance. A
+  group's insights switch is still set. Whether `GetInsightSummaries` even answers waits on the
+  probe's Insights check.
+- `GetEncryptionConfig`, `PutEncryptionConfig`: rare locally, and its status may change on its
+  own (probe: "Encryption config with a KMS key").
+- Resource policies (`PutResourcePolicy`, `ListResourcePolicies`, `DeleteResourcePolicy`): they
+  grant other services and accounts access, which a local instance doesn't check.
+- `GetIndexingRules`, `UpdateIndexingRule`: rare beyond the Default rule; they matter only
+  with Transaction Search.
+- Trace retrieval (`StartTraceRetrieval`, `ListRetrievedTraces`, `GetRetrievedTracesGraph`,
+  `CancelTraceRetrieval`): Transaction Search over a log group; rare locally, and whether
+  segments reach `aws/spans` at all waits on the probe's destination check.
+- `PutTelemetryRecords`, `GetSamplingTargets`: the daemon's and the SDKs' own calls, not a
+  person's.
+- `GetTraceSummaries`' `TimeRangeType` and `Sampling` members: rare; the list keeps the
+  default (by trace ID, every trace). The probe's "TimeRangeType Event and Service" check says
+  whether they would work.
+- Comparing two traces (Jaeger): rare locally.
 
 ### Workflows
 
-<Each as: the person wants to <goal>: <steps> (<operations>), on <page>.>
+- See the trace their code just produced: the list polls every 5 seconds (already there);
+  open the newest trace; choose a segment; read its overview, annotations and metadata in the
+  segment panel (GetTraceSummaries, BatchGetTraces), on Traces and a trace. **Polls.**
+- Find why a request failed or was slow: pick an example such as `fault` or
+  `responsetime > 1`, or click a row's URL, status, user or service to add it to the filter;
+  open a trace; read the subsegment that threw on the panel's Exceptions tab, with its stack
+  (GetTraceSummaries, BatchGetTraces), on Traces and a trace.
+- Open a trace by ID: type an X-Ray (`1-…-…`) or W3C (32 hex digits) trace ID into the filter
+  field; it opens that trace instead of filtering (BatchGetTraces), on Traces.
+- Check segment documents: "Send a test trace", tab "Paste documents", one JSON document per
+  line or a JSON array; each document X-Ray rejects is listed with its error code and message;
+  the rest link to their traces (PutTraceSegments), on Traces. Whether in-progress segments
+  merge waits on the probe's "Complete the in-progress segment" check.
+- Inspect what a stack created: open Groups and Sampling rules, read each filter expression and
+  field; on a group, "View traces" opens Traces filtered by it (GetGroups, GetSamplingRules,
+  GetTraceSummaries), on Groups and Sampling rules. Whether `group.name = "…"` filters at all
+  waits on the probe's Groups check; if not, the picker applies the group's own expression.
+- Try a group's filter expression before saving: "Try it" in the create or edit dialog counts
+  the traces it matches in the last 15 minutes and shows X-Ray's error for an invalid one
+  (GetTraceSummaries), on Groups.
+- See how services call each other: "Services in this range" on Traces lists each service with
+  its requests, errors, faults and the services it calls; a row adds `service("…")`, a call
+  adds `edge("…", "…")` (GetServiceGraph), on Traces. Whether the statistics are filled in waits
+  on the probe's "GetServiceGraph over the window" check.
+- Seed test data: "Send a test trace" with a preset (one service, two services calling each
+  other, a fault with an exception, a throttle, an in-progress segment), annotations and a user
+  (PutTraceSegments), on Traces.
+- Tune sampling: create or edit a rule (priority, reservoir, rate as a percentage, matchers,
+  attributes, tags); read what each rule matched and sampled, polled every 10 seconds
+  (CreateSamplingRule, UpdateSamplingRule, GetSamplingStatisticSummaries), on Sampling rules.
+  **Polls.** Whether the statistics ever move without an SDK reporting to the instance waits on
+  the probe's "Sampling rules" check; if they don't, the columns show only what X-Ray returns.
+- Reset: delete groups and sampling rules they made (DeleteGroup, DeleteSamplingRule), on
+  Groups and Sampling rules. **Destructive**: each confirms first, naming the group or rule;
+  neither Default can be deleted (the button isn't offered; probe checks the emulator refuses
+  too). Traces can't be deleted, so "Hide earlier traces" sets the list's start to now (held in
+  the URL, `?since=`), and "Pause" stops polling while reading; neither deletes anything.
+- Try Transaction Search: switch the destination to CloudWatch Logs, which confirms first,
+  since every later segment goes there; the card polls while its status is `PENDING`, then links
+  to the `aws/spans` log group in the CloudWatch Logs console (UpdateTraceSegmentDestination,
+  GetTraceSegmentDestination), on Traces. **Polls.** Whether the status passes through
+  `PENDING` and whether spans reach the log group wait on the probe's destination check.
 
 ### Layouts
 
-<2 to 5 options. Each: its pages and routes, the left panel's page labels, an ASCII sketch of
-the main page, which workflows it serves well and badly, the existing console it resembles,
-and its rough size. Mark the recommended one.>
+Every layout moves Traces from `/xray` to `/xray/traces`, and a trace from `/xray/$trace` to
+`/xray/traces/$trace`. The left panel marks a page current for every route under its path
+(`isUnder`), so with Traces at `/xray` it would stay current on every other X-Ray page. `/xray`
+redirects to `/xray/traces`, so nothing that links there breaks. The smoke test opens X-Ray by
+its left-panel label and finds pages by heading, so its steps keep working; its list of X-Ray's
+pages gains the new labels.
+
+**A. Today's pages, extended, with Groups and Sampling rules (recommended).** Pages: Traces
+(`/xray/traces`), a trace (`/xray/traces/$trace`), Groups (`/xray/groups`), Sampling rules
+(`/xray/sampling-rules`). Left panel: Traces, Groups, Sampling rules.
+
+Traces keeps its card, filter and table, and gains: a group picker; an Examples menu of filter
+expressions; a trace ID typed into the field opens it; X-Ray's error under the field for an
+invalid expression, with the last list kept; Pause and "Hide earlier traces"; columns for
+services, user and a partial badge, and badges a click adds to the filter; "Services in this
+range" (a collapsible table from GetServiceGraph); the destination editable. "Send a test trace"
+gains presets, annotations, a user and a "Paste documents" tab.
+
+```
+X-Ray > Traces
+Traces                                           [Pause] [Hide earlier traces] [Send a test trace]
+Segments go to X-Ray · ACTIVE                                                [Change destination]
+Group [All traces v]  Filter [fault AND service("payments")        ] [Examples v] [Run]
+Last [15 minutes v]                                    3 traces since 10:02 (earlier ones hidden)
++----------------------------------------------------------------------------------------------+
+| Trace ID              Started   Duration  Request               Status  Services     Outcome |
+| 1-6762a1f0-8c3e…      10:04:12  0.80 s    POST /cart            500     checkout     Fault   |
+|                                           [http.url]            [500]   [payments]  [user]   |
+| 1-6762a1d2-11ab…      10:03:40  0.10 s    GET /health           429     checkout     Throttle|
++----------------------------------------------------------------------------------------------+
+> Services in this range (2)
+  checkout   3 requests · 2 faults · calls payments (1, 0.40 s)
+```
+
+A trace keeps its timeline and its services table; choosing a span opens a panel beside the
+timeline with tabs Overview (name, IDs, times, status, HTTP, user), Annotations (each with "Add
+to filter"), Metadata, AWS call (operation, table, queue or function, request ID; a link to
+Slipwork's console for that service where one exists), SQL, Exceptions (message, type, stack),
+and JSON. Tabs with nothing to show are hidden. The tab is named "AWS call", not AWS's
+"Resources", since the ontology bars unqualified "resource".
+
+```
+X-Ray > Traces > 1-6762a1f0-8c3e…
+1-6762a1f0-8c3e5d41a9b0c2e7f1d3a6b8                     0.80 s · POST /cart · 500 · Fault
++----------------------------------------------+ +---------------------------------------+
+| checkout     |##########################| 0.80 | | checkout · segment                    |
+|   payments   |  ################|         0.50 | | Overview|Annotations|Exceptions|JSON  |
+|   DynamoDB   |                   ###|     0.10 | |                                       |
+| payments     |   ############|            0.40 | | boom (Error)                          |
+|                                              | |   at charge (pay.js:42)               |
+|                                              | |   at handler (index.js:7)             |
++----------------------------------------------+ +---------------------------------------+
+Services in this trace
+  checkout   1 request · 1 fault · calls payments (1, 0.40 s), DynamoDB (1, 0.10 s)
+```
+
+Groups is a table (name, filter expression, insights, notifications, ARN with a copy button)
+with Create group, and per row Edit, Clone, View traces and Delete. Sampling rules is a table
+in priority order (name, priority, reservoir, rate, service, host, method, URL path, and
+matched, sampled and borrowed), with Create rule, and per row Edit and Delete.
+
+```
+X-Ray > Groups
+Groups                                                                          [Create group]
++----------------------------------------------------------------------------------------------+
+| Name           Filter expression          Insights  Notifications                            |
+| Default        (every trace)              off       off            [View traces] [Edit]      |
+| probe-faults   fault OR throttle          on        off            [View traces] [Edit] [...]|
++----------------------------------------------------------------------------------------------+
+```
+
+Serves: see the newest trace, find a failure, check documents, seed, inspect what a stack made,
+reset, and Transaction Search, each from a page the person already knows. Awkward: the map
+across traces is a table, not a picture; moving from one trace to the next means going back to
+the list. Resembles today's X-Ray console, IAM's top-level pages with dialogs, S3's object
+panel (a plain aside, no drawer) and its tags editor. About 12 new files (segment panel and its
+tabs, filter helpers with their tests, groups page and dialogs, sampling rules page and
+dialogs) and 6 changed. Needs nothing that doesn't exist yet.
+
+**B. Trace map first, as CloudWatch's X-Ray pages.** Pages: Trace map (`/xray/map`), Traces
+(`/xray/traces`), a trace (`/xray/traces/$trace`), Groups, Sampling rules (as in A). Left panel:
+Trace map, Traces, Groups, Sampling rules.
+
+The Trace map is a picture of every service across a time range and group (GetServiceGraph):
+nodes in columns by their depth from the clients that call in, edges as arrows, each node's
+ring colored by its share of faults, errors and throttles. Choosing a node or an edge opens a
+panel: requests, faults, errors, throttles, average latency, the response time histogram as
+bars, a chart over time (GetTimeSeriesServiceStatistics, drawn as CloudWatch's metric chart
+is), and View traces, which opens Traces filtered by `service("…")` or `edge("…", "…")`. A
+trace's page draws its own map the same way above its timeline (GetTraceGraph). Everything
+else is as in A, without the "Services in this range" table.
+
+```
+X-Ray > Trace map
+Trace map                                      Group [All traces v]  Last [15 minutes v]
++-------------------------------------------------------------+ +--------------------------+
+|                                                             | | payments                 |
+|   ( client ) ----> ( checkout ) ----> ( payments )          | | 3 requests · 1 fault     |
+|                         |              (red 33%)            | | avg 0.40 s               |
+|                         +---------> [ DynamoDB orders ]     | | |#  ##  #|  latency      |
+|                                                             | | [View traces]            |
++-------------------------------------------------------------+ +--------------------------+
+```
+
+Serves the service map well, and matches what AWS's documentation shows. Awkward: it rests on
+the probe's least certain checks (whether GetServiceGraph and GetTimeSeriesServiceStatistics
+return edges and statistics at all, and an inferred node for an `aws` subsegment); with empty
+statistics the first page shows bare boxes. Drawing a graph is new work: a hand-written layered
+layout in SVG, like `features/cloudwatch/metric-chart.tsx`, fine for the few services a local
+stack has; a layout library (elkjs, dagre) would be a new npm package, so this plan doesn't
+propose one. Resembles CloudWatch's metric chart and IAM's top-level pages. About 18 new files.
+
+**C. One explorer page, as Jaeger and Azure.** Pages: Traces (`/xray/traces`, with the chosen
+trace in `?trace=`), a trace's full page (`/xray/traces/$trace`, linked "Open full page"),
+Settings (`/xray/settings`, tabs Groups, Sampling rules and Segment destination). Left panel:
+Traces, Settings.
+
+Traces draws every listed trace as a point (start time against duration, colored by outcome)
+above the list; choosing a point or a row opens the trace on the right, its timeline above the
+segment panel; dragging across the chart narrows the filter with `duration >= … AND
+duration <= …`. Settings follows CloudWatch's own Settings, which holds groups and sampling
+rules.
+
+```
+X-Ray > Traces
+Traces                                                      [Pause] [Send a test trace]
+Group [All v]  Filter [fault                          ] [Examples v]  Last [15 min v]
+ dur |      .        x                                          (x fault, . ok)
+ 1 s |  .     .   .      x     .
+     +------------------------------------------------------ time
++-------------------------------+ +--------------------------------------------------+
+| 1-6762a1f0…  10:04  0.80 s  x | | 1-6762a1f0…  POST /cart · 500   [Open full page] |
+| 1-6762a1d2…  10:03  0.10 s    | | checkout   |###############|                   |
+| 1-6762a1c9…  10:03  0.20 s    | |   payments    |########|                       |
+|                               | | Overview|Annotations|Exceptions|JSON             |
++-------------------------------+ +--------------------------------------------------+
+```
+
+Serves finding a failure and moving from trace to trace (the next one is a click away), and the
+duration chart spots outliers. Awkward: the timeline gets half the width; groups and sampling
+rules, which a stack creates, sit one tab deeper behind "Settings"; the destination moves off
+Traces. Resembles S3's objects with their panel and CloudWatch's metric chart. About 15 new
+files, with the most changes to today's Traces page.
+
+Recommended: **A**. It keeps today's pages and the smoke test's steps, answers eight of the nine
+use cases fully and the ninth (the service map) as a table, uses patterns Slipwork already has,
+and needs no new component, package or protocol method. B's picture of the map rests on probe
+checks that haven't run; it can be added as a page later, once the probe shows GetServiceGraph
+returns edges and statistics.
+
+### Needs permission
+
+- No new `@aws-sdk/client-*` package: `@aws-sdk/client-xray` (3.1184.0) is already an engine
+  dev dependency, and `src/engine/src/sdk.ts` already exports its `XRay` namespace.
+- No new npm, Python or Nix dependency in any layout. Layout B draws its graph by hand in SVG;
+  a graph layout library would need asking first, and this plan proposes none.
+- No shadcn component to add: tabs, dialog, alert-dialog, dropdown-menu, select, switch,
+  table, badge and textarea already exist in `components/ui/`.
+- No new protocol method: every call goes through `sdkCall`.
+- No new ontology term or rule. Segment, subsegment, annotation, metadata, filter expression,
+  group, sampling rule, reservoir, trace map and segment destination are X-Ray's own words. The
+  segment panel's "AWS call" tab avoids AWS's "Resources", which the ontology bars unqualified.
+- Not a permission, but worth knowing: layout A reuses S3's tags editor
+  (`features/s3/pairs-editor.tsx`), which would move to `components/` so both consoles share it.
 
 ### Decision
 
-<The layout chosen, any changes asked for, and the date. New terms or rules the ontology
-needed, and whether they were approved. The `@aws-sdk/client-*` package, and whether adding
-it was approved.>
+2026-12-18: Andrew approved the research. Layout: not chosen yet; waiting on Andrew.
+
+Open questions for Andrew:
+
+- Which layout: A, B or C, or A now with B's Trace map page once the probe has run?
+- Is moving Traces to `/xray/traces` (with `/xray` redirecting there) fine?
+- May S3's tags editor move to `components/` so X-Ray's groups and rules can share it?
+- Should the plan wait for the probe, since group filtering, sampling statistics and the
+  destination's status all rest on checks that haven't run?
 
 ## Build
 
