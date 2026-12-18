@@ -1,6 +1,6 @@
 # SQS console (`sqs`)
 
-Status: plan
+Status: build
 Release: 1.0.1296 · Category: Application Integration · Custom console: Queues (`/sqs`: name,
 URL, create, delete) and a queue's page (`/sqs/$queue`: counts, send, purge, show or receive up
 to 10 messages, delete one)
@@ -780,21 +780,80 @@ counts cover watching a flow without C's or D's moves.
 
 2026-12-18: Andrew approved the research. Layout: not chosen yet; waiting on Andrew.
 
-Open questions for Andrew:
+2026-12-18: Andrew chose the recommended layouts for this console and four others ("Build with
+those", 18:23 UTC). Layout: **B**, a queue's page with tabs. The smaller open questions were
+settled with the safer choice, as the session that started the build told him it would:
 
-- Which layout: A, B (recommended), C or D?
-- Queues polls one GetQueueAttributes per queue every 5 s; should it stop polling above some
-  number of queues (say 50) and refresh by hand instead?
-- How many messages should "Show messages" read at most: 10 as today, or up to 100?
-- On a queue with a dead-letter queue, where each show counts as a receive: warn, or show only
-  10?
-- On FIFO without content-based deduplication, generate a deduplication ID when left empty?
-- Should the plan wait for the probe, or go ahead and adjust in Build where the probe differs?
+- The Queues page polls its queues' counts (one GetQueueAttributes per queue every 5 s) only
+  while it lists 50 queues or fewer; above that, counts load when the person asks (Load counts,
+  then Refresh counts). A filter that brings the list to 50 or fewer polls again.
+- "Show messages" reads at most 10 messages per press, as one ReceiveMessage does. On a queue
+  with a dead-letter queue the Messages tab warns that each read counts as a receive and can
+  move messages to the dead-letter queue (it names the queue and `maxReceiveCount`).
+- On a FIFO queue without content-based deduplication, a deduplication ID left empty is
+  generated: the send dialog shows the ID it will use, and the result's toast shows the one
+  sent. With content-based deduplication the field stays optional and nothing is generated.
+- Build doesn't wait for the probe. The probe in the Research section stays a check to run
+  before merging; where it differs, the next iteration adjusts.
+
+No new package, component, protocol method or ontology term.
 
 ## Build
 
-<Files added and changed, the smoke test's step, the checks run and their results, and what's
-left for the next iteration.>
+2026-12-18, layout B. Files under `src/frontend/`:
+
+- Added: `src/api/sqs/send.ts` (message attributes, deduplication IDs, copies in batches of 10,
+  batch failures), `src/api/sqs/settings.ts` (the settings form, its checks, the attributes
+  CreateQueue and SetQueueAttributes take, only what changed, tag changes);
+  `src/features/sqs/`: `queue-tabs.ts` (the tabs and `?tab=`), `queue-list.ts` (the filter, the
+  50-queue poll limit, dead-letter sources from the attributes the list has), `labels.ts`
+  (durations and sizes), `messages-tab.tsx` (Show messages, Receive as a consumer with a wait,
+  the compact list with checkboxes, Delete chosen), `message-panel.tsx` (body as indented JSON,
+  message attributes and details apart, Make visible, Delete), `resend-dialog.tsx` (Send again to
+  this or another queue, Move), `attribute-rows.tsx`, `settings-tab.tsx` (read-only groups),
+  `settings-fields.tsx` (shared by Create queue and Edit settings), `edit-settings-dialog.tsx`,
+  `dead-letter-tab.tsx` (its dead-letter queue, its sources, the latest redrive with Cancel),
+  `redrive-dialog.tsx` (to the sources or one queue, with a velocity), `consumers-tab.tsx`
+  (Lambda's event source mappings on the queue, SNS's sqs subscriptions to it), `tags-tab.tsx`;
+  `test/sqs-console.test.ts` (28 tests).
+- Changed: `src/api/sqs/client.ts` (every call of the plan, Lambda's ListEventSourceMappings and
+  SNS's ListSubscriptions included), `src/api/sqs/map.ts` (new mappers beside the old ones, which
+  `test/sqs-map.test.ts` still tests unchanged), `src/api/sqs/queries.ts`;
+  `src/features/sqs/queue-page.tsx` (header with copy buttons, Purge, Edit settings, Delete
+  queue; counts; the five tabs), `queues-page.tsx` (filter, FIFO badge, counts, dead-letter
+  column, copy, Purge and Delete per row), `create-queue-dialog.tsx` (settings, a dead-letter
+  queue, tags), `send-message-dialog.tsx` (attributes, deduplication ID, copies).
+- Shared files, left to the session that commits (exact edits in `/tmp/sqs/shared-edits.md`):
+  `src/frontend/src/router.tsx` (`validateSearch: queueSearch` on `/sqs/$queue`) and
+  `src/desktop/test/smoke.mjs`. `features/service-views.ts` needs no change: the left panel
+  still lists Queues only.
+- Smoke step (replacing the SQS one): create `smoke-queue`, send a message with a message
+  attribute, Show messages (still available, counts 1 and 0), open it in the panel and see the
+  attribute, delete it (`8-sqs`); create `smoke-dlq`, set it as `smoke-queue`'s dead-letter queue
+  through Edit settings, see it on Settings (`8-sqs-settings`) and the warning on Messages, add a
+  tag, follow the dead-letter link and see `smoke-queue` among its sources with Redrive
+  (`8-sqs-dead-letter`), and on Queues see `smoke-dlq` marked "for smoke-queue"
+  (`8-sqs-queues`). `smoke-queue` is still created before any other queue, as CloudTrail's step
+  expects, and keeps the default 10 receives, so the later steps' shows don't move messages.
+
+Checks: none ran in this session (no node_modules, and the Nix dev shell can't download the
+emulator), except `node --test` on the UI's unit tests, which passes (445 tests, 28 of them
+new); nothing was type-checked, linted or formatted. To run on Andrew's machine: just verify,
+just smoke-desktop 9483 and its screenshots, just check, and the probe in the Research section.
+
+Left for the next iteration:
+
+- Run the probe, then adjust: drop the `ChangeMessageVisibilityBatch` after Show messages if
+  1.0.1296 honours a visibility timeout of 0; check message move tasks (the likeliest to be
+  thin), how `RedrivePolicy` reads back, the URL's host, and `MaximumMessageSize`'s default.
+- Show messages past 10 (hide each batch briefly, then make all visible), if the probe shows
+  it's safe; today it reads one batch.
+- Create queue doesn't offer the access policy, redrive allow policy or encryption; Edit settings
+  has both policies; encryption, KMS and high-throughput FIFO are shown, not edited (as planned).
+- EventBridge rules sending to the queue (`ListRuleNamesByTarget`, one bus at a time).
+- Tags reuse S3's `PairsEditor` and `pairsProblem` from `features/s3/`: move them to
+  `src/components/` in a change of their own (the plan's "may move").
+- The Settings tab has no Edit button of its own; the header's Edit settings serves it.
 
 ## Iterations
 
