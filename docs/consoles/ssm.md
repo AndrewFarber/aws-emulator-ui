@@ -1,9 +1,12 @@
 # Parameter Store console (`ssm`)
 
-Status: plan
-Release: 1.0.1296 · Category: Management & Governance · Custom console: Parameters (`/ssm`):
-the parameters filtered by a name prefix, one in a side panel (`?name=`) with its value
-(SecureString hidden until Reveal), details and history; create, edit value, delete
+Status: build
+Release: 1.0.1296 · Category: Management & Governance · Custom console: Parameters (`/ssm`),
+headed Parameter Store: browsed by path (`?path=`), with values in the list and a search over
+every name; one parameter in a side panel (`?name=`) with its value (SecureString hidden until
+Reveal), what to copy, details, history with labels and Restore, and tags; create (full form),
+duplicate, edit, paste parameters, read a path as code does, and delete one, the ticked ones or
+everything under a path
 
 ## Research
 
@@ -695,20 +698,87 @@ small for the history.
 
 ### Decision
 
-2026-12-18: Andrew approved the research. Layout: not chosen yet; waiting on Andrew.
+2026-12-18: Andrew approved the research. Layout: **B, browse by path**, the recommended one;
+Andrew chose it ("Build with those", 2026-12-18 18:23 UTC). The smaller open questions were
+settled with the safer choice, as the session told him before he said to build:
 
-Open questions for Andrew:
+- The left panel keeps the service label "SSM" and its page "Parameters", so the smoke test's
+  service list stays as it is; the page's heading says Parameter Store.
+- Paste parameters fails on a name that exists unless Overwrite is ticked (as Create does),
+  and goes on to the next name, listing each failure.
+- Read path starts with Decrypt off; Recursive starts on.
+- The build doesn't wait for the probe: what rests on the emulator's behaviour is listed under
+  Build, to check when the probe runs.
 
-- Which layout: A, B (recommended) or C?
-- Should the left panel's label and the heading read "Parameter Store" (as CLAUDE.md calls it)
-  rather than "SSM"? It changes the smoke test's service list and step.
-- Paste parameters: should an existing name fail (as Create does) unless Overwrite is ticked?
-- Read path: is Decrypt off at first, turned on per read, the right default for SecureStrings?
+No new package, component, protocol method or term.
 
 ## Build
 
-<Files added and changed, the smoke test's step, the checks run and their results, and what's
-left for the next iteration.>
+Built 2026-12-18 (layout B).
+
+Files added, all in this console's folders:
+
+- `src/frontend/src/features/ssm/paths.ts`: the hierarchy as plain functions (a typed path
+  normalized, a level's paths with their counts and its parameters, everything under a path,
+  breadcrumb steps, the search anywhere in a name), tested in `test/ssm-paths.test.ts`
+- `src/frontend/src/features/ssm/values.ts`: a value formatted when JSON, the
+  `{{resolve:ssm:…}}` reference and the CLI command, pasted JSON and `.env` lines into
+  parameters, a path's parameters copied as JSON or `.env` lines (which paste reads back), the
+  batches of 10, saving tags as removals and additions, the KMS key picker's choices; tested in
+  `test/ssm-values.test.ts`
+- `parameter-list.tsx` (a level's paths and parameters, or a search's matches, with values,
+  ticks and Delete N), `parameter-history.tsx` (versions with labels, description and user;
+  Reveal per SecureString version, Restore, add and remove labels), `parameter-tags.tsx`,
+  `parameter-references.tsx` (copy name, ARN, value once shown, reference, CLI command),
+  `edit-parameter-dialog.tsx` (value prefilled, a SecureString's decrypted while open; type,
+  key and description), `paste-parameters-dialog.tsx`, `read-path-dialog.tsx`,
+  `delete-path-dialog.tsx` (typing the path), `kms-key-select.tsx` (the instance's enabled
+  symmetric keys, through the KMS console's client)
+
+Files changed:
+
+- `parameters-page.tsx`: breadcrumbs of the path, the toolbar (Read path, Paste parameters,
+  Create parameter, Delete everything under the path), the search, the list and the panel
+- `parameter-panel.tsx`: Edit, Duplicate, Delete; the value formatted; Copy; tabs Details
+  (everything DescribeParameters says), History, Tags
+- `create-parameter-dialog.tsx`: the name starts with the open path; KMS key, allowed pattern
+  and tags; Duplicate opens it as a copy of a parameter
+- `src/frontend/src/api/ssm/client.ts`, `map.ts`, `queries.ts`: GetParameters (values, never
+  decrypted; SecureStrings left out), GetParametersByPath (every page, through a mutation so
+  decrypted values are never cached), PutParameter with Overwrite (type, description, key),
+  restore, DeleteParameters in tens, LabelParameterVersion, UnlabelParameterVersion, tags; the
+  summary now holds everything DescribeParameters returns, and a version its labels and key
+- `test/ssm-map.test.ts`: the summary's and version's new members, values, read and tags
+- Removed `edit-value-dialog.tsx` (replaced by `edit-parameter-dialog.tsx`)
+
+Shared files, written out for the session that commits (not applied here): the route's
+`?path=` (`router.tsx`), and the smoke step (`src/desktop/test/smoke.mjs`); `service-views.ts`
+needs no change. The smoke step pastes `/smoke/greeting` and a JSON `/smoke/config` at the root,
+opens `smoke/`, sees the JSON formatted, edits the greeting, restores version 1 as version 3,
+labels it `stable` (`12-ssm`), reads the path (`12-ssm-read-path`), then deletes everything
+under `/smoke/` by typing it (`12-ssm-reset`).
+
+Checks: none ran in this session (no node_modules, and the Nix dev shell can't download the
+emulator), except the three SSM unit test files under plain `node --test`, which pass. To run
+on Andrew's machine: just verify, just smoke-desktop 9483 and its screenshots, just check, and
+the probe in the Research section. Formatting wasn't run either: `just fmt` may rewrap a few
+lines.
+
+Waiting on the probe (each shows its error as SSM returns it, so nothing breaks silently):
+
+- whether an overwrite without `Description` keeps it (Edit sends the description it shows,
+  so only clearing it depends on this), and a type change with `Overwrite`
+- `GetParametersByPath` on `/` and on a path ending in `/`, and `MaxResults` 10
+- `name:version` for Reveal and Restore of older versions, and labels moving between versions
+- `KeyId` as DescribeParameters reports it (the details and the key picker show it as is)
+- tags through `AddTagsToResource`, `ListTagsForResource`, `RemoveTagsFromResource`
+
+Left for the next iteration:
+
+- Share S3's `PairsEditor` and `pairsProblem` (imported from `features/s3/` here) from
+  `components/`
+- Tier, policies and data type in the create form (shown in the details only)
+- C's parameter page, if the panel proves too small for a long history
 
 ## Iterations
 

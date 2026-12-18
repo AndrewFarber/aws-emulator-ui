@@ -1,40 +1,49 @@
 import { EyeIcon, EyeOffIcon, XIcon } from "lucide-react"
 import { useState } from "react"
 
-import type { ParameterDetails } from "@/api/ssm/client"
-import {
-  useDecryptedValue,
-  useDeleteParameter,
-  useParameter,
-  useParameterHistory,
-} from "@/api/ssm/queries"
+import type { ParameterDetails, ParameterSummary } from "@/api/ssm/client"
+import { useDecryptedValue, useDeleteParameter, useParameter } from "@/api/ssm/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { errorMessage, formatDate } from "@/lib/format"
-import { EditValueDialog } from "./edit-value-dialog"
+import { CreateParameterDialog } from "./create-parameter-dialog"
+import { EditParameterDialog } from "./edit-parameter-dialog"
+import { ParameterHistory } from "./parameter-history"
+import { ParameterReferences } from "./parameter-references"
+import { ParameterTags } from "./parameter-tags"
+import { showValue } from "./values"
 
-/** One parameter: its value, details and history, with edit and delete. */
+/**
+ * One parameter: its value (a SecureString's hidden until Reveal), what to
+ * copy, then its details, history and tags; with Edit, Duplicate and Delete.
+ * summary is the list's entry for it, which holds its description, key and
+ * the rest DescribeParameters says.
+ */
 export function ParameterPanel({
   instance,
   name,
+  summary,
+  onOpen,
   onClose,
 }: {
   instance: string
   name: string
+  summary: ParameterSummary | undefined
+  onOpen: (name: string) => void
   onClose: () => void
 }) {
   const parameter = useParameter(instance, name)
   const remove = useDeleteParameter(instance)
+  const secure = parameter.data?.type === "SecureString"
+  // Revealing decrypts the value; it is never cached, and the panel's key
+  // (the name) drops it when another parameter opens.
+  const [revealed, setRevealed] = useState(false)
+  const decrypted = useDecryptedValue(instance, name, secure && revealed)
+  // The value as shown, or undefined while a SecureString's is hidden or decrypting.
+  const shownValue = secure ? (revealed ? decrypted.data : undefined) : parameter.data?.value
 
   return (
     <aside
@@ -46,12 +55,26 @@ export function ParameterPanel({
           {name}
         </h2>
         <div className="flex shrink-0 items-center gap-1">
-          {parameter.data && (
-            <EditValueDialog instance={instance} name={name} type={parameter.data.type} />
+          {parameter.data && summary && (
+            <>
+              <EditParameterDialog
+                instance={instance}
+                parameter={summary}
+                value={secure ? undefined : parameter.data.value}
+              />
+              <CreateParameterDialog
+                instance={instance}
+                source={{
+                  parameter: summary,
+                  value: secure ? undefined : parameter.data.value,
+                }}
+                onCreated={onOpen}
+              />
+            </>
           )}
           <ConfirmDelete
             what={`parameter ${name}`}
-            description="Every version of it is deleted."
+            description="Every version of it is deleted, with its labels and tags."
             onConfirm={async () => {
               await remove.mutateAsync(name)
               onClose()
@@ -71,9 +94,29 @@ export function ParameterPanel({
       )}
       {parameter.data && (
         <>
-          <Value instance={instance} parameter={parameter.data} />
-          <Details instance={instance} parameter={parameter.data} />
-          <History instance={instance} name={name} />
+          <Value
+            parameter={parameter.data}
+            revealed={revealed}
+            onReveal={setRevealed}
+            decrypted={decrypted}
+          />
+          {summary && <ParameterReferences parameter={summary} value={shownValue} />}
+          <Tabs defaultValue="details">
+            <TabsList aria-label="Parameter">
+              <TabsTrigger value="details">Details</TabsTrigger>
+              <TabsTrigger value="history">History</TabsTrigger>
+              <TabsTrigger value="tags">Tags</TabsTrigger>
+            </TabsList>
+            <TabsContent value="details" className="pt-2">
+              <Details parameter={parameter.data} summary={summary} />
+            </TabsContent>
+            <TabsContent value="history" className="pt-2">
+              <ParameterHistory instance={instance} name={name} />
+            </TabsContent>
+            <TabsContent value="tags" className="pt-2">
+              <ParameterTags instance={instance} name={name} />
+            </TabsContent>
+          </Tabs>
         </>
       )}
     </aside>
@@ -81,31 +124,42 @@ export function ParameterPanel({
 }
 
 /**
- * The current value. A SecureString's stays hidden until Reveal, which
- * decrypts it; nothing is decrypted before that.
+ * The current value, formatted when it is JSON. A SecureString's stays
+ * hidden until Reveal, which decrypts it; nothing is decrypted before that.
  */
-function Value({ instance, parameter }: { instance: string; parameter: ParameterDetails }) {
+function Value({
+  parameter,
+  revealed,
+  onReveal,
+  decrypted,
+}: {
+  parameter: ParameterDetails
+  revealed: boolean
+  onReveal: (revealed: boolean) => void
+  decrypted: ReturnType<typeof useDecryptedValue>
+}) {
   const secure = parameter.type === "SecureString"
-  const [revealed, setRevealed] = useState(false)
-  const decrypted = useDecryptedValue(instance, parameter.name, secure && revealed)
 
-  let shown: React.ReactNode = parameter.value
+  let shown: React.ReactNode
+  let json = false
   if (secure && !revealed) {
     shown = <span className="text-muted-foreground">Hidden. Reveal decrypts it.</span>
   } else if (secure && decrypted.isPending) {
     shown = <Skeleton className="h-4 w-32" />
   } else if (secure && decrypted.isError) {
     shown = <span className="text-destructive">{errorMessage(decrypted.error)}</span>
-  } else if (secure) {
-    shown = decrypted.data
+  } else {
+    const value = showValue(secure ? (decrypted.data ?? "") : parameter.value)
+    json = value.kind === "json"
+    shown = value.text
   }
 
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="text-sm font-medium">Value</h3>
+        <h3 className="text-sm font-medium">Value{json && " (JSON, formatted)"}</h3>
         {secure && (
-          <Button variant="outline" size="sm" onClick={() => setRevealed(!revealed)}>
+          <Button variant="outline" size="sm" onClick={() => onReveal(!revealed)}>
             {revealed ? (
               <EyeOffIcon data-icon="inline-start" />
             ) : (
@@ -115,7 +169,7 @@ function Value({ instance, parameter }: { instance: string; parameter: Parameter
           </Button>
         )}
       </div>
-      <pre className="max-h-48 overflow-auto rounded-md bg-muted/40 p-2 font-mono text-xs whitespace-pre-wrap break-all">
+      <pre className="max-h-64 overflow-auto rounded-md bg-muted/40 p-2 font-mono text-xs whitespace-pre-wrap break-all">
         {shown}
       </pre>
       {parameter.type === "StringList" && (
@@ -125,77 +179,37 @@ function Value({ instance, parameter }: { instance: string; parameter: Parameter
   )
 }
 
-function Details({ instance, parameter }: { instance: string; parameter: ParameterDetails }) {
-  // GetParameter has no description; the newest version in the history does.
-  const history = useParameterHistory(instance, parameter.name)
-  const description = history.data?.[0]?.description
-  const rows = [
-    { label: "Description", value: description || "—" },
-    { label: "Type", value: parameter.type },
-    { label: "Version", value: String(parameter.version) },
-    { label: "Data type", value: parameter.dataType || "—" },
-    { label: "Last modified", value: formatDate(parameter.modified) },
-    { label: "ARN", value: parameter.arn },
+/** What DescribeParameters and GetParameter say of the current version. */
+function Details({
+  parameter,
+  summary,
+}: {
+  parameter: ParameterDetails
+  summary: ParameterSummary | undefined
+}) {
+  const rows: Array<[string, string | undefined]> = [
+    ["Description", summary?.description],
+    ["Type", parameter.type],
+    ["Version", String(parameter.version)],
+    ["Tier", summary?.tier],
+    ["Data type", parameter.dataType],
+    ["KMS key", parameter.type === "SecureString" ? summary?.keyId : undefined],
+    ["Allowed pattern", summary?.allowedPattern],
+    ["Policies", summary?.policies.join(", ")],
+    ["Last modified", formatDate(parameter.modified)],
+    ["Modified by", summary?.modifiedBy],
+    ["ARN", parameter.arn],
   ]
   return (
     <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-      {rows.map((row) => (
-        <div key={row.label} className="contents">
-          <dt className="text-muted-foreground">{row.label}</dt>
-          <dd className="font-mono text-xs leading-5 break-all">{row.value}</dd>
-        </div>
-      ))}
+      {rows
+        .filter(([, value]) => value)
+        .map(([label, value]) => (
+          <div key={label} className="contents">
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd className="font-mono text-xs leading-5 break-all">{value}</dd>
+          </div>
+        ))}
     </dl>
-  )
-}
-
-/** Every version, newest first. SecureString values stay hidden here. */
-function History({ instance, name }: { instance: string; name: string }) {
-  const history = useParameterHistory(instance, name)
-
-  let body: React.ReactNode
-  if (history.isPending) {
-    body = <Skeleton className="h-16" />
-  } else if (history.isError) {
-    body = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't read the history</AlertTitle>
-        <AlertDescription>{errorMessage(history.error)}</AlertDescription>
-      </Alert>
-    )
-  } else {
-    body = (
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="text-right">Version</TableHead>
-            <TableHead>Value</TableHead>
-            <TableHead>Modified</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {history.data.map((v) => (
-            <TableRow key={v.version}>
-              <TableCell className="text-right tabular-nums">{v.version}</TableCell>
-              <TableCell className="max-w-48 truncate font-mono text-xs">
-                {v.type === "SecureString" ? (
-                  <span className="font-sans text-muted-foreground">Hidden</span>
-                ) : (
-                  v.value
-                )}
-              </TableCell>
-              <TableCell className="text-muted-foreground">{formatDate(v.modified)}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    )
-  }
-
-  return (
-    <div className="flex flex-col gap-2">
-      <h3 className="text-sm font-medium">History</h3>
-      {body}
-    </div>
   )
 }
