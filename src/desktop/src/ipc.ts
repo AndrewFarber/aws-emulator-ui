@@ -1,61 +1,108 @@
 // The renderer's only way to reach the engine. Every handler checks that the
 // call comes from the app's own page, and the renderer may call only the
-// methods engine.hello doesn't mark mainOnly. File paths never come from the
+// methods the protocol doesn't mark mainOnly. File paths never come from the
 // renderer: uploads take the path of a file the person chose, downloads a
-// path from a save dialog.
+// path from a save dialog. The checks themselves are in guards.ts.
 
-import { stat } from "node:fs/promises"
-import { basename, isAbsolute } from "node:path"
-import { type BrowserWindow, dialog, type IpcMainInvokeEvent, ipcMain } from "electron"
-
+import { basename } from "node:path"
+import {
+  type BrowserWindow,
+  dialog,
+  type IpcMainInvokeEvent,
+  ipcMain,
+  type OpenDialogOptions,
+} from "electron"
+import type { Engine } from "../../engine/src/engine.ts"
+import type { MethodName } from "../../engine/src/protocol.ts"
 import type {
   DownloadOutcome,
   DownloadRequest,
   Envelope,
+  FolderChoice,
   UploadRequest,
 } from "../../frontend/src/api/bridge"
-import type { MethodInfo, MethodName } from "../../frontend/src/api/types"
-import type { EngineClient } from "./engine-client"
-
-/** JSON-RPC's code for an unknown method; also used for a refused one. */
-const methodNotFound = -32601
-/** JSON-RPC's code for invalid params. */
-const invalidParams = -32602
+import {
+  type AssemblyMethod,
+  type AssemblyRequest,
+  assemblyRefusal,
+  checkUploadPath,
+  invokeRefusal,
+  refusal,
+  rendererMethods,
+} from "./guards"
 
 /** The upload request after the preload turned the File into its path. */
 type UploadWithPath = Omit<UploadRequest, "file"> & { path: string }
 
 /**
  * Registers the IPC handlers. isAppPage decides whether a URL is one of the
- * app's own pages; methods is what engine.hello returned.
+ * app's own pages.
  */
 export function registerIpc(
-  engine: EngineClient,
+  engine: Engine,
   window: () => BrowserWindow | undefined,
   isAppPage: (url: string) => boolean,
-  methods: MethodInfo[],
 ): void {
-  const rendererMethods = new Set(methods.filter((m) => !m.mainOnly).map((m) => m.name))
+  const allowedMethods = rendererMethods()
 
   const fromApp = (event: IpcMainInvokeEvent) => isAppPage(event.senderFrame?.url ?? "")
 
+  // Folders the person chose in a folder dialog: the only paths the assembly
+  // methods take (ontology rule 7). The renderer can name one it was given,
+  // never invent one.
+  const chosenFolders = new Set<string>()
+  ipcMain.handle("slipwork:choose-folder", async (event, title: string): Promise<FolderChoice> => {
+    if (!fromApp(event)) {
+      return { canceled: true }
+    }
+    const parent = window()
+    const options: OpenDialogOptions = {
+      title: String(title),
+      properties: ["openDirectory", "createDirectory"],
+    }
+    const choice = parent
+      ? await dialog.showOpenDialog(parent, options)
+      : await dialog.showOpenDialog(options)
+    const path = choice.filePaths[0]
+    if (choice.canceled || !path) {
+      return { canceled: true }
+    }
+    chosenFolders.add(path)
+    return { canceled: false, path }
+  })
+
+  ipcMain.handle(
+    "slipwork:assembly",
+    async (event, method: AssemblyMethod, params: AssemblyRequest) => {
+      if (!fromApp(event)) {
+        return refusal("invalid", "not from the app's page")
+      }
+      const refused = assemblyRefusal(method, params, chosenFolders)
+      if (refused) {
+        return refused
+      }
+      return engine.request(method, params as never)
+    },
+  )
+
   ipcMain.handle("slipwork:invoke", async (event, method: MethodName, params: unknown) => {
     if (!fromApp(event)) {
-      return refusal(methodNotFound, "not from the app's page")
+      return refusal("invalid", "not from the app's page")
     }
-    if (!rendererMethods.has(method)) {
-      return refusal(methodNotFound, `the renderer may not call ${method}`)
+    const refused = invokeRefusal(method, allowedMethods)
+    if (refused) {
+      return refused
     }
     return engine.request(method, params as never)
   })
 
   ipcMain.handle("slipwork:upload", async (event, request: UploadWithPath) => {
     if (!fromApp(event)) {
-      return refusal(methodNotFound, "not from the app's page")
+      return refusal("invalid", "not from the app's page")
     }
     const problem = await checkUploadPath(request.path)
     if (problem) {
-      return refusal(invalidParams, problem)
+      return refusal("invalid", problem)
     }
     return engine.request("s3.upload", {
       instance: request.instance,
@@ -70,7 +117,7 @@ export function registerIpc(
     "slipwork:download",
     async (event, request: DownloadRequest): Promise<Envelope<DownloadOutcome>> => {
       if (!fromApp(event)) {
-        return refusal(methodNotFound, "not from the app's page")
+        return refusal("invalid", "not from the app's page")
       }
       const parent = window()
       const options = { defaultPath: basename(request.suggestedName) }
@@ -95,21 +142,4 @@ export function registerIpc(
       }
     },
   )
-}
-
-/** Explains why a path can't be uploaded, or returns undefined if it can. */
-async function checkUploadPath(path: string): Promise<string | undefined> {
-  if (typeof path !== "string" || !isAbsolute(path)) {
-    return "the file has no absolute path"
-  }
-  try {
-    const info = await stat(path)
-    return info.isFile() ? undefined : `${path} is not a regular file`
-  } catch {
-    return `${path} can't be read`
-  }
-}
-
-function refusal(code: number, message: string): Envelope<never> {
-  return { ok: false, error: { code, message } }
 }

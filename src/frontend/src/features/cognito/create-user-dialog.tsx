@@ -1,8 +1,8 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import type { NewPoolUser, UserPoolDetails } from "@/api/client"
-import { useCreatePoolUser } from "@/api/queries"
+import type { NewPoolUser, UserPoolDetails } from "@/api/cognito/client"
+import { useCreatePoolUser } from "@/api/cognito/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

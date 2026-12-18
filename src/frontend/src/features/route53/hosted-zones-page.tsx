@@ -1,7 +1,7 @@
 import { useNavigate } from "@tanstack/react-router"
 import { GlobeIcon } from "lucide-react"
 
-import { useHostedZones } from "@/api/queries"
+import { useHostedZones } from "@/api/route53/queries"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"

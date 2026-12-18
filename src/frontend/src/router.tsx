@@ -7,6 +7,7 @@ import { ApiPage } from "@/features/apigateway/api-page"
 import { ApisPage } from "@/features/apigateway/apis-page"
 import { CatalogPage } from "@/features/catalog/catalog-page"
 import { ServicePage } from "@/features/catalog/service-page"
+import { DeployPage } from "@/features/cloudformation/deploy-page"
 import { StackPage } from "@/features/cloudformation/stack-page"
 import { StacksPage } from "@/features/cloudformation/stacks-page"
 import { DistributionPage } from "@/features/cloudfront/distribution-page"
@@ -24,6 +25,7 @@ import { LogGroupPage } from "@/features/cloudwatchlogs/log-group-page"
 import { LogGroupsPage } from "@/features/cloudwatchlogs/log-groups-page"
 import { UserPoolPage } from "@/features/cognito/user-pool-page"
 import { UserPoolsPage } from "@/features/cognito/user-pools-page"
+import { GenericConsolePage } from "@/features/console/generic-console"
 import { RepositoriesPage } from "@/features/ecr/repositories-page"
 import { RepositoryPage } from "@/features/ecr/repository-page"
 import { BusPage } from "@/features/eventbridge/bus-page"
@@ -48,6 +50,8 @@ import { ObjectsPage } from "@/features/s3/objects-page"
 import { SettingsPage } from "@/features/s3/settings/settings-page"
 import { SecretPage } from "@/features/secretsmanager/secret-page"
 import { SecretsPage } from "@/features/secretsmanager/secrets-page"
+import { enabledServices } from "@/features/services/enabled-services"
+import { ServicesPage } from "@/features/services/services-page"
 import { IdentitiesPage } from "@/features/ses/identities-page"
 import { EmailIdentityPage } from "@/features/ses/identity-page"
 import { SentPage } from "@/features/ses/sent-page"
@@ -67,9 +71,10 @@ import { WebAclsPage } from "@/features/waf/web-acls-page"
 import { TracePage } from "@/features/xray/trace-page"
 import { TracesPage } from "@/features/xray/traces-page"
 
-// Code-based routes: the instances, the catalog (what each service covers,
-// with a call to any operation), then each service's own UI. Add one here,
-// under features/, and to features/service-views.ts.
+// Code-based routes: the instances, the services to choose from, the catalog
+// (what each service covers, with a call to any operation and its generic
+// console), then each custom console. Add one here, under features/, and to
+// features/service-views.ts.
 
 const rootRoute = createRootRoute({
   component: App,
@@ -80,8 +85,16 @@ const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
   beforeLoad: () => {
-    throw redirect({ to: "/s3", replace: true })
+    // With nothing enabled yet, start where the person picks services.
+    const to = enabledServices().length === 0 ? "/services" : "/catalog"
+    throw redirect({ to, replace: true })
   },
+})
+
+const servicesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/services",
+  component: ServicesPage,
 })
 
 const instancesRoute = createRoute({
@@ -96,15 +109,33 @@ const bucketsRoute = createRoute({
   component: BucketsPage,
 })
 
-/** A bucket's objects, optionally under a prefix ("folder"). */
-export type ObjectsSearch = { prefix?: string }
+/**
+ * A bucket's objects, optionally under a prefix ("folder"); the object open in
+ * the panel (and which version of it); and whether versions are listed.
+ */
+export type ObjectsSearch = { prefix?: string; key?: string; version?: string; versions?: true }
+
+/** A search parameter that is a non-empty string, or undefined. */
+function text(value: unknown): string | undefined {
+  return typeof value === "string" && value !== "" ? value : undefined
+}
 
 const objectsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/s3/$bucket",
-  // Anything but a non-empty string means the bucket root.
-  validateSearch: (search: Record<string, unknown>): ObjectsSearch =>
-    typeof search.prefix === "string" && search.prefix !== "" ? { prefix: search.prefix } : {},
+  // Anything but a non-empty string means the bucket root, no object, the latest version.
+  validateSearch: (search: Record<string, unknown>): ObjectsSearch => {
+    const prefix = text(search.prefix)
+    const key = text(search.key)
+    const version = key ? text(search.version) : undefined
+    const versions = search.versions === true || search.versions === "true"
+    return {
+      ...(prefix ? { prefix } : {}),
+      ...(key ? { key } : {}),
+      ...(version ? { version } : {}),
+      ...(versions ? { versions: true as const } : {}),
+    }
+  },
   component: ObjectsPage,
 })
 
@@ -478,6 +509,18 @@ const stackRoute = createRoute({
   component: StackPage,
 })
 
+const consoleRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/catalog/$service/console",
+  component: GenericConsolePage,
+})
+
+const deployRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/cloudformation/deploy",
+  component: DeployPage,
+})
+
 const catalogRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/catalog",
@@ -500,6 +543,7 @@ const serviceRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   indexRoute,
   instancesRoute,
+  servicesRoute,
   catalogRoute,
   serviceRoute,
   bucketsRoute,
@@ -564,6 +608,8 @@ const routeTree = rootRoute.addChildren([
   securityGroupRoute,
   stacksRoute,
   stackRoute,
+  deployRoute,
+  consoleRoute,
 ])
 
 export const router = createRouter({ routeTree })

@@ -1,8 +1,8 @@
 import { ListChecksIcon } from "lucide-react"
 import { useId, useState } from "react"
 
-import type { KvsKey } from "@/api/client"
-import { useUpdateKvsKeys } from "@/api/queries"
+import type { KvsKey } from "@/api/cloudfront-functions/client"
+import { useUpdateKvsKeys } from "@/api/cloudfront-functions/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

@@ -1,7 +1,7 @@
 import { useNavigate } from "@tanstack/react-router"
 import { SquareFunctionIcon } from "lucide-react"
 
-import { useDeleteFunction, useFunctions } from "@/api/queries"
+import { useDeleteFunction, useFunctions } from "@/api/lambda/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"

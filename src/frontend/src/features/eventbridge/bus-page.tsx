@@ -8,7 +8,7 @@ import {
 } from "lucide-react"
 import { Fragment, useState } from "react"
 
-import { type EventBus, type Rule, type RuleTarget, topicName } from "@/api/client"
+import type { EventBus, Rule, RuleTarget } from "@/api/eventbridge/client"
 import {
   useDeleteRule,
   useEventBuses,
@@ -16,7 +16,8 @@ import {
   useRules,
   useRuleTargets,
   useSetRuleEnabled,
-} from "@/api/queries"
+} from "@/api/eventbridge/queries"
+import { topicName } from "@/api/sns/client"
 import { ConfirmButton } from "@/components/confirm-button"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"

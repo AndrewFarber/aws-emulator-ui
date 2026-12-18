@@ -1,7 +1,7 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import { useCreateSesIdentity } from "@/api/queries"
+import { useCreateSesIdentity } from "@/api/ses/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

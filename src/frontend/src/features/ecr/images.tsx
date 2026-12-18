@@ -1,8 +1,8 @@
 import { PackageIcon, UploadIcon } from "lucide-react"
 import { useState } from "react"
 
-import type { EcrImage } from "@/api/client"
-import { useDeleteEcrImage, useEcrImages, usePushEcrTestImage } from "@/api/queries"
+import type { EcrImage } from "@/api/ecr/client"
+import { useDeleteEcrImage, useEcrImages, usePushEcrTestImage } from "@/api/ecr/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"

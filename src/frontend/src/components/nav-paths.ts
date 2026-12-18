@@ -1,0 +1,46 @@
+// The left panel's routes, and which of its entries is current. Plain
+// functions, no React, so `just test-web` tests them under plain Node.
+
+/** Whether the route at pathname is path itself or a page under it. */
+export function isUnder(pathname: string, path: string): boolean {
+  return pathname === path || pathname.startsWith(`${path}/`)
+}
+
+/** The catalog route of one service: its operations and the call panel. */
+export function operationsPath(service: string): string {
+  return `/catalog/${service}`
+}
+
+/** The generic console of one service, built from its model alone. */
+export function consolePath(service: string): string {
+  return `/catalog/${service}/console`
+}
+
+/** Whether pathname is one of a service's catalog pages: its operations or its generic console. */
+export function onCatalogPageOf(pathname: string, service: string): boolean {
+  return pathname === operationsPath(service) || pathname === consolePath(service)
+}
+
+/**
+ * The services the left panel lists: the enabled ones the catalog has, or every
+ * enabled one while the catalog's services are unknown (loading, failed, or no
+ * instance), so an enabled service's pages don't count as Catalog's meanwhile.
+ */
+export function listedServices(
+  enabled: readonly string[],
+  catalog: readonly string[] | undefined,
+): readonly string[] {
+  if (catalog === undefined) return enabled
+  return enabled.filter((service) => catalog.includes(service))
+}
+
+/**
+ * Whether Catalog is the current entry. A service the panel lists gets its
+ * operations and generic console under its own entry, so Catalog is current
+ * only for the list and every other service, including an enabled one the
+ * catalog no longer has (the panel doesn't list it).
+ */
+export function catalogIsCurrent(pathname: string, listed: readonly string[]): boolean {
+  const onListedService = listed.some((service) => onCatalogPageOf(pathname, service))
+  return isUnder(pathname, "/catalog") && !onListedService
+}

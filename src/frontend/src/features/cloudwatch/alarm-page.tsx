@@ -1,8 +1,13 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
 import { HistoryIcon } from "lucide-react"
 
-import type { Alarm } from "@/api/client"
-import { useAlarm, useAlarmHistory, useMetricData, useSetAlarmActionsEnabled } from "@/api/queries"
+import type { Alarm } from "@/api/cloudwatch/client"
+import {
+  useAlarm,
+  useAlarmHistory,
+  useMetricData,
+  useSetAlarmActionsEnabled,
+} from "@/api/cloudwatch/queries"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"

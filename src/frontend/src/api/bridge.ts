@@ -2,20 +2,17 @@
 // preload script exposes as `window.slipwork`. Types only, so the desktop
 // app's main process and preload import this file too.
 
-import type { ErrorData, MethodName, Methods, Notifications } from "./types"
+import type {
+  AssemblyCheck,
+  DeployResult,
+  Envelope,
+  MethodName,
+  Methods,
+  Notifications,
+  StripReport,
+} from "./types"
 
-/** A JSON-RPC error from the engine, or from the main process refusing a call. */
-export interface RpcErrorObject {
-  code: number
-  message: string
-  data?: ErrorData
-}
-
-/**
- * A call's outcome. Errors travel as values: Electron's IPC drops an Error's
- * own fields, so a thrown error would lose its kind and code.
- */
-export type Envelope<T> = { ok: true; result: T } | { ok: false; error: RpcErrorObject }
+export type { Envelope }
 
 /** One file to upload, as the person picked or dropped it. */
 export interface UploadRequest {
@@ -37,16 +34,13 @@ export interface DownloadRequest {
 
 export type DownloadOutcome = { canceled: true } | { canceled: false; path: string; size: number }
 
+/** A folder the person chose in the system's folder dialog. */
+export type FolderChoice = { canceled: true } | { canceled: false; path: string }
+
 /** A notification from the engine. */
 export type EngineNotification = {
   [M in keyof Notifications]: { method: M; params: Notifications[M] }
 }[keyof Notifications]
-
-/**
- * The engine process's life: "restarted" after a crash (subscriptions are
- * gone; subscribe again), "failed" when it crashed again and stays down.
- */
-export type EngineEvent = "restarted" | "failed"
 
 export interface SlipworkBridge {
   /** Calls an engine method the renderer may call (not mainOnly). */
@@ -58,10 +52,23 @@ export interface SlipworkBridge {
   upload(request: UploadRequest): Promise<Envelope<Record<string, never>>>
   /** Downloads an object to a file the person picks. */
   download(request: DownloadRequest): Promise<Envelope<DownloadOutcome>>
+  /**
+   * Asks the person to choose a folder. Only folders chosen this way can be
+   * checked, stripped or deployed (ontology rule 7).
+   */
+  chooseFolder(title: string): Promise<FolderChoice>
+  /** Every resource of a chosen assembly, with whether the instance's release creates it. */
+  checkAssembly(instance: string, assembly: string): Promise<Envelope<AssemblyCheck>>
+  /** Strips a chosen assembly's custom resources into a chosen destination. */
+  stripAssembly(assembly: string, destination: string): Promise<Envelope<StripReport>>
+  /** Deploys a chosen assembly onto a managed instance. */
+  deployAssembly(
+    instance: string,
+    assembly: string,
+    confirmUpdate: boolean,
+  ): Promise<Envelope<DeployResult>>
   /** Listens for engine notifications; returns a function that stops listening. */
   onNotification(listener: (notification: EngineNotification) => void): () => void
-  /** Listens for the engine process restarting or failing. */
-  onEngineEvent(listener: (event: EngineEvent) => void): () => void
 }
 
 declare global {

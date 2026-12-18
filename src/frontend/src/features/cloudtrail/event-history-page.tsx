@@ -1,8 +1,12 @@
 import { ChevronDownIcon, ChevronRightIcon, HistoryIcon, SearchIcon } from "lucide-react"
 import { Fragment, useState } from "react"
 
-import type { CloudTrailEvent, CloudTrailLookup, CloudTrailLookupKey } from "@/api/client"
-import { useCloudTrailEvents } from "@/api/queries"
+import type {
+  CloudTrailEvent,
+  CloudTrailLookup,
+  CloudTrailLookupKey,
+} from "@/api/cloudtrail/client"
+import { useCloudTrailEvents } from "@/api/cloudtrail/queries"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"

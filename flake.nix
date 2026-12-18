@@ -1,5 +1,5 @@
 {
-  description = "slipwork: run AWS Emulator locally and prepare CDK apps to deploy into it";
+  description = "slipwork: run AWS Emulator locally, see what it can do, and deploy CDK apps onto it";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
@@ -8,8 +8,7 @@
     let
       inherit (nixpkgs) lib;
 
-      # x86_64-darwin is dropped by nixpkgs from 26.11; Intel Mac users can
-      # still `go build` slipwork from a clone.
+      # x86_64-darwin is dropped by nixpkgs from 26.11.
       systems = [
         "x86_64-linux"
         "aarch64-linux"
@@ -24,13 +23,7 @@
           aws-emulator = pkgs.callPackage ./nix/aws-emulator.nix { };
         in
         {
-          # `slipwork start` runs this emulator when it isn't on PATH (Linux only).
-          slipwork = pkgs.callPackage ./nix/slipwork.nix {
-            aws-emulator =
-              if lib.meta.availableOn pkgs.stdenv.hostPlatform aws-emulator then aws-emulator else null;
-          };
           aws-cdk = pkgs.callPackage ./nix/aws-cdk.nix { };
-          default = self.packages.${pkgs.stdenv.hostPlatform.system}.slipwork;
         }
         # AWS ships the emulator for Linux only (amd64, arm64); on macOS it
         # runs in Docker.
@@ -40,8 +33,10 @@
         # The desktop app: nixpkgs' Electron around the UI, with the engine.
         // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
           slipwork-desktop = pkgs.callPackage ./nix/slipwork-desktop.nix {
-            inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) slipwork;
+            aws-emulator =
+              if lib.meta.availableOn pkgs.stdenv.hostPlatform aws-emulator then aws-emulator else null;
           };
+          default = self.packages.${pkgs.stdenv.hostPlatform.system}.slipwork-desktop;
         }
       );
 

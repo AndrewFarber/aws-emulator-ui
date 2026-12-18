@@ -1,7 +1,7 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import { useCreateQueue } from "@/api/queries"
+import { useCreateQueue } from "@/api/sqs/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

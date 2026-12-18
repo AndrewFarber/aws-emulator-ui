@@ -1,8 +1,8 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import type { Dimension, Metric } from "@/api/client"
-import { usePutMetricData } from "@/api/queries"
+import type { Dimension, Metric } from "@/api/cloudwatch/client"
+import { usePutMetricData } from "@/api/cloudwatch/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

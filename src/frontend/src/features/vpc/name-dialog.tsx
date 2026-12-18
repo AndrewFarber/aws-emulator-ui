@@ -1,7 +1,7 @@
 import { PencilIcon } from "lucide-react"
 import { useState } from "react"
 
-import { useSetEc2Name } from "@/api/queries"
+import { useSetEc2Name } from "@/api/vpc/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

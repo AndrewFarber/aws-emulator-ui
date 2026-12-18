@@ -1,7 +1,7 @@
 import { useState } from "react"
 
-import type { DistributionDetails } from "@/api/client"
-import { useSetDistributionWebAcl } from "@/api/queries"
+import type { DistributionDetails } from "@/api/cloudfront/client"
+import { useSetDistributionWebAcl } from "@/api/cloudfront/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

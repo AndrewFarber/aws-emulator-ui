@@ -1,4 +1,4 @@
-import type { TraceSegment } from "@/api/client"
+import type { TraceSegment } from "@/api/xray/client"
 
 // Segment documents: building a test one, and reading a trace's into timeline
 // rows. The format is X-Ray's:

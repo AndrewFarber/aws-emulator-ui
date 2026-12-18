@@ -1,7 +1,7 @@
 import { PlayIcon } from "lucide-react"
 import { useState } from "react"
 
-import { useSimulatePolicy } from "@/api/queries"
+import { useSimulatePolicy } from "@/api/iam/queries"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"

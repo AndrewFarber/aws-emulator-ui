@@ -1,14 +1,14 @@
 import { CheckIcon, EyeIcon, PlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import type { IamPolicy } from "@/api/client"
+import type { IamPolicy } from "@/api/iam/client"
 import {
   useCreatePolicyVersion,
   useDeletePolicyVersion,
   usePolicyDocument,
   usePolicyVersions,
   useSetDefaultPolicyVersion,
-} from "@/api/queries"
+} from "@/api/iam/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"

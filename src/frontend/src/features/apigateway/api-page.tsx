@@ -1,7 +1,7 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
 
-import type { ApiGatewayApi } from "@/api/client"
-import { useApiGatewayApi, useDeleteApiGatewayApi } from "@/api/queries"
+import type { ApiGatewayApi } from "@/api/apigateway/client"
+import { useApiGatewayApi, useDeleteApiGatewayApi } from "@/api/apigateway/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"

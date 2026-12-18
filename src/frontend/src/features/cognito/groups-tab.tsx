@@ -1,7 +1,7 @@
 import { ChevronDownIcon, ChevronRightIcon, UsersIcon } from "lucide-react"
 import { Fragment, useState } from "react"
 
-import type { PoolGroup } from "@/api/client"
+import type { PoolGroup } from "@/api/cognito/client"
 import {
   useAddUserToGroup,
   useDeletePoolGroup,
@@ -9,7 +9,7 @@ import {
   usePoolGroups,
   usePoolUsers,
   useRemoveUserFromGroup,
-} from "@/api/queries"
+} from "@/api/cognito/queries"
 import { ConfirmButton } from "@/components/confirm-button"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"

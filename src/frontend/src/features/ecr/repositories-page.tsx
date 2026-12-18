@@ -1,7 +1,7 @@
 import { useNavigate } from "@tanstack/react-router"
 import { ContainerIcon } from "lucide-react"
 
-import { useEcrRepositories } from "@/api/queries"
+import { useEcrRepositories } from "@/api/ecr/queries"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"

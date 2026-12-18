@@ -1,8 +1,8 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import { defaultEventBus } from "@/api/client"
-import { usePutRule } from "@/api/queries"
+import { defaultEventBus } from "@/api/eventbridge/client"
+import { usePutRule } from "@/api/eventbridge/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

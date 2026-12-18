@@ -1,14 +1,14 @@
 import { LinkIcon, PlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import type { VpcRouteTable } from "@/api/client"
+import type { VpcRouteTable } from "@/api/vpc/client"
 import {
   useAssociateRouteTable,
   useCreateRoute,
   useCreateRouteTable,
   useVpcInternetGateways,
   useVpcSubnets,
-} from "@/api/queries"
+} from "@/api/vpc/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

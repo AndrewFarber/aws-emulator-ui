@@ -1,8 +1,8 @@
 import { PencilIcon } from "lucide-react"
 import { useState } from "react"
 
-import type { ParameterType } from "@/api/client"
-import { usePutParameterValue } from "@/api/queries"
+import type { ParameterType } from "@/api/ssm/client"
+import { usePutParameterValue } from "@/api/ssm/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

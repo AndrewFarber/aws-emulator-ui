@@ -1,7 +1,7 @@
 import { Trash2Icon } from "lucide-react"
 
-import type { WafWebAclSummary } from "@/api/client"
-import { useDeleteWafWebAcl } from "@/api/queries"
+import type { WafWebAclSummary } from "@/api/waf/client"
+import { useDeleteWafWebAcl } from "@/api/waf/queries"
 import { ConfirmButton } from "@/components/confirm-button"
 import { Button } from "@/components/ui/button"
 import { wafErrorMessage } from "./errors"

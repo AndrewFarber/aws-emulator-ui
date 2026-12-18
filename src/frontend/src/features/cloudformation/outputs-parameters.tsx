@@ -1,4 +1,4 @@
-import type { StackOutput, StackParameter } from "@/api/client"
+import type { StackOutput, StackParameter } from "@/api/cloudformation/client"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import {
   Table,

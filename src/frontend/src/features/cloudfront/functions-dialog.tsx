@@ -4,8 +4,8 @@ import {
   type DistributionFunctionAssociation,
   type DistributionFunctionEvent,
   distributionFunctionEvents,
-} from "@/api/client"
-import { useDistributionLiveFunctions, useSetDistributionFunctions } from "@/api/queries"
+} from "@/api/cloudfront/client"
+import { useDistributionLiveFunctions, useSetDistributionFunctions } from "@/api/cloudfront/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

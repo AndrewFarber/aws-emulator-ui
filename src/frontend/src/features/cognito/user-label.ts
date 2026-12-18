@@ -1,4 +1,4 @@
-import type { PoolUser } from "@/api/client"
+import type { PoolUser } from "@/api/cognito/client"
 
 /**
  * How the UI names a user: their email when they have one, since a pool that

@@ -1,4 +1,4 @@
-import { useStackTemplate } from "@/api/queries"
+import { useStackTemplate } from "@/api/cloudformation/queries"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Skeleton } from "@/components/ui/skeleton"
 import { errorMessage } from "@/lib/format"

@@ -1,7 +1,7 @@
 import { useState } from "react"
 
-import type { CfnValidation } from "@/api/client"
-import { useValidateTemplate } from "@/api/queries"
+import type { CfnValidation } from "@/api/cloudformation/client"
+import { useValidateTemplate } from "@/api/cloudformation/queries"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Textarea } from "@/components/ui/textarea"

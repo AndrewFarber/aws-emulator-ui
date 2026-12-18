@@ -1,8 +1,13 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
 import { EyeIcon, EyeOffIcon, RotateCcwIcon } from "lucide-react"
 
-import type { SecretDetails, SecretValue } from "@/api/client"
-import { useRestoreSecret, useRevealSecretValue, useSecret, useSecretVersions } from "@/api/queries"
+import type { SecretDetails, SecretValue } from "@/api/secretsmanager/client"
+import {
+  useRestoreSecret,
+  useRevealSecretValue,
+  useSecret,
+  useSecretVersions,
+} from "@/api/secretsmanager/queries"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"

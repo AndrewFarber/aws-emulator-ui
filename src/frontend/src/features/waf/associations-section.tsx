@@ -1,13 +1,12 @@
 import { LinkIcon, UnlinkIcon } from "lucide-react"
 import { useState } from "react"
-
-import { type WafWebAcl, wafResourceTypes } from "@/api/client"
+import { useUserPools } from "@/api/cognito/queries"
+import { type WafWebAcl, wafResourceTypes } from "@/api/waf/client"
 import {
   useAssociateWafWebAcl,
   useDisassociateWafWebAcl,
-  useUserPools,
   useWafAssociations,
-} from "@/api/queries"
+} from "@/api/waf/queries"
 import { ConfirmButton } from "@/components/confirm-button"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"

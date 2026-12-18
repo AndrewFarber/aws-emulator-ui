@@ -1,8 +1,8 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
 import { PowerIcon, PowerOffIcon } from "lucide-react"
 
-import type { DistributionDetails } from "@/api/client"
-import { useDistribution, useSetDistributionEnabled } from "@/api/queries"
+import type { DistributionDetails } from "@/api/cloudfront/client"
+import { useDistribution, useSetDistributionEnabled } from "@/api/cloudfront/queries"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"

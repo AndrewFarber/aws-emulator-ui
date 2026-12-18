@@ -1,7 +1,7 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import { useCreateVpc } from "@/api/queries"
+import { useCreateVpc } from "@/api/vpc/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

@@ -5,7 +5,7 @@ import {
   useDeleteEcrRepositoryPolicy,
   useEcrRepositoryPolicy,
   useSetEcrRepositoryPolicy,
-} from "@/api/queries"
+} from "@/api/ecr/queries"
 import { ConfirmButton } from "@/components/confirm-button"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"

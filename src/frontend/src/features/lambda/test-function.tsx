@@ -2,13 +2,10 @@ import { useNavigate } from "@tanstack/react-router"
 import { PlayIcon, ScrollTextIcon } from "lucide-react"
 import { useId, useState } from "react"
 
-import { EngineError, type LambdaFunction, lambdaIsSettling } from "@/api/client"
-import {
-  useFunctionAliases,
-  useFunctionVersions,
-  useInvokeFunction,
-  useLogGroups,
-} from "@/api/queries"
+import { EngineError } from "@/api/client"
+import { useLogGroups } from "@/api/cloudwatchlogs/queries"
+import { type LambdaFunction, lambdaIsSettling } from "@/api/lambda/client"
+import { useFunctionAliases, useFunctionVersions, useInvokeFunction } from "@/api/lambda/queries"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"

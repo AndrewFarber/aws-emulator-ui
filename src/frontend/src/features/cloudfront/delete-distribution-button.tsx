@@ -1,8 +1,8 @@
 import { Trash2Icon } from "lucide-react"
 import { useState } from "react"
 
-import type { DistributionDeleteStep } from "@/api/client"
-import { useDeleteDistribution } from "@/api/queries"
+import type { DistributionDeleteStep } from "@/api/cloudfront/client"
+import { useDeleteDistribution } from "@/api/cloudfront/queries"
 import { ConfirmButton } from "@/components/confirm-button"
 import { Button } from "@/components/ui/button"
 

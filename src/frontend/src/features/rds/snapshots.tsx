@@ -1,13 +1,13 @@
 import { CameraIcon, CopyPlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import type { DbInstance, DbSnapshot } from "@/api/client"
+import type { DbInstance, DbSnapshot } from "@/api/rds/client"
 import {
   useCreateDbSnapshot,
   useDbSnapshots,
   useDeleteDbSnapshot,
   useRestoreDbSnapshot,
-} from "@/api/queries"
+} from "@/api/rds/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"

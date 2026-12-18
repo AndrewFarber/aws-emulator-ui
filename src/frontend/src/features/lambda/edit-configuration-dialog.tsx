@@ -1,8 +1,8 @@
 import { PencilIcon } from "lucide-react"
 import { useState } from "react"
 
-import { type LambdaFunction, lambdaIsSettling } from "@/api/client"
-import { useUpdateFunctionConfiguration } from "@/api/queries"
+import { type LambdaFunction, lambdaIsSettling } from "@/api/lambda/client"
+import { useUpdateFunctionConfiguration } from "@/api/lambda/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

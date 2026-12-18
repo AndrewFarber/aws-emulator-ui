@@ -1,6 +1,6 @@
 // IP set addresses: CIDR blocks typed one per line, checked before WAF sees them.
 
-import type { WafIpVersion } from "@/api/client"
+import type { WafIpVersion } from "@/api/waf/client"
 
 /** The addresses typed one per line, without blank lines. */
 export function parseAddresses(text: string): string[] {

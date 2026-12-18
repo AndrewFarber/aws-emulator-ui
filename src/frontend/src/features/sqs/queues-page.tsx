@@ -1,7 +1,7 @@
 import { useNavigate } from "@tanstack/react-router"
 import { InboxIcon } from "lucide-react"
 
-import { useDeleteQueue, useQueues } from "@/api/queries"
+import { useDeleteQueue, useQueues } from "@/api/sqs/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"

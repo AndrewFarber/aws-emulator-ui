@@ -1,4 +1,4 @@
-import type { CfFunctionRuntime } from "@/api/client"
+import type { CfFunctionRuntime } from "@/api/cloudfront-functions/client"
 
 /** A viewer-request handler for cloudfront-js-2.0 that adds a header. */
 const helloCode = `function handler(event) {

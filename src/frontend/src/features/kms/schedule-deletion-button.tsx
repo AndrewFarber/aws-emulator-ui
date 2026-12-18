@@ -1,7 +1,7 @@
 import { Trash2Icon } from "lucide-react"
 import { useId, useState } from "react"
 
-import { useScheduleKmsKeyDeletion } from "@/api/queries"
+import { useScheduleKmsKeyDeletion } from "@/api/kms/queries"
 import { ConfirmButton } from "@/components/confirm-button"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"

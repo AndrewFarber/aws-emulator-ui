@@ -1,8 +1,8 @@
 import { SendIcon } from "lucide-react"
 import { useState } from "react"
 
-import type { PutEventsEntry } from "@/api/client"
-import { usePutEvent } from "@/api/queries"
+import type { PutEventsEntry } from "@/api/eventbridge/client"
+import { usePutEvent } from "@/api/eventbridge/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

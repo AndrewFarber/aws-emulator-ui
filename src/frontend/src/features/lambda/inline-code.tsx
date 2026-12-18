@@ -1,6 +1,6 @@
 import { useId } from "react"
 
-import type { LambdaCode } from "@/api/client"
+import type { LambdaCode } from "@/api/lambda/client"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import {

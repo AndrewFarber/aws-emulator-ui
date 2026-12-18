@@ -1,8 +1,8 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import { type VpcRuleProtocol, vpcRuleProtocols } from "@/api/client"
-import { useAuthorizeSecurityGroupRule, useSecurityGroups } from "@/api/queries"
+import { type VpcRuleProtocol, vpcRuleProtocols } from "@/api/vpc/client"
+import { useAuthorizeSecurityGroupRule, useSecurityGroups } from "@/api/vpc/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

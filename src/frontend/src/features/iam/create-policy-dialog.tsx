@@ -1,7 +1,7 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import { useCreateIamPolicy } from "@/api/queries"
+import { useCreateIamPolicy } from "@/api/iam/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

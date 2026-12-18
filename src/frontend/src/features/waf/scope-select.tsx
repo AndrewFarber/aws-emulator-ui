@@ -1,4 +1,4 @@
-import { type WafScope, wafScopes } from "@/api/client"
+import { type WafScope, wafScopes } from "@/api/waf/client"
 import {
   Select,
   SelectContent,

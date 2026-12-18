@@ -1,4 +1,8 @@
-import { type DistributionDetails, distributionCurlExample, distributionUrls } from "@/api/client"
+import {
+  type DistributionDetails,
+  distributionCurlExample,
+  distributionUrls,
+} from "@/api/cloudfront/client"
 import { useInstanceChoice } from "@/components/instance-provider"
 
 /** The paths to try: the root, and the default root object it fetches, when there is one. */

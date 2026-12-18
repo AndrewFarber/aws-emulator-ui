@@ -1,7 +1,7 @@
 import { useNavigate } from "@tanstack/react-router"
 import { DatabaseIcon } from "lucide-react"
 
-import { useBuckets, useDeleteBucket } from "@/api/queries"
+import { useBuckets, useDeleteBucket } from "@/api/s3/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/table"
 import { errorMessage, formatDate } from "@/lib/format"
 import { CreateBucketDialog } from "./create-bucket-dialog"
+import { EmptyBucketDialog } from "./empty-bucket-dialog"
 
 export function BucketsPage() {
   const instance = useHealthyInstance()
@@ -80,7 +81,7 @@ function BucketTable({ instance, onOpen }: { instance: string; onOpen: (bucket: 
         <TableRow>
           <TableHead>Name</TableHead>
           <TableHead>Created</TableHead>
-          <TableHead className="w-12">
+          <TableHead className="w-20">
             <span className="sr-only">Actions</span>
           </TableHead>
         </TableRow>
@@ -95,11 +96,14 @@ function BucketTable({ instance, onOpen }: { instance: string; onOpen: (bucket: 
             </TableCell>
             <TableCell className="text-muted-foreground">{formatDate(b.created)}</TableCell>
             <TableCell>
-              <ConfirmDelete
-                what={`bucket "${b.name}"`}
-                description="S3 only deletes empty buckets; delete its objects first."
-                onConfirm={() => deleteBucket.mutateAsync(b.name)}
-              />
+              <div className="flex justify-end">
+                <EmptyBucketDialog instance={instance} bucket={b.name} />
+                <ConfirmDelete
+                  what={`bucket "${b.name}"`}
+                  description="S3 only deletes empty buckets; empty it first."
+                  onConfirm={() => deleteBucket.mutateAsync(b.name)}
+                />
+              </div>
             </TableCell>
           </TableRow>
         ))}

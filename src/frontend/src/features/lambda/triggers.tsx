@@ -2,15 +2,15 @@ import { useNavigate } from "@tanstack/react-router"
 import { KeyRoundIcon, PlusIcon } from "lucide-react"
 import { useId, useState } from "react"
 
-import type { LambdaEventSourceMapping, LambdaFunction } from "@/api/client"
+import type { LambdaEventSourceMapping, LambdaFunction } from "@/api/lambda/client"
 import {
   useCreateSqsMapping,
   useDeleteMapping,
   useEventSourceMappings,
   useGrantLambdaSqsAccess,
-  useQueues,
   useSetMappingEnabled,
-} from "@/api/queries"
+} from "@/api/lambda/queries"
+import { useQueues } from "@/api/sqs/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"

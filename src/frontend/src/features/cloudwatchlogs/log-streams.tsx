@@ -1,6 +1,6 @@
 import { ScrollTextIcon } from "lucide-react"
 
-import { useDeleteLogStream, useLogStreams } from "@/api/queries"
+import { useDeleteLogStream, useLogStreams } from "@/api/cloudwatchlogs/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"

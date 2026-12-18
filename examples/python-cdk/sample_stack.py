@@ -71,7 +71,12 @@ class SampleStack(Stack):
             code=lambda_.Code.from_asset(str(HERE / "greeter")),
             timeout=Duration.seconds(30),
         )
-        provider = cr.Provider(self, "GreeterProvider", on_event_handler=on_event)
+        # Function implements IFunction; pyright misreads jsii's generated protocol stubs.
+        provider = cr.Provider(
+            self,
+            "GreeterProvider",
+            on_event_handler=on_event,  # pyright: ignore[reportArgumentType]
+        )
         greeting = CustomResource(
             self,
             "Greeting",

@@ -96,16 +96,10 @@ export function LogView({ instance }: { instance: string }) {
       }
       show(lines, false)
     })
-    // A restarted engine has lost the subscription; make it again.
-    const stopEngineEvents = window.slipwork.onEngineEvent((event) => {
-      if (event === "restarted") void load()
-    })
-
     void load()
     return () => {
       active = false
       stopNotifications()
-      stopEngineEvents()
       void engine.unsubscribeFromLogs(instance).catch(() => {})
     }
   }, [instance])

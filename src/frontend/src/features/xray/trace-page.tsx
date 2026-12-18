@@ -1,8 +1,8 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
 import { useState } from "react"
 
-import type { TraceService } from "@/api/client"
-import { useTrace, useTraceGraph } from "@/api/queries"
+import type { TraceService } from "@/api/xray/client"
+import { useTrace, useTraceGraph } from "@/api/xray/queries"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"

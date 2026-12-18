@@ -1,8 +1,8 @@
 import { UploadIcon } from "lucide-react"
 import { useState } from "react"
 
-import { type LambdaCode, type LambdaFunctionDetails, lambdaIsSettling } from "@/api/client"
-import { useUpdateFunctionCode } from "@/api/queries"
+import { type LambdaCode, type LambdaFunctionDetails, lambdaIsSettling } from "@/api/lambda/client"
+import { useUpdateFunctionCode } from "@/api/lambda/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

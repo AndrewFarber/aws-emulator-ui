@@ -1,8 +1,8 @@
 import { Trash2Icon } from "lucide-react"
 import { useId, useState } from "react"
 
-import type { DbDeletion, DbInstance } from "@/api/client"
-import { useDeleteDbInstance, useTurnOffDeletionProtection } from "@/api/queries"
+import type { DbDeletion, DbInstance } from "@/api/rds/client"
+import { useDeleteDbInstance, useTurnOffDeletionProtection } from "@/api/rds/queries"
 import { ConfirmButton } from "@/components/confirm-button"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"

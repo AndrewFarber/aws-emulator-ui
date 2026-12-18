@@ -1,8 +1,8 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import { apiDefaultStage } from "@/api/client"
-import { useCreateApiStage } from "@/api/queries"
+import { apiDefaultStage } from "@/api/apigateway/client"
+import { useCreateApiStage } from "@/api/apigateway/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

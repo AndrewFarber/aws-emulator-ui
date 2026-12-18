@@ -1,4 +1,4 @@
-import type { ApiIntegration } from "@/api/client"
+import type { ApiIntegration } from "@/api/apigateway/client"
 
 /** A Lambda function's name, from its ARN (arn:aws:lambda:<region>:<account>:function:<name>). */
 function functionName(arn: string): string {

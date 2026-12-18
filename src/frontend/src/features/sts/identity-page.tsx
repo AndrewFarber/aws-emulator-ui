@@ -1,4 +1,4 @@
-import { useCallerIdentity } from "@/api/queries"
+import { useCallerIdentity } from "@/api/sts/queries"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"

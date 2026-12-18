@@ -1,8 +1,8 @@
 import { ChartLineIcon } from "lucide-react"
 import { useState } from "react"
 
-import { type Metric, metricKey } from "@/api/client"
-import { useMetricData, useMetrics } from "@/api/queries"
+import { type Metric, metricKey } from "@/api/cloudwatch/client"
+import { useMetricData, useMetrics } from "@/api/cloudwatch/queries"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"

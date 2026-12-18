@@ -8,8 +8,8 @@ import {
   type RecordType,
   type ResourceRecord,
   recordTypes,
-} from "@/api/client"
-import { useUpsertRecord } from "@/api/queries"
+} from "@/api/route53/client"
+import { useUpsertRecord } from "@/api/route53/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

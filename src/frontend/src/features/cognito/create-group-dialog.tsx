@@ -1,7 +1,7 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import { useCreatePoolGroup } from "@/api/queries"
+import { useCreatePoolGroup } from "@/api/cognito/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

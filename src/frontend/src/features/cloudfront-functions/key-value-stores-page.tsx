@@ -1,7 +1,7 @@
 import { useNavigate } from "@tanstack/react-router"
 import { DatabaseIcon } from "lucide-react"
 
-import { useDeleteKeyValueStore, useKeyValueStores } from "@/api/queries"
+import { useDeleteKeyValueStore, useKeyValueStores } from "@/api/cloudfront-functions/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"

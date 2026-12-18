@@ -1,7 +1,7 @@
 // Web ACL rules: a summary of each for the table, and the rule form's kinds,
 // built into WAF's Rule and read back from one.
 
-import { type WafRule, wafVisibility } from "@/api/client"
+import { type WafRule, wafVisibility } from "@/api/waf/client"
 import { errorMessage } from "@/lib/format"
 
 /** The rule kinds the form offers; json takes any rule WAF accepts. */

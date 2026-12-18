@@ -2,7 +2,7 @@ import { useNavigate } from "@tanstack/react-router"
 import { FileTextIcon } from "lucide-react"
 import { useState } from "react"
 
-import { useDeleteIamPolicy, useIamPolicies } from "@/api/queries"
+import { useDeleteIamPolicy, useIamPolicies } from "@/api/iam/queries"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"

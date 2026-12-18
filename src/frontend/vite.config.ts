@@ -21,6 +21,8 @@ export default defineConfig({
     chunkSizeWarningLimit: 1000,
   },
   server: {
+    // The UI imports the engine's protocol types from src/engine.
+    fs: { allow: [resolve(import.meta.dirname, "..")] },
     host: "localhost",
     port: 5173,
     // The desktop app loads this in development (SLIPWORK_DEV_URL).

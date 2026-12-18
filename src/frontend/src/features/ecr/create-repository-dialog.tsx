@@ -1,8 +1,8 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import type { EcrEncryptionType, EcrTagMutability } from "@/api/client"
-import { useCreateEcrRepository } from "@/api/queries"
+import type { EcrEncryptionType, EcrTagMutability } from "@/api/ecr/client"
+import { useCreateEcrRepository } from "@/api/ecr/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

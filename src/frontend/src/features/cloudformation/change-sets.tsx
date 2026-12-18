@@ -1,13 +1,13 @@
 import { PlayIcon } from "lucide-react"
 import { useState } from "react"
 
-import type { StackDetails } from "@/api/client"
+import type { StackDetails } from "@/api/cloudformation/client"
 import {
   useDeleteChangeSet,
   useExecuteChangeSet,
   useStackChangeSet,
   useStackChangeSets,
-} from "@/api/queries"
+} from "@/api/cloudformation/queries"
 import { ConfirmButton } from "@/components/confirm-button"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"

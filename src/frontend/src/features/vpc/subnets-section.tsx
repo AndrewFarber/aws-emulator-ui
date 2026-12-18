@@ -1,7 +1,7 @@
 import { LayersIcon } from "lucide-react"
 
-import type { Vpc } from "@/api/client"
-import { useDeleteSubnet, useVpcSubnets } from "@/api/queries"
+import type { Vpc } from "@/api/vpc/client"
+import { useDeleteSubnet, useVpcSubnets } from "@/api/vpc/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"

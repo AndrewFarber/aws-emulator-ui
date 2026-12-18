@@ -1,6 +1,6 @@
-import type { StackResourceTypeCoverage } from "@/api/client"
+import type { StackResourceTypeCoverage } from "@/api/cloudformation/client"
 import { Badge } from "@/components/ui/badge"
-import { LevelBadge } from "@/features/catalog/level-badge"
+import { NotCreatedBadge } from "@/features/catalog/coverage"
 
 /** Whether a status means something went wrong: a failure, or a rollback after one. */
 export function isFailedStatus(status: string): boolean {
@@ -21,12 +21,10 @@ export function StackStatusBadge({ status }: { status: string }) {
 /** The resource type every custom resource counts as (docs/ontology.md, Resource type). */
 const customResourceType = "AWS::CloudFormation::CustomResource"
 
-/** The engine's note for a type its catalog doesn't list (catalog/resource_types.go). */
-const notRecognised = "The release doesn't recognise it: a template declaring it is refused."
-
 /**
  * The release's coverage of one resource type, or undefined when the engine
- * has no resource-type coverage. A type the catalog doesn't list isn't recognised.
+ * has no resource-type coverage. A type the catalog doesn't list isn't
+ * recognised, so nothing creates it either.
  */
 export function coverageOf(
   type: string,
@@ -37,16 +35,19 @@ export function coverageOf(
   }
   const name = type.startsWith("Custom::") ? customResourceType : type
   const found = coverage.find((c) => c.resourceType === name)
-  return found ?? { resourceType: name, level: "none", notes: notRecognised }
+  return found ?? { resourceType: name, created: false }
 }
 
-/** A resource type's coverage level; unknown when the release's catalog has none. */
-export function ResourceTypeLevel({
+/** Marks a resource type the release doesn't create; a dash when there is no catalog. */
+export function ResourceTypeCoverageBadge({
   coverage,
 }: {
   coverage: StackResourceTypeCoverage | undefined
 }) {
-  return <LevelBadge level={coverage?.level ?? "unknown"} />
+  if (!coverage) {
+    return <span className="text-muted-foreground">—</span>
+  }
+  return <NotCreatedBadge created={coverage.created} />
 }
 
 /** Whether a stack says it settled successfully: CREATE_COMPLETE, UPDATE_COMPLETE and the like. */

@@ -2,6 +2,7 @@
   "name": "slipwork-desktop",
   "private": true,
   "version": "0.0.1",
+  "type": "module",
   "description": "The slipwork desktop app: Electron around the React UI in src/frontend",
   "main": "dist/main.cjs",
   "scripts": {
@@ -12,6 +13,6 @@
     "electron": "45.4.1",
     "esbuild": "0.28.2",
     "playwright-core": "1.65.2",
-    "typescript": "~6.0.2"
+    "typescript": "6.0.3"
   }
 }

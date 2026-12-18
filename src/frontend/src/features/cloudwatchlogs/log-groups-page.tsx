@@ -2,7 +2,7 @@ import { useNavigate } from "@tanstack/react-router"
 import { ScrollTextIcon } from "lucide-react"
 import { useState } from "react"
 
-import { useDeleteLogGroup, useLogGroups } from "@/api/queries"
+import { useDeleteLogGroup, useLogGroups } from "@/api/cloudwatchlogs/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"

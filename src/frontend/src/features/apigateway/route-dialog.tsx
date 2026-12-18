@@ -7,8 +7,8 @@ import {
   type ApiRouteInput,
   apiDefaultRouteKey,
   apiRouteMethods,
-} from "@/api/client"
-import { useCreateApiRoute, useUpdateApiRoute } from "@/api/queries"
+} from "@/api/apigateway/client"
+import { useCreateApiRoute, useUpdateApiRoute } from "@/api/apigateway/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

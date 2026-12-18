@@ -1,7 +1,7 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import { useCreateStack } from "@/api/queries"
+import { useCreateStack } from "@/api/cloudformation/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

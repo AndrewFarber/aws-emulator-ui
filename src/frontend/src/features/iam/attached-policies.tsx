@@ -2,13 +2,13 @@ import { useNavigate } from "@tanstack/react-router"
 import { LinkIcon } from "lucide-react"
 import { useState } from "react"
 
-import type { IamPrincipal } from "@/api/client"
+import type { IamPrincipal } from "@/api/iam/client"
 import {
   useAttachedPolicies,
   useAttachPolicy,
   useDetachPolicy,
   useIamPolicies,
-} from "@/api/queries"
+} from "@/api/iam/queries"
 import { ConfirmButton } from "@/components/confirm-button"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"

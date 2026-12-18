@@ -1,7 +1,7 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
 
-import type { WafWebAcl } from "@/api/client"
-import { useWafWebAcl } from "@/api/queries"
+import type { WafWebAcl } from "@/api/waf/client"
+import { useWafWebAcl } from "@/api/waf/queries"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"

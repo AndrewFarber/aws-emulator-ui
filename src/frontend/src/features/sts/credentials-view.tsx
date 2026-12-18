@@ -1,7 +1,7 @@
 import { CopyIcon, EyeIcon, EyeOffIcon } from "lucide-react"
 import { useState } from "react"
 
-import type { TemporaryCredentials } from "@/api/client"
+import type { TemporaryCredentials } from "@/api/sts/client"
 import { Button } from "@/components/ui/button"
 import { toast } from "@/components/ui/toast"
 import { errorMessage, formatDate } from "@/lib/format"

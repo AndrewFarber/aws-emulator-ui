@@ -1,13 +1,13 @@
 import { PencilIcon, PlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import type { IamPrincipal } from "@/api/client"
+import type { IamPrincipal } from "@/api/iam/client"
 import {
   useDeleteInlinePolicy,
   useInlinePolicies,
   useInlinePolicyDocument,
   usePutInlinePolicy,
-} from "@/api/queries"
+} from "@/api/iam/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"

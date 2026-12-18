@@ -1,7 +1,7 @@
 import { useNavigate } from "@tanstack/react-router"
 import { ShieldIcon } from "lucide-react"
 
-import { useDeleteSecurityGroup, useSecurityGroups } from "@/api/queries"
+import { useDeleteSecurityGroup, useSecurityGroups } from "@/api/vpc/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"

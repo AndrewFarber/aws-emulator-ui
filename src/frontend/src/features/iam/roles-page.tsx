@@ -1,7 +1,7 @@
 import { useNavigate } from "@tanstack/react-router"
 import { ShieldIcon } from "lucide-react"
 
-import { useDeleteRole, useRoles } from "@/api/queries"
+import { useDeleteRole, useRoles } from "@/api/iam/queries"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"

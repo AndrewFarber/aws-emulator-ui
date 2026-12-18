@@ -1,14 +1,14 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
 import { PowerIcon, PowerOffIcon, RotateCcwIcon } from "lucide-react"
 
-import type { KmsKeyDetails } from "@/api/client"
+import type { KmsKeyDetails } from "@/api/kms/client"
 import {
   useCancelKmsKeyDeletion,
   useDisableKmsKey,
   useEnableKmsKey,
   useKmsKey,
   useKmsKeyAliases,
-} from "@/api/queries"
+} from "@/api/kms/queries"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"

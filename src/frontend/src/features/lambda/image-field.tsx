@@ -1,7 +1,7 @@
 import { useId, useState } from "react"
 
-import type { EcrRepository } from "@/api/client"
-import { useEcrImages, useEcrRepositories } from "@/api/queries"
+import type { EcrRepository } from "@/api/ecr/client"
+import { useEcrImages, useEcrRepositories } from "@/api/ecr/queries"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import {

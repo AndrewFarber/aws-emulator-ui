@@ -1,8 +1,8 @@
 import { Trash2Icon } from "lucide-react"
 import { useState } from "react"
 
-import type { HostedZone } from "@/api/client"
-import { useDeleteHostedZone } from "@/api/queries"
+import type { HostedZone } from "@/api/route53/client"
+import { useDeleteHostedZone } from "@/api/route53/queries"
 import { ConfirmButton } from "@/components/confirm-button"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"

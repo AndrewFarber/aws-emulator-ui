@@ -1,7 +1,7 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import { useCreateEventBus } from "@/api/queries"
+import { useCreateEventBus } from "@/api/eventbridge/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

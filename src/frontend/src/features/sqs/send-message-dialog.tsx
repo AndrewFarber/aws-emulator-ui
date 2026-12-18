@@ -1,7 +1,7 @@
 import { SendIcon } from "lucide-react"
 import { useState } from "react"
 
-import { useSendMessage } from "@/api/queries"
+import { useSendMessage } from "@/api/sqs/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

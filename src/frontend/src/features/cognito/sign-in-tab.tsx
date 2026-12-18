@@ -1,8 +1,8 @@
 import { LogInIcon } from "lucide-react"
 import { useState } from "react"
 
-import type { SignInOutcome, SignInTokens, UserPoolDetails } from "@/api/client"
-import { useAppClients, useCognitoNewPassword, useCognitoSignIn } from "@/api/queries"
+import type { SignInOutcome, SignInTokens, UserPoolDetails } from "@/api/cognito/client"
+import { useAppClients, useCognitoNewPassword, useCognitoSignIn } from "@/api/cognito/queries"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"

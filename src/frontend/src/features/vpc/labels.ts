@@ -1,6 +1,6 @@
 // How VPC values read in tables and forms.
 
-import type { VpcDeleteStep, VpcRuleProtocol } from "@/api/client"
+import type { VpcDeleteStep, VpcRuleProtocol } from "@/api/vpc/client"
 
 /** Each protocol a rule can name, as the rule form and tables call it. */
 export const protocolLabels: Record<VpcRuleProtocol, string> = {

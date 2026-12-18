@@ -1,7 +1,7 @@
 import { PencilIcon } from "lucide-react"
 import { useState } from "react"
 
-import { useIamAccountId, useUpdateTrustPolicy } from "@/api/queries"
+import { useIamAccountId, useUpdateTrustPolicy } from "@/api/iam/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

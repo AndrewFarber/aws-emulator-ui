@@ -1,8 +1,8 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import { type SesSuppressionReason, sesSuppressionReasons } from "@/api/client"
-import { usePutSesSuppressedDestination } from "@/api/queries"
+import { type SesSuppressionReason, sesSuppressionReasons } from "@/api/ses/client"
+import { usePutSesSuppressedDestination } from "@/api/ses/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

@@ -1,13 +1,9 @@
 // The window and the app:// scheme that serves the built UI.
 
-import { stat } from "node:fs/promises"
-import { extname, join, resolve, sep } from "node:path"
+import { resolve } from "node:path"
 import { pathToFileURL } from "node:url"
 import { app, BrowserWindow, net, protocol, session } from "electron"
-
-/** The host of every app:// URL: app://slipwork/... */
-const appHost = "slipwork"
-export const appOrigin = `app://${appHost}`
+import { appHost, permissionAllowed, rendererFile } from "./guards"
 
 /**
  * The UI loads only its own files. Inline styles are allowed because the UI
@@ -53,36 +49,6 @@ export function serveRenderer(rendererDir: string): void {
 }
 
 /**
- * Finds the file for a path, never outside root. A path with no file
- * extension is a route in the UI, so it gets index.html.
- */
-async function rendererFile(root: string, path: string): Promise<string | undefined> {
-  const candidate = resolve(root, `.${path}`)
-  if (candidate !== root && !candidate.startsWith(root + sep)) {
-    return undefined
-  }
-  try {
-    const info = await stat(candidate)
-    if (info.isFile()) {
-      return candidate
-    }
-  } catch {
-    // Not a file; maybe a route.
-  }
-  if (extname(path) === "") {
-    return join(root, "index.html")
-  }
-  return undefined
-}
-
-/**
- * The one permission an app page may have: writing text to the clipboard
- * (navigator.clipboard.writeText), for copy buttons. Reading the clipboard
- * stays refused.
- */
-const clipboardWrite = "clipboard-sanitized-write"
-
-/**
  * Locks every page down: no navigation away from the app, no new windows,
  * and no permission prompts (camera, notifications, clipboard reads and the
  * like); only writing to the clipboard is allowed.
@@ -97,7 +63,7 @@ export function guardContents(isAppPage: (url: string) => boolean): void {
     contents.setWindowOpenHandler(() => ({ action: "deny" }))
   })
   session.defaultSession.setPermissionRequestHandler((contents, permission, decide) => {
-    decide(permission === clipboardWrite && isAppPage(contents.getURL()))
+    decide(permissionAllowed(permission, contents.getURL(), isAppPage))
   })
 }
 

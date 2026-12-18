@@ -1,8 +1,8 @@
 import { PlusIcon, SendIcon, XIcon } from "lucide-react"
 import { useState } from "react"
 
-import type { TopicDetails } from "@/api/client"
-import { usePublish } from "@/api/queries"
+import type { TopicDetails } from "@/api/sns/client"
+import { usePublish } from "@/api/sns/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

@@ -1,4 +1,4 @@
-import type { LambdaFunction } from "@/api/client"
+import type { LambdaFunction } from "@/api/lambda/client"
 import { Badge } from "@/components/ui/badge"
 
 /** What the table and the page show as a function's runtime: its ID, or "Image". */

@@ -1,7 +1,7 @@
 import { useNavigate } from "@tanstack/react-router"
 import { MegaphoneIcon } from "lucide-react"
 
-import { useDeleteTopic, useTopics } from "@/api/queries"
+import { useDeleteTopic, useTopics } from "@/api/sns/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"

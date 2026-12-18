@@ -1,4 +1,4 @@
-import { useApiIntegrations, useDeleteApiIntegration } from "@/api/queries"
+import { useApiIntegrations, useDeleteApiIntegration } from "@/api/apigateway/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"

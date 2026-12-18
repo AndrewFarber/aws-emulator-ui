@@ -1,4 +1,4 @@
-import { retentionDays } from "@/api/client"
+import { retentionDays } from "@/api/cloudwatchlogs/client"
 import {
   Select,
   SelectContent,

@@ -1,4 +1,4 @@
-import { useStackEvents } from "@/api/queries"
+import { useStackEvents } from "@/api/cloudformation/queries"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Skeleton } from "@/components/ui/skeleton"
 import {

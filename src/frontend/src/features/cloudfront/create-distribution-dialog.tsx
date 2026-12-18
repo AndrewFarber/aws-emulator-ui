@@ -7,8 +7,9 @@ import {
   distributionCachePolicies,
   distributionViewerProtocolPolicies,
   type NewDistributionOrigin,
-} from "@/api/client"
-import { useBuckets, useCreateDistribution } from "@/api/queries"
+} from "@/api/cloudfront/client"
+import { useCreateDistribution } from "@/api/cloudfront/queries"
+import { useBuckets } from "@/api/s3/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

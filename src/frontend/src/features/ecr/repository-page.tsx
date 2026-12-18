@@ -1,7 +1,7 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
 
-import type { EcrRepository } from "@/api/client"
-import { useEcrRepository } from "@/api/queries"
+import type { EcrRepository } from "@/api/ecr/client"
+import { useEcrRepository } from "@/api/ecr/queries"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"

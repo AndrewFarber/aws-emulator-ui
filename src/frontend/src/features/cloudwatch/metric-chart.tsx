@@ -1,6 +1,6 @@
 import { useState } from "react"
 
-import type { Datapoint } from "@/api/client"
+import type { Datapoint } from "@/api/cloudwatch/client"
 
 // The chart's drawing area, in SVG units; the SVG scales to its container's width.
 const width = 640

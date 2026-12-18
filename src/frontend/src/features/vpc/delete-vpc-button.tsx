@@ -1,8 +1,8 @@
 import { Trash2Icon } from "lucide-react"
 import { useState } from "react"
 
-import type { VpcDeleteStep } from "@/api/client"
-import { useDeleteVpc } from "@/api/queries"
+import type { VpcDeleteStep } from "@/api/vpc/client"
+import { useDeleteVpc } from "@/api/vpc/queries"
 import { ConfirmButton } from "@/components/confirm-button"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"

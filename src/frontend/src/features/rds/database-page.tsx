@@ -1,13 +1,13 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
 import { PlayIcon, RotateCwIcon, SquareIcon } from "lucide-react"
 
-import { type DbInstance, dbIsSettling } from "@/api/client"
+import { type DbInstance, dbIsSettling } from "@/api/rds/client"
 import {
   useDbInstance,
   useRebootDbInstance,
   useStartDbInstance,
   useStopDbInstance,
-} from "@/api/queries"
+} from "@/api/rds/queries"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"

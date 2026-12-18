@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 
-import { type LogEvent, logs } from "@/api/client"
+import { type LogEvent, logs } from "@/api/cloudwatchlogs/client"
 
 /** How often a shown stream is read for new events. */
 export const tailPollMs = 3_000

@@ -1,7 +1,7 @@
 import { ScanSearchIcon } from "lucide-react"
 
-import type { StackDetails } from "@/api/client"
-import { useDetectStackDrift, useStackResourceDrifts } from "@/api/queries"
+import type { StackDetails } from "@/api/cloudformation/client"
+import { useDetectStackDrift, useStackResourceDrifts } from "@/api/cloudformation/queries"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"

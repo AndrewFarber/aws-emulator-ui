@@ -1,8 +1,8 @@
 import { FilePenLineIcon } from "lucide-react"
 import { useState } from "react"
 
-import type { StackDetails } from "@/api/client"
-import { useCreateChangeSet, useStackTemplate } from "@/api/queries"
+import type { StackDetails } from "@/api/cloudformation/client"
+import { useCreateChangeSet, useStackTemplate } from "@/api/cloudformation/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

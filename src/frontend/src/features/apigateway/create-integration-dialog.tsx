@@ -1,8 +1,9 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import type { NewApiIntegration } from "@/api/client"
-import { useCreateApiIntegration, useFunctions } from "@/api/queries"
+import type { NewApiIntegration } from "@/api/apigateway/client"
+import { useCreateApiIntegration } from "@/api/apigateway/queries"
+import { useFunctions } from "@/api/lambda/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

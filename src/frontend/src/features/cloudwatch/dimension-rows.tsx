@@ -1,6 +1,6 @@
 import { PlusIcon, XIcon } from "lucide-react"
 
-import type { Dimension } from "@/api/client"
+import type { Dimension } from "@/api/cloudwatch/client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 

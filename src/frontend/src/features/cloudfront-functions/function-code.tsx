@@ -1,8 +1,8 @@
 import { SaveIcon } from "lucide-react"
 import { useState } from "react"
 
-import type { CfFunctionDetails } from "@/api/client"
-import { useCfFunctionCode, useUpdateCfFunction } from "@/api/queries"
+import type { CfFunctionDetails } from "@/api/cloudfront-functions/client"
+import { useCfFunctionCode, useUpdateCfFunction } from "@/api/cloudfront-functions/queries"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"

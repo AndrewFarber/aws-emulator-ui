@@ -16,6 +16,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { releaseWords } from "@/features/catalog/coverage"
 import { errorMessage } from "@/lib/format"
 
 /** The colour of an instance's status dot. */
@@ -25,15 +26,6 @@ function dotClass(instance: InstanceStatus): string {
     return "bg-amber-500 animate-pulse"
   }
   return instance.healthy ? "bg-emerald-500" : "bg-destructive"
-}
-
-/** The release an instance runs, as short words: "1.0.1046", "1.0.1046 assumed". */
-function releaseWords(instance: InstanceStatus): string | undefined {
-  const version = instance.release.version
-  if (!version) {
-    return undefined
-  }
-  return instance.releaseBasis === "known" ? version : `${version} ${instance.releaseBasis}`
 }
 
 /** What the instance is doing, when that isn't simply answering. */
@@ -51,7 +43,12 @@ function stateWords(instance: InstanceStatus): string | undefined {
 /** The instance's ID with its release and state, joined by dots. */
 function instanceWords(instance: InstanceStatus): string {
   const external = instance.ownership === "external" ? "external" : undefined
-  return [instance.id, releaseWords(instance), external, stateWords(instance)]
+  return [
+    instance.id,
+    releaseWords(instance.release, instance.catalog),
+    external,
+    stateWords(instance),
+  ]
     .filter(Boolean)
     .join(" · ")
 }
@@ -75,7 +72,7 @@ export function InstanceMenu() {
   } else if (current) {
     dot = dotClass(current)
     label = instanceWords(current)
-    title = current.error ?? [current.endpoint, current.details?.region].filter(Boolean).join(" · ")
+    title = current.error ?? [current.endpoint, current.region].filter(Boolean).join(" · ")
   } else if (instances !== undefined) {
     label = "No instance"
   }

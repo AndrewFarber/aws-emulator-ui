@@ -12,9 +12,6 @@ indent_style = space
 indent_size = 2
 switch_case_indent = true
 
-[*.go]
-indent_style = tab
-
 [{*.nix,*.toml,*.yml,*.yaml,*.json}]
 indent_style = space
 indent_size = 2

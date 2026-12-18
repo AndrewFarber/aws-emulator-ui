@@ -1,7 +1,7 @@
 import { EyeIcon, EyeOffIcon, LogOutIcon } from "lucide-react"
 import { useState } from "react"
 
-import type { SignInTokens } from "@/api/client"
+import type { SignInTokens } from "@/api/cognito/client"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {

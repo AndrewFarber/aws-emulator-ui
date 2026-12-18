@@ -1,8 +1,8 @@
 import { KeyRoundIcon } from "lucide-react"
 import { useState } from "react"
 
-import type { PoolUser } from "@/api/client"
-import { useSetUserPassword } from "@/api/queries"
+import type { PoolUser } from "@/api/cognito/client"
+import { useSetUserPassword } from "@/api/cognito/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

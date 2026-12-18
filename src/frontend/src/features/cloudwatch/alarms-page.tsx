@@ -1,7 +1,7 @@
 import { useNavigate } from "@tanstack/react-router"
 import { BellIcon } from "lucide-react"
 
-import { useAlarms, useDeleteAlarm } from "@/api/queries"
+import { useAlarms, useDeleteAlarm } from "@/api/cloudwatch/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"

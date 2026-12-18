@@ -1,4 +1,4 @@
-import type { Alarm, Dimension, Metric } from "@/api/client"
+import type { Alarm, Dimension, Metric } from "@/api/cloudwatch/client"
 
 /** The statistics a metric alarm or a chart can aggregate datapoints by. */
 export const statistics = ["Average", "Sum", "Minimum", "Maximum", "SampleCount"] as const

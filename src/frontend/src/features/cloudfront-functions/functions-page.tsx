@@ -1,7 +1,7 @@
 import { useNavigate } from "@tanstack/react-router"
 import { SquareFunctionIcon } from "lucide-react"
 
-import { useCfFunctions, useDeleteCfFunction } from "@/api/queries"
+import { useCfFunctions, useDeleteCfFunction } from "@/api/cloudfront-functions/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"

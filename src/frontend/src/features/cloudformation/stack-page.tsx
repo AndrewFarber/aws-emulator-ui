@@ -1,6 +1,6 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
 
-import { stackIsSettling, useStack } from "@/api/queries"
+import { stackIsSettling, useStack } from "@/api/cloudformation/queries"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"

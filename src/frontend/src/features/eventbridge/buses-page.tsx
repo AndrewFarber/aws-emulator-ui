@@ -1,8 +1,8 @@
 import { useNavigate } from "@tanstack/react-router"
 import { WorkflowIcon } from "lucide-react"
 
-import { defaultEventBus } from "@/api/client"
-import { useDeleteEventBus, useEventBuses } from "@/api/queries"
+import { defaultEventBus } from "@/api/eventbridge/client"
+import { useDeleteEventBus, useEventBuses } from "@/api/eventbridge/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"

@@ -1,14 +1,15 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
 import { RefreshCwIcon, Trash2Icon, UploadIcon } from "lucide-react"
 
-import { type AcmCertificateDetails, EngineError } from "@/api/client"
+import type { AcmCertificateDetails } from "@/api/acm/client"
 import {
   useAcmCertificate,
   useAcmCertificatePem,
   useDeleteAcmCertificate,
   usePublishAcmValidationRecords,
   useRenewAcmCertificate,
-} from "@/api/queries"
+} from "@/api/acm/queries"
+import { EngineError } from "@/api/client"
 import { ConfirmButton } from "@/components/confirm-button"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"

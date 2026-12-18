@@ -1,7 +1,7 @@
 import { SendIcon } from "lucide-react"
 import { useState } from "react"
 
-import { usePutTraceSegments } from "@/api/queries"
+import { usePutTraceSegments } from "@/api/xray/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

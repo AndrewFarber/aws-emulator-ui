@@ -1,7 +1,7 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import { useCreateHostedZone } from "@/api/queries"
+import { useCreateHostedZone } from "@/api/route53/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

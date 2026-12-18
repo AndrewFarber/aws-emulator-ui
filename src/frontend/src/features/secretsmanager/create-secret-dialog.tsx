@@ -1,7 +1,7 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import { useCreateSecret } from "@/api/queries"
+import { useCreateSecret } from "@/api/secretsmanager/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

@@ -1,7 +1,7 @@
 import { useNavigate } from "@tanstack/react-router"
 import { NetworkIcon } from "lucide-react"
 
-import { useVpcs } from "@/api/queries"
+import { useVpcs } from "@/api/vpc/queries"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"

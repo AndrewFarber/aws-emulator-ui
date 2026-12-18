@@ -1,8 +1,8 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
 import { Trash2Icon, UploadIcon } from "lucide-react"
 
-import type { SesIdentityDetails } from "@/api/client"
-import { useDeleteSesIdentity, usePublishDkimRecords, useSesIdentity } from "@/api/queries"
+import type { SesIdentityDetails } from "@/api/ses/client"
+import { useDeleteSesIdentity, usePublishDkimRecords, useSesIdentity } from "@/api/ses/queries"
 import { ConfirmButton } from "@/components/confirm-button"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"

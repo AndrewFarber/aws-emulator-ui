@@ -2,10 +2,10 @@ import { PlayIcon } from "lucide-react"
 import { useState } from "react"
 
 import { EngineError } from "@/api/client"
-import { useCallOperation, useSchemas } from "@/api/queries"
-import type { OperationDescription, Result } from "@/api/types"
+import { useCallOperation, useShapes } from "@/api/queries"
+import type { OperationDescription, CallResult as Result } from "@/api/types"
 import { ConfirmButton } from "@/components/confirm-button"
-import { JsonField, type Schemas, StructureField } from "@/components/schema-field"
+import { JsonField, type Shapes, StructureField } from "@/components/shape-field"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -19,21 +19,26 @@ type Props = {
   instance: string
   service: string
   operation: OperationDescription
+  /** Runs after each call that succeeds, so a page can show what changed. */
+  onCalled?: () => void
 }
 
 /**
- * Calls an operation with input built from its schema, or typed as JSON, and
+ * Calls an operation with input built from its shape, or typed as JSON, and
  * shows its output. Keyed by operation, so each starts with empty input.
  */
-export function CallPanel({ instance, service, operation }: Props) {
+export function CallPanel({ instance, service, operation, onCalled }: Props) {
   const ids = operation.input ? [operation.input] : []
-  const schemas = useSchemas(instance, service, ids)
+  const shapes = useShapes(instance, service, ids)
   const call = useCallOperation(instance, service)
   const [input, setInput] = useState<unknown>({})
   // Bumped when the form changes, so the JSON tab re-reads the input.
   const [revision, setRevision] = useState(0)
 
-  const send = () => call.mutateAsync({ operation: operation.name, input })
+  const send = async () => {
+    await call.mutateAsync({ operation: operation.name, input })
+    onCalled?.()
+  }
   const editInForm = (next: unknown) => {
     setInput(next ?? {})
     setRevision((r) => r + 1)
@@ -43,12 +48,12 @@ export function CallPanel({ instance, service, operation }: Props) {
     <div className="flex flex-col gap-4">
       {operation.input === undefined ? (
         <p className="text-sm text-muted-foreground">This operation takes no input.</p>
-      ) : schemas.isPending ? (
+      ) : shapes.isPending ? (
         <Skeleton className="h-32" />
-      ) : schemas.isError ? (
+      ) : shapes.isError ? (
         <Alert variant="destructive">
-          <AlertTitle>Couldn't read the input's schema</AlertTitle>
-          <AlertDescription>{errorMessage(schemas.error)}</AlertDescription>
+          <AlertTitle>Couldn't read the input's shape</AlertTitle>
+          <AlertDescription>{errorMessage(shapes.error)}</AlertDescription>
         </Alert>
       ) : (
         <Tabs defaultValue="form">
@@ -58,9 +63,9 @@ export function CallPanel({ instance, service, operation }: Props) {
           </TabsList>
           <TabsContent value="form" className="pt-3">
             <StructureField
-              schemas={new Map(schemas.data.map((s) => [s.id, s])) as Schemas}
-              schema={schemas.data[0]}
-              schemaId={schemas.data[0].id}
+              shapes={new Map(shapes.data.map((s) => [s.id, s])) as Shapes}
+              shape={shapes.data[0]}
+              shapeId={shapes.data[0].id}
               label={operation.name}
               value={input}
               onChange={editInForm}

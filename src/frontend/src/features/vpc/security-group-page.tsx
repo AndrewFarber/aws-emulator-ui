@@ -1,12 +1,12 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
 
-import type { VpcSecurityGroup, VpcSecurityGroupRule } from "@/api/client"
+import type { VpcSecurityGroup, VpcSecurityGroupRule } from "@/api/vpc/client"
 import {
   useDeleteSecurityGroup,
   useRevokeSecurityGroupRule,
   useSecurityGroup,
   useSecurityGroupRules,
-} from "@/api/queries"
+} from "@/api/vpc/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"

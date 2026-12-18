@@ -1,7 +1,7 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import { useAcmTags, useAddAcmTag, useRemoveAcmTag } from "@/api/queries"
+import { useAcmTags, useAddAcmTag, useRemoveAcmTag } from "@/api/acm/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"

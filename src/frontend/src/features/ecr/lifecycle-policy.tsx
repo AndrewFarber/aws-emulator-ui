@@ -1,14 +1,14 @@
 import { EyeIcon, SaveIcon, Trash2Icon } from "lucide-react"
 import { useState } from "react"
 
-import type { EcrLifecyclePolicy } from "@/api/client"
+import type { EcrLifecyclePolicy } from "@/api/ecr/client"
 import {
   useDeleteEcrLifecyclePolicy,
   useEcrLifecyclePolicy,
   useEcrLifecyclePreview,
   usePutEcrLifecyclePolicy,
   useStartEcrLifecyclePreview,
-} from "@/api/queries"
+} from "@/api/ecr/queries"
 import { ConfirmButton } from "@/components/confirm-button"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"

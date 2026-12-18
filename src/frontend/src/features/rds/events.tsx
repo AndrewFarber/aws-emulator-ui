@@ -1,4 +1,4 @@
-import { useDbEvents } from "@/api/queries"
+import { useDbEvents } from "@/api/rds/queries"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"

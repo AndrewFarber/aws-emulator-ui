@@ -3,8 +3,8 @@
 #
 # Reads the hook's JSON from stdin. Formatting never blocks. A lint failure exits
 # 2, which shows the linter's output to Claude so it fixes the file right away.
-# Go is formatted here but linted by the Stop hook (`just verify`), because
-# golangci-lint works on whole packages, not single files.
+# TypeScript is type-checked by `just verify`, since tsc works
+# on whole projects, not single files.
 set -euo pipefail
 
 # Keep direnv quiet; its log would clutter the output Claude sees.
@@ -42,18 +42,29 @@ lint() {
 
 cd "$root"
 case "$relative" in
-  *.go)
-    dev golangci-lint fmt --config "$config/golangci.yml" "$file"
-    ;;
   src/frontend/*.ts | src/frontend/*.tsx | src/frontend/*.js | src/frontend/*.jsx | src/frontend/*.json | src/frontend/*.css | \
-    src/desktop/*.ts | src/desktop/*.mjs | src/desktop/*.json)
-    # The package folder: src/frontend or src/desktop.
+    src/desktop/*.ts | src/desktop/*.mjs | src/desktop/*.json | \
+    src/engine/*.ts | src/engine/*.mjs | src/engine/*.json)
+    # The package folder: src/frontend, src/desktop or src/engine.
     package="${relative%%/*}/$(cut -d/ -f2 <<<"$relative")"
     package_relative="${relative#"$package"/}"
     cd "$root/$package"
     # Relative config path on purpose; see the justfile's biome_config.
     dev biome check --config-path ../../.config/biome.json --linter-enabled=false --write "$package_relative"
     lint biome lint --config-path ../../.config/biome.json "$package_relative"
+    ;;
+  test/e2e/*.ts | .claude/skills/custom-console/scripts/*.ts)
+    # Checked with the engine, as the justfile's engine_extra is.
+    cd "$root/src/engine"
+    dev biome check --config-path ../../.config/biome.json --linter-enabled=false --write "$file"
+    lint biome lint --config-path ../../.config/biome.json "$file"
+    ;;
+  .github/workflows/*.yml)
+    lint actionlint "$file"
+    lint zizmor --offline --config "$config/zizmor.yml" "$file"
+    ;;
+  .github/dependabot.yml)
+    lint zizmor --offline --config "$config/zizmor.yml" "$file"
     ;;
   *.nix)
     dev nixfmt "$file"

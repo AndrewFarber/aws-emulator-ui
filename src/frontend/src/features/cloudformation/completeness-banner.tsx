@@ -1,7 +1,11 @@
 import { TriangleAlertIcon } from "lucide-react"
 
-import type { StackDetails } from "@/api/client"
-import { useResourceTypeCoverage, useStackResources, useStackTemplate } from "@/api/queries"
+import type { StackDetails } from "@/api/cloudformation/client"
+import {
+  useResourceTypeCoverage,
+  useStackResources,
+  useStackTemplate,
+} from "@/api/cloudformation/queries"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { coverageOf } from "./labels"
 import { templateResources } from "./template"
@@ -22,7 +26,7 @@ export function CompletenessBanner({ instance, stack }: { instance: string; stac
   const present = new Set((resources.data ?? []).map((r) => r.logicalId))
   const missing = resources.data ? declared.filter((r) => !present.has(r.logicalId)) : []
   const notCreated = (resources.data ?? []).filter(
-    (r) => coverageOf(r.type, coverage.data)?.level === "none",
+    (r) => coverageOf(r.type, coverage.data)?.created === false,
   )
 
   return (

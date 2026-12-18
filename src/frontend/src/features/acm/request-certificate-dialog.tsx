@@ -1,8 +1,8 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import { type AcmKeyAlgorithm, acmKeyAlgorithms } from "@/api/client"
-import { useRequestAcmCertificate } from "@/api/queries"
+import { type AcmKeyAlgorithm, acmKeyAlgorithms } from "@/api/acm/client"
+import { useRequestAcmCertificate } from "@/api/acm/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

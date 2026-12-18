@@ -1,4 +1,4 @@
-import { useKeyValueStores } from "@/api/queries"
+import { useKeyValueStores } from "@/api/cloudfront-functions/queries"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import {
   Select,

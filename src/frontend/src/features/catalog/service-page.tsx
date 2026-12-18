@@ -3,8 +3,8 @@ import { MousePointerClickIcon } from "lucide-react"
 import { useState } from "react"
 
 import { useServiceDescription } from "@/api/queries"
-import type { Level, OperationDescription } from "@/api/types"
-import { useHealthyInstance } from "@/components/instance-provider"
+import type { OperationDescription } from "@/api/types"
+import { useHealthyInstance, useInstanceChoice } from "@/components/instance-provider"
 import { type Crumb, PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -22,13 +22,15 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { serviceViews } from "@/features/service-views"
 import { errorMessage } from "@/lib/format"
 import { CallPanel } from "./call-panel"
-import { LevelBadge, levelDescriptions, levelLabels, releaseText } from "./level-badge"
+import {
+  NotImplementedBadge,
+  notImplementedDescription,
+  notImplementedText,
+  releaseText,
+} from "./coverage"
 
-/** The levels to filter by, best first. */
-const levels: Level[] = ["verified", "works", "partial", "none", "unknown"]
-
-/** The level filter's choice for "show every level"; never a real level. */
-const anyLevel = "any"
+/** The coverage filter's choices: every operation, or only those not implemented. */
+type CoverageFilter = "any" | "notImplemented"
 
 /** One service: its operations with their coverage, and a call to any of them. */
 export function ServicePage() {
@@ -62,6 +64,7 @@ export function ServicePage() {
 
 function ServiceView({ instance, service }: { instance: string; service: string }) {
   const description = useServiceDescription(instance, service)
+  const release = useInstanceChoice().current?.release
   const { operation: chosen } = useSearch({ from: "/catalog/$service" })
   const navigate = useNavigate()
 
@@ -78,16 +81,25 @@ function ServiceView({ instance, service }: { instance: string; service: string 
   }
 
   const data = description.data
-  const operations = data.operations ?? []
+  const operations = data.operations
   const selected = operations.find((o) => o.name === chosen)
   const choose = (name: string) =>
     navigate({ to: "/catalog/$service", params: { service }, search: { operation: name } })
 
   return (
     <div className="flex flex-col gap-6">
-      <p className="-mt-2 text-sm text-muted-foreground">
-        {data.name} · API {data.apiVersion} · {releaseText(data.release, data.releaseBasis)}
-      </p>
+      <div className="-mt-2 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted-foreground">
+          {data.name} · API {data.apiVersion} · {releaseText(release, data.catalog)}
+        </p>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => navigate({ to: "/catalog/$service/console", params: { service } })}
+        >
+          Open the generic console
+        </Button>
+      </div>
       <div className="grid items-start gap-6 md:grid-cols-[20rem_1fr]">
         <OperationList operations={operations} selected={selected?.name} onChoose={choose} />
         {selected ? (
@@ -126,19 +138,17 @@ function OperationList({
   onChoose: (name: string) => void
 }) {
   const [filter, setFilter] = useState("")
-  const [level, setLevel] = useState<Level | null>(null)
+  const [coverage, setCoverage] = useState<CoverageFilter>("any")
   const shown = operations.filter(
     (o) =>
-      o.name.toLowerCase().includes(filter.toLowerCase()) &&
-      (level === null || o.coverage.level === level),
+      o.name.toLowerCase().includes(filter.toLowerCase()) && (coverage === "any" || !o.implemented),
   )
-  const filtered = filter !== "" || level !== null
+  const filtered = filter !== "" || coverage !== "any"
   const clearFilters = () => {
     setFilter("")
-    setLevel(null)
+    setCoverage("any")
   }
-  // How many operations each level has, shown beside it in the list of levels.
-  const counts = (l: Level) => operations.filter((o) => o.coverage.level === l).length
+  const notImplemented = operations.filter((o) => !o.implemented).length
 
   // Sticky, so the list stays in view while a long operation scrolls by.
   return (
@@ -150,31 +160,26 @@ function OperationList({
         onChange={(e) => setFilter(e.target.value)}
       />
       <Select
-        value={level ?? anyLevel}
-        onValueChange={(next) =>
-          setLevel(next === anyLevel ? null : ((next as Level | null) ?? null))
-        }
+        value={coverage}
+        onValueChange={(next) => setCoverage((next as CoverageFilter | null) ?? "any")}
       >
-        <SelectTrigger aria-label="Coverage level" className="w-full">
+        <SelectTrigger aria-label="Coverage" className="w-full">
           <span className="text-muted-foreground">Coverage:</span>
           <SelectValue />
         </SelectTrigger>
         {/* The select draws only an item's label, so its count is part of the label. */}
         <SelectContent>
-          <SelectItem value={anyLevel} label="Any level">
-            Any level
+          <SelectItem value="any" label="Any operation">
+            Any operation
           </SelectItem>
-          {levels.map((l) => (
-            <SelectItem
-              key={l}
-              value={l}
-              label={`${levelLabels[l]} (${counts(l)})`}
-              title={levelDescriptions[l]}
-              disabled={counts(l) === 0}
-            >
-              {`${levelLabels[l]} (${counts(l)})`}
-            </SelectItem>
-          ))}
+          <SelectItem
+            value="notImplemented"
+            label={`${notImplementedText} (${notImplemented})`}
+            title={notImplementedDescription}
+            disabled={notImplemented === 0}
+          >
+            {`${notImplementedText} (${notImplemented})`}
+          </SelectItem>
         </SelectContent>
       </Select>
       <p className="text-xs text-muted-foreground">
@@ -203,7 +208,7 @@ function OperationList({
               onClick={() => onChoose(o.name)}
             >
               <span className="truncate">{o.name}</span>
-              <LevelBadge level={o.coverage.level} />
+              <NotImplementedBadge implemented={o.implemented} />
             </Button>
           ))}
         </div>
@@ -221,42 +226,17 @@ function OperationDetail({
   service: string
   operation: OperationDescription
 }) {
-  const { coverage } = operation
   return (
     <article className="flex min-w-0 flex-col gap-4" aria-labelledby="operation-title">
       <header className="flex flex-wrap items-center gap-3">
         <h2 id="operation-title" className="font-heading text-base font-medium">
           {operation.name}
         </h2>
-        <LevelBadge level={coverage.level} />
-        <span className="text-sm text-muted-foreground">
-          {levelDescriptions[coverage.level]} · {coverage.tests} fidelity tests call it
-        </span>
+        <NotImplementedBadge implemented={operation.implemented} />
+        {!operation.implemented && (
+          <span className="text-sm text-muted-foreground">{notImplementedDescription}</span>
+        )}
       </header>
-
-      {coverage.notes && <p className="text-sm">{coverage.notes}</p>}
-      {(coverage.refused ?? []).map((r) => (
-        <Alert key={`${r.location} ${r.name ?? ""}`}>
-          <AlertTitle>Refused a {r.location}</AlertTitle>
-          <AlertDescription>
-            The instance answered 501 to a {r.location}
-            {r.name ? ` (${r.name})` : ""} in an earlier call: the operation works, but not with
-            that input.
-          </AlertDescription>
-        </Alert>
-      ))}
-      {(coverage.issues ?? []).length > 0 && (
-        <div className="flex flex-col gap-1">
-          <h3 className="text-sm font-medium">Open issues in this release</h3>
-          <ul className="flex list-disc flex-col gap-1 pl-5 text-sm">
-            {(coverage.issues ?? []).map((issue) => (
-              <li key={issue.id} title={issue.id}>
-                {issue.title}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
 
       <Separator />
       <h3 className="text-sm font-medium">Call</h3>

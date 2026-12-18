@@ -1,7 +1,7 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
 
-import type { IamPrincipal } from "@/api/client"
-import { useDeleteIamUser, useGroupsForUser, useIamUser } from "@/api/queries"
+import type { IamPrincipal } from "@/api/iam/client"
+import { useDeleteIamUser, useGroupsForUser, useIamUser } from "@/api/iam/queries"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"

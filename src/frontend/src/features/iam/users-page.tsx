@@ -1,7 +1,7 @@
 import { useNavigate } from "@tanstack/react-router"
 import { UserIcon } from "lucide-react"
 
-import { useDeleteIamUser, useIamUsers } from "@/api/queries"
+import { useDeleteIamUser, useIamUsers } from "@/api/iam/queries"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"

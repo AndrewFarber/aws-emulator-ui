@@ -1,8 +1,8 @@
 import { PencilIcon } from "lucide-react"
 import { useState } from "react"
 
-import { type DbInstance, dbInstanceClasses } from "@/api/client"
-import { useModifyDbInstance } from "@/api/queries"
+import { type DbInstance, dbInstanceClasses } from "@/api/rds/client"
+import { useModifyDbInstance } from "@/api/rds/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

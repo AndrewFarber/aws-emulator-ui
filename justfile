@@ -11,12 +11,15 @@ set positional-arguments
 files := "git ls-files -z --cached --others --exclude-standard"
 frontend := "src/frontend"
 desktop := "src/desktop"
-engine := justfile_directory() / ".slipwork/bin/slipwork-engine"
+engine_pkg := "src/engine"
+# TypeScript outside src/engine that runs against the engine, checked with it
+# (its tsconfig includes them too): the e2e driver and the custom-console skill's scripts.
+engine_extra := "../../test/e2e ../../.claude/skills/custom-console/scripts"
+python_example := "examples/python-cdk"
 config := justfile_directory() / ".config"
 # Relative on purpose: Biome 2.6 skips the css.parser settings given an absolute path.
 biome_config := "--config-path ../../.config/biome.json"
 ruff := "ruff --config " + config / "ruff.toml"
-golangci := "golangci-lint --config " + config / "golangci.yml"
 
 # List recipes
 default:
@@ -24,72 +27,78 @@ default:
 
 # Format everything
 [group('all')]
-fmt: fmt-go fmt-web fmt-desktop fmt-nix fmt-python fmt-shell fmt-toml fmt-just
+fmt: fmt-engine fmt-web fmt-desktop fmt-nix fmt-python fmt-shell fmt-toml fmt-just
 
 # Check formatting without changing files
 [group('all')]
-fmt-check: fmt-check-go fmt-check-web fmt-check-desktop fmt-check-nix fmt-check-python fmt-check-shell fmt-check-toml fmt-check-just
+fmt-check: fmt-check-engine fmt-check-web fmt-check-desktop fmt-check-nix fmt-check-python fmt-check-shell fmt-check-toml fmt-check-just
 
 # Lint everything
 [group('all')]
-lint: lint-go lint-web lint-desktop lint-nix lint-python lint-shell lint-spelling
+lint: lint-engine lint-web lint-desktop lint-nix lint-python lint-shell lint-workflows lint-spelling lint-npm-pins
 
 # Run unit tests
 [group('all')]
-test: test-go
+test: test-engine test-web test-desktop
 
-# Fast checks for every change: formatting, lints, unit tests (the Stop hook runs this)
+# Fast checks for every change: formatting, lints, unit tests
 [group('all')]
 verify: fmt-check lint test
 
-# Everything CI should run: verify, plus flake evaluation
+# Everything CI should run: verify, plus flake evaluation and the npm dependency hashes
 [group('all')]
-check: verify nix-check
+check: verify nix-check npm-deps-check
 
-# --- Go -------------------------------------------------------------------
+# --- Engine (src/engine) -----------------------------------------------
 
-[group('go')]
-fmt-go:
-    {{ golangci }} fmt
+# Install node_modules from the lockfile when it changed
+[group('engine')]
+engine-deps:
+    cd {{ engine_pkg }} && if [[ ! node_modules/.package-lock.json -nt package-lock.json ]]; then npm ci --ignore-scripts --no-audit --no-fund; fi
 
-[group('go')]
-fmt-check-go:
-    {{ golangci }} fmt --diff
+# Format the engine, the e2e driver and the skill's scripts with Biome
+[group('engine')]
+fmt-engine:
+    cd {{ engine_pkg }} && biome check {{ biome_config }} --linter-enabled=false --write . {{ engine_extra }}
 
-[group('go')]
-lint-go:
-    {{ golangci }} run ./...
+# Check the engine's, the e2e driver's and the skill's scripts' formatting
+[group('engine')]
+fmt-check-engine:
+    cd {{ engine_pkg }} && biome check {{ biome_config }} --linter-enabled=false . {{ engine_extra }}
 
-# Go unit tests; pass extra flags, e.g. `just test-go -run Strip -v`
-[group('go')]
-test-go *args:
-    go test "$@" ./...
-
-# Regenerate the protocol's TypeScript types from the engine's Go types; a Go
-# test fails while src/frontend/src/api/types.ts is stale
-[group('go')]
-types:
-    go run ./src/engine/cmd/slipwork-typegen src/frontend/src/api/types.ts
+# Biome lint, then type-check
+[group('engine')]
+lint-engine: engine-deps
+    cd {{ engine_pkg }} && biome lint {{ biome_config }} . {{ engine_extra }} && npx tsc --noEmit -p .
 
 # Extract the catalog of the pinned AWS Emulator release from its own source
 # (needs network; see scripts/catalog.sh). Run after `just update-emulator`.
-[group('go')]
+[doc("Extract the pinned AWS Emulator release's catalog (needs network)")]
+[group('engine')]
 catalog:
     scripts/catalog.sh
+
+# Engine tests (node:test, plain Node); pass extra flags, e.g. `just test-engine --test-name-pattern strip`
+[group('engine')]
+test-engine *args: engine-deps
+    cd {{ engine_pkg }} && node --test --test-concurrency=1 "$@" "test/**/*.test.ts"
 
 # --- Web UI (src/frontend) ------------------------------------------------
 
 # Install node_modules from the lockfile when it changed, and link the UI SDK
 # skill it ships into .claude/skills (for Claude Code; gitignored)
+[doc("Install the UI's node_modules when the lockfile changed; link the UI SDK skill")]
 [group('web')]
 web-deps:
-    cd {{ frontend }} && if [[ ! node_modules/.package-lock.json -nt package-lock.json ]]; then npm ci --no-audit --no-fund; fi
+    cd {{ frontend }} && if [[ ! node_modules/.package-lock.json -nt package-lock.json ]]; then npm ci --ignore-scripts --no-audit --no-fund; fi
     mkdir -p .claude/skills && ln -sfn ../../{{ frontend }}/node_modules/@ui-sdk/core/skills/ui-sdk .claude/skills/ui-sdk
 
+# Format the web UI with Biome
 [group('web')]
 fmt-web:
     cd {{ frontend }} && biome check {{ biome_config }} --linter-enabled=false --write .
 
+# Check the web UI's formatting
 [group('web')]
 fmt-check-web:
     cd {{ frontend }} && biome check {{ biome_config }} --linter-enabled=false .
@@ -98,6 +107,11 @@ fmt-check-web:
 [group('web')]
 lint-web: web-deps
     cd {{ frontend }} && biome lint {{ biome_config }} . && npx tsc -b
+
+# The UI's unit tests (node:test, plain Node): its plain functions, no React
+[group('web')]
+test-web *args: web-deps
+    cd {{ frontend }} && node --test "$@" "test/**/*.test.ts"
 
 # Add shadcn components (pinned CLI, this project's components.json), e.g. `just ui-add tabs`
 [group('web')]
@@ -108,14 +122,17 @@ ui-add +components: web-deps
 
 # Install node_modules from the lockfile when it changed. Electron itself comes
 # from the dev shell, so skip npm's binary download
+[doc("Install the desktop app's node_modules when the lockfile changed")]
 [group('desktop')]
 desktop-deps:
-    cd {{ desktop }} && if [[ ! node_modules/.package-lock.json -nt package-lock.json ]]; then ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --no-audit --no-fund; fi
+    cd {{ desktop }} && if [[ ! node_modules/.package-lock.json -nt package-lock.json ]]; then ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --ignore-scripts --no-audit --no-fund; fi
 
+# Format the desktop app with Biome
 [group('desktop')]
 fmt-desktop:
     cd {{ desktop }} && biome check {{ biome_config }} --linter-enabled=false --write .
 
+# Check the desktop app's formatting
 [group('desktop')]
 fmt-check-desktop:
     cd {{ desktop }} && biome check {{ biome_config }} --linter-enabled=false .
@@ -125,38 +142,45 @@ fmt-check-desktop:
 lint-desktop: desktop-deps
     cd {{ desktop }} && biome lint {{ biome_config }} . && npx tsc --noEmit -p .
 
-# Build the desktop app: slipwork-engine (into .slipwork/bin), the UI (into
-# src/desktop/renderer), then the main process and preload (into src/desktop/dist)
+# The main process's security checks (src/guards.ts), under plain Node: no Electron
 [group('desktop')]
-build-desktop: web-deps desktop-deps
-    go build -o "{{ engine }}" ./src/engine/cmd/slipwork-engine
+test-desktop *args: desktop-deps
+    cd {{ desktop }} && node --test "$@" "test/**/*.test.ts"
+
+# Build the desktop app: the UI (into src/desktop/renderer), then the main
+# process with the engine, the preload and the watchdog (into src/desktop/dist)
+[doc("Build the desktop app: the UI, then the main process with the engine")]
+[group('desktop')]
+build-desktop: web-deps desktop-deps engine-deps
     cd {{ frontend }} && npm run build
     cd {{ desktop }} && npm run build
 
 # Build and run the desktop app. It uses your real ~/.aws/emulator, so start
 # instances on a spare port, not 9297
+[doc("Build and run the desktop app (real ~/.aws/emulator; use a spare port)")]
 [group('desktop')]
 desktop: build-desktop
-    SLIPWORK_ENGINE="{{ engine }}" electron {{ desktop }}
+    electron {{ desktop }}
 
 # Run the desktop app on Vite's dev server, with hot reload for the UI. Restart it
 # after changing src/desktop or the engine
+[doc("Run the desktop app on Vite's dev server, with hot reload for the UI")]
 [group('desktop')]
-dev-desktop: web-deps desktop-deps
+dev-desktop: web-deps desktop-deps engine-deps
     #!/usr/bin/env bash
     set -euo pipefail
-    go build -o "{{ engine }}" ./src/engine/cmd/slipwork-engine
     (cd {{ desktop }} && npm run build)
     (cd {{ frontend }} && npx vite) &
     trap 'kill $!' EXIT
-    SLIPWORK_ENGINE="{{ engine }}" SLIPWORK_DEV_URL=http://localhost:5173 electron {{ desktop }}
+    SLIPWORK_DEV_URL=http://localhost:5173 electron {{ desktop }}
 
 # Drive the built app end to end under a virtual display (src/desktop/test/smoke.mjs):
 # start an instance on port (and port+1), use S3, quit, kill. A temporary HOME keeps
 # it off ~/.aws/emulator
+[doc("Drive the built app end to end under a virtual display")]
 [group('desktop')]
 smoke-desktop port="9481": build-desktop
-    SLIPWORK_ENGINE="{{ engine }}" SLIPWORK_RENDERER_DIR="{{ justfile_directory() }}/{{ desktop }}/renderer" \
+    SLIPWORK_RENDERER_DIR="{{ justfile_directory() }}/{{ desktop }}/renderer" \
       ELECTRON_PATH="$(readlink -f "$(command -v electron)")" SMOKE_PORT="$1" \
       SMOKE_SCREENSHOTS="{{ justfile_directory() }}/.slipwork/smoke" \
       xvfb-run -a -s "-screen 0 1600x1200x24" node {{ desktop }}/test/smoke.mjs
@@ -176,14 +200,17 @@ smoke-desktop-package port="9481": desktop-deps
 
 # --- Nix ------------------------------------------------------------------
 
+# Format Nix files with nixfmt
 [group('nix')]
 fmt-nix:
     {{ files }} '*.nix' | xargs -0 -r nixfmt
 
+# Check Nix files' formatting
 [group('nix')]
 fmt-check-nix:
     {{ files }} '*.nix' | xargs -0 -r nixfmt --check
 
+# Lint Nix files: statix for anti-patterns, deadnix for unused code
 [group('nix')]
 lint-nix:
     {{ files }} '*.nix' | xargs -0 -r -n1 statix check
@@ -194,10 +221,17 @@ lint-nix:
 nix-check:
     nix flake check --no-build
 
-# Build the packages (slipwork, slipwork-desktop, aws-cdk, aws-emulator)
+# Fetch the npm dependencies of the UI, the engine and the desktop app, so a stale
+# npmDepsHash in nix/slipwork-desktop.nix fails here, without building the app
+[doc("Check every npmDepsHash in nix/slipwork-desktop.nix against its lockfile")]
+[group('nix')]
+npm-deps-check:
+    nix build --no-link .#slipwork-desktop.npmDeps .#slipwork-desktop.web.npmDeps .#slipwork-desktop.engineDeps.npmDeps
+
+# Build the packages (slipwork-desktop, aws-cdk, aws-emulator)
 [group('nix')]
 build:
-    nix build .#slipwork .#slipwork-desktop .#aws-cdk .#aws-emulator
+    nix build .#slipwork-desktop .#aws-cdk .#aws-emulator
 
 # Pin AWS Emulator to the latest release (or a given version), signature-checked
 [group('nix')]
@@ -206,40 +240,62 @@ update-emulator version="":
 
 # --- Python ---------------------------------------------------------------
 
+# Format Python with ruff, and sort its imports
 [group('python')]
 fmt-python:
     {{ ruff }} format
     {{ ruff }} check --select I --fix
 
+# Check Python's formatting and import order
 [group('python')]
 fmt-check-python:
     {{ ruff }} format --check
     {{ ruff }} check --select I
 
+# Lint Python with ruff, then type-check the CDK example with pyright against its
+# locked environment (uv syncs .venv from uv.lock; it fetches packages the first time)
+[doc("Lint Python with ruff; type-check the CDK example with pyright")]
 [group('python')]
 lint-python:
     {{ ruff }} check
+    cd {{ python_example }} && uv sync --frozen --quiet && pyright
 
 # --- Shell ----------------------------------------------------------------
 
+# Format shell scripts with shfmt
 [group('shell')]
 fmt-shell:
     {{ files }} '*.sh' | xargs -0 -r shfmt -w
 
+# Check shell scripts' formatting
 [group('shell')]
 fmt-check-shell:
     {{ files }} '*.sh' | xargs -0 -r shfmt -d
 
+# Lint shell scripts with shellcheck
 [group('shell')]
 lint-shell:
     {{ files }} '*.sh' | xargs -0 -r shellcheck
 
+# --- GitHub workflows -----------------------------------------------------
+
+# Lint the workflows: actionlint (syntax, expressions, shellcheck on run steps),
+# then zizmor (security: injection, credentials, unpinned actions), offline, on
+# them and on the Dependabot config
+[doc("Lint GitHub workflows with actionlint and zizmor, and the Dependabot config")]
+[group('misc')]
+lint-workflows:
+    actionlint
+    zizmor --offline --config {{ config / "zizmor.yml" }} .github/workflows .github/dependabot.yml
+
 # --- TOML and justfile ----------------------------------------------------
 
+# Format TOML files with taplo
 [group('misc')]
 fmt-toml:
     {{ files }} '*.toml' | xargs -0 -r env RUST_LOG=warn taplo fmt
 
+# Check TOML files' formatting
 [group('misc')]
 fmt-check-toml:
     {{ files }} '*.toml' | xargs -0 -r env RUST_LOG=warn taplo fmt --check
@@ -249,10 +305,32 @@ fmt-check-toml:
 lint-spelling:
     {{ files }} | xargs -0 -r typos --config {{ config / "typos.toml" }} --force-exclude
 
+# Every npm dependency is pinned to an exact version (1.2.3 or 1.2.3-beta.4), never a
+# range such as ^1.2.3, ~1.2.3 or 1, so a dependency moves only when someone bumps it
+[doc("Check that every npm dependency is pinned to an exact version")]
+[group('misc')]
+lint-npm-pins:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    exact='^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'
+    ranged="$(
+      {{ files }} '*package.json' | xargs -0 -r jq -r --arg exact "$exact" '
+        [.dependencies, .devDependencies, .optionalDependencies, .peerDependencies]
+        | add // {} | to_entries[] | select(.value | test($exact) | not)
+        | "\(input_filename): \(.key)@\(.value)"'
+    )"
+    if [[ -n "$ranged" ]]; then
+      echo "Pin these npm dependencies to exact versions:" >&2
+      echo "$ranged" >&2
+      exit 1
+    fi
+
+# Format the justfile
 [group('misc')]
 fmt-just:
     just --unstable --fmt
 
+# Check the justfile's formatting
 [group('misc')]
 fmt-check-just:
     just --unstable --fmt --check

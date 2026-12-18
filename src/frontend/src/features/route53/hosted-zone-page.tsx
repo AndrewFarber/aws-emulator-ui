@@ -1,7 +1,7 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
 
-import type { HostedZoneDetails } from "@/api/client"
-import { useHostedZone } from "@/api/queries"
+import type { HostedZoneDetails } from "@/api/route53/client"
+import { useHostedZone } from "@/api/route53/queries"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"

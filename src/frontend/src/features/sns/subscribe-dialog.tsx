@@ -1,8 +1,9 @@
 import { BellPlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import { snsProtocols, type TopicDetails } from "@/api/client"
-import { useQueues, useSubscribe, useSubscribeQueue } from "@/api/queries"
+import { snsProtocols, type TopicDetails } from "@/api/sns/client"
+import { useSubscribe, useSubscribeQueue } from "@/api/sns/queries"
+import { useQueues } from "@/api/sqs/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

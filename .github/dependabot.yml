@@ -1,0 +1,89 @@
+# Weekly version bumps for what the update workflows don't cover: the npm
+# packages, the CDK example's uv.lock and the workflows' actions. (flake.lock and
+# AWS Emulator have their own workflows: update-lock.yml, update-emulator.yml.)
+#
+# Every update waits 14 days after its release (cooldown), as CLAUDE.md asks of
+# npm packages, and each folder's updates come as one pull request.
+#
+# An npm pull request fails `just check` until its npmDepsHash is updated in
+# nix/slipwork-desktop.nix: set it to lib.fakeHash, build, and copy the hash from
+# the error (see CLAUDE.md, Gotchas). A uv.lock pull request that moves
+# aws-cdk-lib may need the CDK CLI bumped too (the comment atop nix/aws-cdk.nix).
+
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /src/engine
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 14
+    versioning-strategy: increase
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      engine:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /src/frontend
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 14
+    versioning-strategy: increase
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      # UI SDK is beta: bump it with shadcn, then re-run `just ui-add` for
+      # changed components.
+      ui-sdk:
+        patterns: ["@ui-sdk/*", "shadcn"]
+      frontend:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /src/desktop
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 14
+    versioning-strategy: increase
+    commit-message:
+      prefix: "chore(deps)"
+    ignore:
+      # Pinned to the Electron nixpkgs ships; it moves with flake.lock.
+      - dependency-name: electron
+    groups:
+      desktop:
+        patterns: ["*"]
+
+  - package-ecosystem: uv
+    directory: /examples/python-cdk
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 14
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      python-cdk:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 14
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      actions:
+        patterns: ["*"]

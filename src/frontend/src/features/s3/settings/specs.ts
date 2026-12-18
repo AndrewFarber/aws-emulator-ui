@@ -2,12 +2,11 @@
 // set and remove it, how its value sits in their output and input, and the
 // kind of view that edits it. The views (./views) are generic; adding a
 // setting is adding an entry here, plus its round-trip case in
-// src/engine/invoke/aws/settings_test.go (a test checks every put below has
-// one).
+// src/engine/test/calls.test.ts (a test checks every put below has one).
 //
 // Every call names the bucket; `write` returns the rest of the Put's input.
 
-import type { SchemaID } from "@/api/types"
+import type { ShapeID } from "@/api/types"
 
 /** An operation's output, keyed by member name. */
 export type Output = Record<string, unknown>
@@ -57,24 +56,24 @@ export type KeyValueSpec = Base & {
 /** An ordered list of rules, each edited with a form built from `rule`. */
 export type RuleListSpec = Base & {
   kind: "ruleList"
-  rule: SchemaID
+  rule: ShapeID
   read: (output: Output) => unknown[]
   write: (rules: unknown[]) => object
 }
 
-/** Configurations kept by ID, each edited with a form built from `schema`. */
+/** Configurations kept by ID, each edited with a form built from `shape`. */
 export type CollectionSpec = Base & {
   kind: "collection"
-  schema: SchemaID
+  shape: ShapeID
   /** Reads the list `get` returns. */
   read: (output: Output) => unknown[]
   write: (configuration: { Id: string }) => object
 }
 
-/** Anything else: one structure, edited with a form built from `schema`. */
+/** Anything else: one structure, edited with a form built from `shape`. */
 export type FormSpec = Base & {
   kind: "form"
-  schema: SchemaID
+  shape: ShapeID
   read: (output: Output) => unknown
   write: (value: unknown) => object
 }
@@ -92,7 +91,7 @@ export function operationsOf(spec: SettingSpec): string[] {
   return [spec.get, spec.put, ...(spec.remove ? [spec.remove] : [])]
 }
 
-const s3 = (name: string): SchemaID => `com.amazonaws.s3#${name}`
+const s3 = (name: string): ShapeID => `com.amazonaws.s3#${name}`
 
 /** A member of an output that holds a structure, or undefined. */
 function member(output: Output, name: string): unknown {
@@ -129,7 +128,7 @@ export const settings: SettingSpec[] = [
     group: "Access",
     description: "Blocks public ACLs and public policies on the bucket. New buckets block both.",
     kind: "form",
-    schema: s3("PublicAccessBlockConfiguration"),
+    shape: s3("PublicAccessBlockConfiguration"),
     get: "GetPublicAccessBlock",
     put: "PutPublicAccessBlock",
     remove: "DeletePublicAccessBlock",
@@ -142,7 +141,7 @@ export const settings: SettingSpec[] = [
     group: "Access",
     description: "Who owns uploaded objects, and whether ACLs apply at all.",
     kind: "form",
-    schema: s3("OwnershipControls"),
+    shape: s3("OwnershipControls"),
     get: "GetBucketOwnershipControls",
     put: "PutBucketOwnershipControls",
     remove: "DeleteBucketOwnershipControls",
@@ -155,7 +154,7 @@ export const settings: SettingSpec[] = [
     group: "Access",
     description: "The bucket's owner and grants. Needs object ownership that allows ACLs.",
     kind: "form",
-    schema: s3("AccessControlPolicy"),
+    shape: s3("AccessControlPolicy"),
     get: "GetBucketAcl",
     put: "PutBucketAcl",
     read: (o) => present({ Owner: o.Owner, Grants: o.Grants }),
@@ -195,7 +194,7 @@ export const settings: SettingSpec[] = [
     group: "Data",
     description: "How objects are encrypted when an upload doesn't say.",
     kind: "form",
-    schema: s3("ServerSideEncryptionConfiguration"),
+    shape: s3("ServerSideEncryptionConfiguration"),
     get: "GetBucketEncryption",
     put: "PutBucketEncryption",
     remove: "DeleteBucketEncryption",
@@ -221,7 +220,7 @@ export const settings: SettingSpec[] = [
     group: "Data",
     description: "Copies new objects to other buckets. Needs versioning here and there.",
     kind: "form",
-    schema: s3("ReplicationConfiguration"),
+    shape: s3("ReplicationConfiguration"),
     get: "GetBucketReplication",
     put: "PutBucketReplication",
     remove: "DeleteBucketReplication",
@@ -235,7 +234,7 @@ export const settings: SettingSpec[] = [
     description:
       "Default retention for new objects. Only buckets created with Object Lock have it.",
     kind: "form",
-    schema: s3("ObjectLockConfiguration"),
+    shape: s3("ObjectLockConfiguration"),
     get: "GetObjectLockConfiguration",
     put: "PutObjectLockConfiguration",
     read: (o) => member(o, "ObjectLockConfiguration"),
@@ -247,7 +246,7 @@ export const settings: SettingSpec[] = [
     group: "Data",
     description: "The storage class of objects uploaded without one.",
     kind: "form",
-    schema: s3("DefaultStorageClassConfiguration"),
+    shape: s3("DefaultStorageClassConfiguration"),
     get: "GetBucketDefaultStorageClass",
     put: "PutBucketDefaultStorageClass",
     read: (o) => member(o, "DefaultStorageClassConfiguration"),
@@ -312,7 +311,7 @@ export const settings: SettingSpec[] = [
     group: "Website and sharing",
     description: "Serves the bucket as a website: index and error documents, or a redirect.",
     kind: "form",
-    schema: s3("WebsiteConfiguration"),
+    shape: s3("WebsiteConfiguration"),
     get: "GetBucketWebsite",
     put: "PutBucketWebsite",
     remove: "DeleteBucketWebsite",
@@ -334,7 +333,7 @@ export const settings: SettingSpec[] = [
     description:
       "Where S3 sends events about the bucket's objects. Save an empty form to clear it.",
     kind: "form",
-    schema: s3("NotificationConfiguration"),
+    shape: s3("NotificationConfiguration"),
     get: "GetBucketNotificationConfiguration",
     put: "PutBucketNotificationConfiguration",
     read: (o) =>
@@ -352,7 +351,7 @@ export const settings: SettingSpec[] = [
     group: "Events and logs",
     description: "Writes a log of requests into another bucket. Save an empty form to stop it.",
     kind: "form",
-    schema: s3("BucketLoggingStatus"),
+    shape: s3("BucketLoggingStatus"),
     get: "GetBucketLogging",
     put: "PutBucketLogging",
     read: (o) => present({ LoggingEnabled: o.LoggingEnabled }),
@@ -366,7 +365,7 @@ export const settings: SettingSpec[] = [
     group: "Analytics",
     description: "Analyses access patterns, for choosing storage classes.",
     kind: "collection",
-    schema: s3("AnalyticsConfiguration"),
+    shape: s3("AnalyticsConfiguration"),
     get: "ListBucketAnalyticsConfigurations",
     put: "PutBucketAnalyticsConfiguration",
     remove: "DeleteBucketAnalyticsConfiguration",
@@ -379,7 +378,7 @@ export const settings: SettingSpec[] = [
     group: "Analytics",
     description: "Scheduled reports listing the bucket's objects, written to a bucket.",
     kind: "collection",
-    schema: s3("InventoryConfiguration"),
+    shape: s3("InventoryConfiguration"),
     get: "ListBucketInventoryConfigurations",
     put: "PutBucketInventoryConfiguration",
     remove: "DeleteBucketInventoryConfiguration",
@@ -392,7 +391,7 @@ export const settings: SettingSpec[] = [
     group: "Analytics",
     description: "CloudWatch request metrics for the whole bucket or a filtered part of it.",
     kind: "collection",
-    schema: s3("MetricsConfiguration"),
+    shape: s3("MetricsConfiguration"),
     get: "ListBucketMetricsConfigurations",
     put: "PutBucketMetricsConfiguration",
     remove: "DeleteBucketMetricsConfiguration",
@@ -405,7 +404,7 @@ export const settings: SettingSpec[] = [
     group: "Analytics",
     description: "When Intelligent-Tiering moves rarely used objects to archive tiers.",
     kind: "collection",
-    schema: s3("IntelligentTieringConfiguration"),
+    shape: s3("IntelligentTieringConfiguration"),
     get: "ListBucketIntelligentTieringConfigurations",
     put: "PutBucketIntelligentTieringConfiguration",
     remove: "DeleteBucketIntelligentTieringConfiguration",

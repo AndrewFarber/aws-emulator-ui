@@ -1,12 +1,12 @@
 import { UnlinkIcon } from "lucide-react"
 
-import type { Vpc, VpcRouteTable } from "@/api/client"
+import type { Vpc, VpcRouteTable } from "@/api/vpc/client"
 import {
   useDeleteRoute,
   useDeleteRouteTable,
   useDisassociateRouteTable,
   useVpcRouteTables,
-} from "@/api/queries"
+} from "@/api/vpc/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"

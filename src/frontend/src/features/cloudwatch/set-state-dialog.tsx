@@ -1,8 +1,8 @@
 import { SirenIcon } from "lucide-react"
 import { useState } from "react"
 
-import type { AlarmState } from "@/api/client"
-import { useSetAlarmState } from "@/api/queries"
+import type { AlarmState } from "@/api/cloudwatch/client"
+import { useSetAlarmState } from "@/api/cloudwatch/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

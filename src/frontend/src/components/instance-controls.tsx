@@ -32,19 +32,18 @@ function suggestedPort(instances: InstanceStatus[] | undefined): number {
   return port
 }
 
-/** The product Slipwork can start an instance of, if there is one. */
-function useManageableProduct() {
-  const hello = useHello()
-  return hello.data?.products?.find((p) => p.canManage)
+/** Whether Slipwork can start an instance here: aws-emulator is installed. */
+function useCanManage() {
+  return useHello().data?.canManage === true
 }
 
 /** A button that opens the dialog to start a managed instance. */
 export function StartInstanceButton({ size = "sm" }: { size?: "sm" | "default" }) {
-  const product = useManageableProduct()
+  const canManage = useCanManage()
   const [open, setOpen] = useState(false)
   return (
     <>
-      <Button size={size} disabled={!product} onClick={() => setOpen(true)}>
+      <Button size={size} disabled={!canManage} onClick={() => setOpen(true)}>
         <PlayIcon data-icon="inline-start" />
         Start instance
       </Button>
@@ -64,7 +63,7 @@ export function StartInstanceDialog({
   const { instances, choose } = useInstanceChoice()
   const start = useStartInstance()
   const [port, setPort] = useState("")
-  const product = useManageableProduct()
+  const canManage = useCanManage()
 
   // Suggest a free port each time the dialog opens.
   const [wasOpen, setWasOpen] = useState(false)
@@ -84,14 +83,14 @@ export function StartInstanceDialog({
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
-    if (!product) return
+    if (!canManage) return
     try {
-      const started = await start.mutateAsync({ product: product.product, port: Number(port) })
+      const started = await start.mutateAsync(Number(port))
       choose(started.id)
     } catch {
       return // shown under the field
     }
-    toast.success(`Started ${product.name} on port ${port}`)
+    toast.success(`Started AWS Emulator on port ${port}`)
     onOpenChange(false)
   }
 
@@ -100,7 +99,7 @@ export function StartInstanceDialog({
       <DialogContent>
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
-            <DialogTitle>Start {product?.name ?? "an instance"}</DialogTitle>
+            <DialogTitle>Start AWS Emulator</DialogTitle>
             <DialogDescription>
               It runs until you stop it or quit Slipwork. Its state lives in memory.
             </DialogDescription>

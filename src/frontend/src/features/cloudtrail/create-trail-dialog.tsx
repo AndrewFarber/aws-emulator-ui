@@ -1,7 +1,7 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
-
-import { useBuckets, useCreateTrail } from "@/api/queries"
+import { useCreateTrail } from "@/api/cloudtrail/queries"
+import { useBuckets } from "@/api/s3/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

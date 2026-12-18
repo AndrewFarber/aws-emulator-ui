@@ -1,4 +1,4 @@
-import type { DbInstance, DbSnapshot, RdsEngine } from "@/api/client"
+import type { DbInstance, DbSnapshot, RdsEngine } from "@/api/rds/client"
 import { Badge } from "@/components/ui/badge"
 
 /** Each engine's name, as people know it. */

@@ -1,4 +1,4 @@
-import type { DistributionDetails } from "@/api/client"
+import type { DistributionDetails } from "@/api/cloudfront/client"
 import { Badge } from "@/components/ui/badge"
 import {
   Table,

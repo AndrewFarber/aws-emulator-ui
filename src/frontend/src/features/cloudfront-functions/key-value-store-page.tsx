@@ -1,14 +1,14 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
 import { KeyRoundIcon, Trash2Icon } from "lucide-react"
 
-import type { KvsStore } from "@/api/client"
+import type { KvsStore } from "@/api/cloudfront-functions/client"
 import {
   useDeleteKeyValueStore,
   useDeleteKvsKey,
   useKeyValueStore,
   useKeyValueStoreContents,
   useKvsKeys,
-} from "@/api/queries"
+} from "@/api/cloudfront-functions/queries"
 import { ConfirmButton } from "@/components/confirm-button"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"

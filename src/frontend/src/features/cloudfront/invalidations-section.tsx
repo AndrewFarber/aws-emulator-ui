@@ -1,7 +1,10 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import { useCreateDistributionInvalidation, useDistributionInvalidations } from "@/api/queries"
+import {
+  useCreateDistributionInvalidation,
+  useDistributionInvalidations,
+} from "@/api/cloudfront/queries"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"

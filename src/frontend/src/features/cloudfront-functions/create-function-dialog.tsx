@@ -1,8 +1,8 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import { type CfFunctionRuntime, cfFunctionRuntimes } from "@/api/client"
-import { useCreateCfFunction } from "@/api/queries"
+import { type CfFunctionRuntime, cfFunctionRuntimes } from "@/api/cloudfront-functions/client"
+import { useCreateCfFunction } from "@/api/cloudfront-functions/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

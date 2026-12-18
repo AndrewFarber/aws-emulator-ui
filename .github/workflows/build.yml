@@ -51,7 +51,7 @@ jobs:
         run: jq . <<<"$LOCK" >flake.lock
       - name: Check
         run: nix develop -c just check
-      # Every package the flake exposes ("default" is slipwork).
+      # Every package the flake exposes ("default" is slipwork-desktop).
       - name: Build packages
         run: |
           nix eval --json .#packages.x86_64-linux --apply builtins.attrNames |
@@ -72,3 +72,15 @@ jobs:
             cat "$f"
             echo "::endgroup::"
           done
+      # The smoke test's screenshots and the e2e run's folder (its logs), to
+      # download from the failed run's summary page.
+      - name: Upload smoke screenshots and e2e logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: failure-diagnostics
+          path: |
+            .slipwork/smoke/
+            .slipwork/test-strip/*.log
+          if-no-files-found: ignore
+          retention-days: 14

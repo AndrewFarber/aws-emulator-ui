@@ -1,8 +1,8 @@
 import { RefreshCwIcon } from "lucide-react"
 import { useState } from "react"
 
-import type { WafWebAcl } from "@/api/client"
-import { useWafSampledRequests } from "@/api/queries"
+import type { WafWebAcl } from "@/api/waf/client"
+import { useWafSampledRequests } from "@/api/waf/queries"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"

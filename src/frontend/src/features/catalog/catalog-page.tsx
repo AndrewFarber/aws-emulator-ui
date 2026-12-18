@@ -1,13 +1,15 @@
 import { useNavigate } from "@tanstack/react-router"
 import { ListChecksIcon } from "lucide-react"
+import { useState } from "react"
 
 import { useServices } from "@/api/queries"
 import type { ServiceSummary } from "@/api/types"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useHealthyInstance, useInstanceChoice } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
+import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
@@ -17,11 +19,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { matchesSearch } from "@/features/services/search"
 import { errorMessage } from "@/lib/format"
-import { levelDescriptions, levelLabels, releaseText } from "./level-badge"
-
-/** Shown levels, in column order; the engine counts every level. */
-const columns = ["works", "partial", "none"] as const
+import { notImplementedDescription, notImplementedText, releaseText } from "./coverage"
 
 /** The catalog: each service the instance's release covers, with its coverage counts. */
 export function CatalogPage() {
@@ -40,7 +40,9 @@ export function CatalogPage() {
 
 function ServiceTable({ instance }: { instance: string }) {
   const services = useServices(instance)
+  const release = useInstanceChoice().current?.release
   const navigate = useNavigate()
+  const [search, setSearch] = useState("")
 
   if (services.isPending) {
     return <Skeleton className="h-24" />
@@ -54,16 +56,29 @@ function ServiceTable({ instance }: { instance: string }) {
     )
   }
 
-  const { release, releaseBasis } = services.data
-  const list = services.data.services ?? []
+  const { catalog } = services.data
+  const all = services.data.services
+  const list = all.filter((service) => matchesSearch(service, search))
+  const assumed = release !== catalog
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm text-muted-foreground">
-        {instance} runs {releaseText(release, releaseBasis)}.
-        {releaseBasis === "assumed" &&
-          " Its release can't be read from the instance, so it is assumed to be the newest one Slipwork has a catalog for."}
+        {instance} runs {releaseText(release, catalog)}.
+        {assumed &&
+          " Slipwork has no catalog for its release, so it uses the newest catalog it has."}
       </p>
-      {list.length === 0 ? (
+      {all.length > 0 && (
+        <Input
+          aria-label="Find a service"
+          placeholder="Find a service by name or ID"
+          className="max-w-sm"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+      )}
+      {all.length > 0 && list.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No service matches.</p>
+      ) : list.length === 0 ? (
         <Empty className="border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
@@ -81,11 +96,9 @@ function ServiceTable({ instance }: { instance: string }) {
             <TableRow>
               <TableHead>Service</TableHead>
               <TableHead className="text-right">Operations</TableHead>
-              {columns.map((level) => (
-                <TableHead key={level} className="text-right" title={levelDescriptions[level]}>
-                  {levelLabels[level]}
-                </TableHead>
-              ))}
+              <TableHead className="text-right" title={notImplementedDescription}>
+                {notImplementedText}
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -104,11 +117,7 @@ function ServiceTable({ instance }: { instance: string }) {
                   <span className="ml-2 text-muted-foreground">{service.service}</span>
                 </TableCell>
                 <TableCell className="text-right tabular-nums">{service.operations}</TableCell>
-                {columns.map((level) => (
-                  <TableCell key={level} className="text-right tabular-nums">
-                    {service.counts?.[level] ?? 0}
-                  </TableCell>
-                ))}
+                <TableCell className="text-right tabular-nums">{service.notImplemented}</TableCell>
               </TableRow>
             ))}
           </TableBody>

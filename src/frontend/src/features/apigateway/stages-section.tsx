@@ -1,7 +1,7 @@
 import { RocketIcon } from "lucide-react"
 
-import { type ApiGatewayApi, type ApiStage, apiInvokeUrl } from "@/api/client"
-import { useApiStages, useDeleteApiStage, useDeployApiStage } from "@/api/queries"
+import { type ApiGatewayApi, type ApiStage, apiInvokeUrl } from "@/api/apigateway/client"
+import { useApiStages, useDeleteApiStage, useDeployApiStage } from "@/api/apigateway/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"

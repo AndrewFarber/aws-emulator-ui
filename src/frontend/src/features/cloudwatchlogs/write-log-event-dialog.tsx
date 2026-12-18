@@ -1,7 +1,7 @@
 import { PenLineIcon } from "lucide-react"
 import { useState } from "react"
 
-import { useLogStreams, useWriteLogEvent } from "@/api/queries"
+import { useLogStreams, useWriteLogEvent } from "@/api/cloudwatchlogs/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

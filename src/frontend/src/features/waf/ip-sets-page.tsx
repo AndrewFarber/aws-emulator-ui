@@ -1,8 +1,8 @@
 import { NetworkIcon } from "lucide-react"
 import { useState } from "react"
 
-import type { WafIpSet, WafScope } from "@/api/client"
-import { useDeleteWafIpSet, useWafIpSets } from "@/api/queries"
+import type { WafIpSet, WafScope } from "@/api/waf/client"
+import { useDeleteWafIpSet, useWafIpSets } from "@/api/waf/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"

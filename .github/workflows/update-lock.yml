@@ -1,6 +1,6 @@
 name: update-lock
 
-# Weekly nixpkgs bump (flake.lock), so Go, Node and the tools in the dev
+# Weekly nixpkgs bump (flake.lock), so Node and the tools in the dev
 # shell pick up fixes. Same check-build-commit flow as update-emulator.yml.
 
 on:
@@ -58,9 +58,10 @@ jobs:
     permissions:
       contents: write
     steps:
+      # Keeps the token: this job pushes the commit. It uploads no artifacts.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
+          ref: main # zizmor: ignore[artipacked]
 
       - name: Commit new flake.lock
         env:

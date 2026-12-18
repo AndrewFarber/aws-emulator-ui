@@ -1,8 +1,13 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import { type DbMasterPassword, dbInstanceClasses, type RdsEngine, rdsEngines } from "@/api/client"
-import { useCreateDbInstance, useDbEngineVersions } from "@/api/queries"
+import {
+  type DbMasterPassword,
+  dbInstanceClasses,
+  type RdsEngine,
+  rdsEngines,
+} from "@/api/rds/client"
+import { useCreateDbInstance, useDbEngineVersions } from "@/api/rds/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

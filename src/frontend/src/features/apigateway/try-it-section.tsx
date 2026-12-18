@@ -1,7 +1,12 @@
 import { useState } from "react"
 
-import { type ApiGatewayApi, apiCurlExample, apiDefaultStage, apiInvokeUrl } from "@/api/client"
-import { useApiRoutes, useApiStages } from "@/api/queries"
+import {
+  type ApiGatewayApi,
+  apiCurlExample,
+  apiDefaultStage,
+  apiInvokeUrl,
+} from "@/api/apigateway/client"
+import { useApiRoutes, useApiStages } from "@/api/apigateway/queries"
 import {
   Select,
   SelectContent,

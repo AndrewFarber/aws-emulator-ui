@@ -1,12 +1,12 @@
 import { ShieldCheckIcon } from "lucide-react"
 
-import type { SesAccount } from "@/api/client"
+import type { SesAccount } from "@/api/ses/client"
 import {
   useDeleteSesSuppressedDestination,
   useRequestSesProductionAccess,
   useSesAccount,
   useSesSuppressedDestinations,
-} from "@/api/queries"
+} from "@/api/ses/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"

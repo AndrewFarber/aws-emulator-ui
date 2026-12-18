@@ -1,8 +1,8 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
 import { useState } from "react"
 
-import type { LogGroup } from "@/api/client"
-import { useLogGroup, useSetRetention } from "@/api/queries"
+import type { LogGroup } from "@/api/cloudwatchlogs/client"
+import { useLogGroup, useSetRetention } from "@/api/cloudwatchlogs/queries"
 import { ConfirmButton } from "@/components/confirm-button"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"

@@ -1,6 +1,6 @@
 import { AppWindowIcon } from "lucide-react"
 
-import { useAppClients, useDeleteAppClient } from "@/api/queries"
+import { useAppClients, useDeleteAppClient } from "@/api/cognito/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"

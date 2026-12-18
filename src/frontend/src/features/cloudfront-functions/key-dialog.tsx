@@ -1,7 +1,7 @@
 import { PencilIcon, PlusIcon } from "lucide-react"
 import { useId, useState } from "react"
 
-import { usePutKvsKey } from "@/api/queries"
+import { usePutKvsKey } from "@/api/cloudfront-functions/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

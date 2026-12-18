@@ -1,7 +1,7 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import { useCreateKmsAlias, useDeleteKmsAlias, useKmsKeyAliases } from "@/api/queries"
+import { useCreateKmsAlias, useDeleteKmsAlias, useKmsKeyAliases } from "@/api/kms/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"

@@ -1,13 +1,13 @@
 import { FootprintsIcon } from "lucide-react"
 
-import type { Trail } from "@/api/client"
+import type { Trail } from "@/api/cloudtrail/client"
 import {
   useDeleteTrail,
   useSetTrailLogging,
   useTrailLatestLogFile,
   useTrailStatus,
   useTrails,
-} from "@/api/queries"
+} from "@/api/cloudtrail/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"

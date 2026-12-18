@@ -1,17 +1,21 @@
-import { Outlet, useLocation } from "@tanstack/react-router"
+import { Outlet, useLocation, useNavigate } from "@tanstack/react-router"
+import { SquareCheckIcon } from "lucide-react"
 
 import { InstanceMenu } from "@/components/instance-menu"
 import { useInstanceChoice } from "@/components/instance-provider"
 import { InstanceOfflineAlert } from "@/components/instance-status"
 import { SideNav } from "@/components/side-nav"
+import { Button } from "@/components/ui/button"
 import { Toaster } from "@/components/ui/toast"
 
 /**
  * The layout around every route (the root route's component): the top bar
- * picks the instance, the left panel picks what to look at in it.
+ * picks the instance and opens Choose services, the left panel picks what to
+ * look at in it.
  */
 export function App() {
   const pathname = useLocation({ select: (l) => l.pathname })
+  const navigate = useNavigate()
   const { current } = useInstanceChoice()
   // Every page works on the current instance, so while none answers the app
   // shows only the top bar and the alert that says how to start one. The
@@ -24,6 +28,17 @@ export function App() {
       <header className="sticky top-0 z-10 flex h-12 items-center gap-4 border-b bg-background px-4">
         <span className="font-heading font-medium">Slipwork</span>
         <InstanceMenu />
+        {ready && (
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-current={pathname === "/services" ? "page" : undefined}
+            onClick={() => navigate({ to: "/services" })}
+          >
+            <SquareCheckIcon data-icon="inline-start" />
+            Choose services
+          </Button>
+        )}
       </header>
       <div className="flex flex-1">
         {ready && (

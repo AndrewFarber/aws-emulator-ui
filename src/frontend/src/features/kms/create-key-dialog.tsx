@@ -1,8 +1,8 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import { type KeySpec, type KeyUsage, keyUsagesBySpec } from "@/api/client"
-import { useCreateKmsKey } from "@/api/queries"
+import { type KeySpec, type KeyUsage, keyUsagesBySpec } from "@/api/kms/client"
+import { useCreateKmsKey } from "@/api/kms/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

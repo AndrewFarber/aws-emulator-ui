@@ -1,4 +1,4 @@
-import type { LambdaFunctionDetails } from "@/api/client"
+import type { LambdaFunctionDetails } from "@/api/lambda/client"
 import { formatDate, formatFileSize } from "@/lib/format"
 import { EditConfigurationDialog } from "./edit-configuration-dialog"
 import { runtimeLabel } from "./labels"

@@ -1,8 +1,8 @@
 import { SendIcon } from "lucide-react"
 import { useState } from "react"
 
-import type { SesIdentityDetails } from "@/api/client"
-import { useSendSesEmail, useSesAccount } from "@/api/queries"
+import type { SesIdentityDetails } from "@/api/ses/client"
+import { useSendSesEmail, useSesAccount } from "@/api/ses/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

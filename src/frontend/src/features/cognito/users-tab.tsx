@@ -1,8 +1,8 @@
 import { ChevronDownIcon, ChevronRightIcon, UserIcon } from "lucide-react"
 import { Fragment, useState } from "react"
 
-import type { PoolUser, UserPoolDetails } from "@/api/client"
-import { useDeletePoolUser, usePoolUsers, useSetUserEnabled } from "@/api/queries"
+import type { PoolUser, UserPoolDetails } from "@/api/cognito/client"
+import { useDeletePoolUser, usePoolUsers, useSetUserEnabled } from "@/api/cognito/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"

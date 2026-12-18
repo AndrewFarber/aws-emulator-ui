@@ -1,8 +1,8 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import { type ParameterType, parameterTypes } from "@/api/client"
-import { useCreateParameter } from "@/api/queries"
+import { type ParameterType, parameterTypes } from "@/api/ssm/client"
+import { useCreateParameter } from "@/api/ssm/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

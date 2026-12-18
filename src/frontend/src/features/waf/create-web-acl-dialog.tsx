@@ -1,8 +1,8 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import type { WafDefaultAction, WafScope } from "@/api/client"
-import { useCreateWafWebAcl } from "@/api/queries"
+import type { WafDefaultAction, WafScope } from "@/api/waf/client"
+import { useCreateWafWebAcl } from "@/api/waf/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

@@ -1,7 +1,7 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import { useCreateKeyValueStore } from "@/api/queries"
+import { useCreateKeyValueStore } from "@/api/cloudfront-functions/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

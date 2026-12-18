@@ -1,7 +1,7 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import { useCreateRole, useIamAccountId } from "@/api/queries"
+import { useCreateRole, useIamAccountId } from "@/api/iam/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

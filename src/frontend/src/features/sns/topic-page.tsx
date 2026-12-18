@@ -1,8 +1,13 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
 import { UnplugIcon, UsersIcon } from "lucide-react"
 
-import { pendingConfirmation, type Subscription, type TopicDetails, topicName } from "@/api/client"
-import { useSubscriptions, useTopic, useUnsubscribe } from "@/api/queries"
+import {
+  pendingConfirmation,
+  type Subscription,
+  type TopicDetails,
+  topicName,
+} from "@/api/sns/client"
+import { useSubscriptions, useTopic, useUnsubscribe } from "@/api/sns/queries"
 import { ConfirmButton } from "@/components/confirm-button"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"

@@ -1,8 +1,8 @@
 import { PencilIcon, PlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import type { WafRule, WafWebAcl } from "@/api/client"
-import { usePutWafRule, useWafIpSets, useWafManagedRuleGroups } from "@/api/queries"
+import type { WafRule, WafWebAcl } from "@/api/waf/client"
+import { usePutWafRule, useWafIpSets, useWafManagedRuleGroups } from "@/api/waf/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

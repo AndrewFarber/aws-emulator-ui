@@ -1,6 +1,6 @@
 import { useId, useState } from "react"
 
-import { useAssumableRoles, useAssumeRole } from "@/api/queries"
+import { useAssumableRoles, useAssumeRole } from "@/api/sts/queries"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"

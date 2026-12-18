@@ -1,8 +1,8 @@
 import { PlayIcon } from "lucide-react"
 import { useId, useState } from "react"
-
-import { type CfFunctionDetails, type CfFunctionStage, EngineError } from "@/api/client"
-import { useTestCfFunction } from "@/api/queries"
+import { EngineError } from "@/api/client"
+import type { CfFunctionDetails, CfFunctionStage } from "@/api/cloudfront-functions/client"
+import { useTestCfFunction } from "@/api/cloudfront-functions/queries"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"

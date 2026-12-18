@@ -1,7 +1,7 @@
 import { PlusIcon } from "lucide-react"
-
-import { lambdaBasicRoleName } from "@/api/client"
-import { useCreateLambdaBasicRole, useRoles } from "@/api/queries"
+import { useRoles } from "@/api/iam/queries"
+import { lambdaBasicRoleName } from "@/api/lambda/client"
+import { useCreateLambdaBasicRole } from "@/api/lambda/queries"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import {

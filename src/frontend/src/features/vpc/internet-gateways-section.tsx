@@ -5,7 +5,7 @@ import {
   useCreateInternetGateway,
   useDeleteInternetGateway,
   useVpcInternetGateways,
-} from "@/api/queries"
+} from "@/api/vpc/queries"
 import { ConfirmButton } from "@/components/confirm-button"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"

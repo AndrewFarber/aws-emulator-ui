@@ -18,6 +18,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { toast } from "@/components/ui/toast"
+import { releaseText, releaseWords } from "@/features/catalog/coverage"
 import { errorMessage, formatDate } from "@/lib/format"
 import { LogView } from "./log-view"
 
@@ -92,7 +93,7 @@ function InstanceTable({
           return (
             <TableRow key={instance.id}>
               <TableCell className="font-mono text-xs">{instance.id}</TableCell>
-              <TableCell>{releaseText(instance)}</TableCell>
+              <TableCell>{releaseWords(instance.release, instance.catalog) ?? "—"}</TableCell>
               <TableCell>
                 {instance.healthy ? (
                   <span className="inline-flex items-center gap-1">
@@ -160,22 +161,12 @@ function Actions({ instance }: { instance: InstanceStatus }) {
   )
 }
 
-function releaseText(instance: InstanceStatus): string {
-  const release = instance.release.version
-    ? `${instance.release.product}@${instance.release.version}`
-    : ""
-  if (!release) {
-    return instance.releaseBasis
-  }
-  return instance.releaseBasis === "known" ? release : `${release} (${instance.releaseBasis})`
-}
-
 function Details({ instance }: { instance: InstanceStatus }) {
   const rows: Array<[string, React.ReactNode]> = [
-    ["Release", releaseText(instance)],
+    ["Release", releaseText(instance.release, instance.catalog)],
     ["Ownership", instance.ownership],
     ["Endpoint", instance.endpoint ?? "—"],
-    ["Region", instance.details?.region ?? "—"],
+    ["Region", instance.region ?? "—"],
     ["Run folder", instance.runDir ?? "—"],
   ]
   if (instance.process?.pid) {

@@ -1,0 +1,16 @@
+{
+ "Resources": {
+  "Queue": {
+   "Type": "AWS::SQS::Queue",
+   "Properties": { "VisibilityTimeout": 30 },
+   "Metadata": { "aws:cdk:path": "SlipworkTestStack/Queue/Resource" }
+  },
+  "Greeting": {
+   "Type": "Custom::Greeting",
+   "Properties": { "ServiceToken": "arn:aws:lambda:us-east-1:000000000000:function:nothing" }
+  }
+ },
+ "Outputs": {
+  "QueueUrl": { "Value": { "Ref": "Queue" } }
+ }
+}

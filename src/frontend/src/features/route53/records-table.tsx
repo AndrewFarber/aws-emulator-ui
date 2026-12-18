@@ -1,5 +1,5 @@
-import { decodeDnsName, isApexDefault, type ResourceRecord } from "@/api/client"
-import { useDeleteRecord, useResourceRecords } from "@/api/queries"
+import { decodeDnsName, isApexDefault, type ResourceRecord } from "@/api/route53/client"
+import { useDeleteRecord, useResourceRecords } from "@/api/route53/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"

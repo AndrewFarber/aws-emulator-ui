@@ -2,7 +2,7 @@ import { useNavigate, useSearch } from "@tanstack/react-router"
 import { KeyRoundIcon } from "lucide-react"
 import { useState } from "react"
 
-import { useParameters } from "@/api/queries"
+import { useParameters } from "@/api/ssm/queries"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"

@@ -1,5 +1,5 @@
-import type { WafWebAcl } from "@/api/client"
-import { useDeleteWafRule } from "@/api/queries"
+import type { WafWebAcl } from "@/api/waf/client"
+import { useDeleteWafRule } from "@/api/waf/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { Badge } from "@/components/ui/badge"
 import {

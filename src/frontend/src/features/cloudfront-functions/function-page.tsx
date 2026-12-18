@@ -1,13 +1,13 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
 import { RocketIcon, Trash2Icon } from "lucide-react"
 
-import type { CfFunctionDetails, CfFunctionStageDetails } from "@/api/client"
+import type { CfFunctionDetails, CfFunctionStageDetails } from "@/api/cloudfront-functions/client"
 import {
   useCfFunction,
   useDeleteCfFunction,
   useKeyValueStores,
   usePublishCfFunction,
-} from "@/api/queries"
+} from "@/api/cloudfront-functions/queries"
 import { ConfirmButton } from "@/components/confirm-button"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"

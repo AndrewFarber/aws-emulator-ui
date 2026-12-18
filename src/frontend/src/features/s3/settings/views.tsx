@@ -6,9 +6,9 @@ import { MinusIcon, PlusIcon, TrashIcon } from "lucide-react"
 import { type ReactNode, useState } from "react"
 
 import { EngineError } from "@/api/client"
-import { useSchemas, useServiceDescription } from "@/api/queries"
+import { useServiceDescription, useShapes } from "@/api/queries"
 import { ConfirmButton } from "@/components/confirm-button"
-import { type Schemas, StructureField } from "@/components/schema-field"
+import { type Shapes, StructureField } from "@/components/shape-field"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -16,7 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
-import { LevelBadge } from "@/features/catalog/level-badge"
+import { NotImplementedBadge } from "@/features/catalog/coverage"
 import { errorMessage } from "@/lib/format"
 import {
   type CollectionSpec,
@@ -76,10 +76,10 @@ function Coverage({ instance, spec }: { instance: string; spec: SettingSpec }) {
       className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground"
     >
       {operationsOf(spec).map((name) => {
-        const level = operations.find((o) => o.name === name)?.coverage.level ?? "unknown"
+        const implemented = operations.find((o) => o.name === name)?.implemented ?? true
         return (
           <li key={name} className="flex items-center gap-1">
-            {name} <LevelBadge level={level} />
+            {name} <NotImplementedBadge implemented={implemented} />
           </li>
         )
       })}
@@ -323,11 +323,11 @@ function KeyValueView(props: KindProps<KeyValueSpec>) {
 
 function RuleListView(props: KindProps<RuleListSpec>) {
   const { instance, spec, state } = props
-  const schemas = useSchemaMap(instance, spec.rule)
+  const shapes = useShapeMap(instance, spec.rule)
   const [rules, setRules] = useState<unknown[]>(() => (state.set ? spec.read(state.output) : []))
 
-  if (!schemas.ready) return schemas.placeholder
-  const rule = schemas.map.get(spec.rule)
+  if (!shapes.ready) return shapes.placeholder
+  const rule = shapes.map.get(spec.rule)
   if (!rule) return <Failure error={new Error(`${spec.rule} isn't in the release's model`)} />
 
   return (
@@ -349,9 +349,9 @@ function RuleListView(props: KindProps<RuleListSpec>) {
               </Button>
             </div>
             <StructureField
-              schemas={schemas.map}
-              schema={rule}
-              schemaId={spec.rule}
+              shapes={shapes.map}
+              shape={rule}
+              shapeId={spec.rule}
               label={`Rule ${index + 1}`}
               value={value}
               onChange={(next) =>
@@ -385,21 +385,21 @@ function RuleListView(props: KindProps<RuleListSpec>) {
 
 function FormView(props: KindProps<FormSpec>) {
   const { instance, spec, state } = props
-  const schemas = useSchemaMap(instance, spec.schema)
+  const shapes = useShapeMap(instance, spec.shape)
   const current = state.set ? spec.read(state.output) : undefined
   const [value, setValue] = useState<unknown>(() => current ?? {})
 
-  if (!schemas.ready) return schemas.placeholder
-  const schema = schemas.map.get(spec.schema)
-  if (!schema) return <Failure error={new Error(`${spec.schema} isn't in the release's model`)} />
+  if (!shapes.ready) return shapes.placeholder
+  const shape = shapes.map.get(spec.shape)
+  if (!shape) return <Failure error={new Error(`${spec.shape} isn't in the release's model`)} />
 
   return (
     <div className="flex flex-col gap-3">
       {current === undefined && <NotSet />}
       <StructureField
-        schemas={schemas.map}
-        schema={schema}
-        schemaId={spec.schema}
+        shapes={shapes.map}
+        shape={shape}
+        shapeId={spec.shape}
         label={spec.title}
         value={value}
         onChange={(next) => setValue(next ?? {})}
@@ -414,14 +414,14 @@ function FormView(props: KindProps<FormSpec>) {
 
 function CollectionView(props: KindProps<CollectionSpec>) {
   const { instance, spec, state } = props
-  const schemas = useSchemaMap(instance, spec.schema)
+  const shapes = useShapeMap(instance, spec.shape)
   const items = (state.set ? spec.read(state.output) : []) as { Id?: string }[]
   const [chosen, setChosen] = useState<string | undefined>(items[0]?.Id)
   const [draft, setDraft] = useState<unknown>(() => items[0] ?? { Id: "" })
 
-  if (!schemas.ready) return schemas.placeholder
-  const schema = schemas.map.get(spec.schema)
-  if (!schema) return <Failure error={new Error(`${spec.schema} isn't in the release's model`)} />
+  if (!shapes.ready) return shapes.placeholder
+  const shape = shapes.map.get(spec.shape)
+  if (!shape) return <Failure error={new Error(`${spec.shape} isn't in the release's model`)} />
 
   const choose = (item: { Id?: string } | undefined) => {
     setChosen(item?.Id)
@@ -451,9 +451,9 @@ function CollectionView(props: KindProps<CollectionSpec>) {
       </div>
       <StructureField
         key={chosen ?? "new"}
-        schemas={schemas.map}
-        schema={schema}
-        schemaId={spec.schema}
+        shapes={shapes.map}
+        shape={shape}
+        shapeId={spec.shape}
         label={spec.title}
         value={draft}
         onChange={(next) => setDraft(next ?? {})}
@@ -471,14 +471,14 @@ function CollectionView(props: KindProps<CollectionSpec>) {
   )
 }
 
-/** A schema with every schema it reaches, from the instance's release. */
-function useSchemaMap(instance: string, id: string) {
-  const schemas = useSchemas(instance, "s3", [id])
-  if (schemas.isPending) {
+/** A shape with every shape it reaches, from the instance's release. */
+function useShapeMap(instance: string, id: string) {
+  const shapes = useShapes(instance, "s3", [id])
+  if (shapes.isPending) {
     return { ready: false as const, placeholder: <Skeleton className="h-32" /> }
   }
-  if (schemas.isError) {
-    return { ready: false as const, placeholder: <Failure error={schemas.error} /> }
+  if (shapes.isError) {
+    return { ready: false as const, placeholder: <Failure error={shapes.error} /> }
   }
-  return { ready: true as const, map: new Map(schemas.data.map((s) => [s.id, s])) as Schemas }
+  return { ready: true as const, map: new Map(shapes.data.map((s) => [s.id, s])) as Shapes }
 }

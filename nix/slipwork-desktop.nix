@@ -4,11 +4,92 @@
   electron,
   makeWrapper,
   nodejs_22,
-  slipwork,
+  aws-emulator ? null, # put on PATH for managed instances; null where AWS ships none
 }:
 
 let
+  version = "0.1.0";
+
   pinned = (lib.importJSON ../src/desktop/package.json).devDependencies.electron;
+
+  # The desktop app's UI (src/frontend), built by Vite. The desktop app serves it.
+  web = buildNpmPackage {
+    pname = "slipwork-web";
+    inherit version;
+
+    # The UI imports the engine's protocol types from src/engine.
+    src = lib.fileset.toSource {
+      root = ../src;
+      fileset = lib.fileset.unions [
+        ../src/frontend/package.json
+        ../src/frontend/package-lock.json
+        ../src/frontend/index.html
+        ../src/frontend/vite.config.ts
+        ../src/frontend/tsconfig.json
+        ../src/frontend/tsconfig.app.json
+        ../src/frontend/tsconfig.node.json
+        # tsc -b type-checks the unit tests too (tsconfig.json references them).
+        ../src/frontend/tsconfig.test.json
+        ../src/frontend/test
+        ../src/frontend/src
+        ../src/engine/src/protocol.ts
+        ../src/engine/src/catalog/categories.ts
+        ../src/engine/src/errors.ts
+        ../src/engine/src/sdk.ts
+      ];
+    };
+    sourceRoot = "source/frontend";
+
+    # The UI type-checks against the AWS SDK's types (src/engine/src/sdk.ts),
+    # from the engine's dependencies. Only sourceRoot is writable after unpacking.
+    postUnpack = ''
+      chmod -R u+w source/engine
+    '';
+    preBuild = ''
+      ln -s ${engineDeps}/node_modules ../engine/node_modules
+    '';
+
+    nodejs = nodejs_22;
+    # Update after changing package-lock.json: set to lib.fakeHash, build, and
+    # copy the hash from the error.
+    npmDepsHash = "sha256-Hq3/rZysoCYG6eeWobWYrjtgbnZibTv8wcFL8jCKXKw=";
+    npmFlags = [ "--ignore-scripts" ];
+
+    # Build in place, not into src/desktop (see vite.config.ts).
+    env.SLIPWORK_WEB_OUT = "dist";
+    installPhase = ''
+      runHook preInstall
+      cp -r dist $out
+      runHook postInstall
+    '';
+  };
+
+  # The engine's npm dependencies (the AWS SDK's core, the CDK toolkit), which
+  # the desktop app's bundle is built from, and its dev dependencies (the AWS
+  # SDK's client packages), whose types the UI type-checks against.
+  engineDeps = buildNpmPackage {
+    pname = "slipwork-engine-deps";
+    inherit version;
+    src = lib.fileset.toSource {
+      root = ../src/engine;
+      fileset = lib.fileset.unions [
+        ../src/engine/package.json
+        ../src/engine/package-lock.json
+      ];
+    };
+    nodejs = nodejs_22;
+    # Update after changing src/engine/package-lock.json: set to lib.fakeHash,
+    # build, and copy the hash from the error.
+    npmDepsHash = "sha256-I8AOwSrHcee4g09T8je+jDCbTSKxSUsELIwCgXN5dIQ=";
+    npmFlags = [ "--ignore-scripts" ];
+    dontNpmBuild = true;
+    installPhase = ''
+      runHook preInstall
+      mkdir -p $out
+      cp -r node_modules $out/
+      runHook postInstall
+    '';
+  };
 in
 # src/desktop's types and smoke test target one Electron; run the same one.
 # Bump the pin in src/desktop/package.json whenever flake.lock moves nixpkgs'.
@@ -16,9 +97,9 @@ assert lib.assertMsg (electron.version == pinned)
   "nixpkgs' electron is ${electron.version}, but src/desktop/package.json pins ${pinned}; bump them together";
 buildNpmPackage {
   pname = "slipwork-desktop";
-  inherit (slipwork) version;
+  inherit version;
 
-  # The main process and preload import the UI's protocol types.
+  # The main process bundles the engine, and imports the UI's bridge types.
   src = lib.fileset.toSource {
     root = ../src;
     fileset = lib.fileset.unions [
@@ -27,6 +108,8 @@ buildNpmPackage {
       ../src/desktop/tsconfig.json
       ../src/desktop/build.mjs
       ../src/desktop/src
+      ../src/engine/src
+      ../src/engine/catalogs
       ../src/frontend/src/api/bridge.ts
       ../src/frontend/src/api/types.ts
     ];
@@ -41,6 +124,15 @@ buildNpmPackage {
   # Electron comes from nixpkgs; npm's prebuilt binary doesn't run on NixOS.
   env.ELECTRON_SKIP_BINARY_DOWNLOAD = "1";
 
+  # esbuild resolves the engine's imports from src/engine/node_modules. Only
+  # sourceRoot is writable after unpacking, so open the engine's folder too.
+  postUnpack = ''
+    chmod -R u+w source/engine
+  '';
+  preBuild = ''
+    ln -s ${engineDeps}/node_modules ../engine/node_modules
+  '';
+
   nativeBuildInputs = [ makeWrapper ];
 
   installPhase = ''
@@ -51,13 +143,17 @@ buildNpmPackage {
     cp -r dist $app/
     # SLIPWORK_DEV_URL is for `just dev-desktop` only: the page it names gets
     # the whole bridge, without the CSP, so the package never honours it.
+    # A user's own aws-emulator on PATH wins; the pinned one is the fallback.
     makeWrapper ${lib.getExe electron} $out/bin/slipwork-desktop \
       --add-flags $app \
-      --set SLIPWORK_ENGINE ${slipwork}/bin/slipwork-engine \
-      --set SLIPWORK_RENDERER_DIR ${slipwork.web} \
-      --unset SLIPWORK_DEV_URL
+      --set SLIPWORK_RENDERER_DIR ${web} \
+      --unset SLIPWORK_DEV_URL \
+      ${lib.optionalString (aws-emulator != null) "--suffix PATH : ${lib.makeBinPath [ aws-emulator ]}"}
     runHook postInstall
   '';
+
+  # `just npm-deps-check` builds each one's npmDeps, to catch a stale npmDepsHash.
+  passthru = { inherit web engineDeps; };
 
   meta = {
     description = "The slipwork desktop app: run local AWS emulators and see what they can do";

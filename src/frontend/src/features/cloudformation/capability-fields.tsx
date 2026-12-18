@@ -1,4 +1,4 @@
-import { stackCapabilities } from "@/api/client"
+import { stackCapabilities } from "@/api/cloudformation/client"
 import { Switch } from "@/components/ui/switch"
 
 /** Whether the chosen capabilities cover every one a template needs. */

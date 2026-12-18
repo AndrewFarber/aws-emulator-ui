@@ -1,4 +1,4 @@
-import type { SesIdentityType } from "@/api/client"
+import type { SesIdentityType } from "@/api/ses/client"
 import { Badge } from "@/components/ui/badge"
 
 /** How the UI names each kind of email identity. */

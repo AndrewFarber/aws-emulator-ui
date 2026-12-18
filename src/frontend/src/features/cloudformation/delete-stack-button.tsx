@@ -1,8 +1,8 @@
 import { Trash2Icon } from "lucide-react"
 import { useState } from "react"
 
-import type { StackSummary } from "@/api/client"
-import { useDeleteStack, useStackResources } from "@/api/queries"
+import type { StackSummary } from "@/api/cloudformation/client"
+import { useDeleteStack, useStackResources } from "@/api/cloudformation/queries"
 import { ConfirmButton } from "@/components/confirm-button"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"

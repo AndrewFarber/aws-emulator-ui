@@ -9,7 +9,7 @@ import {
 import { FileIcon, UploadIcon, XIcon } from "lucide-react"
 import { useState } from "react"
 
-import { useUpload } from "@/api/queries"
+import { useUpload } from "@/api/s3/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

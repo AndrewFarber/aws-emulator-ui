@@ -1,7 +1,7 @@
 import { Trash2Icon } from "lucide-react"
 import { useId, useState } from "react"
 
-import { useDeleteSecret } from "@/api/queries"
+import { useDeleteSecret } from "@/api/secretsmanager/queries"
 import { ConfirmButton } from "@/components/confirm-button"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"

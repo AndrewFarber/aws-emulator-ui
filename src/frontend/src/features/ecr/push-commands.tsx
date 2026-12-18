@@ -14,7 +14,7 @@ export function PushCommands({ repository }: { repository: string }) {
 
   const registry = new URL(current.endpoint).host
   const runDir = current.runDir ?? "<run folder>"
-  const region = current.details?.region ?? defaultRegion
+  const region = current.region ?? defaultRegion
   const image = `${registry}/${repository}:latest`
   const commands = [
     "# Once: let Docker trust the instance's certificate",

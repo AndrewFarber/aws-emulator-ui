@@ -1,13 +1,13 @@
 import { KeyRoundIcon, PowerIcon, PowerOffIcon } from "lucide-react"
 import { useState } from "react"
 
-import type { NewAccessKey } from "@/api/client"
+import type { NewAccessKey } from "@/api/iam/client"
 import {
   useAccessKeys,
   useCreateAccessKey,
   useDeleteAccessKey,
   useUpdateAccessKey,
-} from "@/api/queries"
+} from "@/api/iam/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"

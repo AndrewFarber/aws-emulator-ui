@@ -1,7 +1,7 @@
 import { useNavigate } from "@tanstack/react-router"
 import { NetworkIcon } from "lucide-react"
 
-import { useApiGatewayApis, useDeleteApiGatewayApi } from "@/api/queries"
+import { useApiGatewayApis, useDeleteApiGatewayApi } from "@/api/apigateway/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"

@@ -3,17 +3,18 @@
 //
 // Environment:
 //   ELECTRON_PATH          the Electron binary (nixpkgs' electron)
-//   SLIPWORK_ENGINE        the built slipwork-engine
 //   SLIPWORK_RENDERER_DIR  the built UI
 //   SMOKE_PORT             a free port for the instance; the next port must be free too
 //   SMOKE_SCREENSHOTS      optional folder for screenshots
 //   SMOKE_APP_DIR          optional app folder (default: src/desktop), such as the
 //                          packaged app's share/slipwork-desktop
 //
-// It runs with a temporary HOME, so it never touches ~/.aws/emulator.
+// It runs with a temporary HOME (and XDG_CONFIG_HOME and XDG_CACHE_HOME inside it), so it
+// never touches ~/.aws/emulator or the app's own data, such as its enabled services.
 
 import assert from "node:assert/strict"
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs"
+import https from "node:https"
 import { createConnection } from "node:net"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
@@ -25,7 +26,7 @@ const port = process.env.SMOKE_PORT
 const screenshots = process.env.SMOKE_SCREENSHOTS
 const timeout = 60_000
 
-for (const name of ["ELECTRON_PATH", "SLIPWORK_ENGINE", "SLIPWORK_RENDERER_DIR", "SMOKE_PORT"]) {
+for (const name of ["ELECTRON_PATH", "SLIPWORK_RENDERER_DIR", "SMOKE_PORT"]) {
   assert.ok(process.env[name], `${name} is required`)
 }
 
@@ -44,7 +45,15 @@ async function launchApp() {
     // open on the desktop, where a window covering it stops it drawing and a screenshot
     // then waits forever.
     args: ["--ozone-platform=x11", appDir],
-    env: { ...process.env, HOME: home, WAYLAND_DISPLAY: "" },
+    // Electron keeps its data (local storage too) under XDG_CONFIG_HOME when that is
+    // set, so point it into the temporary HOME as well: never the person's own.
+    env: {
+      ...process.env,
+      HOME: home,
+      XDG_CONFIG_HOME: join(home, ".config"),
+      XDG_CACHE_HOME: join(home, ".cache"),
+      WAYLAND_DISPLAY: "",
+    },
     timeout,
   })
   const firstWindow = await launched.firstWindow()
@@ -53,11 +62,12 @@ async function launchApp() {
 }
 
 /**
- * How the instance dropdown names an instance that answers: its ID and
- * release, with no state after them ("aws-emulator:9481 · 1.0.1046").
+ * How the instance dropdown names an instance that answers: its ID (its port)
+ * and release, with no state after them ("9481 · 1.0.1296"; "9481 · 1.0.1296
+ * assumed" when its own release has no catalog).
  */
 function answering(instancePort) {
-  return new RegExp(`^aws-emulator:${instancePort} · [\\d.]+$`)
+  return new RegExp(`^${instancePort} · [\\d.]+( assumed)?$`)
 }
 
 /** Starts an instance on the port through the UI and waits until it answers. */
@@ -97,6 +107,207 @@ assert.equal(await chosen.getAttribute("aria-checked"), "true")
 await shot("2-instance-menu")
 await window.keyboard.press("Escape")
 await chosen.waitFor({ state: "hidden" })
+
+console.log("with no service enabled, the app opens on Choose services and the panel says so")
+const mainNav = window.getByRole("navigation", { name: "Main" })
+await window.getByRole("heading", { name: "Choose services", exact: true }).waitFor()
+await mainNav.getByText(/^No services enabled yet/).waitFor()
+assert.equal(await mainNav.getByRole("heading").count(), 0)
+await shot("2-no-service-enabled")
+
+console.log("native parts, such as scrollbars, follow the theme")
+const scheme = await window.evaluate(() => ({
+  dark: document.documentElement.classList.contains("dark"),
+  colorScheme: getComputedStyle(document.documentElement).colorScheme,
+}))
+assert.equal(scheme.colorScheme, scheme.dark ? "dark" : "light")
+
+// The services the steps below use: each custom console's service, with its
+// label and pages in the left panel and its category.
+const usedServices = [
+  { id: "s3", label: "S3", category: "Storage", pages: ["Buckets"] },
+  { id: "sqs", label: "SQS", category: "Application Integration", pages: ["Queues"] },
+  { id: "sns", label: "SNS", category: "Application Integration", pages: ["Topics"] },
+  {
+    id: "secretsmanager",
+    label: "Secrets Manager",
+    category: "Security, Identity, & Compliance",
+    pages: ["Secrets"],
+  },
+  { id: "ssm", label: "SSM", category: "Management & Governance", pages: ["Parameters"] },
+  { id: "kms", label: "KMS", category: "Security, Identity, & Compliance", pages: ["Keys"] },
+  {
+    id: "eventbridge",
+    label: "EventBridge",
+    category: "Application Integration",
+    pages: ["Event buses"],
+  },
+  {
+    id: "cloudwatchlogs",
+    label: "CloudWatch Logs",
+    category: "Management & Governance",
+    pages: ["Log groups"],
+  },
+  { id: "xray", label: "X-Ray", category: "Developer Tools", pages: ["Traces"] },
+  {
+    id: "cloudwatch",
+    label: "CloudWatch",
+    category: "Management & Governance",
+    pages: ["Alarms", "Metrics"],
+  },
+  {
+    id: "route53",
+    label: "Route 53",
+    category: "Networking & Content Delivery",
+    pages: ["Hosted zones"],
+  },
+  {
+    id: "iam",
+    label: "IAM",
+    category: "Security, Identity, & Compliance",
+    pages: ["Users", "Roles", "Policies"],
+  },
+  {
+    id: "sts",
+    label: "STS",
+    category: "Security, Identity, & Compliance",
+    pages: ["Caller identity"],
+  },
+  {
+    id: "cognitoidentityprovider",
+    label: "Cognito",
+    category: "Security, Identity, & Compliance",
+    pages: ["User pools"],
+  },
+  {
+    id: "sesv2",
+    label: "SES",
+    category: "Business Applications",
+    pages: ["Identities", "Sending"],
+  },
+  { id: "ecr", label: "ECR", category: "Containers", pages: ["Repositories"] },
+  {
+    id: "cloudtrail",
+    label: "CloudTrail",
+    category: "Management & Governance",
+    pages: ["Event history", "Trails"],
+  },
+  { id: "lambda", label: "Lambda", category: "Compute", pages: ["Functions"] },
+  {
+    id: "apigatewayv2",
+    label: "API Gateway",
+    category: "Networking & Content Delivery",
+    pages: ["HTTP APIs"],
+  },
+  {
+    id: "acm",
+    label: "ACM",
+    category: "Security, Identity, & Compliance",
+    pages: ["Certificates"],
+  },
+  {
+    id: "wafv2",
+    label: "WAF",
+    category: "Security, Identity, & Compliance",
+    pages: ["Web ACLs", "IP sets"],
+  },
+  {
+    id: "cloudfront",
+    label: "CloudFront",
+    category: "Networking & Content Delivery",
+    pages: ["Distributions", "Functions"],
+  },
+  {
+    id: "cloudfrontkeyvaluestore",
+    label: "KeyValueStore",
+    category: "Networking & Content Delivery",
+    pages: ["Key value stores"],
+  },
+  { id: "rds", label: "RDS", category: "Database", pages: ["Databases"] },
+  { id: "ec2", label: "VPC", category: "Compute", pages: ["VPCs", "Security groups"] },
+  {
+    id: "cloudformation",
+    label: "CloudFormation",
+    category: "Management & Governance",
+    pages: ["Stacks", "Deploy"],
+  },
+]
+// Their categories, in the protocol's order.
+const usedCategories = [
+  "Application Integration",
+  "Business Applications",
+  "Compute",
+  "Containers",
+  "Database",
+  "Developer Tools",
+  "Management & Governance",
+  "Networking & Content Delivery",
+  "Security, Identity, & Compliance",
+  "Storage",
+]
+
+console.log("enable the services the steps below use: search for each and tick it")
+const findService = window.getByLabel("Find a service")
+for (const [i, service] of usedServices.entries()) {
+  await findService.fill(service.id)
+  const row = window
+    .getByRole("row")
+    .filter({ has: window.getByRole("cell", { name: service.id, exact: true }) })
+  const box = row.getByRole("checkbox")
+  await box.click()
+  assert.equal(await box.getAttribute("aria-checked"), "true", `${service.id} isn't enabled`)
+  await window.getByText(new RegExp(`^${i + 1} of \\d+ services enabled$`)).waitFor()
+  if (i === 0) {
+    await shot("2-services-search")
+    // The left panel shows it at once.
+    await mainNav
+      .getByRole("region", { name: service.category })
+      .getByRole("button", { name: service.label, exact: true })
+      .waitFor()
+  }
+}
+await findService.fill("")
+await shot("2-services")
+
+console.log("Only enabled shows just the enabled services, then every service again")
+const onlyEnabled = window.getByRole("switch", { name: "Only enabled services" })
+// Athena isn't one of the services the steps use, so it isn't enabled.
+const athena = window.getByRole("cell", { name: "athena", exact: true })
+await onlyEnabled.click()
+await athena.waitFor({ state: "detached" })
+assert.equal(await window.getByRole("checkbox").count(), usedServices.length)
+await shot("2-services-only-enabled")
+await onlyEnabled.click()
+await athena.waitFor()
+
+console.log("a category shows only its own services, then every category again")
+const categoryFilter = window.getByRole("combobox", { name: "Category" })
+const storageServices = window.getByRole("table", { name: "Storage services" })
+await categoryFilter.click()
+await window.getByRole("option", { name: "Analytics", exact: true }).click()
+await storageServices.waitFor({ state: "detached" })
+await athena.waitFor()
+await shot("2-services-category")
+await categoryFilter.click()
+await window.getByRole("option", { name: "All categories", exact: true }).click()
+await storageServices.waitFor()
+
+console.log("the left panel lists them under their categories, each with its pages")
+const panelHeadings = await mainNav.getByRole("heading").allTextContents()
+assert.deepEqual(panelHeadings, usedCategories)
+for (const service of usedServices) {
+  const category = mainNav.getByRole("region", { name: service.category })
+  await category.getByRole("button", { name: service.label, exact: true }).waitFor()
+  await mainNav.getByRole("button", { name: `Expand ${service.label}`, exact: true }).click()
+  const pages = mainNav.locator(`#nav-${service.id}-pages`).getByRole("button")
+  assert.deepEqual(await pages.allTextContents(), ["Console", "Operations", ...service.pages])
+  await mainNav.getByRole("button", { name: `Collapse ${service.label}`, exact: true }).click()
+}
+await shot("2-nav-enabled")
+
+console.log("open S3's buckets from the left panel")
+await mainNav.getByRole("button", { name: "S3", exact: true }).click()
+await window.getByRole("heading", { name: "S3 buckets" }).waitFor()
 
 console.log("create a bucket")
 await window.getByRole("button", { name: "Create bucket" }).click()
@@ -204,14 +415,149 @@ const breadcrumb = window.getByRole("navigation", { name: "breadcrumb" })
 await breadcrumb.getByRole("button", { name: "smoke-bucket", exact: true }).click()
 await window.getByRole("heading", { name: "s3://smoke-bucket/" }).waitFor()
 
+console.log("S3: type an object, see it in the panel, tag it, restore a version, presign it")
+// Versioning is on from the settings step, so a second put makes a second version.
+async function newObject(name, body) {
+  await closeAllToasts()
+  await window.getByRole("button", { name: "New object" }).click()
+  const dialog = window.getByRole("dialog")
+  await dialog.getByLabel("Name").fill(name)
+  await dialog.getByLabel("Body").fill(body)
+  await dialog.getByRole("button", { name: "Create", exact: true }).click()
+  await dialog.waitFor({ state: "detached" })
+}
+await newObject("seed/order.json", '{"order":42}')
+const objectPanel = window.getByRole("complementary", { name: "Object seed/order.json" })
+const preview = objectPanel.getByRole("region", { name: "Preview" })
+await preview.getByText('"order": 42').waitFor()
+await objectPanel.getByRole("tab", { name: "Details" }).click()
+await objectPanel.getByText("application/json", { exact: true }).waitFor()
+await closeAllToasts()
+await objectPanel.getByRole("button", { name: "Copy the S3 URI" }).click()
+await window.getByText("Copied the S3 URI").waitFor()
+await objectPanel.getByRole("tab", { name: "Tags" }).click()
+await objectPanel.getByRole("button", { name: "Add tag" }).click()
+await objectPanel.getByLabel("tag 1 key").fill("env")
+await objectPanel.getByLabel("tag 1 value").fill("dev")
+await objectPanel.getByRole("button", { name: "Save tags" }).click()
+await window.getByText("Saved the tags of seed/order.json").waitFor()
+await newObject("seed/order.json", '{"order":43}')
+await objectPanel.getByRole("tab", { name: "Preview" }).click()
+await preview.getByText('"order": 43').waitFor()
+await objectPanel.getByRole("tab", { name: "Versions" }).click()
+const versionRows = objectPanel.getByRole("table", { name: "Versions" }).getByRole("row")
+await versionRows.nth(2).waitFor()
+await closeAllToasts()
+await objectPanel.getByRole("button", { name: "Restore" }).click()
+await window.getByText(/^Restored seed\/order\.json/).waitFor()
+await objectPanel.getByRole("tab", { name: "Preview" }).click()
+await preview.getByText('"order": 42').waitFor()
+// Only the chosen tab's panel shows.
+await objectPanel.getByRole("table", { name: "Versions" }).waitFor({ state: "detached" })
+await shot("4-s3-object-panel")
+
+await closeAllToasts()
+await objectPanel.getByRole("button", { name: "Presigned URL" }).click()
+const presignDialog = window.getByRole("dialog")
+await presignDialog.getByRole("button", { name: "Make URL" }).click()
+const presigned = await presignDialog.getByLabel("Presigned URL", { exact: true }).inputValue()
+assert.match(presigned, /X-Amz-Signature=/)
+// The URL works with no keys at all; the instance's certificate is its own, hence no check.
+const fetched = await new Promise((resolve, reject) => {
+  https
+    .get(presigned, { rejectUnauthorized: false }, (response) => {
+      let body = ""
+      response.on("data", (chunk) => {
+        body += chunk
+      })
+      response.on("end", () => resolve({ status: response.statusCode, body }))
+    })
+    .on("error", reject)
+})
+assert.deepEqual(fetched, { status: 200, body: '{"order":42}' })
+await window.keyboard.press("Escape")
+await presignDialog.waitFor({ state: "detached" })
+
+console.log("S3: rename the object, go to its prefix, pick everything and delete it")
+await closeAllToasts()
+await objectPanel.getByRole("button", { name: "Rename", exact: true }).click()
+const renameDialog = window.getByRole("dialog")
+await renameDialog.getByLabel("Key").fill("seed/renamed.json")
+await renameDialog.getByRole("button", { name: "Rename", exact: true }).click()
+await window.getByRole("complementary", { name: "Object seed/renamed.json" }).waitFor()
+await window.getByLabel("Prefix", { exact: true }).fill("seed")
+await window.getByRole("button", { name: "Go", exact: true }).click()
+await window.getByRole("heading", { name: "s3://smoke-bucket/seed/" }).waitFor()
+const objectsTable = window.getByRole("table", { name: "Objects" })
+await objectsTable.getByRole("cell", { name: "renamed.json", exact: true }).waitFor()
+assert.equal(await objectsTable.getByRole("cell", { name: "order.json", exact: true }).count(), 0)
+await objectsTable.getByRole("checkbox", { name: "Pick all" }).click()
+await closeAllToasts()
+await window.getByRole("button", { name: "Delete 1 picked" }).click()
+await window.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click()
+await window.getByText("Nothing under this prefix").waitFor()
+
+console.log("S3: show versions: the deleted objects' versions and delete markers stay")
+await window.getByRole("switch", { name: "Show versions" }).click()
+const versionsTable = window.getByRole("table", { name: "Versions under the prefix" })
+await versionsTable.getByRole("row", { name: /renamed\.json.*Delete marker/ }).waitFor()
+await versionsTable.getByRole("row", { name: /order\.json.*Delete marker/ }).waitFor()
+await shot("4-s3-versions")
+await window.getByRole("switch", { name: "Show versions" }).click()
+
+console.log("S3: empty the bucket, typing its name")
+await breadcrumb.getByRole("button", { name: "S3", exact: true }).click()
+await closeAllToasts()
+await window.getByRole("button", { name: 'Empty bucket "smoke-bucket"' }).click()
+const emptyDialog = window.getByRole("dialog")
+const emptyButton = emptyDialog.getByRole("button", { name: "Empty", exact: true })
+assert.equal(await emptyButton.isDisabled(), true)
+await emptyDialog.getByLabel("Type the bucket's name to confirm").fill("smoke-bucket")
+await emptyButton.click()
+await window.getByText('Emptied "smoke-bucket"').waitFor()
+await window.getByRole("button", { name: "smoke-bucket", exact: true }).click()
+await window.getByRole("switch", { name: "Show versions" }).click()
+await window.getByText("No versions under this prefix.").waitFor()
+await window.getByRole("switch", { name: "Show versions" }).click()
+await window.getByText("This bucket is empty").waitFor()
+
 console.log("see what the release covers")
-const mainNav = window.getByRole("navigation", { name: "Main" })
-await mainNav.getByRole("button", { name: "Catalog", exact: true }).click()
+const catalogEntry = mainNav.getByRole("button", { name: "Catalog", exact: true })
+await catalogEntry.click()
 const s3Row = window.getByRole("row", { name: /Amazon Simple Storage Service/ })
 await s3Row.getByRole("cell", { name: "115", exact: true }).waitFor()
 const sqsRow = window.getByRole("row", { name: /Amazon Simple Queue Service/ })
 await sqsRow.getByRole("cell", { name: "23", exact: true }).waitFor()
 await shot("6-catalog")
+
+console.log("find a service in the catalog by name or ID")
+const catalogSearch = window.getByRole("textbox", { name: "Find a service" })
+await catalogSearch.fill("Queue Serv")
+await s3Row.waitFor({ state: "detached" })
+await sqsRow.waitFor()
+await catalogSearch.fill("cognitoidentityprovider")
+await window.getByRole("row", { name: /Cognito/ }).waitFor()
+assert.equal(await window.getByRole("row").count(), 2)
+await shot("6-catalog-search")
+await catalogSearch.fill("no such service")
+await window.getByText("No service matches.", { exact: true }).waitFor()
+await catalogSearch.fill("")
+await s3Row.waitFor()
+
+console.log("rule 12: a service that isn't enabled stays in the catalog, with its consoles")
+const dynamoRow = window
+  .getByRole("row")
+  .filter({ has: window.getByText("dynamodb", { exact: true }) })
+await dynamoRow.waitFor()
+assert.equal(await mainNav.getByRole("button", { name: /DynamoDB/ }).count(), 0)
+await dynamoRow.getByRole("button").click()
+await window.getByText("Choose an operation", { exact: true }).waitFor()
+// It isn't in the panel, so its pages count as the catalog's.
+assert.equal(await catalogEntry.getAttribute("aria-current"), "page")
+await window.getByRole("button", { name: "Open the generic console" }).click()
+await window.getByRole("heading", { name: "dynamodb console" }).waitFor()
+assert.equal(await catalogEntry.getAttribute("aria-current"), "page")
+await catalogEntry.click()
 
 console.log("tag the bucket through a form built from the schema")
 await s3Row.getByRole("button", { name: "Amazon Simple Storage Service" }).click()
@@ -222,8 +568,8 @@ assert.equal(await operationsEntry.getAttribute("aria-current"), "page")
 await window.getByText("Choose an operation", { exact: true }).waitFor()
 await shot("6-operations")
 
-console.log("filter the operations by level, then by a name nothing has")
-await window.getByRole("combobox", { name: "Coverage level" }).click()
+console.log("filter the operations by coverage, then by a name nothing has")
+await window.getByRole("combobox", { name: "Coverage" }).click()
 await shot("6-coverage-levels")
 await window.getByRole("option", { name: /^Not implemented/ }).click()
 await window.getByText(/^\d+ of 115 operations match$/).waitFor()
@@ -251,10 +597,24 @@ await window.getByRole("region", { name: "Output" }).getByText('"smoke"').waitFo
 await shot("7-call")
 
 console.log("a stub answers 501")
-await chooseOperation("GetBucketMetadataTableConfiguration")
-await window.getByLabel("Bucket", { exact: true }).fill("smoke-bucket")
-await window.getByRole("button", { name: "Call GetBucketMetadataTableConfiguration" }).click()
+// One the catalog lists as not implemented, whose input is a single string
+// (S3's stubs check their whole request body first).
+await mainNav.getByRole("button", { name: "Catalog", exact: true }).click()
+await window
+  .getByRole("row", { name: /AWS Key Management Service/ })
+  .getByRole("button", { name: "AWS Key Management Service" })
+  .click()
+await window.getByText("Choose an operation", { exact: true }).waitFor()
+await chooseOperation("DeleteCustomKeyStore")
+await window.getByText("Not implemented", { exact: true }).first().waitFor()
+await window.getByLabel("CustomKeyStoreId", { exact: true }).fill("cks-1234567890abcdef0")
+// A Delete* operation, so the app asks first.
+await window.getByRole("button", { name: "Call DeleteCustomKeyStore" }).click()
+const confirmCall = window.getByRole("alertdialog")
+await confirmCall.getByRole("button", { name: "Call DeleteCustomKeyStore" }).click()
 await window.getByText("The instance doesn't implement this (501)").waitFor()
+if (await confirmCall.isVisible()) await window.keyboard.press("Escape")
+await confirmCall.waitFor({ state: "hidden" })
 
 console.log("SQS: create a queue, send a message, show it (it stays available), delete it")
 await mainNav.getByRole("button", { name: "SQS", exact: true }).click()
@@ -288,6 +648,36 @@ await shot("8-sqs")
 await receivedList.getByRole("button", { name: /^Delete message / }).click()
 await window.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click()
 await receivedList.getByText("hello from the smoke test").waitFor({ state: "detached" })
+
+console.log("a service collapsed on its own page opens out again when its name is clicked")
+await mainNav.getByRole("button", { name: "Collapse SQS", exact: true }).click()
+await mainNav.getByRole("button", { name: "SQS", exact: true }).click()
+await mainNav.getByRole("button", { name: "Collapse SQS", exact: true }).waitFor()
+
+console.log("SQS's generic console shows a queue it creates at once, then deletes it")
+await mainNav
+  .locator("#nav-sqs-pages")
+  .getByRole("button", { name: "Console", exact: true })
+  .click()
+await window.getByRole("heading", { name: "sqs console" }).waitFor()
+await window
+  .getByRole("navigation", { name: "Things" })
+  .getByRole("button", { name: "Queue", exact: true })
+  .click()
+const consoleQueues = window.getByRole("table", { name: "Queue items" })
+await consoleQueues.getByText(/\/smoke-queue$/).waitFor()
+await window.getByRole("button", { name: "Create (CreateQueue)" }).click()
+await window.getByLabel("QueueName", { exact: true }).fill("smoke-console-queue")
+await window.getByRole("button", { name: "Call CreateQueue" }).click()
+// The table reads again by itself; nobody leaves the page.
+const consoleQueue = consoleQueues.getByRole("row", { name: /smoke-console-queue/ })
+await consoleQueue.waitFor()
+// The SQS pages' toasts never leave on their own here, and cover the row's Delete button.
+await closeAllToasts()
+await consoleQueue.getByRole("button", { name: /^Delete / }).click()
+await window.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click()
+await consoleQueue.waitFor({ state: "detached" })
+await shot("8-sqs-generic-console")
 
 console.log("SNS: create a topic, subscribe the queue, publish, see it arrive in the queue")
 await mainNav.getByRole("button", { name: "SNS", exact: true }).click()
@@ -573,6 +963,34 @@ const claims = window.getByRole("table", { name: "ID token claims" })
 await claims.getByRole("cell", { name: "smoke-user", exact: true }).waitFor()
 await shot("20-cognito")
 
+console.log("Cognito's generic console lists pools, then a pool's clients, given their input")
+await mainNav
+  .locator("#nav-cognitoidentityprovider-pages")
+  .getByRole("button", { name: "Console", exact: true })
+  .click()
+await window.getByRole("heading", { name: "cognitoidentityprovider console" }).waitFor()
+const things = window.getByRole("navigation", { name: "Things" })
+await things.getByRole("button", { name: "UserPool", exact: true }).click()
+// ListUserPools requires MaxResults; ListUserPoolClients requires UserPoolId.
+const poolsInput = window.getByRole("form", { name: "ListUserPools input" })
+await poolsInput.getByLabel("MaxResults", { exact: true }).fill("60")
+await poolsInput.getByRole("button", { name: "List", exact: true }).click()
+const poolRow = window
+  .getByRole("table", { name: "UserPool items" })
+  .getByRole("row", { name: /smoke-pool/ })
+const poolId = await poolRow.getByRole("cell").first().textContent()
+await things.getByRole("button", { name: "UserPoolClient", exact: true }).click()
+const listInput = window.getByRole("form", { name: "ListUserPoolClients input" })
+const listButton = listInput.getByRole("button", { name: "List", exact: true })
+assert.equal(await listButton.isDisabled(), true)
+await listInput.getByLabel("UserPoolId", { exact: true }).fill(poolId)
+await listButton.click()
+await window
+  .getByRole("table", { name: "UserPoolClient items" })
+  .getByText("smoke-client", { exact: true })
+  .waitFor()
+await shot("20-cognito-generic-console")
+
 console.log("SES: leave the sandbox, verify an address, send from it, see the count")
 await mainNav.getByRole("button", { name: "SES", exact: true }).click()
 await window.getByRole("heading", { name: "Email identities" }).waitFor()
@@ -620,9 +1038,11 @@ await window.getByRole("option", { name: "Event name" }).click()
 await window.getByLabel("Attribute value").fill("CreateQueue")
 await window.getByRole("button", { name: "Look up" }).click()
 const events = window.getByRole("table", { name: "Events" })
+// Newest first: SQS's generic console created smoke-console-queue after
+// smoke-queue, so smoke-queue's event is the last CreateQueue.
 await events
   .getByRole("button", { name: /^Show event CreateQueue/ })
-  .first()
+  .last()
   .click()
 await events
   .getByText(/smoke-queue/)
@@ -678,8 +1098,10 @@ await window.getByRole("button", { name: "Add route" }).click()
 await window.getByRole("dialog").getByLabel("Path").fill("/hello")
 await window.getByRole("dialog").getByRole("button", { name: "Save route" }).click()
 await window.getByRole("table", { name: "Routes" }).getByText("GET /hello").waitFor()
+// The endpoint is whatever the release reports: 1.0.1046 put each API under
+// /_aws/execute-api/<id>, 1.0.1296 at the root.
 await window
-  .getByText(/curl -k https:\/\/127\.0\.0\.1:\d+\/_aws\/execute-api\/[a-z0-9]+\/hello/)
+  .getByText(/curl -k https:\/\/127\.0\.0\.1:\d+(\/_aws\/execute-api\/[a-z0-9]+)?\/hello/)
   .waitFor()
 await shot("27-apigateway")
 
@@ -837,9 +1259,9 @@ const stackDialog = window.getByRole("dialog")
 await stackDialog.getByLabel("Stack name").fill("smoke-stack")
 await stackDialog.getByRole("button", { name: "Validate" }).click()
 await stackDialog.getByText("The template is valid.").waitFor()
-// The coverage preview has each resource type's level from the release's catalog.
-await stackDialog.getByText("Known issues").first().waitFor()
-assert.equal(await stackDialog.getByText("No catalog").count(), 0)
+// The coverage preview lists each resource type, from the release's catalog.
+await stackDialog.getByRole("heading", { name: "Resource types in this template" }).waitFor()
+assert.equal(await stackDialog.getByText(/can't tell which it creates/).count(), 0)
 await stackDialog.getByRole("button", { name: "Create", exact: true }).click()
 await window.getByRole("heading", { name: "smoke-stack", exact: true }).waitFor()
 await window.getByText("CREATE_COMPLETE", { exact: true }).first().waitFor()
@@ -850,17 +1272,82 @@ await window.getByRole("tab", { name: "Resources" }).click()
 await window.getByRole("button", { name: /smoke-stack-Queue-/ }).click()
 await window.getByRole("heading", { name: /^smoke-stack-Queue-/ }).waitFor()
 
-console.log("the left panel groups services into sections and scrolls within the window")
-for (const section of [
-  "Compute & API",
-  "Data & storage",
-  "Edge, network & security",
-  "Identity & messaging",
-  "Containers & CI",
-  "Observability",
-]) {
-  await mainNav.getByRole("heading", { name: section, exact: true }).waitFor()
-}
+console.log("deploy a CDK app: strip its custom resource, deploy, deploy again with confirmation")
+// The folder dialogs are native: answer them here, the test assembly first,
+// then an empty folder for the stripped copy.
+const assemblyFolder = join(
+  dirname(fileURLToPath(import.meta.url)),
+  "../../engine/test/testdata/assembly",
+)
+const strippedFolder = mkdtempSync(join(tmpdir(), "slipwork-smoke-stripped-"))
+await app.evaluate(
+  ({ dialog }, folders) => {
+    const answers = [...folders]
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [answers.shift()] })
+  },
+  [assemblyFolder, strippedFolder],
+)
+await mainNav.getByRole("button", { name: "CloudFormation", exact: true }).click()
+await mainNav.getByRole("button", { name: "Deploy", exact: true }).click()
+await window.getByRole("heading", { name: "Deploy a CDK app" }).waitFor()
+await window.getByRole("button", { name: "Choose assembly" }).click()
+await window
+  .getByRole("table", { name: "Custom resources" })
+  .getByRole("cell", { name: "Greeting", exact: true })
+  .waitFor()
+await window.getByRole("button", { name: "Strip custom resources" }).click()
+await window.getByText(strippedFolder).waitFor()
+await window.getByText(/1 resource; 0 custom/).waitFor()
+await window.getByRole("main").getByRole("button", { name: "Deploy", exact: true }).click()
+await window
+  .getByText("A successful deploy doesn't prove every resource exists")
+  .waitFor({ timeout: 180_000 })
+await window
+  .getByText(/^https:\/\/127\.0\.0\.1:\d+\/000000000000\/SlipworkTestStack-Queue-/)
+  .waitFor()
+await shot("36-deploy")
+await window.getByRole("main").getByRole("button", { name: "Deploy", exact: true }).click()
+await window.getByText("Confirm the update").waitFor()
+await window.getByRole("button", { name: "Update existing stacks" }).click()
+await window.getByRole("alertdialog").getByRole("button", { name: "Update stacks" }).click()
+await window
+  .getByText("A successful deploy doesn't prove every resource exists")
+  .waitFor({ timeout: 180_000 })
+
+console.log("S3's generic console, built from its model alone, lists the bucket")
+await mainNav.getByRole("button", { name: "Catalog", exact: true }).click()
+await window
+  .getByRole("row", { name: /Amazon Simple Storage Service/ })
+  .getByRole("button", { name: "Amazon Simple Storage Service" })
+  .click()
+await window.getByRole("button", { name: "Open the generic console" }).click()
+await window.getByRole("heading", { name: "s3 console" }).waitFor()
+await window
+  .getByRole("navigation", { name: "Things" })
+  .getByRole("button", { name: "Bucket", exact: true })
+  .click()
+await window
+  .getByRole("table", { name: "Bucket items" })
+  .getByText("smoke-bucket", { exact: true })
+  .waitFor()
+// AWS's docs for the group: ListBuckets', from the model. Its first paragraph is
+// a note on directory buckets; the rest shows when asked.
+const bucketDocs = window.getByRole("region", { name: "Bucket documentation" })
+const allBucketDocs = bucketDocs.getByText(/Returns a list of all buckets/)
+assert.equal(await allBucketDocs.count(), 0)
+await bucketDocs.getByRole("button", { name: "Show all of ListBuckets's documentation" }).click()
+await allBucketDocs.waitFor()
+// The left panel shows it under S3, not Catalog.
+const s3Pages = mainNav.locator("#nav-s3-pages")
+const s3Console = s3Pages.getByRole("button", { name: "Console", exact: true })
+assert.equal(await s3Console.getAttribute("aria-current"), "page")
+assert.equal(await catalogEntry.getAttribute("aria-current"), null)
+await shot("37-generic-console")
+
+console.log(
+  "the left panel groups the enabled services into categories and scrolls within the window",
+)
+assert.deepEqual(await mainNav.getByRole("heading").allTextContents(), usedCategories)
 const panel = await mainNav.evaluate((nav) => {
   const area = nav.parentElement.getBoundingClientRect()
   return { bottom: Math.round(area.bottom), height: innerHeight }
@@ -870,7 +1357,7 @@ assert.ok(
   `the panel ends at ${panel.bottom}, below the window (${panel.height})`,
 )
 await mainNav.getByRole("button", { name: "CloudFormation", exact: true }).scrollIntoViewIfNeeded()
-await shot("35-nav-sections")
+await shot("35-nav-categories")
 
 console.log("collapse every service in the left panel, then expand SQS again")
 await mainNav.getByRole("button", { name: "SQS", exact: true }).click()
@@ -882,6 +1369,14 @@ assert.equal(await mainNav.getByRole("button", { name: /^Collapse / }).count(), 
 await shot("9-nav-collapsed")
 await mainNav.getByRole("button", { name: "Expand SQS" }).click()
 await queuesEntry.waitFor()
+
+console.log("open SQS's generic console from the left panel")
+await mainNav
+  .locator("#nav-sqs-pages")
+  .getByRole("button", { name: "Console", exact: true })
+  .click()
+await window.getByRole("heading", { name: "sqs console" }).waitFor()
+await shot("38-generic-console-from-nav")
 
 console.log("see the instance's log")
 await window.getByRole("button", { name: answering(port) }).click()
@@ -896,12 +1391,19 @@ console.log("quit, which stops the instance")
 await app.close()
 assert.equal(await listening(Number(port)), false, `port ${port} still answers after quitting`)
 
-// Killed outright, Electron can't clean up. The engine sees its stdin close
-// and stops the instance it manages anyway.
+// Killed outright, Electron can't clean up. The emulator's watchdog sees its
+// pipe from the app close and stops the emulator anyway.
 const killPort = String(Number(port) + 1)
 console.log(`start an instance on port ${killPort}, then kill Electron with SIGKILL`)
 const killed = await launchApp()
 await startInstance(killed.window, killPort)
+// The enabled services are remembered across runs of the app.
+const relaunchedNav = killed.window.getByRole("navigation", { name: "Main" })
+await relaunchedNav
+  .getByRole("region", { name: "Application Integration" })
+  .getByRole("button", { name: "SQS", exact: true })
+  .waitFor()
+assert.deepEqual(await relaunchedNav.getByRole("heading").allTextContents(), usedCategories)
 killed.app.process().kill("SIGKILL")
 assert.ok(
   await closesWithin(Number(killPort), 20_000),

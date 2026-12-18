@@ -1,7 +1,7 @@
 import { useNavigate } from "@tanstack/react-router"
 import { KeyRoundIcon } from "lucide-react"
 
-import { type DbInstance, dbClientCommand, dbConnectionUri } from "@/api/client"
+import { type DbInstance, dbClientCommand, dbConnectionUri } from "@/api/rds/client"
 import { Button } from "@/components/ui/button"
 
 /**

@@ -1,0 +1,13 @@
+{
+ "version": "55.0.0",
+ "artifacts": {
+  "SlipworkTestStack": {
+   "type": "aws:cloudformation:stack",
+   "environment": "aws://unknown-account/unknown-region",
+   "properties": {
+    "templateFile": "SlipworkTestStack.template.json",
+    "validateOnSynth": false
+   }
+  }
+ }
+}

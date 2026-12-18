@@ -1,8 +1,9 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import type { Dimension } from "@/api/client"
-import { useCreateAlarm, useTopics } from "@/api/queries"
+import type { Dimension } from "@/api/cloudwatch/client"
+import { useCreateAlarm } from "@/api/cloudwatch/queries"
+import { useTopics } from "@/api/sns/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

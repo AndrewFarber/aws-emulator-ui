@@ -1,0 +1,232 @@
+// The catalogs the engine ships, read lazily: a release's catalog.json when
+// first asked, each service's Smithy model when first described.
+
+import { readdirSync } from "node:fs"
+import { readFile } from "node:fs/promises"
+import { join } from "node:path"
+import { promisify } from "node:util"
+import { gunzip } from "node:zlib"
+
+import { EngineError } from "../errors.ts"
+import type {
+  ResourceTypeList,
+  ServiceDescription,
+  ServiceID,
+  ServiceList,
+  Shape,
+  ShapeID,
+} from "../protocol.ts"
+import { type Catalog, catalogFile, modelFile } from "./catalog.ts"
+import { type Category, serviceCategories } from "./categories.ts"
+import { loadService, type ServiceModel, type SmithyDocument } from "./smithy.ts"
+
+const gunzipBuffer = promisify(gunzip)
+
+export class CatalogStore {
+  private readonly dir: string
+  private readonly categories: Record<ServiceID, Category>
+  private readonly catalogs = new Map<string, Promise<Catalog>>()
+  private readonly documents = new Map<string, Promise<SmithyDocument>>()
+  private readonly services = new Map<string, Promise<ServiceModel>>()
+
+  /**
+   * dir holds one folder per release, each with its catalog.json; categories
+   * gives each service's category (a test passes its own).
+   */
+  constructor(dir: string, categories: Record<ServiceID, Category> = serviceCategories) {
+    this.dir = dir
+    this.categories = categories
+  }
+
+  /** The releases with a catalog, oldest first. */
+  releases(): string[] {
+    let names: string[]
+    try {
+      names = readdirSync(this.dir, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => entry.name)
+    } catch {
+      return []
+    }
+    return names.sort(compareVersions)
+  }
+
+  /**
+   * The release whose catalog an instance uses: its own release when that has
+   * a catalog, otherwise the newest catalog, which the app shows as assumed
+   * (ontology rule 4).
+   */
+  catalogFor(release: string | undefined): string {
+    const releases = this.releases()
+    if (release !== undefined && releases.includes(release)) {
+      return release
+    }
+    const newest = releases.at(-1)
+    if (newest === undefined) {
+      throw new EngineError("unavailable", "slipwork has no catalogs")
+    }
+    return newest
+  }
+
+  /** One release's catalog. */
+  catalog(release: string): Promise<Catalog> {
+    let catalog = this.catalogs.get(release)
+    if (!catalog) {
+      catalog = this.read<Catalog>(release, catalogFile).then((read) => {
+        if (read.release !== release) {
+          throw new Error(`the catalog in ${release}/ is for ${read.release}`)
+        }
+        return read
+      })
+      this.catalogs.set(release, catalog)
+      catalog.catch(() => this.catalogs.delete(release))
+    }
+    return catalog
+  }
+
+  /**
+   * One service's Smithy JSON, as the release ships it: its model merged with
+   * its local additions. The engine calls the service from it.
+   */
+  async document(release: string, id: ServiceID): Promise<SmithyDocument> {
+    const catalog = await this.catalog(release)
+    if (!catalog.services.some((service) => service.service === id)) {
+      throw new EngineError("notFound", `${release} has no service ${id}`)
+    }
+    const key = `${release}/${id}`
+    let document = this.documents.get(key)
+    if (!document) {
+      document = this.read<SmithyDocument>(release, modelFile(id))
+      this.documents.set(key, document)
+      document.catch(() => this.documents.delete(key))
+    }
+    return document
+  }
+
+  /** One service's model, read from its Smithy JSON. */
+  async service(release: string, id: ServiceID): Promise<ServiceModel> {
+    const key = `${release}/${id}`
+    let service = this.services.get(key)
+    if (!service) {
+      service = this.document(release, id).then(loadService)
+      this.services.set(key, service)
+      service.catch(() => this.services.delete(key))
+    }
+    return service
+  }
+
+  /** Every service in the release's catalog, from catalog.json alone. */
+  async listServices(release: string): Promise<ServiceList> {
+    const catalog = await this.catalog(release)
+    const services = catalog.services.map((coverage) => ({
+      service: coverage.service,
+      name: coverage.name,
+      category: this.categoryOf(coverage.service),
+      operations: coverage.operations,
+      notImplemented: coverage.notImplemented.length,
+    }))
+    return { catalog: release, services }
+  }
+
+  /**
+   * A service's category; every catalogued service has one (ontology rule 11),
+   * and a test keeps it so. A release whose catalog names a service the app has
+   * no category for can't be listed, since the panel would have nowhere to put it.
+   */
+  private categoryOf(id: ServiceID): Category {
+    const category = this.categories[id]
+    if (category === undefined) {
+      throw new EngineError(
+        "unavailable",
+        `service ${id} has no category in src/engine/src/catalog/categories.ts`,
+      )
+    }
+    return category
+  }
+
+  /** A service's operations, each with whether the release implements it. */
+  async describeService(release: string, id: ServiceID): Promise<ServiceDescription> {
+    const model = await this.service(release, id)
+    const coverage = (await this.catalog(release)).services.find(
+      (service) => service.service === id,
+    )
+    const notImplemented = new Set(coverage?.notImplemented)
+    return {
+      catalog: release,
+      service: model.id,
+      name: model.name,
+      protocol: model.protocol,
+      apiVersion: model.apiVersion,
+      docs: model.docs,
+      operations: model.operations.map((operation) => ({
+        ...operation,
+        implemented: !notImplemented.has(operation.name),
+      })),
+      resources: model.resources,
+    }
+  }
+
+  /** The shapes asked for, and every shape they reach. */
+  async shapes(release: string, id: ServiceID, ids: ShapeID[]): Promise<Shape[]> {
+    const model = await this.service(release, id)
+    const found = new Map<ShapeID, Shape>()
+    const visit = (shapeId: ShapeID) => {
+      if (found.has(shapeId)) {
+        return
+      }
+      const shape = model.shapes.get(shapeId)
+      if (!shape) {
+        throw new EngineError("notFound", `${id} has no shape ${shapeId}`)
+      }
+      found.set(shapeId, shape)
+      const reached = [shape.element, shape.key, ...(shape.members ?? []).map((m) => m.shape)]
+      for (const next of reached) {
+        if (next !== undefined) {
+          visit(next)
+        }
+      }
+    }
+    for (const shapeId of ids) {
+      visit(shapeId)
+    }
+    return [...found.values()]
+  }
+
+  async resourceTypes(release: string): Promise<ResourceTypeList> {
+    const catalog = await this.catalog(release)
+    return { catalog: release, resourceTypes: catalog.resourceTypes }
+  }
+
+  /** A JSON file in the release's folder; gunzipped first when its name ends in .gz. */
+  private async read<T>(release: string, file: string): Promise<T> {
+    let bytes: Buffer
+    try {
+      bytes = await readFile(join(this.dir, release, file))
+    } catch {
+      throw new EngineError("unavailable", `no catalog file ${file} for release ${release}`)
+    }
+    if (file.endsWith(".gz")) {
+      bytes = await gunzipBuffer(bytes)
+    }
+    return JSON.parse(bytes.toString("utf8")) as T
+  }
+}
+
+/** Orders versions by their numbers: 1.0.999 before 1.0.1046. */
+export function compareVersions(a: string, b: string): number {
+  const aParts = a.split(".")
+  const bParts = b.split(".")
+  for (let i = 0; i < Math.min(aParts.length, bParts.length); i++) {
+    const aNumber = Number(aParts[i])
+    const bNumber = Number(bParts[i])
+    if (Number.isNaN(aNumber) || Number.isNaN(bNumber)) {
+      const order = aParts[i].localeCompare(bParts[i])
+      if (order !== 0) {
+        return order
+      }
+    } else if (aNumber !== bNumber) {
+      return aNumber - bNumber
+    }
+  }
+  return aParts.length - bParts.length
+}

@@ -1,7 +1,7 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
 
-import type { IamPolicy } from "@/api/client"
-import { useDeleteIamPolicy, useIamPolicy, usePolicyEntities } from "@/api/queries"
+import type { IamPolicy } from "@/api/iam/client"
+import { useDeleteIamPolicy, useIamPolicy, usePolicyEntities } from "@/api/iam/queries"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"

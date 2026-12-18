@@ -1,5 +1,5 @@
-import type { ApiIntegration, ApiRoute } from "@/api/client"
-import { useApiIntegrations, useApiRoutes, useDeleteApiRoute } from "@/api/queries"
+import type { ApiIntegration, ApiRoute } from "@/api/apigateway/client"
+import { useApiIntegrations, useApiRoutes, useDeleteApiRoute } from "@/api/apigateway/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Skeleton } from "@/components/ui/skeleton"

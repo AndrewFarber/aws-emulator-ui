@@ -1,4 +1,4 @@
-import { useApiDeployments } from "@/api/queries"
+import { useApiDeployments } from "@/api/apigateway/queries"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Skeleton } from "@/components/ui/skeleton"
 import {

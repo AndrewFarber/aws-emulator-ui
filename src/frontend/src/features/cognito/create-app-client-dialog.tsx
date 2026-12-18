@@ -1,7 +1,7 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import { useCreateAppClient } from "@/api/queries"
+import { useCreateAppClient } from "@/api/cognito/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

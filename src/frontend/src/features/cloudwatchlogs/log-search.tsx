@@ -1,7 +1,7 @@
 import { SearchIcon } from "lucide-react"
 import { useState } from "react"
 
-import { useLogSearch } from "@/api/queries"
+import { useLogSearch } from "@/api/cloudwatchlogs/queries"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"

@@ -1,8 +1,8 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import type { LambdaCode } from "@/api/client"
-import { useCreateFunction } from "@/api/queries"
+import type { LambdaCode } from "@/api/lambda/client"
+import { useCreateFunction } from "@/api/lambda/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

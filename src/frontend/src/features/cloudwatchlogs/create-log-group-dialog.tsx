@@ -1,7 +1,7 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import { useCreateLogGroup } from "@/api/queries"
+import { useCreateLogGroup } from "@/api/cloudwatchlogs/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

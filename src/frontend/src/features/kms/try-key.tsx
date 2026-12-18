@@ -1,6 +1,7 @@
 import { useId, useState } from "react"
 
-import { EngineError, type KmsKeyDetails } from "@/api/client"
+import { EngineError } from "@/api/client"
+import type { KmsKeyDetails } from "@/api/kms/client"
 import {
   useKmsDecrypt,
   useKmsEncrypt,
@@ -8,7 +9,7 @@ import {
   useKmsSign,
   useKmsVerify,
   useKmsVerifyMac,
-} from "@/api/queries"
+} from "@/api/kms/queries"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"

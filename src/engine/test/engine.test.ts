@@ -1,0 +1,162 @@
+// The engine's methods, end to end over a fake emulator.
+
+import assert from "node:assert/strict"
+import { describe, test } from "node:test"
+import { fileURLToPath } from "node:url"
+
+import { Engine } from "../src/engine.ts"
+import type { InstanceLog } from "../src/protocol.ts"
+import {
+  deployWorker,
+  fakeEmulator,
+  freePort,
+  tempDir,
+  waitUntil,
+  watchdog,
+} from "./fixtures/helpers.ts"
+
+const catalogs = fileURLToPath(new URL("../catalogs/", import.meta.url))
+
+function newEngine(notifications: InstanceLog[] = []): Engine {
+  return new Engine(
+    { version: "test", catalogs, watchdog, deployWorker, bin: fakeEmulator(), home: tempDir() },
+    (method, params) => {
+      if (method === "instance.log") notifications.push(params as InstanceLog)
+    },
+  )
+}
+
+describe("engine", () => {
+  test("hello lists the methods with their flags, and whether it can start instances", async () => {
+    const hello = await newEngine().request("engine.hello", {})
+    assert.ok(hello.ok)
+    assert.equal(hello.result.canManage, true)
+    const stop = hello.result.methods.find((m) => m.name === "instances.stop")
+    assert.equal(stop?.destructive, true)
+  })
+
+  test("instances start, list with their catalog, and stop", async () => {
+    const engine = newEngine()
+    const port = await freePort()
+    const started = await engine.request("instances.start", { port })
+    assert.ok(started.ok, JSON.stringify(started))
+    assert.equal(started.result.id, String(port))
+    assert.equal(started.result.ownership, "managed")
+    // The fake's release has no catalog: the newest one is assumed.
+    assert.equal(started.result.release, "0.0.0-fake")
+    assert.match(started.result.catalog, /^\d+\.\d+\.\d+$/)
+
+    const listed = await engine.request("instances.list", {})
+    assert.ok(listed.ok)
+    assert.deepEqual(
+      listed.result.map((i) => i.id),
+      [String(port)],
+    )
+    const stopped = await engine.request("instances.stop", { instance: String(port) })
+    assert.ok(stopped.ok)
+    assert.equal(stopped.result.process?.state, "stopped")
+  })
+
+  test("errors come back as values with kinds", async () => {
+    const engine = newEngine()
+    const cases = [
+      [await engine.request("instances.stop", { instance: "1" }), "notFound"],
+      [await engine.request("instances.start", { port: 0 }), "invalid"],
+      [await engine.request("nope" as never, {} as never), "notFound"],
+    ] as const
+    for (const [envelope, kind] of cases) {
+      assert.equal(envelope.ok, false)
+      if (!envelope.ok) {
+        assert.equal(envelope.error.kind, kind, envelope.error.message)
+      }
+    }
+  })
+
+  test("services, shapes and resource types come from the instance's catalog", async () => {
+    const engine = newEngine()
+    const port = await freePort()
+    engine.registry.attach(port)
+    const instance = String(port)
+    const services = await engine.request("services.list", { instance })
+    assert.ok(services.ok)
+    const listed = services.result.services.map((service) => service.service)
+    assert.ok(
+      listed.includes("s3") && listed.includes("dynamodb"),
+      "every service the release ships",
+    )
+    const s3 = await engine.request("services.describe", { instance, service: "s3" })
+    assert.ok(s3.ok)
+    const put = s3.result.operations.find((o) => o.name === "PutBucketCors")
+    assert.ok(put?.implemented)
+    const shapes = await engine.request("shapes.get", {
+      instance,
+      service: "s3",
+      ids: [put.input ?? ""],
+    })
+    assert.ok(shapes.ok)
+    assert.ok(shapes.result.length > 1, "the input and every shape it reaches")
+    const types = await engine.request("resourceTypes.list", { instance })
+    assert.ok(types.ok)
+    assert.ok(
+      types.result.resourceTypes.some((t) => t.resourceType === "AWS::S3::Bucket" && t.created),
+    )
+  })
+
+  test("log lines reach subscribers, and the kept lines can be read", async () => {
+    const notifications: InstanceLog[] = []
+    const engine = newEngine(notifications)
+    const port = await freePort()
+    const instance = String(port)
+    await engine.request("instances.start", { port })
+    assert.ok((await engine.request("subscribe", { topic: "instance.log", key: instance })).ok)
+    await engine.request("instances.stop", { instance })
+    await waitUntil(() =>
+      notifications.some((n) => n.lines.some((l) => l.text.includes("emulator stopped"))),
+    )
+
+    const logs = await engine.request("instances.logs", { instance, after: -1 })
+    assert.ok(logs.ok)
+    assert.ok(logs.result.lines.some((line) => line.text.startsWith("slipwork: starting")))
+    assert.equal(logs.result.lines[0].seq, 0)
+    await engine.request("unsubscribe", { topic: "instance.log", key: instance })
+  })
+
+  test("a subscription follows an instance started again on its port", async () => {
+    const notifications: InstanceLog[] = []
+    const engine = newEngine(notifications)
+    const port = await freePort()
+    const instance = String(port)
+    await engine.request("instances.start", { port })
+    assert.ok((await engine.request("subscribe", { topic: "instance.log", key: instance })).ok)
+    await engine.request("instances.stop", { instance })
+    notifications.length = 0
+
+    await engine.request("instances.start", { port })
+    await waitUntil(() =>
+      notifications.some((n) => n.lines.some((l) => l.text.startsWith("slipwork: starting"))),
+    )
+    await engine.request("unsubscribe", { topic: "instance.log", key: instance })
+    await engine.shutdown()
+  })
+
+  test("an external instance has no logs to follow", async () => {
+    const engine = newEngine()
+    const port = await freePort()
+    engine.registry.attach(port)
+    const subscribed = await engine.request("subscribe", {
+      topic: "instance.log",
+      key: String(port),
+    })
+    assert.equal(subscribed.ok, false)
+  })
+
+  test("shutdown stops managed instances", async () => {
+    const engine = newEngine()
+    const port = await freePort()
+    await engine.request("instances.start", { port })
+    await engine.shutdown()
+    const listed = await engine.request("instances.list", {})
+    assert.ok(listed.ok)
+    assert.equal(listed.result[0].process?.state, "stopped")
+  })
+})

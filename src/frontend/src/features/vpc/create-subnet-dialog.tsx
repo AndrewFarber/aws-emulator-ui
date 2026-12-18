@@ -1,8 +1,8 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import type { Vpc } from "@/api/client"
-import { useAvailabilityZones, useCreateSubnet } from "@/api/queries"
+import type { Vpc } from "@/api/vpc/client"
+import { useAvailabilityZones, useCreateSubnet } from "@/api/vpc/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

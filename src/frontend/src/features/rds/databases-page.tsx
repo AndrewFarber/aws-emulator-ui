@@ -1,7 +1,7 @@
 import { useNavigate } from "@tanstack/react-router"
 import { DatabaseIcon } from "lucide-react"
 
-import { useDbInstances } from "@/api/queries"
+import { useDbInstances } from "@/api/rds/queries"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"

@@ -1,7 +1,7 @@
 import { useNavigate } from "@tanstack/react-router"
 import { KeyRoundIcon } from "lucide-react"
 
-import { useSecrets } from "@/api/queries"
+import { useSecrets } from "@/api/secretsmanager/queries"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"

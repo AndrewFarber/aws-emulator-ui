@@ -1,14 +1,10 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import type { Rule } from "@/api/client"
-import {
-  useAddQueueTarget,
-  useAddTarget,
-  useAddTopicTarget,
-  useQueues,
-  useTopics,
-} from "@/api/queries"
+import type { Rule } from "@/api/eventbridge/client"
+import { useAddQueueTarget, useAddTarget, useAddTopicTarget } from "@/api/eventbridge/queries"
+import { useTopics } from "@/api/sns/queries"
+import { useQueues } from "@/api/sqs/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

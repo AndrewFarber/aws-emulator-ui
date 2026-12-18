@@ -1,6 +1,6 @@
 import { useNavigate } from "@tanstack/react-router"
 
-import { useResourceTypeCoverage, useStackResources } from "@/api/queries"
+import { useResourceTypeCoverage, useStackResources } from "@/api/cloudformation/queries"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
@@ -14,7 +14,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { errorMessage } from "@/lib/format"
-import { coverageOf, ResourceTypeLevel, StackStatusBadge } from "./labels"
+import { coverageOf, ResourceTypeCoverageBadge, StackStatusBadge } from "./labels"
 import { resourcePages } from "./resource-pages"
 
 /**
@@ -89,7 +89,7 @@ export function StackResources({
               </TableCell>
               <TableCell className="font-mono text-xs">{r.type}</TableCell>
               <TableCell>
-                <ResourceTypeLevel coverage={coverageOf(r.type, coverage.data)} />
+                <ResourceTypeCoverageBadge coverage={coverageOf(r.type, coverage.data)} />
               </TableCell>
               <TableCell>
                 <div className="flex flex-col gap-1">

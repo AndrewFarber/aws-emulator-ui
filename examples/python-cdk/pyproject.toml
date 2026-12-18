@@ -7,3 +7,10 @@ dependencies = ["aws-cdk-lib==2.278.0", "constructs>=10.0.0,<11.0.0"]
 
 [tool.uv]
 package = false
+
+# Type-checked by `just lint-python`, against the locked .venv; cdk.out holds
+# synthesized assets (aws-cdk-lib's own handlers), not this app's code.
+[tool.pyright]
+venvPath = "."
+venv = ".venv"
+exclude = [".venv", "cdk.out"]

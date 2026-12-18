@@ -1,7 +1,7 @@
 import { useNavigate } from "@tanstack/react-router"
 import { UsersIcon } from "lucide-react"
 
-import { useDeleteUserPool, useUserPools } from "@/api/queries"
+import { useDeleteUserPool, useUserPools } from "@/api/cognito/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"

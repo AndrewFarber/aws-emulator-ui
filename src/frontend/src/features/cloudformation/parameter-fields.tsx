@@ -1,4 +1,4 @@
-import type { CfnTemplateParameter, StackParameter } from "@/api/client"
+import type { CfnTemplateParameter, StackParameter } from "@/api/cloudformation/client"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 

@@ -1,4 +1,4 @@
-import { useResourceTypeCoverage } from "@/api/queries"
+import { useResourceTypeCoverage } from "@/api/cloudformation/queries"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import {
   Table,
@@ -8,7 +8,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { coverageOf, ResourceTypeLevel } from "./labels"
+import { coverageOf, ResourceTypeCoverageBadge } from "./labels"
 import { templateResourceTypes } from "./template"
 
 /**
@@ -25,7 +25,7 @@ export function CoveragePreview({ instance, body }: { instance: string; body: st
     )
   }
   const rows = types.map((type) => ({ type, coverage: coverageOf(type, coverage.data) }))
-  const notCreated = rows.filter((row) => row.coverage?.level === "none")
+  const notCreated = rows.filter((row) => row.coverage?.created === false)
   return (
     <div className="flex flex-col gap-2">
       <h3 className="text-sm font-medium">Resource types in this template</h3>
@@ -34,7 +34,6 @@ export function CoveragePreview({ instance, body }: { instance: string; body: st
           <TableRow>
             <TableHead>Resource type</TableHead>
             <TableHead>Coverage</TableHead>
-            <TableHead>What the release does</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -42,10 +41,7 @@ export function CoveragePreview({ instance, body }: { instance: string; body: st
             <TableRow key={row.type}>
               <TableCell className="font-mono text-xs">{row.type}</TableCell>
               <TableCell>
-                <ResourceTypeLevel coverage={row.coverage} />
-              </TableCell>
-              <TableCell className="text-xs whitespace-normal text-muted-foreground">
-                {row.coverage?.notes ?? "—"}
+                <ResourceTypeCoverageBadge coverage={row.coverage} />
               </TableCell>
             </TableRow>
           ))}
@@ -53,7 +49,8 @@ export function CoveragePreview({ instance, body }: { instance: string; body: st
       </Table>
       {coverage.data === null && (
         <p className="text-xs text-muted-foreground">
-          This release's catalog doesn't cover resource types, so their levels are unknown.
+          This release's catalog doesn't cover resource types, so Slipwork can't tell which it
+          creates.
         </p>
       )}
       <Alert>

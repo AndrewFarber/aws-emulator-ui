@@ -1,6 +1,6 @@
 import { useState } from "react"
 
-import { useGetSessionToken } from "@/api/queries"
+import { useGetSessionToken } from "@/api/sts/queries"
 import { Button } from "@/components/ui/button"
 import { CallError } from "./call-error"
 import {

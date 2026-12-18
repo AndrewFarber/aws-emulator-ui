@@ -1,7 +1,7 @@
 import { useNavigate } from "@tanstack/react-router"
 import { KeySquareIcon } from "lucide-react"
 
-import { useKmsKeys } from "@/api/queries"
+import { useKmsKeys } from "@/api/kms/queries"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"

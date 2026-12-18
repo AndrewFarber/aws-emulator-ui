@@ -1,7 +1,7 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import { useCreateTopic } from "@/api/queries"
+import { useCreateTopic } from "@/api/sns/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

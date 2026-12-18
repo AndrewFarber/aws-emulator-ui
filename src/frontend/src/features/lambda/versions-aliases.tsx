@@ -1,14 +1,14 @@
 import { PlusIcon, TagIcon } from "lucide-react"
 import { useState } from "react"
 
-import type { LambdaVersion } from "@/api/client"
+import type { LambdaVersion } from "@/api/lambda/client"
 import {
   useCreateFunctionAlias,
   useDeleteFunctionAlias,
   useFunctionAliases,
   useFunctionVersions,
   usePublishFunctionVersion,
-} from "@/api/queries"
+} from "@/api/lambda/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"

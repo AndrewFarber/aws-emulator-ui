@@ -1,7 +1,7 @@
 import { PencilIcon } from "lucide-react"
 import { useState } from "react"
 
-import { usePutSecretValue } from "@/api/queries"
+import { usePutSecretValue } from "@/api/secretsmanager/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

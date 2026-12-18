@@ -1,5 +1,5 @@
-import type { DistributionCacheBehavior, DistributionDetails } from "@/api/client"
-import { useDistributionCachePolicies } from "@/api/queries"
+import type { DistributionCacheBehavior, DistributionDetails } from "@/api/cloudfront/client"
+import { useDistributionCachePolicies } from "@/api/cloudfront/queries"
 import {
   Table,
   TableBody,

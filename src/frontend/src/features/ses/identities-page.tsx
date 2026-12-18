@@ -1,7 +1,7 @@
 import { useNavigate } from "@tanstack/react-router"
 import { MailIcon } from "lucide-react"
 
-import { useDeleteSesIdentity, useSesIdentities } from "@/api/queries"
+import { useDeleteSesIdentity, useSesIdentities } from "@/api/ses/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"

@@ -1,8 +1,8 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
 import { Trash2Icon } from "lucide-react"
 
-import type { LambdaFunctionDetails } from "@/api/client"
-import { useDeleteFunction, useLambdaFunction } from "@/api/queries"
+import type { LambdaFunctionDetails } from "@/api/lambda/client"
+import { useDeleteFunction, useLambdaFunction } from "@/api/lambda/queries"
 import { ConfirmButton } from "@/components/confirm-button"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"

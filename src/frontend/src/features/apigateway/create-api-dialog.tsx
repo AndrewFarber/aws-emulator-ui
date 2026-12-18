@@ -1,7 +1,7 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import { useCreateApiGatewayApi } from "@/api/queries"
+import { useCreateApiGatewayApi } from "@/api/apigateway/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

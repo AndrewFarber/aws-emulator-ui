@@ -1,7 +1,7 @@
 import { useState } from "react"
 
-import { absoluteRecordName, type RecordType, recordTypes } from "@/api/client"
-import { useTestDnsAnswer } from "@/api/queries"
+import { absoluteRecordName, type RecordType, recordTypes } from "@/api/route53/client"
+import { useTestDnsAnswer } from "@/api/route53/queries"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"

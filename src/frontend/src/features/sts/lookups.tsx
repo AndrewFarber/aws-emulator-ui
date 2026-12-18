@@ -1,6 +1,6 @@
 import { useId, useState } from "react"
 
-import { useDecodeAuthorizationMessage, useGetAccessKeyInfo } from "@/api/queries"
+import { useDecodeAuthorizationMessage, useGetAccessKeyInfo } from "@/api/sts/queries"
 import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"

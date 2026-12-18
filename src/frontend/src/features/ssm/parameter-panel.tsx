@@ -1,13 +1,13 @@
 import { EyeIcon, EyeOffIcon, XIcon } from "lucide-react"
 import { useState } from "react"
 
-import type { ParameterDetails } from "@/api/client"
+import type { ParameterDetails } from "@/api/ssm/client"
 import {
   useDecryptedValue,
   useDeleteParameter,
   useParameter,
   useParameterHistory,
-} from "@/api/queries"
+} from "@/api/ssm/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"

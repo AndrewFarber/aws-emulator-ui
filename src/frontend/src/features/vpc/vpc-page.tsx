@@ -1,7 +1,7 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
 
-import type { Vpc } from "@/api/client"
-import { useSetVpcDnsHostnames, useVpc } from "@/api/queries"
+import type { Vpc } from "@/api/vpc/client"
+import { useSetVpcDnsHostnames, useVpc } from "@/api/vpc/queries"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"

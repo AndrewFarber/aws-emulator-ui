@@ -1,7 +1,7 @@
 import { UploadIcon } from "lucide-react"
 import { useState } from "react"
 
-import { useImportAcmCertificate } from "@/api/queries"
+import { useImportAcmCertificate } from "@/api/acm/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
