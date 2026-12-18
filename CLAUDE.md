@@ -15,7 +15,7 @@ engine calls each from its model; a test fails if a model offers no protocol the
 The one line a new service needs is its category (where AWS's console lists it) in
 `src/engine/src/catalog/categories.ts`, sorted by service ID; a test fails without it. Adding a custom console for one: its `@aws-sdk/client-*` package as
 an engine dev dependency, for types only (asked
-for first, then the engine's `npmDepsHash` in `nix/slipwork-desktop.nix`), its namespace in
+for first), its namespace in
 `src/engine/src/sdk.ts`, and its pages under `src/frontend/src/features/<service>/` (routes in
 `router.tsx`, an entry in `service-views.ts` with its label, icon and pages, a step in the desktop
 smoke test, which enables it first). The engine's methods and the catalog pages need no change.
@@ -157,7 +157,7 @@ Use `just` recipes rather than calling tools directly; they hold the right flags
 
 ```sh
 just verify             # fast: fmt-check, lint (incl. workflows, pyright), type-checks, unit tests
-just check              # what CI runs: verify, nix flake check, and every npmDepsHash
+just check              # what CI runs: verify, nix flake check, and fetching every npm dependency
 just fmt                # format everything (TypeScript, Nix, Python, shell, TOML, justfile)
 just test-engine        # the engine's tests; e.g. `just test-engine --test-name-pattern strip`
 just test-web           # the UI's unit tests (plain functions, no React)
@@ -190,7 +190,7 @@ By hand, depending on the change:
 | ------------------------------------------------------------------- | --- |
 | Anything, before calling work done or committing                    | `just check` |
 | Strip, check or deploy, the deploy worker, emulator process handling | `just e2e` |
-| npm dependencies, anything in `nix/`                                | `just build` (catches a stale `npmDepsHash`) |
+| npm dependencies, anything in `nix/`                                | `just build` |
 | The UI or the desktop app                                           | The desktop smoke test (`src/desktop/test/smoke.mjs`; see its header) on a spare port, never 9297, and look at its screenshots |
 | IPC rules, instance ownership, file handling                        | Their specific tests (`src/desktop/test/guards.test.ts`, `src/engine/test/instances.test.ts`, `cdk.test.ts`, `protocol.test.ts`) and the desktop smoke test, and name them in your summary |
 | A new domain term or rule                                           | Ask first; then update `docs/ontology.md` |
@@ -200,10 +200,10 @@ When reporting, list which checks ran and their results. Never claim a check you
 
 ## Gotchas
 
-- **npm dependency changes** (any `package-lock.json`) break `nix build .#slipwork-desktop` until
-  its hash is updated in `nix/slipwork-desktop.nix`: `web` (src/frontend), `engineDeps`
-  (src/engine) or the package itself (src/desktop). Set it to `lib.fakeHash`, build, and copy the
-  hash from the error. `just check` catches a stale one (`npm-deps-check`).
+- **npm dependencies in Nix** come from each `package-lock.json` alone (nixpkgs' `importNpmLock`
+  in `nix/slipwork-desktop.nix`): every package is fetched from its `resolved` URL and checked
+  against its `integrity` hash, so a lockfile change needs no edit there. `just check` fetches
+  them all (`npm-deps-check`).
 - **Nix sees only files Git knows about.** A new file the flake uses (anything under `src/`,
   `nix/`) fails `just check`'s `nix flake check` as "does not exist" until it's added
   (`git add`, or `git add -N` to stage nothing).

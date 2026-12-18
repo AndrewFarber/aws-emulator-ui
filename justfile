@@ -221,9 +221,10 @@ lint-nix:
 nix-check:
     nix flake check --no-build
 
-# Fetch the npm dependencies of the UI, the engine and the desktop app, so a stale
-# npmDepsHash in nix/slipwork-desktop.nix fails here, without building the app
-[doc("Check every npmDepsHash in nix/slipwork-desktop.nix against its lockfile")]
+# Fetch the npm dependencies of the UI, the engine and the desktop app as Nix does
+# (importNpmLock), each checked against its lockfile's integrity hash, so a broken
+# lockfile fails here, without building the app
+[doc("Fetch every npm dependency as Nix does, checked against its lockfile")]
 [group('nix')]
 npm-deps-check:
     nix build --no-link .#slipwork-desktop.npmDeps .#slipwork-desktop.web.npmDeps .#slipwork-desktop.engineDeps.npmDeps

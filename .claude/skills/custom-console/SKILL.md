@@ -127,9 +127,8 @@ files before writing new ones, so names, structure and comments match. In order:
 
 1. **SDK types.** Add `@aws-sdk/client-<service>` to `src/engine/package.json`'s
    devDependencies, pinned to the exact version the other `@aws-sdk/client-*` packages use.
-   Install with `npm install --before=<two weeks ago>` in `src/engine`. Set `engineDeps`'
-   `npmDepsHash` in `nix/slipwork-desktop.nix` to `lib.fakeHash`, run `just build`, and copy
-   the hash from the error. Add the namespace to `src/engine/src/sdk.ts`, sorted.
+   Install with `npm install --before=<two weeks ago>` in `src/engine`, then run `just build`
+   (Nix reads the new lockfile as is). Add the namespace to `src/engine/src/sdk.ts`, sorted.
 2. **Calls.** `src/frontend/src/api/<folder>/client.ts`: each call through
    `sdkCall<Svc.XInput, Svc.XOutput>` with `Jsonified` inputs, mapping outputs to the console's
    own types (as `api/acm/client.ts` does). Member names as the model has them.
