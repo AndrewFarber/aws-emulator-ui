@@ -499,28 +499,211 @@ ssm describe-parameters --query 'Parameters[].Name'
 
 ## Plan
 
-Waiting on Andrew's sign-off of the research.
+The probe hasn't run (see Probe), so every step below that rests on how the emulator behaves
+names the probe check it waits on. Nothing in the plan needs those answers to pick a layout.
 
 ### Operations
 
-<The operations the console calls, by tier, each with the page that calls it. Out of scope,
-each with why.>
+Every operation goes through `sdkCall` (typed, from the renderer): SSM speaks JSON 1.1 and has
+no streaming operations, so no engine method is needed. The console reads the instance's KMS
+keys through the KMS console's own client (`src/api/kms/`), for the key picker.
+
+**Core**
+
+| Operation | Page | For |
+| --- | --- | --- |
+| DescribeParameters | Parameters | already there (the list, every page); also the panel's details, the paths and their counts, and the search (see below) |
+| GetParameters | Parameters | values in the list, 10 names a call, never decrypted (a SecureString shows masked) |
+| GetParameter | the parameter's panel | already there (the value, and Reveal with decryption); also an older version by `name:version`, to reveal it (waits on the probe's `Selector` check) |
+| GetParametersByPath | Parameters (Read path) | what code gets: recursive, decryption off until the person turns it on, every page; copy as a JSON object or `.env` lines |
+| PutParameter | Parameters, the parameter's panel | already there (create, new version); the full create form, Edit, Duplicate, Restore, Paste parameters (see below) |
+| DeleteParameter | the parameter's panel | already there |
+
+What the Core rows add:
+
+- DescribeParameters already returns each parameter's description, tier, data type, KMS key,
+  allowed pattern and last user, so the panel shows them without another call (the probe's
+  every-field check). Paths, their counts and a search anywhere in a name are worked out in the
+  renderer from the names the list already reads, so they don't wait on the probe's filter
+  checks.
+- PutParameter: create gains description, KMS key, allowed pattern and tags. Edit starts from
+  the current value and can change the description and type; both wait on the probe's checks
+  (whether an overwrite without `Description` keeps it, and a type change with `Overwrite`).
+
+**Common**
+
+| Operation | Page | For |
+| --- | --- | --- |
+| DeleteParameters | Parameters | delete the chosen parameters, or everything under a path, 10 names a call, listing any it couldn't delete (`InvalidParameters`) |
+| GetParameterHistory | the parameter's panel | already there; gains each version's labels, description and user, and Restore |
+| LabelParameterVersion, UnlabelParameterVersion | the parameter's panel (History) | add a label to a version (which moves it from another), remove one; `InvalidLabels` shown |
+| ListTagsForResource, AddTagsToResource, RemoveTagsFromResource | the parameter's panel (Tags) | tags, edited apart from the value, since AWS refuses `Tags` with `Overwrite` (waits on the probe's tags check) |
+| ListKeys, ListAliases (KMS) | Create parameter | pick a SecureString's key from the instance's keys, or leave the default |
+
+**Left out**, reachable from the generic console and the catalog (ontology rule 12):
+
+- Choosing a tier and parameter policies (`Tier`, `Policies`): rare locally; on AWS they cost
+  money and expiration needs EventBridge, and the probe hasn't shown whether the emulator
+  honours either. The panel shows a parameter's tier and policies when a stack set them.
+- Choosing a data type (`aws:ec2:image`): rare locally, and AWS validates it against EC2
+  after the write; the probe's data-type check would show what the emulator does. The panel
+  shows it.
+- Sharing (`PutResourcePolicy`, `GetResourcePolicies`, `DeleteResourcePolicy`, the `Shared`
+  filter): cross-account, and Advanced tier only.
+- Public parameters (`/aws/service/…`): published by AWS; likely absent from an emulator (the
+  probe's public-parameters check).
+- Secrets Manager references (`/aws/reference/secretsmanager/…`): read-only and belong to the
+  Secrets Manager console.
+- Change Manager's three operations: not implemented, and not Parameter Store's.
+- SSM's other nouns (documents, Automation, Run Command, associations, maintenance windows,
+  OpsCenter, inventory, patching, sessions, managed nodes, …): out of scope for this console.
+- Reading parameters from a file or writing a path to one: a file needs the main process
+  (`mainOnly`) and a new protocol method; pasting text and copying cover both.
 
 ### Workflows
 
-<Each as: the person wants to <goal>: <steps> (<operations>), on <page>.>
+- See what a stack or code wrote: open a path (`/app/dev/`), see the paths under it with their
+  counts and its parameters with their values, pick one: its value (JSON formatted), type,
+  version, description, last change and who made it (DescribeParameters, GetParameters,
+  GetParameter, GetParameterHistory), on Parameters.
+- Seed configuration: Paste parameters under the current path, a JSON object (nested keys
+  joined with `/`) or `.env` lines, with one type for all and a preview of every name, then
+  one write each (PutParameter); an existing name fails unless the person ticks Overwrite,
+  which writes a new version. Or Create one with the full form, or Duplicate one into it. On
+  Parameters.
+- Change a value: Edit, the current value filled in (a SecureString's after Reveal), with its
+  description and type (PutParameter with `Overwrite`); then the history shows the new
+  version, and Restore writes an older version's value as a new one (GetParameterHistory,
+  PutParameter), on the parameter's panel. A write fails at 100 versions when the oldest has a
+  label (the probe's 100-versions check); the panel shows the error as is.
+- Reset: delete one parameter (DeleteParameter), tick several and delete them, or Delete
+  everything under a path, typing the path (DeleteParameters in tens). **Destructive**: each
+  confirms first; the bulk ones say how many they delete and list any they couldn't. On
+  Parameters.
+- See exactly what code gets: Read path, with Recursive and Decrypt switches (Decrypt off at
+  first), every page (GetParametersByPath); copy the result as JSON or `.env` lines. On
+  Parameters.
+- Hand a parameter on: copy its name, ARN, value, a `{{resolve:ssm:name:3}}` reference
+  (`ssm-secure` for a SecureString) or an `aws ssm get-parameter` command with the instance's
+  endpoint, on the parameter's panel.
+- Check a SecureString: Reveal (GetParameter with decryption), its KMS key in the details
+  (DescribeParameters); create one with a key picked from the instance's keys (KMS ListKeys,
+  ListAliases; PutParameter with `KeyId`), on Parameters and the panel. Decrypted values are
+  never cached, as today.
+- Pin versions with labels: in the history, add a label to a version or remove one
+  (LabelParameterVersion, UnlabelParameterVersion; removing is **destructive**, since code
+  reading by that label then fails, and confirms first); copy a reference by label. On the
+  parameter's panel. Labels moving between versions waits on the probe's labels check.
+- Check the CDK's bootstrap version: open `/cdk-bootstrap/`, like any other path. Nothing new.
+
+No state is asynchronous: nothing polls.
 
 ### Layouts
 
-<2 to 5 options. Each: its pages and routes, the left panel's page labels, an ASCII sketch of
-the main page, which workflows it serves well and badly, the existing console it resembles,
-and its rough size. Mark the recommended one.>
+Every layout keeps the left panel's entry for SSM and the route `/ssm`. Whether its label and
+heading should read "Parameter Store" is an open question under Decision.
+
+**A. Today's page, extended.** One page, Parameters (`/ssm`, `?name=` for the panel, as
+today); the left panel lists "Parameters". The list gains a search that matches anywhere in a
+name, a Type filter, a Value column (SecureStrings masked), checkboxes and a toolbar: Create,
+Paste parameters, Read path (a dialog), Delete N. The panel gains copy buttons, Edit with the
+value filled in, Duplicate, a history with labels and Restore, and Tags. Serves handing a
+parameter on, changing a value and labels well; a path is only something typed into the
+search, so seeding and resetting a path, and seeing what's under it, mean typing it first.
+Resembles today's console plus S3's object panel. About 6 new files (paste, read path, delete
+several, tags, history, copy actions), 6 changed. Needs nothing new.
+
+```
+SSM parameters                    [Create parameter] [Paste parameters] [Read path]
+[Search names: db              ] [Type: All v]                  [Delete 2 parameters]
++---------------------------------------------------+ +-------------------------------+
+| [ ] Name                Type      Value      Ver   | | /app/dev/db/host          [x] |
+| [x] /app/dev/db/host    String    db.local   3     | | db.local     [Edit] [Copy v]  |
+| [x] /app/dev/db/password Secure   ******     1     | | Type String · Version 3       |
+| [ ] /app/prod/db/host   String    db.prod    1     | | Description Database host     |
+|                                                   | | History  Tags                 |
+|                                                   | | 3  db.local   latest  [Restore]|
+|                                                   | | 2  db2.local  stable  [Restore]|
++---------------------------------------------------+ +-------------------------------+
+```
+
+**B. Browse by path (recommended).** One page, Parameters (`/ssm`), with the open path in
+`?path=` beside today's `?name=`; the left panel lists "Parameters". Breadcrumbs of the path's
+segments head the list, then the paths under it (each with how many parameters it holds) and
+the parameters at that level with their values; choosing a path opens it, choosing a
+parameter opens A's panel beside the list. A search over every name, anywhere in it, swaps the
+list for flat matches. The path's toolbar acts on it: Create (the name starts with the path),
+Paste parameters under it, Read path (what code gets, recursive), Delete everything under it,
+and Delete N for ticked rows. Serves seeing what a stack wrote, seeding, resetting and reading
+a path well, since each starts from the path; seeing everything at once means the search or
+Read path, and a long history is squeezed in the panel. Resembles S3's Objects page (prefixes,
+checkboxes, a panel at the side). About 8 new files (A's, plus the path's rows and its
+breadcrumbs, and the path logic as plain functions in `paths.ts` with unit tests), 6 changed.
+Needs nothing new.
+
+```
+SSM > / > app > dev                [Create parameter] [Paste parameters] [Read path]
+[Search all names               ]          [Delete everything under /app/dev/] [Delete 1]
++---------------------------------------------------+ +-------------------------------+
+| [ ] Name             Type      Value         Ver   | | /app/dev/config           [x] |
+| [ ] db/              4 parameters                  | | {                             |
+| [ ] api/             1 parameter                   | |   "debug": true,              |
+| [x] config           String    {"debug":…    1     | |   "endpoint": "http://…"      |
+| [ ] port             String    8080          2     | | }        [Edit] [Duplicate]   |
+|                                                   | | [Copy name] [Copy resolve v]  |
+|                                                   | | Details  History  Tags        |
++---------------------------------------------------+ +-------------------------------+
+```
+
+**C. A parameter's own page, and a page to read a path.** Three pages: Parameters (`/ssm`,
+A's list without the panel), a parameter (`/ssm/parameter?name=…`) with tabs Overview (value,
+details, copy buttons, Edit, Duplicate, Delete), History (labels, Restore, Reveal per version)
+and Tags, and Read path (`/ssm/read?path=…`): a path, Recursive and Decrypt, the result as a
+table and as JSON or `.env` lines to copy. The left panel lists "Parameters" and "Read path".
+Today's `?name=` links move to the parameter's page, and the smoke test's step then waits on
+that page. Serves history, labels and reading a path well, with room for each; browsing values
+means going back and forth between the list and a page. Resembles ACM's certificate page and
+RDS's database page, with IAM's several top-level pages. About 9 new files, 6 changed. Uses
+tabs, which exist.
+
+```
+SSM > Parameters > /app/dev/db/host
+/app/dev/db/host                    [Edit] [Duplicate] [Copy v] [Delete]
+Overview | History | Tags
++--------------------------------------------------------------------------------------+
+| Version  Value       Labels           Description     Modified by       [Reveal]     |
+| 3        db.local    latest           Database host   12-18 10:02 probe  [Restore]   |
+| 2        db2.local   stable [+label]  Database host   12-18 09:40 probe  [Restore]   |
+| 1        db.local                     Database host   12-18 09:30 probe  [Restore]   |
++--------------------------------------------------------------------------------------+
+```
+
+Recommended: **B**. Paths are how almost everyone names parameters, and the four most
+frequent use cases (see what was written, seed, reset, read what code gets) each start from a
+path, which B keeps on screen while A makes the person type it; B keeps the route, the panel
+and the smoke test's steps, and C's parameter page can be added later if the panel proves too
+small for the history.
+
+### Needs permission
+
+- No new `@aws-sdk/client-*` package: `@aws-sdk/client-ssm` (3.1184.0) is already an engine
+  dev dependency, and the `SSM` namespace is in `src/engine/src/sdk.ts`.
+- No new dependency, no shadcn component (each layout uses table, checkbox, select, dialog,
+  alert dialog, textarea and tabs, which exist), and no new protocol method.
+- No new ontology term or rule: parameter, path, version, label, tier and SecureString are
+  AWS's own words. The console says "path", not "folder", for a level of the hierarchy.
 
 ### Decision
 
-<The layout chosen, any changes asked for, and the date. New terms or rules the ontology
-needed, and whether they were approved. The `@aws-sdk/client-*` package, and whether adding
-it was approved.>
+2026-12-18: Andrew approved the research. Layout: not chosen yet; waiting on Andrew.
+
+Open questions for Andrew:
+
+- Which layout: A, B (recommended) or C?
+- Should the left panel's label and the heading read "Parameter Store" (as CLAUDE.md calls it)
+  rather than "SSM"? It changes the smoke test's service list and step.
+- Paste parameters: should an existing name fail (as Create does) unless Overwrite is ticked?
+- Read path: is Decrypt off at first, turned on per read, the right default for SecureStrings?
 
 ## Build
 
