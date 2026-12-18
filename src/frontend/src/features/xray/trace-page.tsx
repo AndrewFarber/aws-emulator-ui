@@ -18,10 +18,11 @@ import {
 } from "@/components/ui/table"
 import { errorMessage } from "@/lib/format"
 import { formatSeconds } from "./format"
+import { SegmentPanel } from "./segment-panel"
 import { traceSpans } from "./segments"
 import { Timeline } from "./timeline"
 
-/** One trace: its segments as a timeline, one segment's JSON, and its service map. */
+/** One trace: its segments as a timeline, one segment's details, and its service map. */
 export function TracePage() {
   const instance = useHealthyInstance()
   const { trace } = useParams({ from: "/xray/$trace" })
@@ -60,7 +61,6 @@ function Segments({ instance, trace }: { instance: string; trace: string }) {
   }
   const spans = traceSpans(found.data.segments)
   const shown = spans.find((s) => s.key === selected) ?? spans[0]
-  const raw = typeof shown?.raw === "string" ? shown.raw : JSON.stringify(shown?.raw, null, 2)
 
   return (
     <div className="flex flex-col gap-3">
@@ -68,20 +68,13 @@ function Segments({ instance, trace }: { instance: string; trace: string }) {
         <h2 className="font-heading text-base font-medium">Timeline</h2>
         <p className="text-xs text-muted-foreground">
           {spans.length} segments and subsegments over {formatSeconds(found.data.duration)}. Red is
-          a fault, amber an error, violet a throttle. Select one to see its JSON.
+          a fault, amber an error, violet a throttle. Select one to see its details.
         </p>
       </div>
-      <Timeline spans={spans} selected={shown?.key} onSelect={setSelected} />
-      {shown && (
-        <div className="flex flex-col gap-2">
-          <h3 className="text-sm font-medium">
-            {shown.subsegment ? "Subsegment" : "Segment"} {shown.name}
-          </h3>
-          <pre className="max-h-96 overflow-auto rounded-md bg-muted/40 p-2 font-mono text-xs whitespace-pre-wrap">
-            {raw}
-          </pre>
-        </div>
-      )}
+      <div className="grid items-start gap-3 lg:grid-cols-[3fr_2fr]">
+        <Timeline spans={spans} selected={shown?.key} onSelect={setSelected} />
+        {shown && <SegmentPanel span={shown} />}
+      </div>
     </div>
   )
 }

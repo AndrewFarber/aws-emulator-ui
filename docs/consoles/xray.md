@@ -1,9 +1,11 @@
 # X-Ray console (`xray`)
 
-Status: plan
+Status: build
 Release: 1.0.1296 · Category: Developer Tools · Custom console: Traces (`/xray`: the segment
-destination, recent traces filtered by a filter expression and a time range, and "Send a test
-trace") and a trace (`/xray/$trace`: its timeline, one segment's JSON, and its service map)
+destination, editable; recent traces filtered by a group, a filter expression and a time range,
+with services in the range; "Send a test trace"), a trace (`/xray/$trace`: its timeline, the
+selected segment's panel by kind, and its service map), Groups (`/xray/groups`) and Sampling
+rules (`/xray/sampling-rules`)
 
 ## Research
 
@@ -848,21 +850,115 @@ returns edges and statistics.
 
 ### Decision
 
-2026-12-18: Andrew approved the research. Layout: not chosen yet; waiting on Andrew.
+2026-12-18: Andrew approved the research. 2026-12-18 18:23 UTC: he chose the recommended layouts
+for this console and four others ("Build with those"), and left the smaller questions to the
+safer choice. Settled so:
 
-Open questions for Andrew:
+- **Layout A**: today's pages, extended, with Groups and Sampling rules.
+- **Traces stay at `/xray`** and a trace at `/xray/$trace`: no route moves. Groups
+  (`/xray/groups`) and Sampling rules (`/xray/sampling-rules`) are new sibling pages. One cost:
+  the left panel counts a page current for every route under its path, so Traces also shows as
+  current on Groups and Sampling rules (see Build, left for the next iteration).
+- **S3's tags editor is not moved**: X-Ray imports `features/s3/pairs-editor.tsx` where it is,
+  for tags, a rule's attributes and a test trace's annotations. Follow-up: move it to
+  `components/` so both consoles share it from there.
+- **No service map picture in this build** (layout B's Trace map): it waits on the probe showing
+  that GetServiceGraph returns edges and statistics. "Services in this range" is a table.
+- **The build doesn't wait for the probe.** Where behavior rests on an unrun check, the console
+  takes the choice that works either way: the group picker applies the group's own filter
+  expression rather than `group.name = "…"`; the sampling columns show whatever X-Ray returns.
 
-- Which layout: A, B or C, or A now with B's Trace map page once the probe has run?
-- Is moving Traces to `/xray/traces` (with `/xray` redirecting there) fine?
-- May S3's tags editor move to `components/` so X-Ray's groups and rules can share it?
-- Should the plan wait for the probe, since group filtering, sampling statistics and the
-  destination's status all rest on checks that haven't run?
+No new package, component, protocol method or term.
 
 ## Build
 
-<Files added and changed, the smoke test's step, the checks run and their results, and what's
-left for the next iteration.>
+2026-12-18, iteration 2 (layout A).
+
+Added:
+
+- `src/frontend/src/features/xray/filters.ts`: filter clauses from clicks (`service()`,
+  `edge()`, `annotation[]`, user, URL, status), joining two expressions with AND, a trace ID
+  (X-Ray or W3C) told from an expression, the examples, and the Traces page's search
+  (`?filter=`, `?group=`, `?since=`)
+- `src/frontend/src/features/xray/segment-details.ts`: a segment document read into the panel's
+  tabs (overview, annotations, metadata, AWS call, SQL, exceptions with their stack), and the
+  SQS queue an AWS call names
+- `src/frontend/src/features/xray/segment-panel.tsx`: the panel beside the timeline; empty tabs
+  hidden; Exceptions first when there are some; an annotation opens Traces filtered by it; an
+  SQS call links to the queue in Slipwork's SQS console
+- `src/frontend/src/features/xray/groups.ts`, `groups-page.tsx`, `group-dialogs.tsx`: groups
+  (name, filter expression, insights, notifications, ARN), with create, edit, clone
+  (`<name>-clone`, with its tags), view traces, and delete (ConfirmDelete); the Default group
+  can't be deleted or cloned, and its filter expression can't change; "Try it" counts the
+  traces an expression matches in the last 15 minutes, with X-Ray's own error for a bad one;
+  tags read and saved as changes (TagResource, UntagResource)
+- `src/frontend/src/features/xray/sampling.ts`, `sampling-rules-page.tsx`,
+  `sampling-rule-dialog.tsx`: rules in priority order, with what each matched, sampled and
+  borrowed (polled every 10 seconds); create, edit (Default: reservoir and rate only), delete
+  (not Default); the rate as a percentage; attributes and tags
+- Tests: `src/frontend/test/xray-filters.test.ts`, `xray-segments.test.ts`,
+  `xray-sampling.test.ts`
+
+Changed:
+
+- `src/frontend/src/api/xray/client.ts`, `map.ts`, `queries.ts`: summaries carry users,
+  services, annotations and the partial flag; a list's start can be held (`since`); the service
+  graph across a range (GetServiceGraph, by group); pasted documents' rejections returned, not
+  thrown; the destination switched (UpdateTraceSegmentDestination, polled while PENDING);
+  groups, sampling rules, sampling statistics and tags
+- `src/frontend/src/features/xray/traces-page.tsx`: group picker, Examples, a trace ID opens
+  the trace, X-Ray's error under the field with the last list kept, Pause and "Hide earlier
+  traces" (held in `?since=`), columns for status, services and user that add to the filter
+  when clicked, a Partial badge, "Services in this range" (read once opened; a service or a call
+  adds `service()` or `edge()`), and "Change destination" (confirms first) with a link to the
+  `aws/spans` log group
+- `src/frontend/src/features/xray/send-trace-dialog.tsx`: presets (one service, two services
+  with annotations, a fault with an exception, a throttle, one in progress), a downstream
+  service, a user, annotations, an exception, in progress; a "Paste documents" tab that lists
+  each rejected document's code and message and links the traces X-Ray took
+- `src/frontend/src/features/xray/segments.ts`: `testTraceDocuments` (several documents),
+  presets, typed annotation values, pasted documents, and the traces X-Ray took
+- `src/frontend/src/features/xray/trace-page.tsx`: the segment panel beside the timeline
+- `src/frontend/test/xray-map.test.ts`: the new summary members and mappers
+
+Shared files, written as exact edits for the parent session to apply (other consoles were built
+in the same checkout): `src/frontend/src/router.tsx` (`validateSearch` on `/xray`, routes for
+`/xray/groups` and `/xray/sampling-rules`), `src/frontend/src/features/service-views.ts` (two
+paths and pages), `src/desktop/test/smoke.mjs` (X-Ray's pages, and the step below).
+
+Smoke step: send a test trace with a subsegment and find both on the timeline (as before); send
+the "A fault with an exception" preset, type its trace ID into the filter field to open it,
+select the downstream `payments` segment and find "Card declined" in its panel (`17-xray`);
+create group `smoke-faults` with expression `fault` and see it listed (`17-xray-groups`), then
+"View traces" shows Traces with the group picked; create sampling rule `smoke-rule` and see it
+listed (`17-xray-sampling`). Opening the trace by ID keeps the step off the probe's unrun checks
+(ServiceIds, filter evaluation).
+
+Checks: none ran in this session (no node_modules, and the Nix dev shell can't download the
+emulator). To run on Andrew's machine: just verify, just smoke-desktop 9483 and its
+screenshots, just check, and the probe in the Research section. The new and changed unit tests
+(`xray-map`, `xray-filters`, `xray-segments`, `xray-sampling`) did pass under plain
+`node --test` here, since they import only the repo's own files; nothing was type-checked or
+linted.
+
+Left for the next iteration:
+
+- The left panel marks Traces current on Groups and Sampling rules, since `/xray` is their
+  parent path. Fix in `components/nav-paths.ts` (the longest matching page wins) or move Traces
+  to `/xray/traces` as the plan first proposed.
+- Move `features/s3/pairs-editor.tsx` to `components/` and import it from there in both
+  consoles.
+- The probe, then: whether `ServiceIds`, `Users`, `Annotations` and `IsPartial` are filled;
+  which filter expressions the release evaluates; whether GetServiceGraph has edges and
+  statistics (then layout B's Trace map page); whether sampling statistics move; whether the
+  destination passes through PENDING and spans reach `aws/spans`.
+- The AWS call tab links only an SQS queue; Lambda functions and DynamoDB tables could link once
+  the probe shows what the release's own segments record.
+- Not built from the plan: a group's "View traces" relies on its expression, not
+  `group.name`; a trace's own service map stays a table.
 
 ## Iterations
 
-<One line per pass after the first: date, what changed, why.>
+- 2026-12-18: iteration 2 (build, layout A): groups and sampling rules as pages, the segment
+  panel by kind, click to filter, trace ID lookup, richer and pasted test traces, the
+  destination editable, and the services in a range; built before the probe.
