@@ -1,0 +1,643 @@
+# Secrets Manager console (`secretsmanager`)
+
+Status: plan
+Release: 1.0.1296 · Category: Security, Identity, & Compliance · Custom console: Secrets
+(`/secretsmanager`): every secret, those scheduled for deletion included, as a table; one secret
+on its own page (`/secretsmanager/$secret`) with its details and tags, its value on Reveal, and
+its versions; create, new value, delete (scheduled or now) and restore
+
+## Research
+
+### Model
+
+26 operations, all 26 implemented; the model binds no model resources. So no page depends on a
+not-implemented operation, and the probe decides what's usable.
+
+The nouns that matter for a console:
+
+- Secret: `CreateSecret` (name, description, KMS key, `SecretString` or `SecretBinary`, tags,
+  replica Regions, a `ClientRequestToken` that makes the first version's ID), `DescribeSecret`
+  (never the value), `ListSecrets` (filters `name`, `description`, `tag-key`, `tag-value`,
+  `primary-region`, `owning-service` and `all`; `SortBy` `name`, `created_date`,
+  `last_changed_date` or `last_accessed_date`; `SortOrder`; `IncludePlannedDeletion`, off by
+  default), `UpdateSecret` (description, KMS key, and a value, which makes a new version),
+  `DeleteSecret` (`RecoveryWindowInDays` 7 to 30, or `ForceDeleteWithoutRecovery`),
+  `RestoreSecret`
+- SecretValue: `GetSecretValue` (by `VersionId` or `VersionStage`, `AWSCURRENT` by default),
+  `PutSecretValue` (a new version, with optional `VersionStages`), `BatchGetSecretValue` (up to
+  20 secrets by ID or by the same filters as `ListSecrets`, with per-secret `Errors`)
+- Versions and staging labels: `ListSecretVersionIds` (`IncludeDeprecated` for versions with no
+  label; each entry has `LastAccessedDate` and `KmsKeyIds`), `UpdateSecretVersionStage` (move a
+  label with `MoveToVersionId` and `RemoveFromVersionId`); `DescribeSecret` returns
+  `VersionIdsToStages`
+- Rotation: `RotateSecret` (a Lambda ARN, `RotationRules` with `AutomaticallyAfterDays` or a
+  `ScheduleExpression` and a `Duration`, `RotateImmediately`), `CancelRotateSecret`;
+  `DescribeSecret` returns `RotationEnabled`, `RotationLambdaARN`, `RotationRules`,
+  `LastRotatedDate` and `NextRotationDate`
+- Tags: `TagResource`, `UntagResource`
+- Resource policy: `GetResourcePolicy`, `PutResourcePolicy` (with `BlockPublicPolicy`),
+  `DeleteResourcePolicy`, `ValidateResourcePolicy`, and the newer `ListResourcePolicies`
+- `GetRandomPassword`: length 1 to 4096 (32 by default), excluded characters, numbers,
+  punctuation, upper or lower case, spaces, and `RequireEachIncludedType`
+- Replication, production-only: `ReplicateSecretToRegions`, `RemoveRegionsFromReplication`,
+  `StopReplicationToReplica`, and the cross-account pair `AssociateCrossAccountReplica` and
+  `DisassociateCrossAccountReplica`
+
+Two members the console doesn't read today: `OwningService` (the service that created and
+manages the secret, such as RDS for a database's master password) and `Type` with
+`ExternalSecretRotationMetadata` (managed external secrets held by a partner such as
+1Password; meaningless on a local instance).
+
+Values are limited to 65,536 bytes; `SecretString` and `SecretBinary` are marked sensitive in the
+model, and AWS recommends a JSON object of key/value pairs for a string value.
+
+Resource types: `AWS::SecretsManager::Secret`, `AWS::SecretsManager::ResourcePolicy` and
+`AWS::SecretsManager::RotationSchedule` are created; `AWS::SecretsManager::SecretTargetAttachment`
+is not created. The CDK makes a target attachment when a secret is attached to a database (from
+general knowledge: `secret.attach(db)`, and RDS's generated credentials), so on this release
+such a secret lacks the host, port and engine fields the attachment would add, and a deployment's
+result lists the type (ontology rule 9).
+
+### Current console
+
+One page in the left panel, Secrets (`/secretsmanager`), labelled "Secrets Manager", and a page
+per secret (`/secretsmanager/$secret`), reached from the list or from the RDS console's connect
+card, which opens a database's master password secret by its ARN.
+
+- **The list:** every secret, all pages read before showing (`ListSecrets` with
+  `IncludePlannedDeletion`), sorted by name: name (a "Scheduled for deletion" badge when it is),
+  description, last changed, and a delete button per row. Choosing a name opens its page.
+- **Create secret:** a dialog with name, description, a value typed as plain text or as
+  key/value pairs (stored as one JSON object of strings), and a KMS key ID typed by hand.
+- **A secret's page:** its name and ARN; details (description, created, last changed, last
+  accessed, KMS key, deletion requested) and tags; the value, hidden until Reveal value
+  (`GetSecretValue`, kept only while the page is open), shown as a key/value table when it's a
+  flat JSON object, as text otherwise, and as a size for a binary value; and the versions
+  (`ListSecretVersionIds` with deprecated ones: ID, staging labels, created).
+- **New value:** a dialog that starts empty and writes a new `AWSCURRENT` version
+  (`PutSecretValue`).
+- **Delete:** a confirmation with a recovery window (30 days by default, 7 to 30) or "Delete
+  now, without recovery"; a secret already scheduled can only be deleted now. **Restore** on a
+  scheduled secret's page.
+- **Smoke test:** creates `smoke/secret`, checks the value isn't shown, reveals it (`11-secret`).
+- **Tests:** `src/frontend/test/secretsmanager-map.test.ts` for the output mapping.
+
+Missing or awkward, against the use cases below:
+
+- No search or filter, though names are usually paths (`app/dev/db`) and AWS's filters
+  (name prefix, description, tags) are one call away; no columns for tags, owning service or
+  rotation, so a secret RDS manages looks like any other.
+- The value can't be copied: no copy button for the whole value, one field, the name, the ARN, a
+  `{{resolve:secretsmanager:…}}` reference or a CLI command. Nested JSON shows as unformatted
+  text; a binary value shows only its size.
+- New value starts empty, so changing one field of a JSON secret means retyping all of them; the
+  description, the KMS key and the tags can't be changed after creation (`UpdateSecret`,
+  `TagResource`, `UntagResource` aren't called).
+- Create can't add tags, store a binary value or generate a password (`GetRandomPassword`), the
+  CDK's most common way to fill a secret (`generateSecretString`); the KMS key is typed by hand
+  rather than chosen from the instance's keys.
+- Versions can't be opened: no way to read an older version's value, restore it (move
+  `AWSCURRENT` with `UpdateSecretVersionStage`) or add a custom label. `AWSPENDING` isn't
+  called out.
+- Rotation isn't shown at all, though the CDK's `addRotationSchedule` makes a
+  `RotationSchedule` the release creates: no status, Lambda, schedule, last or next rotation,
+  and no "Rotate now".
+- No resource policy, though `grantRead` across accounts and `ResourcePolicy` write one.
+- Deleting defaults to a 30-day window. Locally people mostly want the name back at once (a
+  scheduled secret's name can't be reused, so a re-deployed stack or re-run seed script fails).
+  Delete is one secret at a time, and the list always shows scheduled secrets, with no toggle.
+- Opened from RDS, the page's heading and breadcrumb show the ARN, not the name.
+
+### Usage
+
+AWS publishes no per-operation usage, so these tiers rest on proxies (gathered 2026-12-18):
+GitHub code search counts, AWS's SDK code examples, and what the CDK's constructs create. The
+AWS SDK examples repository couldn't be read through the GitHub API from this session (access
+refused), so its contents come from AWS's code library pages instead.
+
+| Operation | TypeScript (`<Op>Command`) | Python (`<op>(`) |
+| --- | --- | --- |
+| GetSecretValue | 6,408 | 304,640 (22,912 as `get_secret_value(SecretId`) |
+| CreateSecret | 1,058 | 16,704 |
+| PutSecretValue | 886 | 3,168 |
+| DeleteSecret | 583 | |
+| ListSecrets | 508 | 10,896 |
+| DescribeSecret | 495 | |
+| UpdateSecret | 380 | |
+| RotateSecret | 148 | |
+| TagResource (with `client-secrets-manager`) | 127 | |
+| RestoreSecret | 111 | |
+| UpdateSecretVersionStage | 109 | |
+| GetRandomPassword | 104 | |
+| ListSecretVersionIds | 81 | |
+| BatchGetSecretValue | 80 | |
+| PutResourcePolicy (with `client-secrets-manager`) | 51 | |
+| ValidateResourcePolicy | 40 | |
+
+The plain Python `get_secret_value(` is inflated by other libraries (pydantic's `SecretStr`
+has a method of that name, from general knowledge), so the narrower query in brackets is the
+better signal. CDK usage in TypeScript: `generateSecretString` 4,108, `new
+secretsmanager.Secret(` 3,628, `Secret.fromSecretNameV2` 1,544, `secretValueFromJson` 1,074,
+`addRotationSchedule` 212. Counts are GitHub's estimates, with forks, vendored code and tests.
+
+- **AWS's code library:** its action examples are only `GetSecretValue` and
+  `BatchGetSecretValue`. Its getting-started scenario, "Moving hardcoded secrets to secure secret
+  storage", runs `CreateSecret` (a JSON object, tags), `DescribeSecret` (for the ARN),
+  `PutResourcePolicy`, `TagResource`, `GetSecretValue`, `UpdateSecret` with a new value,
+  `GetSecretValue` again, `DescribeSecret` for rotation, and `DeleteSecret` with
+  `ForceDeleteWithoutRecovery` to clean up.
+  [basics](https://docs.aws.amazon.com/code-library/latest/ug/secrets-manager_code_examples_basics.md),
+  [actions](https://docs.aws.amazon.com/code-library/latest/ug/secrets-manager_code_examples_actions.md),
+  [scenario](https://docs.aws.amazon.com/he_il/code-library/latest/ug/secrets-manager_example_secrets_manager_GettingStarted_073_section.html)
+- **The CDK:** `Secret` creates `AWS::SecretsManager::Secret`, filled by
+  `generateSecretString` (a template plus a generated key, with exclusions), by
+  `secretObjectValue` (a JSON object of values), or left for CloudFormation to generate; it
+  takes an encryption key, replica Regions and a removal policy. `addRotationSchedule` makes a
+  `RotationSchedule` with a rotation Lambda or a hosted rotation (a serverless application for
+  MySQL, PostgreSQL and others); `grantRead` across accounts writes a resource policy;
+  `SecretTargetAttachment` adds a database's connection fields. Imports by name
+  (`fromSecretNameV2`) or ARN read nothing at synthesis. The construct library's page mentions no
+  custom resources.
+  [aws_secretsmanager](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws%5Fsecretsmanager-readme.html)
+- **Other services' secrets:** RDS can keep a database's master password in a secret it
+  manages (`OwningService`), which Slipwork's RDS console already links to; AWS's console can't
+  change such a secret's managing service.
+  [manage_update-secret](https://docs.aws.amazon.com/secretsmanager/latest/userguide/manage_update-secret.html)
+
+Tiers:
+
+- **Core:** GetSecretValue, CreateSecret, PutSecretValue, ListSecrets, DescribeSecret,
+  DeleteSecret (with and without recovery). The top of every count, the code library's
+  scenario, and what the CDK's `Secret` does.
+- **Common:** UpdateSecret (description, KMS key, value; the scenario uses it for a new value),
+  RestoreSecret, ListSecretVersionIds and UpdateSecretVersionStage (seeing and restoring an
+  earlier value), GetRandomPassword (how secrets get a value; the CDK's `generateSecretString`
+  does it in CloudFormation), TagResource and UntagResource, RotateSecret and CancelRotateSecret
+  (low counts, but every `addRotationSchedule` sets it up), BatchGetSecretValue (how some apps
+  load several secrets at once), GetResourcePolicy (read-only, to see what `grantRead` wrote).
+- **Rare or production-only:** PutResourcePolicy, DeleteResourcePolicy, ValidateResourcePolicy
+  and ListResourcePolicies (cross-account access, meaningless with one account); replication to
+  Regions and accounts (`ReplicateSecretToRegions`, `RemoveRegionsFromReplication`,
+  `StopReplicationToReplica`, `AssociateCrossAccountReplica`, `DisassociateCrossAccountReplica`);
+  managed external secrets (partner `Type` and metadata).
+
+### Use cases
+
+For a person running the emulator locally, most frequent first:
+
+1. See what a stack or their code wrote: find the secret by path or tag, read its value (often a
+   JSON object: a database's username and password, an API key), and see its KMS key, tags and
+   which service manages it (an RDS master password).
+2. Copy a value out: one field (a password for `psql`), the whole value, the name or ARN, or a
+   `{{resolve:secretsmanager:name:SecretString:key}}` reference or a CLI command to paste.
+3. Seed test data before running code: create secrets with JSON fields, often a generated
+   password or database credentials, with tags; several at once from JSON or `.env` lines they
+   already have.
+4. Change a value to steer the code (a new API key, an endpoint pointing at the instance) without
+   retyping the rest of the JSON, then check the versions and go back to the previous value.
+5. Reset state: delete a secret at once so the name can be used again (a re-deployed stack or a
+   re-run seed script), restore one scheduled for deletion, delete several.
+6. Watch rotation: see what `addRotationSchedule` configured, rotate now, and watch `AWSPENDING`
+   become `AWSCURRENT` (and the rotation Lambda's logs in the CloudWatch Logs console).
+7. Read an older version or a custom staging label, when the code asks for one.
+8. Check the resource policy that `grantRead` or a `ResourcePolicy` wrote.
+
+### How AWS presents it
+
+Researched 2026-12-18 from the Secrets Manager user guide; items marked (unverified) come from
+general knowledge of the console, not from a page read.
+
+- **The list:** the Secrets page lists the Region's secrets; secrets scheduled for deletion are
+  hidden unless Preferences (the gear) has "Show secrets scheduled for deletion". Columns
+  (unverified): name, description, last retrieved.
+  [manage_restore-secret](https://docs.aws.amazon.com/secretsmanager/latest/userguide/manage_restore-secret.html)
+- **Search:** a plain search matches words in the name, description, tag keys and tag values,
+  ignoring case and punctuation (`credsDatabase#892` becomes `creds`, `Database`, `892`).
+  Filters: Name and the tag filters match the beginning, case-sensitively; Description matches
+  words; Managed by (a partner), Owning service, Replicated secrets.
+  [manage_search-secret](https://docs.aws.amazon.com/secretsmanager/latest/userguide/manage_search-secret.html)
+- **Store a new secret** (a wizard): the type (Database credentials, Other type of secret, or
+  Partner secret); the value as Key/value pairs or Plaintext (up to 65,536 bytes); the KMS key
+  (`aws/secretsmanager`, or a customer managed key's ARN, or Add new key); then name,
+  description, tags, resource permissions (Edit permissions), replication; then rotation
+  (optional); then Review and Store, returning to the list.
+  [create_secret](https://docs.aws.amazon.com/secretsmanager/latest/userguide/create_secret)
+- **A secret's page:** an Overview tab whose Secret value section shows the value only on
+  Retrieve secret value, then Edit; only the `AWSCURRENT` version is shown, and other versions
+  need the CLI. Secret details with Actions, Edit description; a Tags tab (Edit tags); Edit
+  permissions for the resource policy; a Rotation tab or section; a Replication tab. The
+  managing service can't be changed. A Sample code section offers a snippet per language to
+  copy. Whether the editor offers key/value and plaintext modes isn't described (unverified:
+  it does, as in the wizard).
+  [retrieving-secrets-console](https://docs.aws.amazon.com/secretsmanager/latest/userguide/retrieving-secrets-console.html),
+  [manage_update-secret](https://docs.aws.amazon.com/secretsmanager/latest/userguide/manage_update-secret.html),
+  [manage_update-secret-value](https://docs.aws.amazon.com/secretsmanager/latest/userguide/manage_update-secret-value.html),
+  [hardcoded](https://docs.aws.amazon.com/secretsmanager/latest/userguide/hardcoded.html)
+- **Versions:** a new value becomes `AWSCURRENT` and the old one `AWSPREVIOUS`; `AWSPENDING`
+  marks a version during rotation; custom labels go on with the CLI. Up to 20 labels a version,
+  no label on two versions; unlabelled versions are deprecated and removed past 100 (never
+  within 24 hours). AWS advises against writing a value more than once every 10 minutes.
+  [whats-in-a-secret](https://docs.aws.amazon.com/secretsmanager/latest/userguide/whats-in-a-secret.html)
+- **Rotation:** a Rotation configuration section shows Rotation status; Edit rotation sets
+  Automatic rotation, a schedule (a builder or a `rate()` or `cron()` expression, at most every
+  four hours), an optional start time and window duration, "Rotate immediately when the secret
+  is stored", and the rotation function. Rotate secret immediately works only once rotation is
+  configured.
+  [rotate-secrets_turn-on-for-other](https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotate-secrets_turn-on-for-other.html),
+  [rotate-secrets_now](https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotate-secrets_now.html)
+- **Delete:** Actions, Delete secret, a waiting period (at least 7 days), Schedule deletion; the
+  console offers no immediate deletion (the CLI's `--force-delete-without-recovery` does). A
+  replicated primary can't be deleted before its replicas. A version can't be deleted, only
+  left without labels. **Cancel deletion** on the secret's page restores it.
+  [manage_delete-secret](https://docs.aws.amazon.com/secretsmanager/latest/userguide/manage_delete-secret.html)
+
+### How others present it
+
+- **Google Cloud Secret Manager:** a secret's page has a Versions tab; each version has an
+  Actions menu to disable, enable or destroy it, and a disabled version can't be read until
+  enabled again. A new version is added from the list's Actions menu, typed or uploaded from a
+  file. Worth taking: actions per version in its row; a value from a file.
+  [view-secret-version](https://docs.cloud.google.com/secret-manager/docs/view-secret-version),
+  [disable-secret-version](https://docs.cloud.google.com/secret-manager/docs/disable-secret-version),
+  [add-secret-version](https://docs.cloud.google.com/secret-manager/docs/add-secret-version)
+- **Azure Key Vault:** Secrets, Generate/Import, a name and value; selecting a secret lists its
+  versions, and the current version's pane hides the value until Show Secret Value. Worth
+  taking: little beyond what Slipwork does; Azure's copy button and content type are not
+  described on the page read.
+  [quick-create-portal](https://learn.microsoft.com/azure/key-vault/quick-create-portal)
+- **Doppler (a secrets manager's dashboard):** a config's secrets as one list; a value type
+  (JSON checks that the value parses); a history per secret from its row's menu; a modal to
+  paste secrets already in `.env`, JSON or YAML form. Worth taking: paste `.env` or JSON to
+  create several; check JSON as it's typed.
+  [secrets](https://docs.doppler.com/docs/secrets),
+  [importing-secrets](https://docs.doppler.com/docs/importing-secrets)
+- **Desktop and web tools for Secrets Manager:** AWS Secrets Manager Explorer (Electron) is
+  built to search and view secrets quickly and copy them to the clipboard, with favourites and
+  profiles; awssecretsmanagerui lists secrets in a grid with many columns, searches every
+  column, sorts, filters by tag, edits text values in place, and downloads and uploads binary
+  values. Worth taking: copy first; search every column; binary download and upload.
+  [aws-secrets-manager-explorer](https://awesome.ecosyste.ms/projects/github.com%2Fkevcodez%2Faws-secrets-manager-explorer),
+  [awssecretsmanagerui](https://github.com/ledongthuc/awssecretsmanagerui)
+- **LocalStack's resource browser:** Add a Secret (name, tags, KMS key, string), Display Secret,
+  edit to add a new value, and Remove Selected from an Actions menu; rotation only from the CLI.
+  [secretsmanager](https://docs.localstack.cloud/aws/services/secretsmanager/)
+
+Not confirmed from docs: AWS's list columns, the value editor's modes on a secret's page, the
+Sample code languages; Google's version columns; Azure's copy button.
+
+Ideas ranked for a person running the emulator locally:
+
+1. Copy everything: the whole value, each field of a JSON value (each with its own copy), the
+   name, the ARN, a `{{resolve:secretsmanager:…}}` reference and a `get-secret-value` command
+   (AWS's Sample code, Secrets Manager Explorer's clipboard). Nested JSON formatted.
+2. Search the list as AWS does (words in name, description and tags), plus name prefix and tag
+   filters; columns for tags, owning service and rotation; a toggle for scheduled secrets
+   (AWS's search and Preferences, awssecretsmanagerui's grid).
+3. Edit in place: the current value prefilled in the key/value editor, so one field changes;
+   description, KMS key (chosen from the instance's keys) and tags editable (AWS's Actions and
+   Edit tags).
+4. Generate a value: a Generate password button (`GetRandomPassword` with length and
+   exclusions) in the value editor, and a database credentials template (AWS's wizard, the CDK's
+   `generateSecretString`).
+5. Versions you can open: read any version's value, restore an earlier one by moving
+   `AWSCURRENT`, add or remove a custom label, each from the version's row (Google's per-version
+   actions); better than AWS's console, which shows only `AWSCURRENT`.
+6. Delete for local use: "delete now" offered first, several at once, restore a scheduled one
+   (AWS's Cancel deletion, LocalStack's Remove Selected).
+7. Rotation section: status, the Lambda (linked to the Lambda console), schedule, last and next
+   rotation, Rotate now, and the versions refreshing while `AWSPENDING` exists (AWS).
+8. Create several from pasted JSON or `.env` lines, and a binary value from a file (Doppler,
+   Google, awssecretsmanagerui).
+9. The resource policy, read-only (AWS's Overview tab).
+
+### Probe
+
+Not run yet: this session couldn't download the release (2026-12-18). Run it before the plan.
+
+What it should look for, from the model and AWS's docs:
+
+- `CreateSecret`: an ARN ending in a hyphen and six random characters; `ResourceExistsException`
+  for a name in use; both a string and a binary value refused; a secret with no value (no
+  versions, and `GetSecretValue` failing); a customer managed key by alias, and what `KmsKeyId`
+  `DescribeSecret` then reports (absent for the default key?).
+- `SecretId` as a name, a full ARN and a partial ARN.
+- `ListSecrets`: whether entries carry tags, `SecretVersionsToStages`, `KmsKeyId` and
+  `OwningService` as on AWS; each filter (name and tags by prefix, case-sensitive; description
+  by words; `all`; negation with `!`); `SortBy` and `SortOrder`; `NextToken` paging; scheduled
+  secrets only with `IncludePlannedDeletion`.
+- Values: `LastAccessedDate` set by a read (a date, on AWS rounded to the day); binary values
+  round-tripping as base64; `GetSecretValue` by stage and version ID, failing for an unknown
+  stage.
+- Labels: `AWSPREVIOUS` following `AWSCURRENT` on `PutSecretValue`; a third version leaving the
+  first without labels (listed only with `IncludeDeprecated`); a custom stage that leaves
+  `AWSCURRENT` alone; `UpdateSecretVersionStage` moving `AWSCURRENT` back (and `AWSPREVIOUS`
+  with it), refusing a move without `RemoveFromVersionId`; a custom label.
+- `ClientRequestToken`: the same token and value make no new version; another value fails.
+- `UpdateSecret`: a description alone makes no version, a value does; the KMS key changes.
+- `BatchGetSecretValue`: a missing ID reported in `Errors`; filters instead of IDs.
+- `GetRandomPassword`: 32 characters by default; exclusions and `RequireEachIncludedType` kept.
+- Tags and the resource policy: put, get, delete; `ValidateResourcePolicy`'s output.
+- Rotation: `RotateSecret` without a Lambda refused; with a missing Lambda, whether
+  `RotationEnabled` turns on and an `AWSPENDING` version stays; `CancelRotateSecret`. A real
+  rotation Lambda is left for a later probe, since it needs the Lambda console's runtime.
+- Deletion: a window under 7 days, or a window with `ForceDeleteWithoutRecovery`, refused;
+  `DeletedDate` set; the value unreadable and the name not reusable while scheduled;
+  `RestoreSecret`; a forced delete freeing the name, and the new secret getting a new ARN suffix.
+- CloudFormation: a secret with `GenerateSecretString` gets a generated value as the template
+  asks (the CDK's `generateSecretString`), whether it carries `aws:cloudformation:*` tags, and
+  whether deleting the stack deletes the secret at once or schedules it (which decides whether a
+  re-deploy can reuse the name).
+- Replication on a one-Region instance: what `ReplicateSecretToRegions` does.
+
+The probe script, to run again on a new release:
+
+```sh
+#!/usr/bin/env bash
+# Probes Secrets Manager on a throwaway emulator: the core and common
+# operations in a realistic order. Run with:
+#   .claude/skills/custom-console/scripts/with-emulator.sh 9491 bash probe-secretsmanager.sh
+set -uo pipefail
+
+sm() { aws secretsmanager "$@" --output json 2>&1; }
+step() { printf '\n== %s\n' "$*"; }
+check() { printf 'CHECK: %s\n' "$*"; }
+tmp="$(mktemp -d)"
+
+step "CreateSecret: a JSON string with a description and tags"
+sm create-secret --name app/dev/db --description "Database credentials" \
+  --secret-string '{"username":"admin","password":"pw1","host":"localhost","port":5432}' \
+  --tags Key=team,Value=x Key=env,Value=dev
+check "ARN ends in the name, a hyphen and six random characters; a VersionId is returned"
+
+step "CreateSecret: plain text, a binary value, and one more under another path"
+sm create-secret --name app/dev/api-key --secret-string plain-token
+printf '\x00\x01\x02binary' >"$tmp/bin"
+sm create-secret --name app/dev/cert --secret-binary "fileb://$tmp/bin"
+sm create-secret --name app/prod/db --secret-string '{"username":"prod"}' \
+  --description "Production copy" --tags Key=env,Value=prod
+
+step "CreateSecret on an existing name (AWS: ResourceExistsException)"
+sm create-secret --name app/dev/db --secret-string x
+
+step "CreateSecret with both SecretString and SecretBinary (AWS: InvalidParameterException)"
+sm create-secret --name both --secret-string x --secret-binary "fileb://$tmp/bin"
+
+step "CreateSecret with no value at all (AWS: a secret with no versions)"
+sm create-secret --name app/dev/empty
+sm describe-secret --secret-id app/dev/empty --query VersionIdsToStages
+sm get-secret-value --secret-id app/dev/empty
+check "GetSecretValue on a secret with no versions fails with ResourceNotFoundException"
+
+step "CreateSecret with a customer managed KMS key by alias"
+key="$(aws kms create-key --output json | jq -r .KeyMetadata.KeyId)"
+aws kms create-alias --alias-name alias/probe-secrets --target-key-id "$key"
+sm create-secret --name app/dev/with-key --secret-string x --kms-key-id alias/probe-secrets
+sm describe-secret --secret-id app/dev/with-key --query KmsKeyId
+check "KmsKeyId is the key's ARN or alias as AWS reports it; absent for the default key"
+
+step "DescribeSecret: every field, never the value"
+sm describe-secret --secret-id app/dev/db
+check "Name, ARN, Description, Tags, CreatedDate, LastChangedDate, VersionIdsToStages present"
+check "no LastAccessedDate yet; no KmsKeyId for the default key; RotationEnabled absent or false"
+
+step "SecretId forms: name, full ARN, partial ARN (without the six characters)"
+arn="$(aws secretsmanager describe-secret --secret-id app/dev/db --output json | jq -r .ARN)"
+sm describe-secret --secret-id "$arn" --query Name
+sm describe-secret --secret-id "${arn%-??????}" --query Name
+
+step "ListSecrets: default (no deleted secrets), with every field"
+sm list-secrets --query 'SecretList[].[Name,Description,LastChangedDate,LastAccessedDate]'
+sm list-secrets --query 'SecretList[0]'
+check "list entries carry Tags, SecretVersionsToStages, KmsKeyId, CreatedDate like DescribeSecret"
+
+step "ListSecrets filters: name (prefix, case-sensitive), description, tag-key, tag-value, all"
+sm list-secrets --filters Key=name,Values=app/dev --query 'SecretList[].Name'
+sm list-secrets --filters Key=name,Values=dev --query 'SecretList[].Name'
+check "AWS: name matches the beginning, so 'dev' finds nothing"
+sm list-secrets --filters Key=name,Values=App --query 'SecretList[].Name'
+check "AWS: name is case-sensitive, so 'App' finds nothing"
+sm list-secrets --filters Key=description,Values=production --query 'SecretList[].Name'
+check "AWS: description matches words, case-insensitive"
+sm list-secrets --filters Key=tag-key,Values=env --query 'SecretList[].Name'
+sm list-secrets --filters Key=tag-value,Values=prod --query 'SecretList[].Name'
+sm list-secrets --filters Key=all,Values=prod --query 'SecretList[].Name'
+sm list-secrets --filters 'Key=name,Values=!app/prod' --query 'SecretList[].Name'
+check "AWS: a leading ! negates a filter value"
+
+step "ListSecrets: sort and pagination"
+sm list-secrets --sort-order desc --query 'SecretList[].Name'
+sm list-secrets --sort-by name --sort-order asc --query 'SecretList[].Name'
+check "SortBy is a newer member; the CLI may not know it yet"
+page1="$(aws secretsmanager list-secrets --max-results 2 --no-paginate --output json)"
+echo "$page1" | jq '{names:[.SecretList[].Name],NextToken}'
+token="$(echo "$page1" | jq -r .NextToken)"
+if [ "$token" != null ]; then
+  aws secretsmanager list-secrets --max-results 2 --next-token "$token" --no-paginate \
+    --output json | jq '[.SecretList[].Name]'
+else
+  check "no NextToken at MaxResults 2"
+fi
+
+step "GetSecretValue: the current version; LastAccessedDate set after"
+sm get-secret-value --secret-id app/dev/db
+sm describe-secret --secret-id app/dev/db --query LastAccessedDate
+check "AWS: LastAccessedDate is a date, rounded to the day"
+sm get-secret-value --secret-id app/dev/cert --query '{bin:SecretBinary,str:SecretString}'
+check "SecretBinary is base64 of the bytes put; SecretString absent"
+
+step "PutSecretValue: a new version takes AWSCURRENT, the old one AWSPREVIOUS"
+v1="$(aws secretsmanager describe-secret --secret-id app/dev/db --output json |
+  jq -r '.VersionIdsToStages | to_entries[0].key')"
+sm put-secret-value --secret-id app/dev/db \
+  --secret-string '{"username":"admin","password":"pw2","host":"localhost","port":5432}'
+sm describe-secret --secret-id app/dev/db --query VersionIdsToStages
+sm list-secret-version-ids --secret-id app/dev/db
+check "two versions: the new one AWSCURRENT, v1 AWSPREVIOUS; each with CreatedDate"
+
+step "GetSecretValue by stage and by version ID"
+sm get-secret-value --secret-id app/dev/db --version-stage AWSPREVIOUS --query SecretString
+sm get-secret-value --secret-id app/dev/db --version-id "$v1" --query '[SecretString,VersionStages]'
+sm get-secret-value --secret-id app/dev/db --version-stage NOPE
+check "an unknown stage fails with ResourceNotFoundException"
+
+step "PutSecretValue: a third version; the first loses AWSPREVIOUS and is deprecated"
+sm put-secret-value --secret-id app/dev/db --secret-string '{"username":"admin","password":"pw3"}'
+sm list-secret-version-ids --secret-id app/dev/db --query 'Versions[].[VersionId,VersionStages]'
+sm list-secret-version-ids --secret-id app/dev/db --include-deprecated \
+  --query 'Versions[].[VersionId,VersionStages]'
+check "without IncludeDeprecated, v1 (no stages) is left out; with it, v1 shows with []"
+
+step "PutSecretValue with ClientRequestToken: idempotent, then a conflict"
+tok=11111111-2222-3333-4444-555555555555
+sm put-secret-value --secret-id app/dev/api-key --secret-string token-2 \
+  --client-request-token "$tok"
+sm put-secret-value --secret-id app/dev/api-key --secret-string token-2 \
+  --client-request-token "$tok"
+check "the same token and value return the same VersionId, no new version"
+sm put-secret-value --secret-id app/dev/api-key --secret-string other \
+  --client-request-token "$tok"
+check "the same token with another value fails with ResourceExistsException"
+
+step "PutSecretValue with a custom stage only (AWS: AWSCURRENT stays where it was)"
+sm put-secret-value --secret-id app/dev/api-key --secret-string staged --version-stages MyLabel
+sm describe-secret --secret-id app/dev/api-key --query VersionIdsToStages
+sm get-secret-value --secret-id app/dev/api-key --query SecretString
+check "the current value is still token-2"
+
+step "UpdateSecretVersionStage: roll back by moving AWSCURRENT to the previous version"
+cur="$(aws secretsmanager get-secret-value --secret-id app/dev/db --output json | jq -r .VersionId)"
+prev="$(aws secretsmanager get-secret-value --secret-id app/dev/db --version-stage AWSPREVIOUS \
+  --output json | jq -r .VersionId)"
+sm update-secret-version-stage --secret-id app/dev/db --version-stage AWSCURRENT \
+  --move-to-version-id "$prev" --remove-from-version-id "$cur"
+sm describe-secret --secret-id app/dev/db --query VersionIdsToStages
+check "AWS: AWSPREVIOUS moves to the version AWSCURRENT left"
+sm update-secret-version-stage --secret-id app/dev/db --version-stage AWSCURRENT \
+  --move-to-version-id "$cur"
+check "without RemoveFromVersionId while AWSCURRENT is elsewhere: InvalidParameterException"
+sm update-secret-version-stage --secret-id app/dev/db --version-stage Pinned \
+  --move-to-version-id "$v1"
+sm list-secret-version-ids --secret-id app/dev/db --query 'Versions[].[VersionId,VersionStages]'
+
+step "UpdateSecret: description only (no new version), then a value (a new version)"
+before="$(aws secretsmanager list-secret-version-ids --secret-id app/dev/api-key \
+  --include-deprecated --output json | jq '.Versions | length')"
+sm update-secret --secret-id app/dev/api-key --description "Now described"
+sm update-secret --secret-id app/dev/api-key --secret-string token-3
+after="$(aws secretsmanager list-secret-version-ids --secret-id app/dev/api-key \
+  --include-deprecated --output json | jq '.Versions | length')"
+echo "versions before: $before, after: $after"
+check "only the value update adds a version"
+sm update-secret --secret-id app/dev/api-key --kms-key-id alias/probe-secrets
+sm describe-secret --secret-id app/dev/api-key --query '[Description,KmsKeyId]'
+
+step "BatchGetSecretValue: by IDs (one missing), then by filter"
+sm batch-get-secret-value --secret-id-list app/dev/db app/dev/api-key missing \
+  --query '{values:SecretValues[].[Name,SecretString],errors:Errors}'
+check "the missing ID is in Errors, not a failure of the whole call"
+sm batch-get-secret-value --filters Key=name,Values=app/dev --query 'SecretValues[].Name'
+check "at most 20 IDs; IDs and filters together are refused"
+
+step "GetRandomPassword: defaults, then constraints"
+sm get-random-password
+sm get-random-password --password-length 16 --exclude-punctuation --require-each-included-type
+sm get-random-password --password-length 8 --exclude-characters abcdefABCDEF0123456789
+check "default length 32; exclusions honoured; RequireEachIncludedType honoured"
+
+step "TagResource, UntagResource"
+sm tag-resource --secret-id app/dev/db --tags Key=owner,Value=probe
+sm untag-resource --secret-id app/dev/db --tag-keys team
+sm describe-secret --secret-id app/dev/db --query Tags
+
+step "Resource policy: validate, put, get, delete"
+cat >"$tmp/policy.json" <<EOF
+{"Version":"2012-10-17","Statement":[{"Effect":"Allow",
+"Principal":{"AWS":"arn:aws:iam::000000000000:root"},
+"Action":"secretsmanager:GetSecretValue","Resource":"*"}]}
+EOF
+sm validate-resource-policy --secret-id app/dev/db --resource-policy "file://$tmp/policy.json"
+sm put-resource-policy --secret-id app/dev/db --resource-policy "file://$tmp/policy.json" \
+  --block-public-policy
+sm get-resource-policy --secret-id app/dev/db
+sm delete-resource-policy --secret-id app/dev/db
+sm get-resource-policy --secret-id app/dev/db
+check "after delete, GetResourcePolicy returns no ResourcePolicy"
+
+step "RotateSecret with no rotation function (AWS: InvalidRequestException)"
+sm rotate-secret --secret-id app/dev/api-key
+step "RotateSecret with a missing Lambda (AWS: fails; rotation stays off or reports failure)"
+sm rotate-secret --secret-id app/dev/api-key \
+  --rotation-lambda-arn arn:aws:lambda:us-east-1:000000000000:function:missing \
+  --rotation-rules AutomaticallyAfterDays=30
+sm describe-secret --secret-id app/dev/api-key \
+  --query '[RotationEnabled,RotationLambdaARN,RotationRules,NextRotationDate,VersionIdsToStages]'
+check "does an AWSPENDING version appear and stay? Does RotationEnabled turn on?"
+sm cancel-rotate-secret --secret-id app/dev/api-key
+sm describe-secret --secret-id app/dev/api-key --query '[RotationEnabled,VersionIdsToStages]'
+
+step "DeleteSecret with a recovery window out of range (AWS: 7 to 30 days)"
+sm delete-secret --secret-id app/prod/db --recovery-window-in-days 3
+sm delete-secret --secret-id app/prod/db --recovery-window-in-days 7 \
+  --force-delete-without-recovery
+check "both fail with InvalidParameterException"
+
+step "DeleteSecret with a 7-day window: DeletionDate, hidden from the list, value unreadable"
+sm delete-secret --secret-id app/prod/db --recovery-window-in-days 7
+sm describe-secret --secret-id app/prod/db --query DeletedDate
+sm list-secrets --query 'SecretList[].Name'
+sm list-secrets --include-planned-deletion --query 'SecretList[].[Name,DeletedDate]'
+sm get-secret-value --secret-id app/prod/db
+check "GetSecretValue and PutSecretValue fail with InvalidRequestException while scheduled"
+sm create-secret --name app/prod/db --secret-string again
+check "the name can't be reused while scheduled (InvalidRequestException)"
+
+step "RestoreSecret, then ForceDeleteWithoutRecovery, then reuse the name"
+sm restore-secret --secret-id app/prod/db
+sm get-secret-value --secret-id app/prod/db --query SecretString
+sm delete-secret --secret-id app/prod/db --force-delete-without-recovery
+sm describe-secret --secret-id app/prod/db
+sm create-secret --name app/prod/db --secret-string again
+check "AWS: the name may be unusable for a moment after a forced delete (eventual)"
+sm describe-secret --secret-id app/prod/db --query ARN
+check "the re-created secret has a different six-character ARN suffix"
+
+step "ReplicateSecretToRegions (rare; what does a one-region instance do?)"
+sm replicate-secret-to-regions --secret-id app/dev/db --add-replica-regions Region=eu-west-1
+sm describe-secret --secret-id app/dev/db --query '[PrimaryRegion,ReplicationStatus]'
+sm remove-regions-from-replication --secret-id app/dev/db --remove-replica-regions eu-west-1
+
+step "CloudFormation: a secret with GenerateSecretString, as the CDK's generateSecretString makes"
+cat >"$tmp/stack.json" <<'EOF2'
+{"Resources":{"Generated":{"Type":"AWS::SecretsManager::Secret","Properties":{
+"Name":"stack/generated","GenerateSecretString":{"SecretStringTemplate":"{\"username\":\"app\"}",
+"GenerateStringKey":"password","PasswordLength":20,"ExcludePunctuation":true}}}}}
+EOF2
+aws cloudformation create-stack --stack-name probe-secrets --template-body "file://$tmp/stack.json"
+aws cloudformation wait stack-create-complete --stack-name probe-secrets 2>&1
+sm get-secret-value --secret-id stack/generated --query SecretString
+check "a JSON object with username app and a 20-character password with no punctuation"
+sm describe-secret --secret-id stack/generated --query Tags
+check "does it carry aws:cloudformation:* tags, linking it to its stack? (unverified on AWS)"
+aws cloudformation delete-stack --stack-name probe-secrets
+aws cloudformation wait stack-delete-complete --stack-name probe-secrets 2>&1
+sm describe-secret --secret-id stack/generated --query '[Name,DeletedDate]'
+check "after the stack goes: gone at once, or scheduled for deletion? (decides a re-deploy)"
+
+step "What's left"
+sm list-secrets --include-planned-deletion --query 'SecretList[].[Name,DeletedDate]'
+rm -rf "$tmp"
+```
+
+## Plan
+
+Waiting on Andrew's sign-off of the research.
+
+### Operations
+
+<The operations the console calls, by tier, each with the page that calls it. Out of scope,
+each with why.>
+
+### Workflows
+
+<Each as: the person wants to <goal>: <steps> (<operations>), on <page>.>
+
+### Layouts
+
+<2 to 5 options. Each: its pages and routes, the left panel's page labels, an ASCII sketch of
+the main page, which workflows it serves well and badly, the existing console it resembles,
+and its rough size. Mark the recommended one.>
+
+### Decision
+
+<The layout chosen, any changes asked for, and the date. New terms or rules the ontology
+needed, and whether they were approved. The `@aws-sdk/client-*` package, and whether adding
+it was approved.>
+
+## Build
+
+<Files added and changed, the smoke test's step, the checks run and their results, and what's
+left for the next iteration.>
+
+## Iterations
+
+<One line per pass after the first: date, what changed, why.>
