@@ -135,9 +135,11 @@ export function useRotateSecret(instance: string, name: string) {
 }
 
 export function useCancelRotation(instance: string, name: string) {
-  return useSecretsManagerMutation(instance, (_: void) =>
-    secretsManager.cancelRotation(instance, name),
-  )
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => secretsManager.cancelRotation(instance, name),
+    onSettled: () => qc.invalidateQueries({ queryKey: secretsManagerKeys.all(instance) }),
+  })
 }
 
 export function useDeleteSecret(instance: string) {

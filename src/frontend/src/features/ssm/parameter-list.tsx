@@ -50,7 +50,10 @@ export function ParameterList({
   onSelect: (name: string) => void
   onDeleted: (deleted: string[]) => void
 }) {
-  const values = useParameterValues(instance, parameters.map((p) => p.name))
+  const values = useParameterValues(
+    instance,
+    parameters.map((p) => p.name),
+  )
   const remove = useDeleteParameters(instance)
   // Ticked paths (ending in "/") and parameter names.
   const [picked, setPicked] = useState<Set<string>>(new Set())

@@ -258,7 +258,7 @@ general knowledge of the console, not from a page read.
 ### How others present it
 
 - **Google Cloud CDN:** an origin's **Cache invalidation** tab invalidates by host, path
-  (`/images/*`, `/*`), HTTP status, content type, origin and cache tags, ANDed together;
+  (`/images/*`, `/*`), HTTP status, content type, origin and cache tags, combined with AND;
   history isn't on the tab but in Cloud Logging, one entry when accepted and one when done.
   Worth taking: invalidation as a small form with the common choices; less: no history.
   [invalidating](https://docs.cloud.google.com/cdn/docs/invalidating-cached-content)

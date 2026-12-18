@@ -16,7 +16,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input"
 import { toast } from "@/components/ui/toast"
 // Shared with S3's object tags; a follow-up can move them to components/.
-import { type Pair as TagPair, pairsProblem } from "@/features/s3/objects"
+import { pairsProblem, type Pair as TagPair } from "@/features/s3/objects"
 import { PairsEditor } from "@/features/s3/pairs-editor"
 import { errorMessage } from "@/lib/format"
 import { KmsKeyField } from "./kms-key-field"

@@ -62,8 +62,8 @@ export function EditValueDialog({
         <DialogHeader>
           <DialogTitle>Edit the value of {secret}</DialogTitle>
           <DialogDescription>
-            Saving creates a new version labeled AWSCURRENT; the current one becomes AWSPREVIOUS.
-            In {instance} only.
+            Saving creates a new version labeled AWSCURRENT; the current one becomes AWSPREVIOUS. In{" "}
+            {instance} only.
           </DialogDescription>
         </DialogHeader>
         {current.isPending || current.isIdle ? (
@@ -138,8 +138,7 @@ function ValueForm({
         )}
         {current?.binaryBytes !== undefined && (
           <FieldDescription>
-            The current value is binary ({current.binaryBytes} bytes); saving replaces it with
-            text.
+            The current value is binary ({current.binaryBytes} bytes); saving replaces it with text.
           </FieldDescription>
         )}
       </Field>

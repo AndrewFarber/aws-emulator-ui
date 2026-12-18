@@ -28,11 +28,7 @@ export function secretMatches(secret: Secret, search: string): boolean {
 }
 
 /** The secrets the list shows: those matching the search, without scheduled ones if hidden. */
-export function shownSecrets(
-  secrets: Secret[],
-  search: string,
-  showScheduled: boolean,
-): Secret[] {
+export function shownSecrets(secrets: Secret[], search: string, showScheduled: boolean): Secret[] {
   return secrets.filter(
     (s) => (showScheduled || s.deleted === undefined) && secretMatches(s, search),
   )

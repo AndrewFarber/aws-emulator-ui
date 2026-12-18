@@ -337,7 +337,9 @@ function AddLabelDialog({
               onValueChange={(value) => setStage(value)}
             />
             {holder && holder !== version.id && (
-              <FieldDescription>Moves {trimmed} from version {shortId(holder)}.</FieldDescription>
+              <FieldDescription>
+                Moves {trimmed} from version {shortId(holder)}.
+              </FieldDescription>
             )}
           </Field>
           {trimmed && problem && <FieldError>{problem}</FieldError>}

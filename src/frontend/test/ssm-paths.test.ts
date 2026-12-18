@@ -6,8 +6,8 @@ import { describe, test } from "node:test"
 import {
   baseName,
   levelOf,
-  nameUnder,
   namesUnder,
+  nameUnder,
   normalizePath,
   pathSteps,
   searchNames,

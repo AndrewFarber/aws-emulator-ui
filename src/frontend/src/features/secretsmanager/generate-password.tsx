@@ -80,7 +80,8 @@ export function GeneratePasswordButton({
   const problem = passwordOptionsProblem(options)
 
   async function submit(e: React.FormEvent) {
-    // A form inside the editor's own form: keep the outer one from submitting.
+    // React bubbles this submit to the editor's own form (its parent in React's
+    // tree, though not in the page): keep that one from submitting.
     e.preventDefault()
     e.stopPropagation()
     let password: string
@@ -94,7 +95,9 @@ export function GeneratePasswordButton({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    // Rendered under body: in place it would sit inside the editor's form, and a
+    // form nested in a form submits natively (blocked by the CSP) instead.
+    <Dialog open={open} onOpenChange={onOpenChange} container={document.body}>
       <DialogTrigger
         render={
           <Button

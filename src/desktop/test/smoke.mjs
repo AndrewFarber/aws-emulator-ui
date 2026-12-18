@@ -873,9 +873,10 @@ await window
   .waitFor()
 // A JSON value shows formatted.
 await ssmList.getByRole("button", { name: "/smoke/config", exact: true }).click()
+// The panel's Copy row keeps it raw; the value itself is indented.
 await window
   .getByRole("complementary", { name: "/smoke/config" })
-  .getByText('"debug": true')
+  .locator("pre", { hasText: /\{\s+"debug": true\s+\}/ })
   .waitFor()
 await ssmList.getByRole("button", { name: "/smoke/greeting", exact: true }).click()
 const parameterPanel = window.getByRole("complementary", { name: "/smoke/greeting" })

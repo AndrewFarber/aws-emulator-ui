@@ -406,7 +406,7 @@ step "GetTraceSummaries: everything in the last five minutes"
 sleep 2
 xr get-trace-summaries --start-time "$since" --end-time "$until" \
   --query 'TraceSummaries[].{Id:Id,Dur:Duration,Fault:HasFault,Err:HasError,
-    Thr:HasThrottle,Partial:IsPartial,Http:Http,Users:Users,Ann:Annotations,
+    Throttle:HasThrottle,Partial:IsPartial,Http:Http,Users:Users,Ann:Annotations,
     Services:ServiceIds[].Name,Entry:EntryPoint.Name,FaultCauses:FaultRootCauses}'
 check "4 traces; IsPartial on the in-progress one; annotations, user and both services on t1"
 

@@ -77,9 +77,7 @@ test("loaded events filter on errors and on whether they only read", () => {
     "write-ok",
     "unknown",
   ])
-  assert.deepEqual(ids(filterEvents(events, { errorsOnly: true, access: "all" })), [
-    "write-failed",
-  ])
+  assert.deepEqual(ids(filterEvents(events, { errorsOnly: true, access: "all" })), ["write-failed"])
   assert.deepEqual(ids(filterEvents(events, { errorsOnly: false, access: "read" })), ["read-ok"])
   assert.deepEqual(ids(filterEvents(events, { errorsOnly: false, access: "write" })), [
     "write-failed",

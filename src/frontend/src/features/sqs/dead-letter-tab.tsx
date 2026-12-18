@@ -96,12 +96,7 @@ function Sources({
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <SourceList sources={sources.data} onOpenQueue={onOpenQueue} />
-          <RedriveDialog
-            instance={instance}
-            queue={queue}
-            state={state}
-            sources={sources.data}
-          />
+          <RedriveDialog instance={instance} queue={queue} state={state} sources={sources.data} />
         </div>
         <LatestRedrive instance={instance} queue={queue} arn={state.arn} />
       </div>

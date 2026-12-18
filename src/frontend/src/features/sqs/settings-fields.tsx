@@ -106,8 +106,8 @@ export function SettingsFields({
             onCheckedChange={(on) => set({ contentBasedDeduplication: on })}
           />
           <span>
-            Content-based deduplication: a repeated body within 5 minutes is dropped, so sends
-            need no deduplication ID
+            Content-based deduplication: a repeated body within 5 minutes is dropped, so sends need
+            no deduplication ID
           </span>
         </div>
       )}
@@ -175,8 +175,8 @@ export function SettingsFields({
               <FieldError>{problems.policy}</FieldError>
             ) : (
               <FieldDescription>
-                Who may send and receive, such as an SNS topic or an EventBridge rule. Empty
-                removes it.
+                Who may send and receive, such as an SNS topic or an EventBridge rule. Empty removes
+                it.
               </FieldDescription>
             )}
           </Field>

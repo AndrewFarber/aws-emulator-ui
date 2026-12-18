@@ -105,9 +105,9 @@ export function RedriveDialog({
           <DialogHeader>
             <DialogTitle>Redrive {queue}</DialogTitle>
             <DialogDescription>
-              Moves its {state.available} available{" "}
-              {state.available === 1 ? "message" : "messages"} out of this queue. Messages already
-              moved stay moved, even if the redrive is cancelled.
+              Moves its {state.available} available {state.available === 1 ? "message" : "messages"}{" "}
+              out of this queue. Messages already moved stay moved, even if the redrive is
+              cancelled.
             </DialogDescription>
           </DialogHeader>
           <div className="flex items-center gap-3 text-sm">

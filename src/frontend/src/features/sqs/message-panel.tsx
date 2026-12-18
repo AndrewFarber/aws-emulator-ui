@@ -101,9 +101,7 @@ export function MessagePanel({
       </div>
       <section aria-label="Body" className="flex flex-col gap-1">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-xs font-medium text-muted-foreground">
-            Body{json ? " (JSON)" : ""}
-          </h3>
+          <h3 className="text-xs font-medium text-muted-foreground">Body{json ? " (JSON)" : ""}</h3>
           <CopyButton text={message.body} what="message body" />
         </div>
         <pre className="max-h-80 overflow-auto rounded-md bg-muted/40 p-2 font-mono text-xs whitespace-pre-wrap">

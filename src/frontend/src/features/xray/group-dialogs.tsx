@@ -117,8 +117,8 @@ export function CreateGroupDialog({ instance, from }: { instance: string; from?:
         <DialogHeader>
           <DialogTitle>{from ? `Clone group ${from.name}` : "Create group"}</DialogTitle>
           <DialogDescription>
-            A name and a filter expression; X-Ray puts every later trace it matches in the group.
-            In {instance} only; nothing reaches real AWS.
+            A name and a filter expression; X-Ray puts every later trace it matches in the group. In{" "}
+            {instance} only; nothing reaches real AWS.
           </DialogDescription>
         </DialogHeader>
         {body}

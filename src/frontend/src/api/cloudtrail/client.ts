@@ -10,13 +10,7 @@ import {
   logFileText,
 } from "@/features/cloudtrail/log-files"
 import { type RecordedEvents, toRecordedEvents } from "@/features/cloudtrail/selectors"
-import {
-  hasCode,
-  invoke,
-  type PolicyDocument,
-  type PolicyStatement,
-  sdkCall,
-} from "../client"
+import { hasCode, invoke, type PolicyDocument, type PolicyStatement, sdkCall } from "../client"
 import { type S3Object, s3 } from "../s3/client"
 import type { CloudTrail, Jsonified, S3 } from "../sdk"
 import {

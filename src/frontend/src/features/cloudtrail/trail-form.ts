@@ -7,9 +7,7 @@ import type { TrailDetails } from "@/api/cloudtrail/client"
 import type { CloudTrail, Jsonified } from "@/api/sdk"
 
 /** Tags typed one per line as key=value (the value may be empty), or what's wrong with them. */
-export function parseTags(
-  text: string,
-): { tags: Jsonified<CloudTrail.Tag>[] } | { error: string } {
+export function parseTags(text: string): { tags: Jsonified<CloudTrail.Tag>[] } | { error: string } {
   const tags: Jsonified<CloudTrail.Tag>[] = []
   for (const raw of text.split("\n")) {
     const line = raw.trim()

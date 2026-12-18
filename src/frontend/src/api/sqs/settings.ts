@@ -158,10 +158,7 @@ export type SettingsProblems = Partial<Record<keyof SettingsForm, string>>
  * What's wrong with each field, by its key; empty when the form can be saved.
  * With saved (Edit settings), a number left as the queue has it is never wrong.
  */
-export function settingsProblems(
-  form: SettingsForm,
-  saved?: SettingsForm,
-): SettingsProblems {
+export function settingsProblems(form: SettingsForm, saved?: SettingsForm): SettingsProblems {
   const problems: SettingsProblems = {}
   for (const setting of numberSettings) {
     const text = form[setting.key]
@@ -175,8 +172,7 @@ export function settingsProblems(
     form.deadLetterQueue !== "" &&
     !isWithin(form.maxReceiveCount, maxReceiveLimits.min, maxReceiveLimits.max)
   ) {
-    problems.maxReceiveCount =
-      `A whole number from ${maxReceiveLimits.min} to ${maxReceiveLimits.max}.`
+    problems.maxReceiveCount = `A whole number from ${maxReceiveLimits.min} to ${maxReceiveLimits.max}.`
   }
   if (!isJsonOrEmpty(form.policy)) problems.policy = "The access policy isn't valid JSON."
   if (!isJsonOrEmpty(form.redriveAllowPolicy)) {

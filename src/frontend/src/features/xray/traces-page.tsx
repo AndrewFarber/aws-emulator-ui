@@ -458,8 +458,7 @@ function TraceList({
       <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
         <span>
           {count}
-          {count && ", "}newest first;{" "}
-          {paused ? "paused." : "refreshed every 5 seconds."}
+          {count && ", "}newest first; {paused ? "paused." : "refreshed every 5 seconds."}
         </span>
         {query.since !== undefined && (
           <>

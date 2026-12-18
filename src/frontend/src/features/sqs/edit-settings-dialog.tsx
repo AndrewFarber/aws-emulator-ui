@@ -76,8 +76,7 @@ export function EditSettingsDialog({
           <DialogHeader>
             <DialogTitle>Edit the settings of {queue}</DialogTitle>
             <DialogDescription>
-              Only what you change is sent. A {settings.fifo ? "FIFO" : "standard"} queue stays
-              one.
+              Only what you change is sent. A {settings.fifo ? "FIFO" : "standard"} queue stays one.
             </DialogDescription>
           </DialogHeader>
           <SettingsFields

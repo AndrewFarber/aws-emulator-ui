@@ -292,12 +292,7 @@ function EventHistory({ instance, selected, onSelect }: { instance: string } & S
       {since === undefined ? (
         <LookedUpEvents {...shared} lookup={applied} />
       ) : (
-        <FollowedEvents
-          {...shared}
-          attribute={applied.attribute}
-          since={since}
-          paused={paused}
-        />
+        <FollowedEvents {...shared} attribute={applied.attribute} since={since} paused={paused} />
       )}
     </div>
   )

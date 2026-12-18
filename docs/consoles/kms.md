@@ -59,8 +59,8 @@ The nouns that matter for a console:
   `UpdateCustomKeyStore`, `ConnectCustomKeyStore`, `DisconnectCustomKeyStore`, and
   `DeleteCustomKeyStore` (not implemented)
 
-The digest's noun grouping shows `Alia` and `Aliase` for the alias operations and
-`KeyRotationStatu` for `GetKeyRotationStatus`: its singular forms are naive, not the model's.
+The digest's noun grouping drops a trailing "s" from "Alias", "Aliases" and
+"GetKeyRotationStatus" to name their nouns: its singular forms are naive, not the model's.
 
 Resource types: `AWS::KMS::Key` and `AWS::KMS::Alias` are created; `AWS::KMS::ReplicaKey` is not
 created. The CDK's `Key` with `multiRegion` makes only the primary key, and a replica needs the

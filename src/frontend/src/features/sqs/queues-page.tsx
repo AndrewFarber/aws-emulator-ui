@@ -136,8 +136,8 @@ function CountedTable({
       {!poll && (
         <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
           <span>
-            Counts aren&apos;t refreshed on their own for more than {countsPollLimit} queues;
-            filter the list, or read them now.
+            Counts aren&apos;t refreshed on their own for more than {countsPollLimit} queues; filter
+            the list, or read them now.
           </span>
           <Button
             variant="outline"

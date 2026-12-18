@@ -151,10 +151,7 @@ export function newRule(form: RuleForm): Jsonified<XRay.SamplingRule> {
 }
 
 /** A rule's edit, as UpdateSamplingRule takes it; the Default rule's only reservoir and rate. */
-export function ruleUpdate(
-  form: RuleForm,
-  isDefault: boolean,
-): Jsonified<XRay.SamplingRuleUpdate> {
+export function ruleUpdate(form: RuleForm, isDefault: boolean): Jsonified<XRay.SamplingRuleUpdate> {
   const reservoirAndRate = {
     ReservoirSize: Number(form.reservoir.trim()),
     FixedRate: rate(form),

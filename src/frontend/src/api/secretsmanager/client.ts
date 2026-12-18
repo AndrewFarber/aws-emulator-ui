@@ -4,6 +4,7 @@
 import { sdkCall } from "../client"
 import type { SecretsManager } from "../sdk"
 import { secretDetails, secretValue, secretVersion, toSecret } from "./map"
+import { waitUntilUnlisted } from "./unlisted"
 
 /** A tag on a secret. */
 export type SecretTag = { key: string; value: string }
@@ -269,9 +270,7 @@ export const secretsManager = {
             SecretId: name,
             RotationLambdaARN: setup.lambdaArn,
             RotationRules: {
-              ...(setup.afterDays !== undefined
-                ? { AutomaticallyAfterDays: setup.afterDays }
-                : {}),
+              ...(setup.afterDays !== undefined ? { AutomaticallyAfterDays: setup.afterDays } : {}),
               ...(setup.schedule ? { ScheduleExpression: setup.schedule } : {}),
               ...(setup.duration ? { Duration: setup.duration } : {}),
             },
@@ -298,8 +297,9 @@ export const secretsManager = {
     return output.ResourcePolicy
   },
 
-  deleteSecret: (instance: string, name: string, deletion: SecretDeletion) =>
-    sdkCall<SecretsManager.DeleteSecretRequest, SecretsManager.DeleteSecretResponse>(
+  /** Deletes a secret; a forced deletion also waits until the list no longer has it. */
+  deleteSecret: async (instance: string, name: string, deletion: SecretDeletion) => {
+    await sdkCall<SecretsManager.DeleteSecretRequest, SecretsManager.DeleteSecretResponse>(
       instance,
       "secretsmanager",
       "DeleteSecret",
@@ -309,7 +309,12 @@ export const secretsManager = {
           ? { ForceDeleteWithoutRecovery: true }
           : { RecoveryWindowInDays: deletion.recoveryDays }),
       },
-    ),
+    )
+    if (!("force" in deletion)) return
+    const listNames = async () => (await secretsManager.listSecrets(instance)).map((s) => s.name)
+    const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+    await waitUntilUnlisted(name, listNames, sleep)
+  },
 
   /** Cancels a scheduled deletion. */
   restoreSecret: (instance: string, name: string) =>

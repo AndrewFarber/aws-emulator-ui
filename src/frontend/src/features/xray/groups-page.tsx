@@ -41,8 +41,8 @@ export function GroupsPage() {
         {instance && <CreateGroupDialog instance={instance} />}
       </div>
       <p className="text-sm text-muted-foreground">
-        A group gathers the traces its filter expression matches as they arrive. Pick one on
-        Traces to see only its traces.
+        A group gathers the traces its filter expression matches as they arrive. Pick one on Traces
+        to see only its traces.
       </p>
       {/* With no healthy instance, the alert above the page says why. */}
       {instance && <GroupTable instance={instance} />}

@@ -99,8 +99,8 @@ export function ResendDialog({
           <DialogHeader>
             <DialogTitle>Send message {message.id} again</DialogTitle>
             <DialogDescription>
-              Its body and message attributes go as a new message. Move also deletes it from{" "}
-              {queue}.
+              Its body and message attributes go as a new message. Move also deletes it from {queue}
+              .
             </DialogDescription>
           </DialogHeader>
           <Field>

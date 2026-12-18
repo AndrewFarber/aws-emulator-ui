@@ -716,7 +716,12 @@ probe hasn't run, and each check named below is in the Probe section's list.
 - Check the resource policy: Resource policy shows it as formatted JSON, or says there is none
   (GetResourcePolicy), on the secret's page.
 
-Only rotation polls. Nothing else is asynchronous.
+Rotation polls, and so does a forced deletion: for a second or two after `DeleteSecret` with
+`ForceDeleteWithoutRecovery` answers, the emulator's `ListSecrets` (with
+`IncludePlannedDeletion`) still returns the secret, with a `DeletedDate` and nothing else to tell
+it from a scheduled one (seen on 1.0.1296 by the smoke test; AWS documents the forced deletion as
+asynchronous too). So the call re-reads the list every 500 ms until the secret is gone, for at
+most 30 s, before the list refreshes (`src/api/secretsmanager/unlisted.ts`).
 
 ### Layouts
 

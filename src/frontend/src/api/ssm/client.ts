@@ -299,14 +299,16 @@ export const ssm = {
     version: number,
     labels: string[],
   ): Promise<string[]> => {
-    const output = await sdkCall<
-      SSM.LabelParameterVersionRequest,
-      SSM.LabelParameterVersionResult
-    >(instance, "ssm", "LabelParameterVersion", {
-      Name: name,
-      ParameterVersion: version,
-      Labels: labels,
-    })
+    const output = await sdkCall<SSM.LabelParameterVersionRequest, SSM.LabelParameterVersionResult>(
+      instance,
+      "ssm",
+      "LabelParameterVersion",
+      {
+        Name: name,
+        ParameterVersion: version,
+        Labels: labels,
+      },
+    )
     return output.InvalidLabels ?? []
   },
 

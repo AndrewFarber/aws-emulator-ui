@@ -158,11 +158,7 @@ function SecretView({ instance, secret }: { instance: string; secret: string }) 
                     {reveal.isPending ? "Revealing…" : "Reveal value"}
                   </Button>
                 )}
-                <EditValueDialog
-                  instance={instance}
-                  secret={name}
-                  onSaved={() => reveal.reset()}
-                />
+                <EditValueDialog instance={instance} secret={name} onSaved={() => reveal.reset()} />
               </div>
             </div>
             {reveal.data ? (
@@ -223,8 +219,8 @@ function ScheduledForDeletion({
       <AlertDescription className="flex flex-col items-start gap-2">
         <span>
           Deletion was requested {details.deleted ? formatDate(details.deleted) : ""}. The secret is
-          deleted when its recovery window ends; until then its value can't be read or changed,
-          and its name can't be used again.
+          deleted when its recovery window ends; until then its value can't be read or changed, and
+          its name can't be used again.
         </span>
         <RestoreSecretButton instance={instance} secret={secret} />
       </AlertDescription>

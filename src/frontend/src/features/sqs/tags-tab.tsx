@@ -50,6 +50,17 @@ function TagsForm(props: { instance: string; queue: string; url: string; saved: 
   const problem = pairsProblem(pairs)
   const changed = JSON.stringify(pairs) !== JSON.stringify(props.saved)
 
+  // Not mutate's onSuccess: saving refetches the tags, which remounts this form
+  // (it's keyed by them) before mutate's callbacks run, so they never would.
+  async function submit() {
+    try {
+      await save.mutateAsync({ saved: props.saved, next: pairs })
+    } catch {
+      return // shown under the form
+    }
+    toast.success(`Saved the tags of ${props.queue}`)
+  }
+
   return (
     <div className="flex flex-col gap-3">
       {props.saved.length === 0 && pairs.length === 0 && (
@@ -62,12 +73,7 @@ function TagsForm(props: { instance: string; queue: string; url: string; saved: 
         size="sm"
         className="self-start"
         disabled={!changed || problem !== undefined || save.isPending}
-        onClick={() =>
-          save.mutate(
-            { saved: props.saved, next: pairs },
-            { onSuccess: () => toast.success(`Saved the tags of ${props.queue}`) },
-          )
-        }
+        onClick={submit}
       >
         {save.isPending ? "Saving…" : "Save tags"}
       </Button>

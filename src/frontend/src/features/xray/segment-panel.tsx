@@ -99,12 +99,8 @@ export function SegmentPanel({ span }: { span: Span }) {
               <li key={i} className="flex flex-col gap-1">
                 <p className="text-sm font-medium text-destructive">
                   {e.message}
-                  {e.type && (
-                    <span className="font-normal text-muted-foreground"> ({e.type})</span>
-                  )}
-                  {e.remote && (
-                    <span className="font-normal text-muted-foreground"> · remote</span>
-                  )}
+                  {e.type && <span className="font-normal text-muted-foreground"> ({e.type})</span>}
+                  {e.remote && <span className="font-normal text-muted-foreground"> · remote</span>}
                 </p>
                 {e.stack.length > 0 && (
                   <pre className="overflow-auto rounded-md bg-muted/40 p-2 font-mono text-xs">

@@ -261,8 +261,8 @@ function RecordList({ events }: { events: CloudTrailEvent[] }) {
       </TableHeader>
       <TableBody>
         {events.map((event, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: a record may lack an event ID; the file never changes
           <TableRow
+            // biome-ignore lint/suspicious/noArrayIndexKey: a record may lack an event ID; the file never changes
             key={`${event.id}-${i}`}
             className={event.errorCode ? "bg-destructive/5" : undefined}
           >

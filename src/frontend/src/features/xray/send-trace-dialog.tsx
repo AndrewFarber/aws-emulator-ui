@@ -360,8 +360,7 @@ function BuildForm({ instance, onSent }: { instance: string; onSent: () => void 
 }
 
 /** The shape of a segment document, for the paste field's placeholder. */
-const documentExample =
-  '{"name":"checkout","id":"…","trace_id":"1-…","start_time":…,"end_time":…}'
+const documentExample = '{"name":"checkout","id":"…","trace_id":"1-…","start_time":…,"end_time":…}'
 
 /** Sends pasted segment documents as they are, then lists what X-Ray rejected and why. */
 function PasteForm({ instance, onOpen }: { instance: string; onOpen: (trace: string) => void }) {
@@ -404,8 +403,8 @@ function PasteForm({ instance, onOpen }: { instance: string; onOpen: (trace: str
           aria-invalid={problem ? true : undefined}
         />
         <FieldDescription>
-          A JSON array of documents, or one document per line. Each is sent as typed, so X-Ray
-          says which it rejects.
+          A JSON array of documents, or one document per line. Each is sent as typed, so X-Ray says
+          which it rejects.
         </FieldDescription>
         {problem && <FieldError>{problem}</FieldError>}
       </Field>

@@ -38,7 +38,7 @@ test("a downstream service sends its own segment, under the subsegment that call
     now,
   )
   const [entry, called] = parsed(documents)
-  const subsegment = (entry?.subsegments as Record<string, unknown>[])[0]
+  const subsegment = (entry?.subsegments as Record<string, unknown>[] | undefined)?.[0]
   assert.equal(documents.length, 2)
   assert.equal(subsegment?.namespace, "remote")
   assert.equal(called?.name, "payments")
@@ -49,7 +49,7 @@ test("a downstream service sends its own segment, under the subsegment that call
 test("a downstream service with no subsegment name gets a subsegment of its own name", () => {
   const { documents } = testTraceDocuments({ ...base, downstream: "payments" }, now)
   const [entry] = parsed(documents)
-  assert.equal((entry?.subsegments as { name: string }[])[0]?.name, "payments")
+  assert.equal((entry?.subsegments as { name: string }[] | undefined)?.[0]?.name, "payments")
 })
 
 test("the timeline nests the downstream segment under the call", () => {

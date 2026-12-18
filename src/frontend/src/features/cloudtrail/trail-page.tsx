@@ -174,8 +174,8 @@ function Status({ status, error }: { status?: TrailStatus; error?: Error }) {
         Status
       </h2>
       <p className="text-sm text-muted-foreground">
-        The latest of each delivery; read again every 30 seconds. AWS delivers log files about
-        five minutes after a call.
+        The latest of each delivery; read again every 30 seconds. AWS delivers log files about five
+        minutes after a call.
       </p>
       {body}
     </section>

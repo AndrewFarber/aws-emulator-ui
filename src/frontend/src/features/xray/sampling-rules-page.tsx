@@ -2,11 +2,7 @@ import { useNavigate } from "@tanstack/react-router"
 import { PercentIcon } from "lucide-react"
 
 import type { SamplingStatistics, XRaySamplingRule } from "@/api/xray/client"
-import {
-  useDeleteSamplingRule,
-  useSamplingRules,
-  useSamplingStatistics,
-} from "@/api/xray/queries"
+import { useDeleteSamplingRule, useSamplingRules, useSamplingStatistics } from "@/api/xray/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
@@ -49,8 +45,7 @@ export function SamplingRulesPage() {
       </div>
       <p className="text-sm text-muted-foreground">
         X-Ray's SDKs fetch these rules and decide which requests to record. Matched, sampled and
-        borrowed come from what SDKs report, every 10 seconds; with none reporting they stay
-        empty.
+        borrowed come from what SDKs report, every 10 seconds; with none reporting they stay empty.
       </p>
       {/* With no healthy instance, the alert above the page says why. */}
       {instance && <RuleTable instance={instance} />}
