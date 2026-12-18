@@ -1,6 +1,6 @@
 # Secrets Manager console (`secretsmanager`)
 
-Status: plan
+Status: build
 Release: 1.0.1296 · Category: Security, Identity, & Compliance · Custom console: Secrets
 (`/secretsmanager`): every secret, those scheduled for deletion included, as a table; one secret
 on its own page (`/secretsmanager/$secret`) with its details and tags, its value on Reveal, and
@@ -850,25 +850,121 @@ slow.
 
 ### Decision
 
-2026-12-18: Andrew approved the research. Layout: not chosen yet; waiting on Andrew.
+2026-12-18: Andrew approved the research, and chose the recommended layout for this console
+("Build with those", 18:23 UTC). The session that ran the plan settled the smaller questions with
+the safer choice, and he said to build:
 
-Open questions for Andrew:
+- **Layout A**, today's pages extended: Secrets (`/secretsmanager`, with `?q=` and
+  `?scheduled=hide`) and the secret's page (`/secretsmanager/$secret`), one scrolling page.
+- **Copying values:** copy buttons may put a secret's value (the whole value, or one field) on
+  the clipboard, but only when the person presses that button; nothing is ever copied on its
+  own. The app already allows clipboard writes for copy buttons, and never reads.
+- **No binary values from files:** the renderer doesn't read a chosen file's bytes. Values are
+  text and JSON only; a binary value is shown and copied as base64, and storing one is left to
+  the generic console.
+- **Delete keeps a recovery window as the default** (30 days, the undoable choice). "Delete now,
+  without recovery" is a clearly marked switch in the same confirmation, which then confirms as
+  Delete now.
+- **Secrets scheduled for deletion stay visible** in the list, marked, with Restore on their
+  row; the "Show secrets scheduled for deletion" switch can hide them (`?scheduled=hide`).
+- **Build doesn't wait for the probe.** Versions' labels and rotation are built on AWS's
+  documented behaviour; the probe's checks say where the emulator differs.
 
-- Which layout: A, B, C or D (A recommended)?
-- May copy buttons put secret values on the clipboard (where clipboard managers keep them), or
-  only names, ARNs, references and commands?
-- For a binary value from a file, may the renderer read the chosen file's bytes itself
-  (`File.arrayBuffer`, at most 64 KB, sent as base64), rather than through a new bridge method?
-- Should Delete offer "Delete now, without recovery" first, rather than today's 30-day window?
-- Should the list hide secrets scheduled for deletion by default, as AWS's console does, or
-  keep showing them as today?
-- The probe hasn't run; should Build wait for it, or start on what doesn't rest on it (search,
-  copy, editor, tags, details, deletion) and leave versions' labels and rotation until it has?
+No new package, component, protocol method or ontology term.
 
 ## Build
 
-<Files added and changed, the smoke test's step, the checks run and their results, and what's
-left for the next iteration.>
+2026-12-18, iteration 1 (Layout A).
+
+Files added (all under `src/frontend/`):
+
+- `src/api/secretsmanager/changes.ts`: plain logic for tags (`tagChanges`: what to untag and
+  tag) and staging labels (`moveStageTo`, `removeStage`, `stageProblem`, `rotationPending`).
+- `src/features/secretsmanager/value-draft.ts`: the value editor's drafts (moved out of
+  `secret-value-field.tsx`), `draftFromValue` (pairs only for a JSON object of strings, so a
+  number or a nested object isn't turned into text), `withDatabaseCredentials`, the 65,536-byte
+  limit, and `valueView` (fields, formatted JSON, or text).
+- `src/features/secretsmanager/references.ts`: `{{resolve:secretsmanager:…}}` references and the
+  `get-secret-value` command (the run folder's config and keys, as ECR's push commands).
+- `src/features/secretsmanager/list.ts`: search (every word in the name, description or tags,
+  ignoring case and punctuation), the scheduled filter, the recovery window's check, and
+  `deletionPlan` (a recovery window skips secrets already scheduled; Delete now deletes all).
+- `src/features/secretsmanager/rotation.ts`: the schedule in words, a Lambda ARN's function
+  name, the rotation form and what RotateSecret takes from it, and the one-minute poll.
+- `src/features/secretsmanager/password-options.ts`: what GetRandomPassword can make.
+- `src/features/secretsmanager/generate-password.tsx`: Generate password (GetRandomPassword)
+  for the whole text value or any one field.
+- `src/features/secretsmanager/kms-key-field.tsx`: the KMS key from the instance's enabled
+  symmetric keys (through `api/kms`), or the default.
+- `src/features/secretsmanager/edit-value-dialog.tsx`: Edit value, started from the current
+  value (replaces `new-value-dialog.tsx`, removed).
+- `src/features/secretsmanager/edit-details-dialog.tsx`: description and KMS key
+  (UpdateSecret, no new version).
+- `src/features/secretsmanager/secret-tags.tsx`: tags edited in place (UntagResource, then
+  TagResource), with S3's `PairsEditor` and `pairsProblem`, imported from `features/s3/`.
+- `src/features/secretsmanager/secret-versions.tsx`: each version's value on request, Make
+  current (confirms, naming the version it replaces), add a label (moved from the version that
+  has it), remove one (the last label confirms, since it deprecates the version).
+- `src/features/secretsmanager/secret-rotation.tsx`: status, function (linked to the Lambda
+  console), schedule, last and next rotation; Rotate now; Edit rotation (a function from the
+  instance's Lambda functions, days or a `rate()`/`cron()` expression, a window, rotate
+  immediately); Turn off (confirms).
+- `src/features/secretsmanager/resource-policy.tsx`: the resource policy, read-only, formatted.
+- `src/features/secretsmanager/restore-secret-button.tsx`, `value-view.tsx` (a revealed value,
+  with a copy button per field and per field's reference).
+- `test/secretsmanager-changes.test.ts`, `test/secretsmanager-console.test.ts`.
+
+Files changed:
+
+- `src/api/secretsmanager/client.ts`, `map.ts`, `queries.ts`: list entries carry the KMS key,
+  tags, owning service and rotation; details carry the rotation; a value keeps a binary value's
+  base64; new calls UpdateSecret, TagResource, UntagResource, UpdateSecretVersionStage,
+  GetRandomPassword, RotateSecret, CancelRotateSecret, GetResourcePolicy, GetSecretValue by
+  version; the secret and its versions poll every 2 seconds while rotation runs, for a minute
+  at most.
+- `src/features/secretsmanager/secrets-page.tsx`: search, the scheduled switch, columns for
+  tags, managed by and rotation, checkboxes with "Delete N picked", Restore on scheduled rows.
+- `src/features/secretsmanager/secret-page.tsx`: the name (not the ARN) in the heading and
+  breadcrumb, then Value (Reveal, Edit value), References, Details (Edit details), Tags,
+  Versions, Rotation, Resource policy; calls by the name once read.
+- `src/features/secretsmanager/create-secret-dialog.tsx`, `secret-value-field.tsx`,
+  `delete-secret-button.tsx`: tags, the KMS key picked, Generate password, Database
+  credentials; one deletion or several, the recovery window first.
+- `test/secretsmanager-map.test.ts`: the new members.
+
+Shared files, left to the parent session (the exact edits are in
+`/tmp/secretsmanager/shared-edits.md`): `src/frontend/src/router.tsx` (the Secrets route's
+`validateSearch` and `SecretsSearch`), `src/desktop/test/smoke.mjs` (the step below), and,
+optionally, `features/cloudformation/resource-pages.ts` (a stack's secret opens its page).
+`features/service-views.ts` needs no change.
+
+Smoke step (`11-secret`, `11-secrets`): create `smoke/secret` with two fields, one a generated
+32-character password, a description and a tag; reveal it; copy one field and its reference and
+read the clipboard back; Edit value, which starts from the current value, changes one field;
+Make current on the earlier version brings the old value back; Delete schedules it (the
+default), Restore brings it back; on the list, a search that matches nothing and one that
+matches, pick it, Delete now.
+
+Checks: none ran in this session (no node_modules, and the Nix dev shell can't download the
+emulator). To run on Andrew's machine: just verify, just smoke-desktop 9483 and its screenshots,
+just check, and the probe in the Research section. The only thing run here was plain
+`node --test` on the UI's unit tests (which import nothing outside the repo): 445 passed, 0
+failed, the 35 Secrets Manager tests among them. Nothing was type-checked or formatted by Biome,
+so `just verify` may still ask for formatting or catch a type error.
+
+Left for the next iteration:
+
+- Run the probe, then check against it: whether list entries carry tags, owning service and
+  rotation (if not, drop those columns rather than describe each secret); whether `AWSPREVIOUS`
+  follows a new value and Make current; what rotation does without a real rotation function;
+  what GetResourcePolicy answers for a secret with no policy; and whether DescribeSecret reports
+  the default key's alias.
+- Rotate now after the minute's wait has run out doesn't start polling again until the page
+  reloads.
+- Several secrets at once from pasted JSON or `.env` lines; Paste in the key/value editor.
+- Saving a binary value to a file (needs a save dialog in the main process).
+- Move S3's `PairsEditor` and `pairsProblem` (used here and by SSM) to `components/`.
+- The CloudFormation link from a stack's `AWS::SecretsManager::Secret`, if not applied now.
 
 ## Iterations
 

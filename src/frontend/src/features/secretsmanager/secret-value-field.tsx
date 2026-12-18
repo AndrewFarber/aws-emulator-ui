@@ -1,60 +1,29 @@
-import { PlusIcon, XIcon } from "lucide-react"
+import { DatabaseIcon, PlusIcon, XIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
+import { GeneratePasswordButton } from "./generate-password"
+import {
+  newPair,
+  type Pair,
+  type ValueDraft,
+  type ValueMode,
+  withDatabaseCredentials,
+} from "./value-draft"
 
-/** One key/value row. The id keeps React's rows stable while people edit. */
-type Pair = { id: number; key: string; value: string }
-
-/** How the value is typed: as plain text, or as key/value pairs stored as a JSON object. */
-type Mode = "text" | "pairs"
-
-/** A secret's value while it's being typed. */
-export type ValueDraft = { mode: Mode; text: string; pairs: Pair[] }
-
-let nextPairId = 0
-
-function emptyPair(): Pair {
-  nextPairId += 1
-  return { id: nextPairId, key: "", value: "" }
-}
-
-/** A blank draft: plain text, with one empty pair ready if people switch. */
-export function emptyDraft(): ValueDraft {
-  return { mode: "text", text: "", pairs: [emptyPair()] }
-}
-
-/** The pairs that have a key; a row with no key is ignored. */
-function filledPairs(draft: ValueDraft): Pair[] {
-  return draft.pairs.filter((pair) => pair.key.trim() !== "")
-}
-
-/** The SecretString a draft stores: its text, or its pairs as a JSON object. */
-export function draftValue(draft: ValueDraft): string {
-  if (draft.mode === "text") return draft.text
-  const entries = filledPairs(draft).map((pair) => [pair.key.trim(), pair.value])
-  return JSON.stringify(Object.fromEntries(entries))
-}
-
-/** Why a draft can't be saved yet, or undefined when it can. */
-export function draftProblem(draft: ValueDraft): string | undefined {
-  if (draft.mode === "text") {
-    return draft.text === "" ? "Enter a value." : undefined
-  }
-  const keys = filledPairs(draft).map((pair) => pair.key.trim())
-  if (keys.length === 0) return "Add at least one key."
-  const repeated = keys.find((key, i) => keys.indexOf(key) !== i)
-  return repeated === undefined ? undefined : `The key "${repeated}" appears more than once.`
-}
-
-/** Edits a secret's value, as plain text or as key/value pairs. */
+/**
+ * Edits a secret's value, as plain text or as key/value pairs, with a
+ * generated password for the whole text or any one field.
+ */
 export function SecretValueField({
+  instance,
   id,
   draft,
   onChange,
 }: {
+  instance: string
   /** The textarea's id, for its label. */
   id: string
   draft: ValueDraft
@@ -67,15 +36,20 @@ export function SecretValueField({
     })
   const removePair = (pairId: number) =>
     onChange({ ...draft, pairs: draft.pairs.filter((pair) => pair.id !== pairId) })
-  const addPair = () => onChange({ ...draft, pairs: [...draft.pairs, emptyPair()] })
+  const addPair = () => onChange({ ...draft, pairs: [...draft.pairs, newPair()] })
+  const addDatabaseCredentials = () =>
+    onChange({ ...draft, pairs: withDatabaseCredentials(draft.pairs) })
 
   return (
-    <Tabs value={draft.mode} onValueChange={(mode) => onChange({ ...draft, mode: mode as Mode })}>
+    <Tabs
+      value={draft.mode}
+      onValueChange={(mode) => onChange({ ...draft, mode: mode as ValueMode })}
+    >
       <TabsList aria-label="Value as">
         <TabsTrigger value="text">Plain text</TabsTrigger>
         <TabsTrigger value="pairs">Key/value pairs</TabsTrigger>
       </TabsList>
-      <TabsContent value="text" className="pt-3">
+      <TabsContent value="text" className="flex flex-col gap-2 pt-3">
         <Textarea
           id={id}
           aria-label="Secret value"
@@ -84,6 +58,14 @@ export function SecretValueField({
           value={draft.text}
           onChange={(e) => onChange({ ...draft, text: e.target.value })}
         />
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <GeneratePasswordButton
+            instance={instance}
+            what="the value"
+            onGenerated={(text) => onChange({ ...draft, text })}
+          />
+          <span>Generate a password as the whole value</span>
+        </div>
       </TabsContent>
       <TabsContent value="pairs" className="flex flex-col gap-2 pt-3">
         {draft.pairs.map((pair, i) => (
@@ -105,6 +87,11 @@ export function SecretValueField({
               value={pair.value}
               onValueChange={(value) => setPair(pair.id, { value })}
             />
+            <GeneratePasswordButton
+              instance={instance}
+              what={pair.key.trim() ? `"${pair.key.trim()}"` : `value ${i + 1}`}
+              onGenerated={(value) => setPair(pair.id, { value })}
+            />
             <Button
               type="button"
               variant="ghost"
@@ -116,13 +103,20 @@ export function SecretValueField({
             </Button>
           </div>
         ))}
-        <div>
+        <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" size="sm" onClick={addPair}>
             <PlusIcon data-icon="inline-start" />
             Add pair
           </Button>
+          <Button type="button" variant="outline" size="sm" onClick={addDatabaseCredentials}>
+            <DatabaseIcon data-icon="inline-start" />
+            Database credentials
+          </Button>
         </div>
-        <p className="text-xs text-muted-foreground">Stored as one JSON object of strings.</p>
+        <p className="text-xs text-muted-foreground">
+          Stored as one JSON object of strings. Database credentials adds username, password,
+          engine, host, port and dbname, keeping what's typed.
+        </p>
       </TabsContent>
     </Tabs>
   )

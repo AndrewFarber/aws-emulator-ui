@@ -15,10 +15,18 @@ import {
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { toast } from "@/components/ui/toast"
+// Shared with S3's object tags; a follow-up can move them to components/.
+import { type Pair as TagPair, pairsProblem } from "@/features/s3/objects"
+import { PairsEditor } from "@/features/s3/pairs-editor"
 import { errorMessage } from "@/lib/format"
-import { draftProblem, draftValue, emptyDraft, SecretValueField } from "./secret-value-field"
+import { KmsKeyField } from "./kms-key-field"
+import { SecretValueField } from "./secret-value-field"
+import { draftProblem, draftValue, emptyDraft } from "./value-draft"
 
-/** Creates a secret with a text value, typed as plain text or as key/value pairs. */
+/**
+ * Creates a secret with a text value, typed as plain text or as key/value
+ * pairs (a password generated into any of them), with its KMS key and tags.
+ */
 export function CreateSecretDialog({
   instance,
   onCreated,
@@ -31,6 +39,7 @@ export function CreateSecretDialog({
   const [description, setDescription] = useState("")
   const [draft, setDraft] = useState(emptyDraft)
   const [kmsKeyId, setKmsKeyId] = useState("")
+  const [tags, setTags] = useState<TagPair[]>([])
   const create = useCreateSecret(instance)
 
   function onOpenChange(next: boolean) {
@@ -40,12 +49,14 @@ export function CreateSecretDialog({
       setDescription("")
       setDraft(emptyDraft())
       setKmsKeyId("")
+      setTags([])
       create.reset()
     }
   }
 
   const secret = name.trim()
-  const problem = draftProblem(draft)
+  const tagsProblem = pairsProblem(tags)
+  const problem = draftProblem(draft) ?? tagsProblem
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -54,7 +65,8 @@ export function CreateSecretDialog({
         name: secret,
         description: description.trim() || undefined,
         value: draftValue(draft),
-        kmsKeyId: kmsKeyId.trim() || undefined,
+        kmsKeyId: kmsKeyId || undefined,
+        tags: tags.map((t) => ({ key: t.key.trim(), value: t.value })),
       })
     } catch {
       return // shown under the form
@@ -70,7 +82,7 @@ export function CreateSecretDialog({
         <PlusIcon data-icon="inline-start" />
         Create secret
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Create secret</DialogTitle>
@@ -102,18 +114,18 @@ export function CreateSecretDialog({
           </Field>
           <Field>
             <FieldLabel htmlFor="secret-value">Value</FieldLabel>
-            <SecretValueField id="secret-value" draft={draft} onChange={setDraft} />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="secret-kms-key">KMS key ID (optional)</FieldLabel>
-            <Input
-              id="secret-kms-key"
-              autoComplete="off"
-              spellCheck={false}
-              value={kmsKeyId}
-              onValueChange={(value) => setKmsKeyId(value)}
+            <SecretValueField
+              instance={instance}
+              id="secret-value"
+              draft={draft}
+              onChange={setDraft}
             />
-            <FieldDescription>Blank uses the default key, aws/secretsmanager.</FieldDescription>
+          </Field>
+          <KmsKeyField instance={instance} value={kmsKeyId} onChange={setKmsKeyId} />
+          <Field>
+            <FieldLabel>Tags (optional)</FieldLabel>
+            <PairsEditor pairs={tags} onChange={setTags} what="tag" />
+            {tagsProblem && <FieldError>{tagsProblem}</FieldError>}
           </Field>
           {create.isError && <FieldError>{errorMessage(create.error)}</FieldError>}
           <DialogFooter>

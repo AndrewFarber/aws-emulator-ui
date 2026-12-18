@@ -2,15 +2,35 @@
 // works with. Plain functions, no React, so `just test-web` tests them under plain Node.
 
 import type { Jsonified, SecretsManager } from "../sdk"
-import type { Secret, SecretDetails, SecretValue, SecretVersion } from "./client"
+import type {
+  Secret,
+  SecretDetails,
+  SecretRotation,
+  SecretTag,
+  SecretValue,
+  SecretVersion,
+} from "./client"
 
 /** The members a secret's list entry shares with DescribeSecret's output. */
 type SecretListEntry = Jsonified<
   Pick<
     SecretsManager.SecretListEntry,
-    "Name" | "ARN" | "Description" | "LastChangedDate" | "DeletedDate"
+    | "Name"
+    | "ARN"
+    | "Description"
+    | "LastChangedDate"
+    | "DeletedDate"
+    | "KmsKeyId"
+    | "Tags"
+    | "OwningService"
+    | "RotationEnabled"
   >
 >
+
+/** Tags as the console shows them; a tag with no value has an empty one. */
+function toTags(tags: Jsonified<SecretsManager.Tag>[]): SecretTag[] {
+  return tags.map((t) => ({ key: t.Key ?? "", value: t.Value ?? "" }))
+}
 
 /** The list's view of a secret, from ListSecrets or DescribeSecret. */
 export function toSecret(entry: SecretListEntry): Secret {
@@ -20,6 +40,24 @@ export function toSecret(entry: SecretListEntry): Secret {
     description: entry.Description,
     lastChanged: entry.LastChangedDate,
     deleted: entry.DeletedDate,
+    kmsKeyId: entry.KmsKeyId,
+    tags: toTags(entry.Tags ?? []),
+    owningService: entry.OwningService,
+    rotationEnabled: entry.RotationEnabled === true,
+  }
+}
+
+/** How a secret rotates, from DescribeSecret: its function and schedule. */
+function toRotation(output: Jsonified<SecretsManager.DescribeSecretResponse>): SecretRotation {
+  const rules = output.RotationRules
+  return {
+    enabled: output.RotationEnabled === true,
+    lambdaArn: output.RotationLambdaARN,
+    afterDays: rules?.AutomaticallyAfterDays,
+    schedule: rules?.ScheduleExpression,
+    duration: rules?.Duration,
+    lastRotated: output.LastRotatedDate,
+    nextRotation: output.NextRotationDate,
   }
 }
 
@@ -31,8 +69,7 @@ export function secretDetails(
     ...toSecret(output),
     created: output.CreatedDate,
     lastAccessed: output.LastAccessedDate,
-    kmsKeyId: output.KmsKeyId,
-    tags: (output.Tags ?? []).map((t) => ({ key: t.Key ?? "", value: t.Value ?? "" })),
+    rotation: toRotation(output),
   }
 }
 
@@ -52,11 +89,12 @@ export function base64Bytes(base64: string): number {
   return atob(base64).length
 }
 
-/** A secret's value, from GetSecretValue: its text, or a binary value's size. */
+/** A secret's value, from GetSecretValue: its text, or a binary value as base64. */
 export function secretValue(output: Jsonified<SecretsManager.GetSecretValueResponse>): SecretValue {
   return {
     versionId: output.VersionId ?? "",
     text: output.SecretString,
+    binary: output.SecretBinary,
     binaryBytes: output.SecretBinary ? base64Bytes(output.SecretBinary) : undefined,
   }
 }
