@@ -610,28 +610,260 @@ rm -rf "$tmp"
 
 ## Plan
 
-Waiting on Andrew's sign-off of the research.
-
 ### Operations
 
-<The operations the console calls, by tier, each with the page that calls it. Out of scope,
-each with why.>
+Every call goes through `sdkCall` (typed, from the renderer); none needs an **engine** method.
+Values cross as text, and a binary value as base64 (`Jsonified`), within the 65,536-byte limit,
+so no body is too big for a JSON call. Nothing here rests on the probe unless it says so; the
+probe hasn't run, and each check named below is in the Probe section's list.
+
+**Core**
+
+| Operation | Page | For |
+| --- | --- | --- |
+| ListSecrets | Secrets | already there; now searched, with more columns (1) |
+| DescribeSecret | the secret's page | already there; now owning service, rotation, labels (2) |
+| GetSecretValue | the secret's page | Reveal value, already there; now any version; prefills Edit |
+| CreateSecret | Secrets (Create secret) | already there; now tags, binary, generated values (3) |
+| PutSecretValue | the secret's page (Edit value) | already there; now prefilled with the value |
+| DeleteSecret | Secrets, the secret's page | already there; now "Delete now" first, and several |
+
+**Common**
+
+| Operation | Page | For |
+| --- | --- | --- |
+| RestoreSecret | Secrets, the secret's page | already there on the page; now on a row too |
+| UpdateSecret | the secret's page (Edit details) | description and KMS key |
+| TagResource, UntagResource | the secret's page (Tags) | add, change, remove tags |
+| ListSecretVersionIds | the secret's page (Versions) | already there; now rows with actions |
+| UpdateSecretVersionStage | the secret's page (Versions) | Make current; add, remove a label |
+| GetRandomPassword | the value editor | Generate password (4) |
+| RotateSecret, CancelRotateSecret | the secret's page (Rotation) | set up, Rotate now, off (5) |
+| GetResourcePolicy | the secret's page (Resource policy) | read-only, formatted |
+| (KMS's keys and aliases) | the value editor | choose a key, through `api/kms` |
+| (Lambda's functions) | the secret's page (Rotation) | choose the function, `api/lambda` |
+
+1. Searched in the page, by words in name, description and tags, over the list already read
+   (every page, `IncludePlannedDeletion`); columns for tags, owning service and rotation. Tags
+   and owning service in the list wait on the probe's "list entries carry Tags … like
+   DescribeSecret"; without them those columns are left out rather than filled by a
+   DescribeSecret per secret.
+2. Also the name in the heading and breadcrumb when the page is opened by ARN, and
+   `VersionIdsToStages`.
+3. Tags; a binary value read from a chosen file; a generated password; a database credentials
+   template; the KMS key chosen from the instance's keys.
+4. Length, excluded characters, character types, and each type required; into one field or the
+   whole value.
+5. A Lambda chosen from the instance's functions, a schedule; Rotate now; Turn off. How the
+   emulator rotates waits on the probe's rotation checks.
+
+**Left out**, reachable from the generic console and the catalog (ontology rule 12):
+
+- `PutResourcePolicy`, `DeleteResourcePolicy`, `ValidateResourcePolicy`,
+  `ListResourcePolicies`: cross-account access means nothing with one account locally; rare.
+  The policy is shown read-only.
+- Replication (`ReplicateSecretToRegions`, `RemoveRegionsFromReplication`,
+  `StopReplicationToReplica`, `AssociateCrossAccountReplica`, `DisassociateCrossAccountReplica`):
+  production-only, and what they do on a one-Region instance waits on the probe.
+- `BatchGetSecretValue`: only Layout D uses it; its `Errors` and filters wait on the probe.
+- Managed external secrets (`Type`, `ExternalSecretRotationMetadata`): a partner's secrets mean
+  nothing on a local instance.
+- `ClientRequestToken`: the SDK fills it in; nothing a person needs to type.
+- Saving a binary value to a file: it would need a save dialog in the main process (a bridge
+  method, as `s3.download` has). The page copies it as base64 instead; a later iteration can
+  add the save.
+- Creating many secrets at once from pasted JSON or `.env` lines: Paste in the key/value editor
+  fills one secret's fields; one secret per line is a later iteration.
 
 ### Workflows
 
-<Each as: the person wants to <goal>: <steps> (<operations>), on <page>.>
+- See what a stack or code wrote: search "dev db" or a tag value, open the secret, Reveal value
+  (a key/value table for a flat JSON object, formatted JSON for nested, base64 for binary),
+  with its KMS key, tags, owning service and rotation beside it (ListSecrets, DescribeSecret,
+  GetSecretValue), on Secrets and the secret's page.
+- Copy a value out: a copy button on each field, on the whole value, the name, the ARN, each
+  field's `{{resolve:secretsmanager:<name>:SecretString:<key>}}` reference, and a
+  `get-secret-value` command with the instance's endpoint (GetSecretValue), on the secret's page.
+- Seed test data: Create secret with key/value pairs (typed, or pasted as `.env` lines or a JSON
+  object), plain text, or a binary file; Generate password into a field; a database credentials
+  template (username, password, engine, host, port, dbname); tags; a KMS key from the
+  instance's keys (CreateSecret, GetRandomPassword, KMS ListKeys), on Secrets.
+- Change a value: Edit value opens the editor prefilled with the current value, change one field,
+  save (GetSecretValue, PutSecretValue); the new version appears with `AWSCURRENT`, the old one
+  with `AWSPREVIOUS`, on the secret's page.
+- Go back to an earlier value: in Versions, Show value on a row, then Make current, which
+  confirms first, naming the version it replaces (GetSecretValue with `VersionId`,
+  UpdateSecretVersionStage moving `AWSCURRENT`), on the secret's page. Whether `AWSPREVIOUS`
+  follows waits on the probe's label checks.
+- Read a custom label: add a label to a version, or remove one; removing a version's last label
+  is **destructive** (the version is deprecated, and AWS removes deprecated versions past 100)
+  and confirms (UpdateSecretVersionStage), on the secret's page.
+- Edit details and tags: description and KMS key (UpdateSecret); tags added, changed, removed
+  (TagResource, UntagResource); on the secret's page.
+- Reset state: Delete, with "Delete now, without recovery" offered first so the name is free at
+  once, or a recovery window of 7 to 30 days; tick several secrets in the list and delete them,
+  one call each, with a summary of what failed (DeleteSecret). **Destructive**: each confirms
+  first, naming the secrets and how they go. Restore a scheduled one from its row or its page
+  (RestoreSecret). A toggle hides secrets scheduled for deletion; on Secrets and the secret's
+  page.
+- Watch rotation: Rotation shows status, the Lambda (a link to the Lambda console), the schedule,
+  last and next rotation; Rotate now (RotateSecret with `RotateImmediately`); Edit rotation (a
+  function from the instance's Lambda functions, `rate()` or `cron()`, window); Turn off
+  (CancelRotateSecret, confirms). While a version carries `AWSPENDING`, the page **polls**
+  DescribeSecret and ListSecretVersionIds every 2 seconds, and stops when the label is gone or
+  after a minute, saying rotation hasn't finished. All of this waits on the probe's rotation
+  checks.
+- Check the resource policy: Resource policy shows it as formatted JSON, or says there is none
+  (GetResourcePolicy), on the secret's page.
+
+Only rotation polls. Nothing else is asynchronous.
 
 ### Layouts
 
-<2 to 5 options. Each: its pages and routes, the left panel's page labels, an ASCII sketch of
-the main page, which workflows it serves well and badly, the existing console it resembles,
-and its rough size. Mark the recommended one.>
+Every layout keeps both routes, `/secretsmanager` and `/secretsmanager/$secret` (the RDS
+console's connect card opens the second by ARN), and the smoke test's `11-secret` step. Every
+layout also shows the secret's name, not its ARN, in the heading and breadcrumb, and can link a
+CloudFormation stack's `AWS::SecretsManager::Secret` to the secret's page (one line in
+`features/cloudformation/resource-pages.ts`).
+
+**A. Today's pages, extended (recommended).** Secrets (`/secretsmanager`, `?q=` for the
+search and `?scheduled=hide`, so both survive a reload) gains a search box, a "Show scheduled
+for deletion" switch, columns for tags, managed by and rotation, checkboxes with Delete, and
+Restore on scheduled rows. The secret's page (`/secretsmanager/$secret`) stays one scrolling
+page, its sections in order of use: Value (Reveal, copy per field, Edit value), References
+(name, ARN, `resolve` per field, CLI command, each with a copy button), Details (Edit details),
+Tags (Edit tags), Versions (Show value, Make current, labels per row), Rotation, Resource
+policy. The left panel still lists "Secrets". Serves finding, reading, copying and editing in
+the places people already look; Versions and Rotation sit below the fold on a long page.
+Resembles today's console and Lambda's function page (sections, dialogs). No new component
+(table, checkbox, switch, dialog, dropdown-menu exist). About 9 new files (value editor,
+generate password, references, versions, rotation, tags editor, edit details dialog, resource
+policy, list search), 7 changed.
+
+```
+Secrets Manager                                                 [Create secret]
+[Search name, description, tags: dev db      ]  [x] Show scheduled for deletion
+[Delete 2 secrets]
++-------------------------------------------------------------------------------+
+| [ ] Name               Description      Tags        Managed by  Rotation  Changed
+| [x] app/dev/api-key    API token        env=dev                 Off       12-17
+| [x] app/dev/db         Database creds   env=dev +1  rds         On        12-18
+| [ ] app/prod/db        Production copy  env=prod                Off       12-16
+| [ ] old/thing  (Scheduled for deletion)                         [Restore] 12-10
++-------------------------------------------------------------------------------+
+```
+
+```
+Secrets Manager > app/dev/db                        [Rotate now] [Delete] [Restore]
+arn:aws:secretsmanager:us-east-1:000000000000:secret:app/dev/db-Ab12Cd [copy]
+Value                                                  [Hide value] [Edit value]
+| username | admin       [copy] [copy resolve] |
+| password | ********    [copy] [copy resolve] |    [Copy whole value]
+References: name [copy] · ARN [copy] · get-secret-value command [copy]
+Details   description, KMS key, created, changed, accessed     [Edit details]
+Tags      env=dev  team=x                                      [Edit tags]
+Versions
+| 3HL4kq…  AWSCURRENT   12-18 10:02                    [Show value]           |
+| V1J83h…  AWSPREVIOUS  12-17 09:40                    [Show value] [Make current] [Labels]
+Rotation  On · every 30 days · lambda: rotate-db · next 01-17  [Edit] [Turn off]
+Resource policy   none
+```
+
+**B. A secret's page with tabs, as AWS's console.** Secrets as in A. The secret's page becomes
+tabs, kept in `?tab=`: Overview (value, references, details), Versions, Rotation, Tags,
+Resource policy. The left panel is unchanged. Serves a secret with long version lists or a
+rotation setup, each with the whole screen; comparing an old version with the current value,
+or checking rotation's effect on versions, means switching tabs. Resembles RDS's database page
+and Cognito's user pool page. No new component (tabs exist). About 10 new files, 7 changed.
+
+```
+Secrets Manager > app/dev/db                                    [Delete] [Restore]
+arn:aws:secretsmanager:…:secret:app/dev/db-Ab12Cd [copy]
+Overview | Versions | Rotation | Tags | Resource policy
++-------------------------------------------------------------------------------+
+| Version   Labels                 Created                                      |
+| 3HL4kq…   AWSCURRENT             12-18 10:02   [Show value]                   |
+| V1J83h…   AWSPREVIOUS            12-17 09:40   [Show value] [Make current]    |
+| 9zQw1x…   (no label)             12-16 08:12   [Show value] [Add label]       |
++-------------------------------------------------------------------------------+
+```
+
+**C. A panel beside the list, as SSM's parameters.** Secrets (`/secretsmanager?name=…`) shows
+the chosen secret in a panel at the side: its value (Reveal, copy per field, Edit value),
+references, details and tags. "Open" leads to the secret's page, which keeps Versions,
+Rotation, Resource policy and Delete. The left panel is unchanged. Serves browsing many secrets
+and copying from each without leaving the list, which is the top use case; a secret's work is
+split between two places, and a narrow window squeezes the panel. Resembles SSM's Parameter
+Store and S3's object panel. No new component (SSM's panel is a plain aside). About 11 new
+files, 7 changed.
+
+```
+Secrets Manager                                                 [Create secret]
+[Search: dev                 ]  [x] Show scheduled for deletion
++-----------------------------------------+ +-----------------------------------+
+| Name             Tags       Changed     | | app/dev/db               [x] [Open]
+| app/dev/api-key  env=dev    12-17       | | username  admin           [copy]  |
+| app/dev/db       env=dev +1 12-18   <   | | password  ********        [copy]  |
+| app/prod/db      env=prod   12-16       | | [Copy value] [Copy ARN] [Edit]    |
+|                                         | | KMS: aws/secretsmanager · env=dev |
++-----------------------------------------+ +-----------------------------------+
+```
+
+**D. One table of values, as Doppler.** Secrets lists secrets as today, with a "Show values"
+switch: on, each visible secret's value is read in pages of 20 (`BatchGetSecretValue`) and a
+flat JSON object unfolds into a row per field, each with copy and edit in place. The secret's
+page keeps Versions, Rotation, Tags and Resource policy. The left panel is unchanged. Serves
+comparing and copying values across many secrets at once (every `app/dev/*` password); it
+reveals many values with one switch, which today's Reveal-per-secret avoids on purpose, rests
+on `BatchGetSecretValue`'s unprobed `Errors`, and is unlike every other Slipwork console.
+Resembles CloudFront KeyValueStore's key list most closely. No new component. About 10 new
+files, 8 changed.
+
+```
+Secrets Manager                          [x] Show values           [Create secret]
+[Search: app/dev            ]
++-------------------------------------------------------------------------------+
+| Secret / field        Value                                                   |
+| app/dev/api-key       plain-token                         [copy] [edit]       |
+| app/dev/db                                                [open]              |
+|   username            admin                               [copy] [edit]       |
+|   password            pw1                                 [copy] [edit]       |
+|   port                5432                                [copy] [edit]       |
++-------------------------------------------------------------------------------+
+```
+
+Recommended: **A**. It keeps every route, the RDS link and the smoke test's step, needs no new
+component or engine method, and puts the top use cases (find, reveal, copy, edit one field) on
+the page people already open; C's panel can be added later if browsing many secrets proves
+slow.
+
+### Needs permission
+
+- No new `@aws-sdk/client-*` package: `@aws-sdk/client-secrets-manager` (3.1184.0, an engine dev
+  dependency) and the `SecretsManager` namespace in `src/engine/src/sdk.ts` already exist.
+- No new dependency, no shadcn component to add with `just ui-add`, and no new protocol method
+  in any layout.
+- No new ontology term or rule: secret, version, staging label, rotation and resource policy
+  are AWS's own words.
+- Two design points with a security side, below in Decision: copying values to the
+  clipboard, and reading a chosen file's bytes in the renderer for a binary value.
 
 ### Decision
 
-<The layout chosen, any changes asked for, and the date. New terms or rules the ontology
-needed, and whether they were approved. The `@aws-sdk/client-*` package, and whether adding
-it was approved.>
+2026-12-18: Andrew approved the research. Layout: not chosen yet; waiting on Andrew.
+
+Open questions for Andrew:
+
+- Which layout: A, B, C or D (A recommended)?
+- May copy buttons put secret values on the clipboard (where clipboard managers keep them), or
+  only names, ARNs, references and commands?
+- For a binary value from a file, may the renderer read the chosen file's bytes itself
+  (`File.arrayBuffer`, at most 64 KB, sent as base64), rather than through a new bridge method?
+- Should Delete offer "Delete now, without recovery" first, rather than today's 30-day window?
+- Should the list hide secrets scheduled for deletion by default, as AWS's console does, or
+  keep showing them as today?
+- The probe hasn't run; should Build wait for it, or start on what doesn't rest on it (search,
+  copy, editor, tags, details, deletion) and leave versions' labels and rotation until it has?
 
 ## Build
 
