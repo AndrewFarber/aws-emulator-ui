@@ -548,28 +548,248 @@ sqs list-queues
 
 ## Plan
 
-Waiting on Andrew's sign-off of the research.
+Every behavior below that rests on the emulator waits on the probe, which hasn't run (this
+session couldn't download the release). Each such point names the probe check it waits on.
 
 ### Operations
 
-<The operations the console calls, by tier, each with the page that calls it. Out of scope,
-each with why.>
+Every SQS operation is a plain JSON call, so every call goes through `sdkCall` (typed, from the
+renderer). Nothing is marked **engine**: no SQS operation streams, and none takes a path.
+
+Queue is the queue's page (`/sqs/$queue`).
+
+**Core**
+
+| Operation | Page | For |
+| --- | --- | --- |
+| ListQueues | Queues | already there (every page); a name filter |
+| GetQueueUrl | Queue | already there (the page opens a queue by name) |
+| GetQueueAttributes | Queues, Queue | already there on Queue; counts on Queues; settings |
+| CreateQueue | Queues | already there (name, FIFO); now settings, a dead-letter queue, tags |
+| DeleteQueue | Queues, Queue | already there on Queues; also from Queue |
+| PurgeQueue | Queue, Queues | already there on Queue; also per row on Queues |
+| SendMessage | Queue | already there; now attributes, a deduplication ID, Send again, Move |
+| ReceiveMessage | Queue | already there (show, receive); now past 10, and a long poll |
+| DeleteMessage | Queue | already there; also from the message's panel |
+
+**Common**
+
+| Operation | Page | For |
+| --- | --- | --- |
+| SetQueueAttributes | Queue | settings, `RedrivePolicy`, `RedriveAllowPolicy`, `Policy`, SSE |
+| SendMessageBatch | Queue | send copies of one message (10 a call; per-entry failures shown) |
+| DeleteMessageBatch | Queue | delete the chosen messages |
+| ChangeMessageVisibility | Queue (message's panel) | make a received message visible again |
+| ChangeMessageVisibilityBatch | Queue | already there: makes shown messages visible again |
+| ListDeadLetterSourceQueues | Queue | a dead-letter queue's sources, linked |
+| StartMessageMoveTask | Queue | redrive a dead-letter queue to its sources or another queue |
+| ListMessageMoveTasks | Queue | the latest redrive's status and counts |
+| CancelMessageMoveTask | Queue | cancel a running redrive |
+| ListQueueTags, TagQueue, UntagQueue | Queue | tags |
+| Lambda's ListEventSourceMappings | Queue | functions reading the queue (`EventSourceArn`) |
+| SNS's ListSubscriptions | Queue | topics delivering to it (protocol `sqs`, endpoint its ARN) |
+
+The two calls to other services use the `Lambda` and `SNS` namespaces, which exist. A call
+that fails there (the service missing from the catalog, say) leaves its list empty with a note,
+and never fails the page.
+
+**Left out**, reachable from the generic console and the catalog (ontology rule 12):
+
+- `AddPermission`, `RemovePermission`: rare; AWS recommends policies, and the access policy is
+  edited as JSON.
+- KMS settings (`KmsMasterKeyId`, `KmsDataKeyReusePeriodSeconds`) and high-throughput FIFO
+  (`DeduplicationScope`, `FifoThroughputLimit`): shown in Settings, not edited; they mean
+  little on a local instance.
+- EventBridge rules targeting the queue (`ListRuleNamesByTarget`): it asks one event bus at a
+  time; a later iteration can add it beside Lambda and SNS.
+- Nothing is left out for being not implemented: all 23 operations are implemented.
 
 ### Workflows
 
-<Each as: the person wants to <goal>: <steps> (<operations>), on <page>.>
+- See what's in a queue: "Show messages" reads the messages without taking them, as a compact
+  list (ID, sent, receive count, size, body start); choosing one shows its body (JSON formatted),
+  message attributes and system attributes apart, timestamps as dates (ReceiveMessage,
+  ChangeMessageVisibilityBatch), on the queue's page. Reading past 10 has to hide each batch
+  for a few seconds, since a receive with a visibility timeout of 0 returns the same messages
+  again, then make them visible (waits on the probe's "VisibilityTimeout 0" and "does one
+  receive return all 5" checks). Each read counts as a receive, so on a queue with a dead-letter
+  queue it can move messages there; the page says so (an open question below).
+- Watch a flow: the Queues page shows every queue's available, in-flight and delayed counts, its
+  type, and which queues are dead-letter queues or have one, polled every 5 s while open
+  (GetQueueAttributes per queue; the dead-letter marks come from the same attributes'
+  `RedrivePolicy`, with no extra call), on Queues.
+- Trigger a flow: Send message with a body, message attributes (String, Number or Binary), a
+  delay, or on FIFO a group and a deduplication ID (generated when left empty on a queue without
+  content-based deduplication, and the dialog says so), and "Send copies" for several
+  (SendMessage, SendMessageBatch), then the counts drain, polled every 5 s, on the queue's page.
+  Waits on the probe's FIFO checks.
+- Debug failures: on a dead-letter queue, show its messages with `DeadLetterQueueSourceArn` and
+  receive count, list its sources (ListDeadLetterSourceQueues), then "Redrive" to the sources or
+  another queue of the same type, with a velocity (StartMessageMoveTask); the latest task's
+  status and counts poll every 2 s while `RUNNING` or `CANCELLING` (ListMessageMoveTasks), with
+  Cancel (CancelMessageMoveTask), on the queue's page. Redrive moves messages, so it confirms in
+  its dialog. Waits on the probe's message-move-task checks, which are the likeliest to be thin.
+- Check what a stack configured: Settings grouped as AWS's Edit groups them (configuration,
+  FIFO, dead-letter queue and `maxReceiveCount`, redrive allow policy, access policy as
+  formatted JSON, encryption), plus ARN, created and modified times, tags, the Lambda functions
+  reading the queue and the SNS topics delivering to it (GetQueueAttributes, ListQueueTags,
+  ListEventSourceMappings, ListSubscriptions), on the queue's page.
+- Change settings: Edit opens the same groups as a form; Save sends only what changed
+  (SetQueueAttributes, TagQueue, UntagQueue), on the queue's page.
+- Reset state: Purge (**destructive**, confirmed; the dialog warns a second purge within 60 s
+  fails, waiting on the probe's purge check), delete chosen messages (DeleteMessageBatch,
+  **destructive**, confirmed), delete the queue (**destructive**, confirmed; the dialog warns a
+  queue of the same name can't be made for 60 s, waiting on the probe), on the queue's page or
+  Queues.
+- Act as a consumer by hand: "Receive as a consumer" with a visibility timeout and an optional
+  wait (long poll, up to 20 s; waits on the probe's long-polling check), then Delete, or "Make
+  visible" (ChangeMessageVisibility to 0), on the queue's page.
+- Move or re-send a message: "Send again" sends its body and attributes to this or another
+  queue (SendMessage); "Move" does the same and then deletes the original (DeleteMessage,
+  **destructive**, confirmed), on the message's panel.
+- Hand a queue on: copy its URL or ARN (the existing copy button), on Queues and the queue's
+  page. Waits on the probe's URL-host check (whether the URL follows the instance's endpoint).
+- Create a queue to test against: type, name, configuration, content-based deduplication on
+  FIFO, a dead-letter queue chosen from the list with `maxReceiveCount`, tags (CreateQueue), on
+  Queues. Waits on the probe's checks for how `RedrivePolicy` reads back.
 
 ### Layouts
 
-<2 to 5 options. Each: its pages and routes, the left panel's page labels, an ASCII sketch of
-the main page, which workflows it serves well and badly, the existing console it resembles,
-and its rough size. Mark the recommended one.>
+Every layout extends the Queues page the same way: a name filter; columns Name (with a FIFO
+badge), Available, In flight, Delayed, Dead-letter (the queue's dead-letter queue, or "for N
+queues" on one); a copy button for the URL; Purge and Delete per row; a fuller Create queue.
+They differ in how a queue's page holds its five jobs: messages, settings, dead-letter queue,
+consumers and producers, tags.
+
+**A. Today's pages, extended.** Pages unchanged: Queues (`/sqs`) and the queue's page
+(`/sqs/$queue`); the left panel still lists "Queues". The queue's page keeps its header and
+counts, then stacks sections: Messages (Show messages, Receive as a consumer, the compact list
+with checkboxes and a panel at the side for the chosen message, `?message=` in the URL), then
+Dead-letter queue, Settings (read-only, with Edit), Consumers and producers, Tags. Serves
+inspect, trigger and consume well, as today; settings and the dead-letter queue sit below the
+messages, so a long list pushes them out of sight. Resembles today's SQS page and S3's object
+panel. No new component. About 12 new files and 7 changed.
+
+```
+SQS > orders-queue
+orders-queue  [FIFO]                  [Send message] [Purge] [Edit settings] [Delete queue]
+https://…/000000000000/orders-queue [copy]   arn:aws:sqs:…:orders-queue [copy]
+Available 4    In flight 0    Delayed 1
+Messages  [Show messages] [Receive as a consumer: 30 s, wait 0 s]  [Delete 2 messages]
++------------------------------------------------+ +----------------------------------+
+| [ ] ID        Sent      Receives  Size  Body   | | 7f3c…               [x]          |
+| [x] 7f3c…     10:02:11  1         54 B  {"or…  | | {                                |
+| [x] 91ab…     10:02:13  1         51 B  {"or…  | |   "order": 42,                   |
+| [ ] c0d2…     10:03:40  3         12 B  retry  | |   "status": "paid"               |
++------------------------------------------------+ | }                                |
+                                                   | source = checkout (String)       |
+Dead-letter queue: orders-dlq, after 3 receives    | Sent 2026-12-18 10:02:11         |
+Settings                              [Edit]       | [Send again] [Move] [Delete]     |
+Consumers and producers                            +----------------------------------+
+Tags
+```
+
+**B. A queue with tabs, as AWS's console (recommended).** Pages unchanged: Queues (`/sqs`) and
+the queue's page (`/sqs/$queue`); the left panel still lists "Queues". The header and counts
+stay above tabs: Messages (the default: send, show, receive, the list and the message's panel),
+Settings (read-only groups, Edit), Dead-letter queue (its dead-letter queue and
+`maxReceiveCount`; on a dead-letter queue, its sources, Redrive and the latest task),
+Consumers and producers, Tags. The tab is in the URL (`?tab=settings`), so a reload or a link
+keeps it. Serves every workflow on the queue's page with no long scroll; checking settings
+while watching messages is a tab switch, though the counts above the tabs stay live. Resembles
+RDS's database page, Lambda's function page and CloudFormation's stack page, which use tabs.
+The smoke test's steps ("Show messages", "Received messages") keep working, since Messages is
+the default tab. No new component (tabs exist). About 13 new files and 7 changed.
+
+```
+SQS > orders-dlq
+orders-dlq                     [Send message] [Purge] [Edit settings] [Delete queue]
+https://…/000000000000/orders-dlq [copy]   arn:aws:sqs:…:orders-dlq [copy]
+Available 7    In flight 0    Delayed 0
+Messages | Settings | Dead-letter queue | Consumers and producers | Tags
++--------------------------------------------------------------------------------------+
+| Dead-letter queue for: orders-queue, payments-queue                       [Redrive]  |
+|                                                                                      |
+| Latest redrive: RUNNING, to source queues, started 10:14:02                [Cancel]  |
+| Moved 3 of 7                                                                         |
++--------------------------------------------------------------------------------------+
+```
+
+**C. Several top-level pages, as IAM.** The left panel lists Queues (`/sqs/queues`), Messages
+(`/sqs/messages`) and Dead-letter queues (`/sqs/dead-letter`). The queue's page moves to
+`/sqs/queues/$queue` (settings, consumers and producers, tags). Messages is a workbench: pick a
+queue (or two: send to one, read another), send, show and receive. Dead-letter queues lists
+every dead-letter queue of the instance with its sources, counts and latest task, and Redrive.
+`/sqs` and `/sqs/$queue` must move, because a page counts as current for every route under its
+path: the links from CloudFormation, SNS, Lambda and EventBridge to `/sqs/$queue` change, and so
+do the smoke test's SQS steps. Serves watching a flow and debugging failures across queues
+best; one queue's whole picture is split over three pages. Resembles IAM, WAF and CloudTrail.
+No new component. About 15 new files and 11 changed.
+
+```
+SQS > Dead-letter queues
++--------------------------------------------------------------------------------------+
+| Dead-letter queue   Messages   Sources                          Latest redrive       |
+| orders-dlq          7          orders-queue, payments-queue     RUNNING 3 of 7       |
+| emails-dlq          0          emails-queue                     COMPLETED 12         |
+|                                                          [Redrive] [Show messages]   |
++--------------------------------------------------------------------------------------+
+```
+
+**D. Queues beside the chosen queue.** One page, `/sqs`: the queue list on the left, with live
+counts and each dead-letter queue nested under its sources; the chosen queue on the right
+(`?queue=` in the URL): its counts, messages and send, with Settings, Dead-letter queue,
+Consumers and producers and Tags as tabs in that pane. `/sqs/$queue` redirects to
+`/sqs?queue=…`, so the other consoles' links keep working. Serves watching a flow while reading
+messages best (the counts drain beside the list); cramped in a narrow window, where the
+message's details move into a dialog. Resembles S3's objects page with its panel, one level up.
+No new component. A rewrite of both pages: about 13 new files and 8 changed.
+
+```
++------------------------------+-------------------------------------------------------+
+| Filter: orders               | orders-queue        [Send] [Purge] [Edit] [Delete]    |
+| Queue        Avail  Flight   | Available 4   In flight 0   Delayed 1                 |
+| > orders-q   4      0        | Messages | Settings | Dead-letter | Consumers | Tags  |
+|   orders-dlq 7      0        | [Show messages] [Receive as a consumer]               |
+| payments-q   0      2        | 7f3c…  10:02:11  1  {"order": 42, "status": …         |
+| emails-q     0      0        | 91ab…  10:02:13  1  {"order": 43, "status": …         |
++------------------------------+-------------------------------------------------------+
+```
+
+Recommended: **B**. The queue's page has five separate jobs, and tabs keep each one a click
+away without a long scroll, as AWS's console and three Slipwork consoles already do, while every
+route, every link from other consoles and every smoke step stays as it is; the Queues page's
+counts cover watching a flow without C's or D's moves.
+
+### Needs permission
+
+- No new `@aws-sdk/client-*` package: `@aws-sdk/client-sqs` (3.1184.0) is already an engine dev
+  dependency, and the `SQS` namespace is in `src/engine/src/sdk.ts`. The calls to Lambda and SNS
+  use namespaces that exist too.
+- No new dependency, npm or otherwise.
+- No new shadcn component: tabs, table, checkbox, dialog, alert dialog, switch, select and
+  textarea exist; the message's panel is a plain `aside`, as S3's object panel is.
+- No new protocol method: every operation goes through `sdkCall`. A long poll holds its call
+  for up to 20 s; the engine's clients set only a connection timeout, so it isn't cut short.
+- No new ontology term or rule: queue, message, message attribute, visibility timeout, receive
+  count, dead-letter queue, redrive and message move task are AWS's words; "Show messages" and
+  "Receive as a consumer" are today's copy. Azure's "peek" is not used.
+- Build may move S3's `pairs-editor.tsx` to `src/components/` for tags, a move with no change.
 
 ### Decision
 
-<The layout chosen, any changes asked for, and the date. New terms or rules the ontology
-needed, and whether they were approved. The `@aws-sdk/client-*` package, and whether adding
-it was approved.>
+2026-12-18: Andrew approved the research. Layout: not chosen yet; waiting on Andrew.
+
+Open questions for Andrew:
+
+- Which layout: A, B (recommended), C or D?
+- Queues polls one GetQueueAttributes per queue every 5 s; should it stop polling above some
+  number of queues (say 50) and refresh by hand instead?
+- How many messages should "Show messages" read at most: 10 as today, or up to 100?
+- On a queue with a dead-letter queue, where each show counts as a receive: warn, or show only
+  10?
+- On FIFO without content-based deduplication, generate a deduplication ID when left empty?
+- Should the plan wait for the probe, or go ahead and adjust in Build where the probe differs?
 
 ## Build
 
