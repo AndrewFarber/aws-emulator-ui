@@ -1,13 +1,9 @@
+import { useNavigate } from "@tanstack/react-router"
 import { FootprintsIcon } from "lucide-react"
 
+import { useResourceTypeCoverage } from "@/api/cloudformation/queries"
 import type { Trail } from "@/api/cloudtrail/client"
-import {
-  useDeleteTrail,
-  useSetTrailLogging,
-  useTrailLatestLogFile,
-  useTrailStatus,
-  useTrails,
-} from "@/api/cloudtrail/queries"
+import { useDeleteTrail, useTrailStatus, useTrails } from "@/api/cloudtrail/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
@@ -24,13 +20,16 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { toast } from "@/components/ui/toast"
 import { errorMessage, formatDate } from "@/lib/format"
 import { CreateTrailDialog } from "./create-trail-dialog"
+import { LoggingButton } from "./logging-button"
 
 /** CloudTrail's trails: where each delivers its log files, and whether it's logging. */
 export function TrailsPage() {
   const instance = useHealthyInstance()
+  const navigate = useNavigate()
+  const openTrail = (trail: string) =>
+    navigate({ to: "/cloudtrail/trails/$trail", params: { trail } })
 
   return (
     <section className="flex flex-col gap-4" aria-labelledby="trails-title">
@@ -39,15 +38,37 @@ export function TrailsPage() {
         <h1 id="trails-title" className="font-heading text-lg font-medium">
           Trails
         </h1>
-        {instance && <CreateTrailDialog instance={instance} />}
+        {instance && <CreateTrailDialog instance={instance} onCreated={openTrail} />}
       </div>
       {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <TrailTable instance={instance} />}
+      {instance && <StackTrailNote instance={instance} />}
+      {instance && <TrailTable instance={instance} onOpen={openTrail} />}
     </section>
   )
 }
 
-function TrailTable({ instance }: { instance: string }) {
+/**
+ * A stack's AWS::CloudTrail::Trail deploys nothing on a release that doesn't
+ * create it; the note says so, from the engine's coverage (ontology rule 5).
+ */
+function StackTrailNote({ instance }: { instance: string }) {
+  const coverage = useResourceTypeCoverage(instance)
+  const trailType = coverage.data?.find((t) => t.resourceType === "AWS::CloudTrail::Trail")
+  if (!trailType || trailType.created) {
+    return null
+  }
+  return (
+    <Alert>
+      <AlertTitle>This release doesn't create AWS::CloudTrail::Trail</AlertTitle>
+      <AlertDescription>
+        A stack's trail (the CDK's cloudtrail.Trail) deploys nothing here. To stand in for it,
+        create a trail with the same bucket and prefix, then set what it records on its page.
+      </AlertDescription>
+    </Alert>
+  )
+}
+
+function TrailTable({ instance, onOpen }: { instance: string; onOpen: (name: string) => void }) {
   const trails = useTrails(instance)
 
   if (trails.isPending) {
@@ -76,7 +97,7 @@ function TrailTable({ instance }: { instance: string }) {
           <EmptyTitle>No trails yet</EmptyTitle>
           <EmptyDescription>
             Create a trail and start its logging: CloudTrail then writes each recorded event to a
-            log file in the trail's S3 bucket.
+            log file in the trail's S3 bucket. The event history needs no trail.
           </EmptyDescription>
         </EmptyHeader>
       </Empty>
@@ -98,21 +119,35 @@ function TrailTable({ instance }: { instance: string }) {
       </TableHeader>
       <TableBody>
         {trails.data.map((trail) => (
-          <TrailRow key={trail.arn} instance={instance} trail={trail} />
+          <TrailRow key={trail.arn} instance={instance} trail={trail} onOpen={onOpen} />
         ))}
       </TableBody>
     </Table>
   )
 }
 
-function TrailRow({ instance, trail }: { instance: string; trail: Trail }) {
+function TrailRow({
+  instance,
+  trail,
+  onOpen,
+}: {
+  instance: string
+  trail: Trail
+  onOpen: (name: string) => void
+}) {
   const status = useTrailStatus(instance, trail.name)
   const deleteTrail = useDeleteTrail(instance)
 
   return (
     <TableRow>
-      <TableCell>
-        <div className="font-medium">{trail.name}</div>
+      <TableCell className="max-w-72">
+        <Button
+          variant="link"
+          className="h-auto max-w-full px-0"
+          onClick={() => onOpen(trail.name)}
+        >
+          <span className="truncate">{trail.name}</span>
+        </Button>
         <div className="font-mono text-xs text-muted-foreground break-all">{trail.arn}</div>
       </TableCell>
       <TableCell>
@@ -139,12 +174,11 @@ function TrailRow({ instance, trail }: { instance: string; trail: Trail }) {
         {status.data?.latestDeliveryError && (
           <div className="text-xs text-destructive">{status.data.latestDeliveryError}</div>
         )}
-        {status.data?.latestDelivery && <LatestLogFile instance={instance} trail={trail} />}
       </TableCell>
       <TableCell>
         <div className="flex items-center justify-end gap-1">
           {status.data && (
-            <LoggingButton instance={instance} trail={trail} logging={status.data.logging} />
+            <LoggingButton instance={instance} name={trail.name} logging={status.data.logging} />
           )}
           <ConfirmDelete
             what={`trail ${trail.name}`}
@@ -154,54 +188,5 @@ function TrailRow({ instance, trail }: { instance: string; trail: Trail }) {
         </div>
       </TableCell>
     </TableRow>
-  )
-}
-
-/** The key of the newest log file the trail wrote to its bucket. */
-function LatestLogFile({ instance, trail }: { instance: string; trail: Trail }) {
-  const file = useTrailLatestLogFile(instance, trail)
-  if (!file.data) {
-    return null
-  }
-  return (
-    <div className="font-mono text-xs break-all" title="The newest log file in the bucket">
-      {file.data}
-    </div>
-  )
-}
-
-/** Starts or stops a trail's logging, whichever it isn't doing. */
-function LoggingButton({
-  instance,
-  trail,
-  logging,
-}: {
-  instance: string
-  trail: Trail
-  logging: boolean
-}) {
-  const setLogging = useSetTrailLogging(instance)
-  const label = logging ? "Stop logging" : "Start logging"
-
-  async function toggle() {
-    try {
-      await setLogging.mutateAsync({ name: trail.name, logging: !logging })
-    } catch (err) {
-      toast.error(`Couldn't ${label.toLowerCase()} for trail ${trail.name}`, {
-        description: errorMessage(err),
-      })
-    }
-  }
-
-  return (
-    <Button
-      variant="outline"
-      size="sm"
-      aria-label={`${label} for trail ${trail.name}`}
-      disabled={setLogging.isPending}
-      onClick={toggle}
-    >
-      {label}
-    </Button>
   )
 }

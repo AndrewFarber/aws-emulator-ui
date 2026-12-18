@@ -2,6 +2,7 @@ import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 import { useCreateTrail } from "@/api/cloudtrail/queries"
 import { useBuckets } from "@/api/s3/queries"
+import { useTopics } from "@/api/sns/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -22,18 +23,37 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
+import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
+import { parseTags } from "./trail-form"
 
-/** Creates a trail that delivers its log files to one of the instance's S3 buckets. */
-export function CreateTrailDialog({ instance }: { instance: string }) {
+/** The SNS picker's value for "no topic". */
+const noTopic = "none"
+
+/**
+ * Creates a trail that delivers its log files to one of the instance's S3
+ * buckets. It starts multi-region with log file validation on, as AWS's
+ * console and the CDK's Trail do.
+ */
+export function CreateTrailDialog({
+  instance,
+  onCreated,
+}: {
+  instance: string
+  onCreated: (name: string) => void
+}) {
   const [open, setOpen] = useState(false)
   const [name, setName] = useState("")
   const [bucket, setBucket] = useState("")
   const [keyPrefix, setKeyPrefix] = useState("")
-  const [multiRegion, setMultiRegion] = useState(false)
+  const [multiRegion, setMultiRegion] = useState(true)
+  const [logFileValidation, setLogFileValidation] = useState(true)
+  const [topic, setTopic] = useState(noTopic)
+  const [tagsText, setTagsText] = useState("")
   const [allowDelivery, setAllowDelivery] = useState(true)
   const buckets = useBuckets(instance)
+  const topics = useTopics(instance)
   const create = useCreateTrail(instance)
 
   function onOpenChange(next: boolean) {
@@ -42,27 +62,45 @@ export function CreateTrailDialog({ instance }: { instance: string }) {
       setName("")
       setBucket("")
       setKeyPrefix("")
-      setMultiRegion(false)
+      setMultiRegion(true)
+      setLogFileValidation(true)
+      setTopic(noTopic)
+      setTagsText("")
       setAllowDelivery(true)
       create.reset()
     }
   }
 
   const trimmedName = name.trim()
-  const ready = trimmedName !== "" && bucket !== ""
+  const tags = parseTags(tagsText)
+  const ready = trimmedName !== "" && bucket !== "" && "tags" in tags
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
+    if (!("tags" in tags)) {
+      return
+    }
     try {
-      await create.mutateAsync({ name: trimmedName, bucket, keyPrefix, multiRegion, allowDelivery })
+      await create.mutateAsync({
+        name: trimmedName,
+        bucket,
+        keyPrefix,
+        multiRegion,
+        logFileValidation,
+        snsTopicName: topic === noTopic ? "" : topic,
+        tags: tags.tags,
+        allowDelivery,
+      })
     } catch {
       return // shown under the form
     }
     toast.success(`Created trail ${trimmedName}; start its logging to deliver log files`)
     onOpenChange(false)
+    onCreated(trimmedName)
   }
 
   const bucketList = buckets.data ?? []
+  const topicList = topics.data ?? []
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -70,7 +108,7 @@ export function CreateTrailDialog({ instance }: { instance: string }) {
         <PlusIcon data-icon="inline-start" />
         Create trail
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Create a trail</DialogTitle>
@@ -132,14 +170,6 @@ export function CreateTrailDialog({ instance }: { instance: string }) {
           </Field>
           <div className="flex items-start gap-3 text-sm">
             <Switch
-              aria-label="Multi-region trail"
-              checked={multiRegion}
-              onCheckedChange={setMultiRegion}
-            />
-            <span>Multi-region: record events from every region, not just this one</span>
-          </div>
-          <div className="flex items-start gap-3 text-sm">
-            <Switch
               aria-label="Let CloudTrail write to the bucket"
               checked={allowDelivery}
               onCheckedChange={setAllowDelivery}
@@ -149,6 +179,57 @@ export function CreateTrailDialog({ instance }: { instance: string }) {
               Without them, CloudTrail refuses to create the trail.
             </span>
           </div>
+          <div className="flex items-start gap-3 text-sm">
+            <Switch
+              aria-label="Multi-region trail"
+              checked={multiRegion}
+              onCheckedChange={setMultiRegion}
+            />
+            <span>Multi-region: record events from every region, not just this one</span>
+          </div>
+          <div className="flex items-start gap-3 text-sm">
+            <Switch
+              aria-label="Log file validation"
+              checked={logFileValidation}
+              onCheckedChange={setLogFileValidation}
+            />
+            <span>Log file validation: an hourly digest file shows whether a log file changed</span>
+          </div>
+          <Field>
+            <FieldLabel>SNS notification (optional)</FieldLabel>
+            <Select value={topic} onValueChange={(next) => setTopic(next ?? noTopic)}>
+              <SelectTrigger aria-label="SNS topic" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={noTopic} label="No notification">
+                  No notification
+                </SelectItem>
+                {topicList.map((t) => (
+                  <SelectItem key={t.arn} value={t.name} label={t.name}>
+                    {t.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <FieldDescription>Publishes a message for each log file delivered.</FieldDescription>
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="trail-tags">Tags (optional)</FieldLabel>
+            <Textarea
+              id="trail-tags"
+              spellCheck={false}
+              placeholder={"env=dev\nteam=platform"}
+              className="min-h-16 font-mono text-xs"
+              value={tagsText}
+              onChange={(e) => setTagsText(e.target.value)}
+            />
+            {"error" in tags ? (
+              <FieldError>{tags.error}</FieldError>
+            ) : (
+              <FieldDescription>One per line, as key=value.</FieldDescription>
+            )}
+          </Field>
           {create.error && <FieldError>{errorMessage(create.error)}</FieldError>}
           <DialogFooter>
             <Button type="submit" disabled={!ready || create.isPending}>

@@ -1,9 +1,10 @@
 # CloudTrail console (`cloudtrail`)
 
-Status: plan
+Status: build
 Release: 1.0.1296 · Category: Management & Governance · Custom console: Event history
-(`/cloudtrail/events`, LookupEvents by one attribute and a relative time range, each event's
-record as JSON) and Trails (`/cloudtrail/trails`, create, start and stop logging, delete)
+(`/cloudtrail/events`, LookupEvents by any of the eight attributes and a time range, following
+new events, each event in a panel beside the list) and Trails (`/cloudtrail/trails`, and a page
+for each trail: settings, status, CloudWatch Logs, events recorded, log files and tags)
 
 ## Research
 
@@ -802,23 +803,85 @@ page, once the probe shows the release records every service.
 
 ### Decision
 
-2026-12-18: Andrew approved the research. Layout: not chosen yet; waiting on Andrew.
+2026-12-18: Andrew approved the research. On 2026-12-18 (18:23 UTC) he approved layout **B**
+with the words "Build with those": event history with an event's panel beside it
+(`/cloudtrail/events?event=<EventId>`), and a page for each trail (`/cloudtrail/trails/$trail`)
+with AWS's sections. The open questions are settled as follows:
 
-Open questions for Andrew:
+- Event history shows every call by default, with no `ReadOnly` filter: reads such as
+  `GetObject` are often what a local person looks for. `ReadOnly` stays one of the eight lookup
+  attributes, and a "Reads or writes" filter narrows the events already loaded.
+- Log files over 1 MiB (what `s3.read` reads at most) link to the S3 console at that object,
+  instead of a new `cloudtrail.readLogFile` engine method.
+- The CloudWatch Logs section doesn't offer Create role: it picks an existing log group and an
+  existing IAM role.
+- Build doesn't wait for the probe. Each part that rests on the emulator's behaviour degrades to
+  what works today (an empty Referenced tab, no log files, no CloudWatch Logs delivery time).
 
-- Which layout: A, B (recommended), C or D?
-- Should Event history still open on `ReadOnly` = `false`, as AWS's console does, or on every
-  call, since reads such as `GetObject` are often what a local person looks for?
-- Log files over 1 MiB: link to the S3 console (no new method), or add `cloudtrail.readLogFile`?
-- May the CloudWatch Logs section offer "Create role" (an IAM role CloudTrail can assume, with a
-  policy for its log group), as Lambda's console creates a basic execution role?
-- Should the probe run before Build starts, since much of the event summary, the resource
-  links, the log files and CloudWatch Logs delivery wait on it?
+No new package, component, protocol method or term. "Referenced" is the panel tab's label for
+the event's `Resources` member, CloudTrail's own name for what an event names; the code calls
+them `resources`, as the model does.
 
 ## Build
 
-<Files added and changed, the smoke test's step, the checks run and their results, and what's
-left for the next iteration.>
+2026-12-18, layout B.
+
+Files added (all under `src/frontend/`):
+
+- `src/features/cloudtrail/`: `event-panel.tsx` (the event's panel: Summary, Request, Response,
+  Referenced and Record tabs, with lookups from each value and "Open in Slipwork" links through
+  CloudFormation's `resource-pages.ts`), `trail-page.tsx` (the trail's page), `trail-general.tsx`
+  (general settings and their Edit dialog), `trail-logs.tsx` (CloudWatch Logs group and role),
+  `trail-events-recorded.tsx` (basic and advanced event selectors; Insights shown read-only),
+  `trail-log-files.tsx` (log files by day, each file's records; over 1 MiB links to S3),
+  `trail-tags.tsx` (a copy of ACM's `certificate-tags.tsx`, adapted), `logging-button.tsx`
+  (start or stop logging), and plain logic tested under Node: `events.ts` (time ranges,
+  filters, merging followed events, lookups and links from an event), `selectors.ts` (event
+  selectors to and from the form), `log-files.ts` (folders to days, gunzip with
+  `DecompressionStream`, records), `trail-form.ts` (tags, settings and the members an update
+  changes), `labels.ts`.
+- `test/`: `cloudtrail-events.test.ts`, `cloudtrail-selectors.test.ts`,
+  `cloudtrail-log-files.test.ts`, `cloudtrail-trail-form.test.ts`.
+
+Files changed:
+
+- `src/api/cloudtrail/client.ts`, `map.ts`, `queries.ts`: all eight lookup attributes, custom
+  time ranges, a lookup by event ID, the event's identity, request, response and error, full
+  trail details and status, UpdateTrail, event selectors (basic and advanced), Insights, tags,
+  and log files by day; following polls from the moment it started. The old latest-log-file
+  walk is gone.
+- `src/features/cloudtrail/event-history-page.tsx`: no default filter, all eight attributes,
+  a custom range, "Errors only" and "Reads or writes" filters, Follow from now with Pause and
+  Stop following, failed calls marked, and the event's panel from `?event=`.
+- `src/features/cloudtrail/trails-page.tsx` and `create-trail-dialog.tsx`: each trail's name
+  opens its page; creating one (log file validation on, SNS topic and tags optional) opens it;
+  a note says the release doesn't create `AWS::CloudTrail::Trail` from a stack.
+- `test/cloudtrail-map.test.ts`: the new mappings.
+- Shared files, left to the parent session as exact edits in `/tmp/cloudtrail/shared-edits.md`:
+  `src/frontend/src/router.tsx` (the `event` search on `/cloudtrail/events`, and the new
+  `/cloudtrail/trails/$trail` route) and `src/desktop/test/smoke.mjs`. `service-views.ts` needs
+  no change: the trail's page sits under Trails' path.
+
+Smoke step: look up Event name `CreateQueue`, open smoke-queue's event in the panel, read its
+Event source and its Record (`25-cloudtrail-events`); follow from now, then stop following;
+create smoke-trail with smoke-bucket, which opens its page; start logging; add the tag
+`env=smoke`; see Events recorded (`25-cloudtrail-trail`).
+
+Checks: none ran in this session (no node_modules, and the Nix dev shell can't download the emulator). To run on Andrew's machine: just verify, just smoke-desktop 9483 and its screenshots, just check, and the probe in the Research section.
+
+Besides that: plain `node --test` ran on the UI's unit tests, which import only the repo's own
+files: the 44 CloudTrail tests pass, and the whole `src/frontend/test/` folder passes 444 of
+444. Neither Biome nor `tsc` ran, so `just fmt` may rewrap a few lines.
+
+Left for the next iteration:
+
+- The probe, and the parts that wait on it: which services the release records, whether
+  `Resources`, `errorCode`, `responseElements` and `readOnly` are filled, whether log files
+  reach S3 and CloudWatch Logs, and whether advanced selectors and Insights round-trip.
+- Create role in the CloudWatch Logs section (declined for now).
+- A name filter over loaded events, CSV or JSON download, and comparing two events.
+- `PutInsightSelectors` (Insights is read-only here), `ListTrails` across regions, and Lake.
+- Share the tags section with ACM's `certificate-tags.tsx`, which it copies.
 
 ## Iterations
 
