@@ -522,28 +522,298 @@ rm -rf "$tmp"
 
 ## Plan
 
-Waiting on Andrew's sign-off of the research.
+The probe hasn't run (this session couldn't download the release), so every line below that
+rests on how the emulator behaves says so, and names the probe check it waits on as "Probe:
+<check>", in the words of the Probe section above. Each such part is built so that it degrades
+to what works today when the probe says no.
 
 ### Operations
 
-<The operations the console calls, by tier, each with the page that calls it. Out of scope,
-each with why.>
+Through `sdkCall` (typed, from the renderer) unless marked **engine**. No new protocol method:
+reading a trail's log file uses the existing `s3.read` (the first 1 MiB of an object, as base64),
+and the renderer unzips it with the browser's own `DecompressionStream("gzip")`, which needs no
+package. A log file over 1 MiB comes back cut off, and the page says so and links to the S3
+console's object instead. (The alternative, a `cloudtrail.readLogFile` method that unzips in the
+main process with no cap, is listed under Needs permission; the recommended layout doesn't need
+it.)
+
+**Core**
+
+| Operation | Page | For |
+| --- | --- | --- |
+| LookupEvents | Event history | already there; adds `EventId`, `EndTime`, following |
+| LookupEvents (`EventId`) | the event's panel | reopening an event from the URL |
+| DescribeTrails | Trails | already there |
+| GetTrailStatus | Trails, the trail's page | already there; every delivery and its error |
+| CreateTrail | Trails | already there; more settings in the dialog |
+| StartLogging, StopLogging | Trails, the trail's page | already there; Stop confirms first |
+| DeleteTrail | Trails, the trail's page | already there (confirmed) |
+
+Event history's lookup gains `EventId` among the attributes, an absolute range (`EndTime`), and,
+while following, a re-read of the first page only. Reopening an event by `EventId` after a reload
+waits on Probe: "each lookup attribute, `EventId` included". The trail's page shows all of
+GetTrailStatus: start and stop times, and the S3, CloudWatch Logs, digest and SNS deliveries,
+each with its error. The create dialog gains log file validation, an SNS topic and tags, and
+starts multi-region, as AWS's console does. Stop logging confirms, as AWS's console does.
+
+**Common**
+
+| Operation | Page | For |
+| --- | --- | --- |
+| GetTrail | the trail's page | every setting of one trail |
+| UpdateTrail | the trail's page | Edit on each section |
+| GetEventSelectors, PutEventSelectors | the trail's page | "Events recorded" |
+| ListTags, AddTags, RemoveTags | the trail's page | tags, as ACM's certificate page does |
+| GetInsightSelectors | the trail's page | shown, read only, in "Events recorded" |
+| (S3) ListObjectsV2, `s3.read` | the trail's page | "Log files": by day; one opened |
+| (other services) list operations | the trail's dialogs | pickers |
+| (`resourceTypes.list`) | Trails | "the release doesn't create a stack's trail" |
+
+UpdateTrail edits storage (bucket, prefix), log file validation, the SNS topic, CloudWatch Logs
+(log group and role), the KMS key, multi-region and global service events. "Events recorded"
+sets management events (all, read only, write only, none) and S3 and Lambda data events through
+basic selectors, and shows advanced selectors as JSON, edited as a JSON document; Insight
+selectors are shown but not set (AWS: Insights take up to 36 hours). "Log files" lists the
+trail's files by day, newest first, and opens one as its records through `s3.read` (**engine**,
+exists; already used to find the newest file). The pickers choose a bucket, SNS topic, log
+group, IAM role and KMS key through those consoles' existing clients. The Trails page's note
+that this release doesn't create `AWS::CloudTrail::Trail` comes from the engine's coverage
+(`resourceTypes.list`, **engine**, exists; ontology rule 5).
+
+**Left out**, reachable from the generic console and the catalog (ontology rule 12):
+
+- All of CloudTrail Lake (36 operations: event data stores, channels, imports, queries,
+  dashboards, federation, resource policies): AWS closes it to new customers from 2026-05-31,
+  so a person starting today won't meet it.
+- `ListTrails`: DescribeTrails already returns every trail with its settings in one call; on one
+  local region, ListTrails adds nothing.
+- `PutInsightSelectors`, `ListInsightsData`, `ListInsightsMetricData`: Insights need hours of a
+  baseline on AWS and mean nothing on a quiet local instance; the trail's page shows what is set.
+- `Get/PutEventConfiguration`: newer, for trails and event data stores alike; rare, and
+  untested here (Probe: `GetEventConfiguration` round trip).
+- `ListPublicKeys` (log file validation's digest keys): rare; the trail's page shows digest
+  deliveries from GetTrailStatus.
+- Organization trails (`IsOrganizationTrail`): no organization on a local instance.
+- `RegisterOrganizationDelegatedAdmin`, `DeregisterOrganizationDelegatedAdmin`: not implemented.
+- Download as CSV or JSON, and comparing events side by side: rare locally; the event's panel
+  copies its record.
 
 ### Workflows
 
-<Each as: the person wants to <goal>: <steps> (<operations>), on <page>.>
+- See which calls code made, and with what: look up by event name, source, user or access key
+  (or click such a value in an event), open an event, read its summary: who called (identity
+  type, ARN, access key), source IP and user agent, request parameters, response, error
+  (LookupEvents), on Event history and the event's panel. What the summary can show waits on
+  Probe: "what each record holds".
+- Find why something failed: turn on "Errors only", which filters the loaded events on
+  `errorCode` (LookupEvents can't), failed rows in red; open one for its error code and message
+  and what it sent (LookupEvents), on Event history. Probe: "whether failed calls appear with
+  `errorCode` and `errorMessage`".
+- Watch a flow as it runs: press "Follow from now", run the flow elsewhere, see its calls
+  arrive at the top, each marked new for a few seconds; Pause to read; Resume (LookupEvents,
+  first page only, every 3 seconds while the window is visible, merged by event ID), on Event
+  history. **Polls** while following. Probe: "paging with a small `MaxResults`, newest first,
+  no repeats".
+- Look at an absolute range: pick a start and end in local time (LookupEvents with `StartTime`
+  and `EndTime`), on Event history. Probe: "`EndTime` before `StartTime`".
+- Jump to what a call touched: from an event, follow a link to the queue, bucket, role, key or
+  function in its Slipwork console, from its `Resources` or, failing that, from the request
+  parameters of the services that have a custom console (LookupEvents), on the event's panel.
+  Probe: "whether `Resources` is filled".
+- Make a trail that delivers to S3: name, bucket (with "let CloudTrail write to the bucket"),
+  prefix, log file validation, SNS topic, tags, then start logging (PutBucketPolicy,
+  CreateTrail, AddTags, StartLogging), on Trails. Probe: "whether `CreateTrail` refuses a
+  bucket without CloudTrail's policy".
+- Read what a trail delivered: open the trail, its Log files section lists files by day; open
+  one as its records, in the event history's table, or open it in the S3 console (GetTrail,
+  ListObjectsV2, `s3.read`), on the trail's page. **Polls** the newest day every 30 seconds
+  while the page is open and the trail is logging. Probe: "whether log files arrive, how soon,
+  under which keys, gzip or not".
+- Deliver to CloudWatch Logs: pick a log group and a role (or create the role, with
+  CloudTrail's trust policy and `logs:CreateLogStream` and `logs:PutLogEvents`, as Lambda's
+  console creates a basic execution role), save, and follow the link to the log group
+  (UpdateTrail; IAM CreateRole, PutRolePolicy), on the trail's page. Probe: "whether
+  `UpdateTrail` with CloudWatch Logs delivers events to the log group".
+- Stand in for a stack's trail: the Trails page notes that the release doesn't create
+  `AWS::CloudTrail::Trail`; the person creates one and edits its sections to match the stack
+  (CreateTrail, UpdateTrail, PutEventSelectors), on Trails and the trail's page.
+- Choose what a trail records: management events (all, read only, write only, none), S3 data
+  events for a bucket or prefix, Lambda data events for a function, or advanced selectors as
+  JSON (Get/PutEventSelectors), on the trail's page. Probe: "whether event selectors change what
+  reaches the log files".
+- Tag a trail: add or remove tags (ListTags, AddTags, RemoveTags; removing confirms, as on
+  ACM's page), on the trail's page.
+- Reset: stop logging (**destructive**: confirms, as AWS's console does), or delete a trail
+  (**destructive**: confirms, and says its log files stay in the bucket), on Trails and the
+  trail's page; event history can't be cleared, so "Follow from now" is the reset for reading.
+  Probe: "`DeleteTrail` leaving its log files".
+
+Trails stop polling every 5 seconds for every row: the Trails page reads each trail's status
+every 30 seconds and no longer walks the bucket's folders (the trail's page does, for one trail).
 
 ### Layouts
 
-<2 to 5 options. Each: its pages and routes, the left panel's page labels, an ASCII sketch of
-the main page, which workflows it serves well and badly, the existing console it resembles,
-and its rough size. Mark the recommended one.>
+**A. Today's pages, extended.** Pages unchanged: Event history (`/cloudtrail/events`) and Trails
+(`/cloudtrail/trails`); the left panel still lists "Event history" and "Trails". Event history
+gains `EventId`, an absolute range, "Errors only" and a read/write filter on the loaded events,
+"Follow from now" with Pause, failed rows in red, and a row that expands to a summary above
+the JSON, with a copy button and values that look themselves up when clicked. Trails gains an
+Edit dialog per trail (UpdateTrail, event selectors and tags in three tabs) and a Log files
+dialog that lists a trail's files and opens one as its records. Serves the event workflows well;
+a trail's settings, its deliveries and its log files are three dialogs over a table, cramped
+for CloudWatch Logs and event selectors, and nothing shows a trail's whole configuration at a
+glance. Resembles today's console plus ACM's dialogs. About 6 new files.
+
+```
+CloudTrail > Event history
+Event history                                   [Follow from now]  [Pause]
+[Event name v] [CreateQueue        ] [Last hour v]  [Look up]
+[x] Errors only   [Reads and writes v]           Showing 3 of 50 loaded
++----------------------------------------------------------------------------+
+| v 10:02:14  CreateQueue   sqs.amazonaws.com    emulator     smoke-queue    |
+|   Called by IAMUser arn:aws:iam::000000000000:user/emulator  AKIA… [copy]  |
+|   Request  {"queueName": "smoke-queue"}                                    |
+|   Error    QueueAlreadyExists: A queue already exists with the same name   |
+|   Record   { "eventVersion": "1.08", ... }                     [Copy JSON] |
+| > 10:01:58  GetQueueUrl   sqs.amazonaws.com    emulator                    |
++----------------------------------------------------------------------------+
+```
+
+**B. Event history with an event's panel, and a trail's page (recommended).** Event history
+(`/cloudtrail/events`) keeps its table and gains the same filters, follow and red rows as A;
+choosing an event opens a panel at the side (`?event=<EventId>` in the URL, so a reload reopens
+it), as S3's object panel and SSM's parameter panel do: Summary (who, from where, error),
+Request, Response, Resources (links to their Slipwork consoles) and Record (JSON, copy). The
+table stays in view and keeps following while the panel is open. Trails (`/cloudtrail/trails`)
+keeps its list, lighter (status every 30 seconds, no folder walk), and each name opens the
+trail's page (`/cloudtrail/trails/$trail`) with AWS's sections, each with its own Edit: General
+(storage, validation, SNS, KMS, multi-region), Status (logging, start and stop, each
+delivery and its error), CloudWatch Logs, Events recorded (selectors, Insights read only),
+Log files, Tags; Start or Stop logging and Delete at the top. The left panel is unchanged:
+"Event history", "Trails". Serves every workflow: reading an event without losing the list
+or the follow, and a trail's configuration and deliveries in one place; a narrow window
+squeezes the panel. Resembles S3's objects page with its panel, and ACM's and RDS's detail pages.
+No new component (the panel is a plain aside, as S3's). About 13 new files.
+
+```
+CloudTrail > Event history                                   [Follow from now]
+[Event name v] [CreateQueue   ] [Last hour v] [Look up]  [x] Errors only
++-------------------------------------------+ +------------------------------+
+| Time      Event name   Source    User     | | CreateQueue            [x]   |
+| 10:02:14  CreateQueue  sqs       emulator | | Summary|Request|Response|Rec |
+| 10:01:58  GetQueueUrl  sqs       emulator | | Failed: QueueAlreadyExists   |
+| 10:01:40  PutObject    s3        emulator | | By IAMUser emulator          |
+|           (new) ...                       | |   key AKIA… [look up]        |
+|                                           | | From 127.0.0.1, aws-cli/2    |
+|                                           | | Resources                    |
+|                                           | |   smoke-queue -> SQS console |
+|                                           | | [Copy JSON]                  |
++-------------------------------------------+ +------------------------------+
+```
+
+```
+CloudTrail > Trails > smoke-trail
+smoke-trail          Logging            [Stop logging] [Delete]
+General                                                     [Edit]
+  Bucket smoke-bucket/audit · Multi-region yes · Validation on · SNS none
+Status
+  Started 10:00 · Latest delivery 10:05 (no error) · Digest 10:05
+CloudWatch Logs                                             [Edit]
+  Not delivering
+Events recorded                                             [Edit]
+  Management: all · Data: S3 smoke-bucket/ · Insights: none
+Log files                                         [2026-12-18 v]
+  10:05  000000000000_CloudTrail_us-east-1_…json.gz  12 records [Open] [S3]
+Tags                                                        [Add]
+  env = dev  [x]
+```
+
+**C. An event's own page, and a trail's page with tabs.** Event history as in B, but choosing
+an event opens its own page (`/cloudtrail/events/$event`, by event ID) with AWS's layout: event
+details, a Resources referenced table with links, and the record (JSON) below; the trail's page
+(`/cloudtrail/trails/$trail`) puts the sections in tabs: Details, Events recorded, Log files,
+Tags. The left panel is unchanged. Serves reading one event in depth, with room for long
+request and response documents; going back and forth between events is slow, and following
+stops while the person reads (the history's state lives in the URL, so it's restored on Back).
+Resembles AWS's own event page, and IAM's role page and RDS's database tabs. No new component
+(tabs exist). About 13 new files.
+
+```
+CloudTrail > Event history > CreateQueue
+CreateQueue                                    10:02:14 · Failed      [Copy JSON]
+Event details
+  Source sqs.amazonaws.com · User emulator · Key AKIA… · IP 127.0.0.1
+  Error QueueAlreadyExists: A queue already exists with the same name
+Resources referenced
+  AWS::SQS::Queue   smoke-queue     [Open in SQS]
+Event record
++--------------------------------------------------------------------------+
+| { "eventVersion": "1.08", "userIdentity": { ... }, ...                   |
++--------------------------------------------------------------------------+
+```
+
+**D. A capture page for one flow, beside today's pages.** Event history and Trails as in A,
+plus a third page, Capture (`/cloudtrail/capture`, "Capture" in the left panel): Start notes the
+moment, the person runs their flow, and the page shows every call since, oldest first with the
+newest at the bottom (as CloudWatch Logs' stream events tail), polling until Stop; beside it,
+"Actions used": the distinct `service:Action` pairs (from `eventSource` and `eventName`) with
+counts and failures, and "Copy as IAM policy" (trailscraper's idea: which permissions the code
+used). Serves watching a flow and writing a least-privilege policy for it very well; a second
+page for the same lookups, and a trail's settings stay cramped as in A. Mapping `eventSource` to
+an IAM prefix is mostly the host's first part, with known exceptions (`monitoring` is
+`cloudwatch`, `email` is `ses`), so the policy is a draft to check. Resembles CloudWatch Logs'
+`use-log-tail.ts` and the Lambda console's test run. Needs a word for this: "capture" would be
+a new domain term (ask first). About 9 new files.
+
+```
+CloudTrail > Capture                       Capturing since 10:01:30   [Stop]
++---------------------------------------------+ +---------------------------+
+| 10:01:31  CreateBucket    s3        ok      | | Actions used (5)          |
+| 10:01:32  PutObject       s3        ok      | |  s3:CreateBucket       1  |
+| 10:01:33  CreateQueue     sqs       ok      | |  s3:PutObject          2  |
+| 10:01:33  SendMessage     sqs       ok      | |  sqs:CreateQueue       1  |
+| 10:01:34  PutObject       s3        Denied  | |  sqs:SendMessage       1  |
+|                                  (polling)  | | [Copy as IAM policy]      |
++---------------------------------------------+ +---------------------------+
+```
+
+Recommended: **B**. It keeps both routes and the smoke test's steps, answers the top three use
+cases without leaving the list or stopping a follow (the S3 and SSM panels' pattern, already
+chosen for S3), and gives trails one page with AWS's sections, which use cases 4 and 5 need and
+three dialogs can't hold. D's capture and "Actions used" could come later as a panel tab or a
+page, once the probe shows the release records every service.
+
+### Needs permission
+
+- No new `@aws-sdk/client-*` package: `@aws-sdk/client-cloudtrail` and the `CloudTrail`
+  namespace in `src/engine/src/sdk.ts` already exist, as do S3's, SNS's, CloudWatch Logs',
+  IAM's and KMS's for the pickers.
+- No new npm dependency: gzip is unzipped with the browser's built-in `DecompressionStream`.
+- No new shadcn component for A, B or C (alert-dialog, dialog, tabs, select, switch, checkbox,
+  input, textarea, table and badge exist; the panel is a plain aside, as S3's and SSM's). D
+  needs none either.
+- No new protocol method for the recommended layout: it uses `s3.read` and
+  `resourceTypes.list`, which exist. Only if Andrew wants log files over 1 MiB read in place:
+  a `cloudtrail.readLogFile` method (bucket and key; unzips in the main process; not
+  `mainOnly`, not destructive).
+- No new ontology term for A, B or C: event, event history, trail, log file, event selector,
+  digest and Insights are CloudTrail's own words, as delete marker is S3's. D's "capture" would
+  be a new term.
 
 ### Decision
 
-<The layout chosen, any changes asked for, and the date. New terms or rules the ontology
-needed, and whether they were approved. The `@aws-sdk/client-*` package, and whether adding
-it was approved.>
+2026-12-18: Andrew approved the research. Layout: not chosen yet; waiting on Andrew.
+
+Open questions for Andrew:
+
+- Which layout: A, B (recommended), C or D?
+- Should Event history still open on `ReadOnly` = `false`, as AWS's console does, or on every
+  call, since reads such as `GetObject` are often what a local person looks for?
+- Log files over 1 MiB: link to the S3 console (no new method), or add `cloudtrail.readLogFile`?
+- May the CloudWatch Logs section offer "Create role" (an IAM role CloudTrail can assume, with a
+  policy for its log group), as Lambda's console creates a basic execution role?
+- Should the probe run before Build starts, since much of the event summary, the resource
+  links, the log files and CloudWatch Logs delivery wait on it?
 
 ## Build
 
