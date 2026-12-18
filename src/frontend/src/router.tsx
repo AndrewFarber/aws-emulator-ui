@@ -17,6 +17,7 @@ import { CloudFrontFunctionsPage } from "@/features/cloudfront-functions/functio
 import { KeyValueStorePage } from "@/features/cloudfront-functions/key-value-store-page"
 import { KeyValueStoresPage } from "@/features/cloudfront-functions/key-value-stores-page"
 import { EventHistoryPage } from "@/features/cloudtrail/event-history-page"
+import { TrailPage } from "@/features/cloudtrail/trail-page"
 import { TrailsPage } from "@/features/cloudtrail/trails-page"
 import { AlarmPage } from "@/features/cloudwatch/alarm-page"
 import { AlarmsPage } from "@/features/cloudwatch/alarms-page"
@@ -58,6 +59,7 @@ import { SentPage } from "@/features/ses/sent-page"
 import { TopicPage } from "@/features/sns/topic-page"
 import { TopicsPage } from "@/features/sns/topics-page"
 import { QueuePage } from "@/features/sqs/queue-page"
+import { queueSearch } from "@/features/sqs/queue-tabs"
 import { QueuesPage } from "@/features/sqs/queues-page"
 import { ParametersPage } from "@/features/ssm/parameters-page"
 import { IdentityPage } from "@/features/sts/identity-page"
@@ -68,6 +70,9 @@ import { VpcsPage } from "@/features/vpc/vpcs-page"
 import { IpSetsPage } from "@/features/waf/ip-sets-page"
 import { WebAclPage } from "@/features/waf/web-acl-page"
 import { WebAclsPage } from "@/features/waf/web-acls-page"
+import { type TracesSearch, tracesSearch } from "@/features/xray/filters"
+import { GroupsPage as XRayGroupsPage } from "@/features/xray/groups-page"
+import { SamplingRulesPage } from "@/features/xray/sampling-rules-page"
 import { TracePage } from "@/features/xray/trace-page"
 import { TracesPage } from "@/features/xray/traces-page"
 
@@ -156,9 +161,11 @@ const queuesRoute = createRoute({
   component: QueuesPage,
 })
 
+/** A queue's page: its tab (?tab=settings), Messages when unset or unknown. */
 const queueRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/sqs/$queue",
+  validateSearch: queueSearch,
   component: QueuePage,
 })
 
@@ -174,9 +181,20 @@ const topicRoute = createRoute({
   component: TopicPage,
 })
 
+/** The Secrets page's search, and whether it hides secrets scheduled for deletion. */
+export type SecretsSearch = { q?: string; scheduled?: "hide" }
+
 const secretsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/secretsmanager",
+  // Anything else means no search, and every secret shown.
+  validateSearch: (search: Record<string, unknown>): SecretsSearch => {
+    const q = text(search.q)
+    return {
+      ...(q ? { q } : {}),
+      ...(search.scheduled === "hide" ? { scheduled: "hide" as const } : {}),
+    }
+  },
   component: SecretsPage,
 })
 
@@ -186,14 +204,21 @@ const secretRoute = createRoute({
   component: SecretPage,
 })
 
-/** The parameter open beside the list, by its full name, if one is. */
-export type ParametersSearch = { name?: string }
+/**
+ * The path open in the list ("/app/dev/"; the root when unset), and the
+ * parameter open beside it, by its full name, if one is.
+ */
+export type ParametersSearch = { path?: string; name?: string }
 
 const parametersRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/ssm",
-  validateSearch: (search: Record<string, unknown>): ParametersSearch =>
-    typeof search.name === "string" && search.name !== "" ? { name: search.name } : {},
+  // Anything but a non-empty string means the root and no parameter.
+  validateSearch: (search: Record<string, unknown>): ParametersSearch => {
+    const path = text(search.path)
+    const name = text(search.name)
+    return { ...(path ? { path } : {}), ...(name ? { name } : {}) }
+  },
   component: ParametersPage,
 })
 
@@ -236,7 +261,22 @@ const logGroupRoute = createRoute({
 const tracesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/xray",
+  // The filter expression applied, the group, and when the list starts (?since=).
+  validateSearch: (search: Record<string, unknown>): TracesSearch => tracesSearch(search),
   component: TracesPage,
+})
+
+// Static paths, so they win over /xray/$trace (a trace ID always starts "1-").
+const xrayGroupsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/xray/groups",
+  component: XRayGroupsPage,
+})
+
+const samplingRulesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/xray/sampling-rules",
+  component: SamplingRulesPage,
 })
 
 const traceRoute = createRoute({
@@ -359,9 +399,14 @@ const ecrRepositoryRoute = createRoute({
   component: RepositoryPage,
 })
 
+/** The event open beside the event history, by its event ID, if one is. */
+export type CloudTrailEventsSearch = { event?: string }
+
 const cloudTrailEventsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/cloudtrail/events",
+  validateSearch: (search: Record<string, unknown>): CloudTrailEventsSearch =>
+    typeof search.event === "string" && search.event !== "" ? { event: search.event } : {},
   component: EventHistoryPage,
 })
 
@@ -369,6 +414,12 @@ const cloudTrailTrailsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/cloudtrail/trails",
   component: TrailsPage,
+})
+
+const cloudTrailTrailRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/cloudtrail/trails/$trail",
+  component: TrailPage,
 })
 
 const lambdaFunctionsRoute = createRoute({
@@ -564,6 +615,8 @@ const routeTree = rootRoute.addChildren([
   logGroupRoute,
   tracesRoute,
   traceRoute,
+  xrayGroupsRoute,
+  samplingRulesRoute,
   alarmsRoute,
   alarmRoute,
   metricsRoute,
@@ -585,6 +638,7 @@ const routeTree = rootRoute.addChildren([
   ecrRepositoryRoute,
   cloudTrailEventsRoute,
   cloudTrailTrailsRoute,
+  cloudTrailTrailRoute,
   lambdaFunctionsRoute,
   lambdaFunctionRoute,
   apisRoute,

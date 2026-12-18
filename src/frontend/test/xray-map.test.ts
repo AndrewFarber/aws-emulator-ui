@@ -59,7 +59,7 @@ test("a trace summary carries its users, its services once each, and its annotat
     ServiceIds: [{ Name: "checkout" }, { Name: "payments" }, { Name: "checkout" }, {}],
     Annotations: {
       zone: [{ AnnotationValue: { StringValue: "eu" } }],
-      cart_items: [{ AnnotationValue: { NumberValue: 3 } }, { AnnotationValue: {} }],
+      cart_items: [{ AnnotationValue: { NumberValue: 3 } }, {}],
       vip: [{ AnnotationValue: { BooleanValue: false } }],
     },
   }

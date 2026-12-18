@@ -65,6 +65,8 @@ export interface ServicePage {
     | "/eventbridge"
     | "/cloudwatchlogs"
     | "/xray"
+    | "/xray/groups"
+    | "/xray/sampling-rules"
     | "/cloudwatch/alarms"
     | "/cloudwatch/metrics"
     | "/route53"
@@ -140,7 +142,11 @@ export const serviceViews: ServiceView[] = [
     service: "xray",
     label: "X-Ray",
     icon: ActivityIcon,
-    pages: [{ label: "Traces", path: "/xray" }],
+    pages: [
+      { label: "Traces", path: "/xray" },
+      { label: "Groups", path: "/xray/groups" },
+      { label: "Sampling rules", path: "/xray/sampling-rules" },
+    ],
   },
   {
     service: "cloudwatch",
