@@ -2,6 +2,7 @@ import { useNavigate, useParams } from "@tanstack/react-router"
 
 import type { HostedZoneDetails } from "@/api/route53/client"
 import { useHostedZone } from "@/api/route53/queries"
+import { CopyButton } from "@/components/copy-button"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -76,13 +77,29 @@ function ZoneView({
 }
 
 function Details({ zone }: { zone: HostedZoneDetails }) {
-  const rows = [
-    { label: "Hosted zone ID", value: zone.id },
+  const rows: { label: string; value: React.ReactNode }[] = [
+    {
+      label: "Hosted zone ID",
+      value: (
+        <span className="inline-flex items-center gap-1">
+          <span className="font-mono text-xs">{zone.id}</span>
+          <CopyButton text={zone.id} what="hosted zone ID" />
+        </span>
+      ),
+    },
     { label: "Comment", value: zone.comment || "—" },
     { label: "Records", value: String(zone.recordCount) },
     {
       label: "Name servers",
-      value: zone.nameServers.length > 0 ? zone.nameServers.join("\n") : "—",
+      value:
+        zone.nameServers.length > 0 ? (
+          <span className="inline-flex items-start gap-1">
+            <span>{zone.nameServers.join("\n")}</span>
+            <CopyButton text={zone.nameServers.join("\n")} what="name servers" />
+          </span>
+        ) : (
+          "—"
+        ),
     },
   ]
   return (

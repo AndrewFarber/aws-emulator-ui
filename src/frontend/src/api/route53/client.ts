@@ -5,10 +5,9 @@ import { sdkCall } from "../client"
 import type { Jsonified, Route53 } from "../sdk"
 import { isApexDefault, toDnsAnswer, toHostedZone, toResourceRecord } from "./map"
 
-export { absoluteRecordName, decodeDnsName, isApexDefault, quoteTxtValue } from "./map"
+export { absoluteRecordName, decodeDnsName, isApexDefault, quoteTxtValue, recordTypes } from "./map"
 
-/** The record types the record form offers. */
-export const recordTypes = ["A", "AAAA", "CNAME", "TXT", "MX", "NS", "SRV", "CAA", "PTR"] as const
+import type { recordTypes } from "./map"
 
 export type RecordType = (typeof recordTypes)[number]
 
@@ -219,6 +218,30 @@ export const route53 = {
         },
       },
     ]),
+
+  /** Creates or replaces several records in one batch: all or nothing. */
+  upsertRecords: (instance: string, zone: string, records: RecordInput[]) =>
+    changeRecords(
+      instance,
+      zone,
+      records.map((record) => ({
+        Action: "UPSERT" as const,
+        ResourceRecordSet: {
+          Name: record.name,
+          Type: record.type,
+          TTL: record.ttl,
+          ResourceRecords: record.values.map((value) => ({ Value: value })),
+        },
+      })),
+    ),
+
+  /** Deletes several records in one batch: all or nothing. */
+  deleteRecords: (instance: string, zone: string, records: ResourceRecord[]) =>
+    changeRecords(
+      instance,
+      zone,
+      records.map((r) => ({ Action: "DELETE" as const, ResourceRecordSet: rawRecordSet(r) })),
+    ),
 
   /** Deletes a record; Route 53 needs it exactly as it is, values and TTL included. */
   deleteRecord: (instance: string, zone: string, record: ResourceRecord) =>

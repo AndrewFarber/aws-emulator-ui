@@ -1,6 +1,6 @@
 # Route 53 console (`route53`)
 
-Status: plan
+Status: done (iteration 2)
 Release: 1.0.1296 · Category: Networking & Content Delivery · Custom console: Hosted zones
 (`/route53`: name, visibility, record count, comment; create a public zone, delete one) and a
 hosted zone's page (`/route53/$zone`: details and name servers, records with add, edit and
@@ -297,7 +297,24 @@ Ideas ranked for a person running the emulator locally:
 
 ### Probe
 
-Not run yet: this session couldn't download the release (2026-12-18). Run it before the plan.
+Run 2026-12-19 on 1.0.1296 (the script below). Results:
+
+- **Zones:** CreateHostedZone returns `/hostedzone/` IDs, ChangeInfo and four name servers; a
+  repeated CallerReference is refused; the apex SOA and NS are there, the count includes them.
+  DeleteHostedZone refuses a zone with records (`HostedZoneNotEmpty`).
+- **Changes:** CREATE, UPSERT and DELETE across A, AAAA, CNAME, TXT, MX, SRV, CAA, HTTPS and a
+  wildcard; batches are all or nothing; GetChange moves PENDING to INSYNC within 2 seconds.
+  AWS's validation is there: an existing record, a CNAME beside another type or at the apex, a
+  bad IP, and a DELETE whose TTL or values differ are refused with `InvalidChangeBatch`.
+- **Listing:** sorted by reversed labels then type, the wildcard as `\052`, paging by
+  StartRecordName and Type.
+- **Aliases** (to a record in the zone, to a CloudFront distribution) and **routing policies**
+  (weighted, failover with a health check, multivalue) are accepted and listed whole.
+- **TestDNSAnswer** answers as DNS would: a value, a CNAME's target, a wildcard match, one
+  weighted value, `NXDOMAIN` for a missing name, `NOERROR` with no data for a wrong type.
+- **Health checks** round-trip (create, get, update, status, tags); their status never comes
+  from a real checker here. Private zones with a VPC, query logging and tags on zones work.
+- Change history and record protections aren't in awscli 2.36.31: not tried.
 
 What the probe should look for, from the model and AWS's docs:
 
@@ -641,34 +658,72 @@ rm -rf "$tmp"
 
 ## Plan
 
-Waiting on Andrew's sign-off of the research.
-
 ### Operations
 
-<The operations the console calls, by tier, each with the page that calls it. Out of scope,
-each with why.>
+- **Core:** ListHostedZones, GetHostedZone, CreateHostedZone, DeleteHostedZone (Hosted zones);
+  ListResourceRecordSets, ChangeResourceRecordSets (a zone's records); TestDNSAnswer.
+- **Common:** ChangeResourceRecordSets with several changes (delete several, import), aliases.
+- **Left out:** routing policy editing (shown, not edited), health checks, private zones with
+  VPCs, query logging, change history and record protections (not in the CLI the probe used),
+  traffic policies, DNSSEC (rare locally). All stay in the generic console.
 
 ### Workflows
 
-<Each as: the person wants to <goal>: <steps> (<operations>), on <page>.>
+- Find a record: filter by name, type or value (no new call).
+- See a record whole: an alias's target with the service it points at (from the target's zone
+  ID: CloudFront, API Gateway, S3 website, a load balancer, this zone), and routing columns
+  (set identifier, weight, failover, health check).
+- Add an alias record (A or AAAA) to a CloudFront distribution or a record of this zone.
+- Paste BIND lines, see the change batch, apply it; copy the zone as a BIND file.
+- Select several records and delete them; empty the zone (every record but SOA and NS).
+- Test a record from its row (TestDNSAnswer with its name and type).
+- Copy the zone ID, the name servers, a record's name.
 
 ### Layouts
 
-<2 to 5 options. Each: its pages and routes, the left panel's page labels, an ASCII sketch of
-the main page, which workflows it serves well and badly, the existing console it resembles,
-and its rough size. Mark the recommended one.>
+A. **Keep the list and the zone's page, extended (recommended).** `/route53` and
+   `/route53/$zone` stay (one page in the left panel). The records table gains the filter,
+   checkboxes, alias and routing columns, a Test button per row; Import and Export beside Add.
+
+```
+Route 53 / probe.example.com   Z0123… [copy]                 [Delete]
+Name servers ns-1… [copy]
+Records  [filter…] [type ▾]        [Export BIND] [Import] [Delete selected] [Add record]
+  ☐ www.probe.example.com  A      192.0.2.12            300   [Test][Edit][Delete]
+  ☐ cdn.probe.example.com  A      alias → CloudFront d111….cloudfront.net  [Test]
+  ☐ w.probe.example.com    A      192.0.2.41  weight 10 (blue)
+```
+
+B. **Tabs** (Records, Test, Details) on the zone's page. Moves the test away from the record it
+   tests, the opposite of idea 6.
 
 ### Decision
 
-<The layout chosen, any changes asked for, and the date. New terms or rules the ontology
-needed, and whether they were approved. The `@aws-sdk/client-*` package, and whether adding
-it was approved.>
+Layout A, Claude's call (delegated by Andrew, 2026-12-19). No new term; `@aws-sdk/client-route-53`
+was already a dev dependency.
 
 ## Build
 
-<Files added and changed, the smoke test's step, the checks run and their results, and what's
-left for the next iteration.>
+Built 2026-12-19, layout A.
+
+- `features/route53/zone-file.ts`: the zone as BIND lines (aliases as comments), BIND lines read
+  back (relative names, `@`, optional TTL and `IN`, values grouped by name and type), the service
+  an alias points at (CloudFront, this zone, API Gateway, a load balancer, an S3 website), a
+  record's routing policy in words, and the records filter. `recordTypes` moved to `map.ts` so
+  plain files can import it under Node.
+- `api/route53`: UPSERT and DELETE of several records in one batch.
+- `records-table.tsx`: filter by name or value and by type, checkboxes and Delete selected, Empty
+  zone (every record but SOA and NS, one batch), alias badges with their service, routing beside
+  the set identifier, a Test button per row (TestDNSAnswer, in a toast), copy a record's name,
+  Export BIND (to the clipboard) and Import (`import-records-dialog.tsx`, with the change shown
+  before it applies). `hosted-zone-page.tsx`: copy the zone ID and name servers.
+- Tests: `test/route53-zone-file.test.ts`. Smoke: import a BIND line, filter, test a row, and read
+  the exported BIND back from the clipboard.
+
+Left for the next iteration:
+
+- Creating and editing alias and routing records; health checks; private zones with a VPC.
 
 ## Iterations
 
-<One line per pass after the first: date, what changed, why.>
+- 2026-12-19: iteration 2 (layout A), after the probe. Claude's call (review delegated).

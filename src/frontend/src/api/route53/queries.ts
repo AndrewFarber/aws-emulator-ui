@@ -76,6 +76,24 @@ export function useDeleteRecord(instance: string, zone: string) {
   })
 }
 
+/** Deletes several records in one all-or-nothing batch. */
+export function useDeleteRecords(instance: string, zone: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (records: ResourceRecord[]) => route53.deleteRecords(instance, zone, records),
+    onSettled: () => qc.invalidateQueries({ queryKey: route53Keys.all(instance) }),
+  })
+}
+
+/** Creates or replaces several records (pasted BIND lines) in one all-or-nothing batch. */
+export function useUpsertRecords(instance: string, zone: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (records: RecordInput[]) => route53.upsertRecords(instance, zone, records),
+    onSettled: () => qc.invalidateQueries({ queryKey: route53Keys.all(instance) }),
+  })
+}
+
 /** Asks Route 53's DNS for a name and type in a zone; changes nothing. */
 export function useTestDnsAnswer(instance: string, zone: string) {
   return useMutation({

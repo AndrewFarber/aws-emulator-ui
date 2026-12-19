@@ -5,6 +5,9 @@
 import type { Jsonified, Route53 } from "../sdk"
 import type { DnsAnswer, HostedZone, ResourceRecord } from "./client"
 
+/** The record types the record form offers. */
+export const recordTypes = ["A", "AAAA", "CNAME", "TXT", "MX", "NS", "SRV", "CAA", "PTR"] as const
+
 /** The prefix Route 53 puts before a hosted zone's ID; the app's routes use the bare ID. */
 const hostedZonePrefix = "/hostedzone/"
 
