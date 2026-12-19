@@ -12,6 +12,9 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { errorMessage, formatFileSize } from "@/lib/format"
 import { formatMillis, retentionLabel } from "./format"
+import { GroupSettings } from "./group-settings"
+import { Insights } from "./insights"
+import { LiveTail } from "./live-tail"
 import { LogSearch } from "./log-search"
 import { LogStreams } from "./log-streams"
 import { RetentionSelect } from "./retention-select"
@@ -72,16 +75,28 @@ function LogGroupView({ instance, group }: { instance: string; group: string }) 
         />
       </div>
       <Details instance={instance} group={details.data} />
-      <Tabs defaultValue="streams">
+      <Tabs defaultValue="live">
         <TabsList aria-label="Log group views">
+          <TabsTrigger value="live">Live</TabsTrigger>
           <TabsTrigger value="streams">Log streams</TabsTrigger>
           <TabsTrigger value="search">Search</TabsTrigger>
+          <TabsTrigger value="insights">Insights</TabsTrigger>
+          <TabsTrigger value="settings">Settings</TabsTrigger>
         </TabsList>
+        <TabsContent value="live" className="pt-3">
+          <LiveTail instance={instance} group={group} />
+        </TabsContent>
         <TabsContent value="streams" className="pt-3">
           <LogStreams instance={instance} group={group} selected={stream} onSelect={setStream} />
         </TabsContent>
         <TabsContent value="search" className="pt-3">
           <LogSearch instance={instance} group={group} />
+        </TabsContent>
+        <TabsContent value="insights" className="pt-3">
+          <Insights instance={instance} group={group} />
+        </TabsContent>
+        <TabsContent value="settings" className="pt-3">
+          <GroupSettings instance={instance} group={details.data} />
         </TabsContent>
       </Tabs>
     </div>
@@ -91,6 +106,7 @@ function LogGroupView({ instance, group }: { instance: string; group: string }) 
 function Details({ instance, group }: { instance: string; group: LogGroup }) {
   const rows = [
     { label: "ARN", value: group.arn },
+    { label: "Deletion protection", value: group.deletionProtection ? "On" : "Off" },
     { label: "Created", value: formatMillis(group.created) },
     { label: "Stored", value: formatFileSize(group.storedBytes) },
   ]

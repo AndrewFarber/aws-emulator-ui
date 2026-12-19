@@ -1,6 +1,6 @@
 # CloudWatch Logs console (`cloudwatchlogs`)
 
-Status: plan
+Status: done (iteration 2)
 Release: 1.0.1296 · Category: Management & Governance · Custom console: Log groups
 (`/cloudwatchlogs`: filtered by a name prefix; create with a retention, delete) and a log group
 (`/cloudwatchlogs/$group`: ARN, created, stored, retention to change; Log streams with one
@@ -359,7 +359,25 @@ Ideas ranked for a person running the emulator locally:
 
 ### Probe
 
-Not run yet: this session couldn't download the release (2026-12-18). Run it before the plan.
+Run 2026-12-19 on 1.0.1296 (the script below). Results:
+
+- **Groups and streams** as AWS: errors for duplicates, bad names and missing groups; prefix or
+  substring pattern (not both); paging; ListLogGroups; retention (only AWS's values); tags at
+  create and through TagResource; deletion protection blocks DeleteLogGroup until turned off.
+- **PutLogEvents** refuses an out-of-order batch, and reports too-old, too-new and expired
+  (past the retention) events in `rejectedLogEventsInfo`; no sequence token needed.
+- **GetLogEvents** pages with forward and backward tokens that repeat at either end (what the
+  console's tail relies on); FilterLogEvents runs every pattern tried: terms, quoted phrases,
+  `?A ?B`, JSON selectors (`$.level`, `$.latency > 100`) and `%regex%`, across streams in time
+  order, with `limit` and `nextToken`.
+- **Logs Insights works:** StartQuery, GetQueryResults (Scheduled or Running, then Complete),
+  `fields`, `filter`, `stats … by bin()`, `parse`, `sort`, `limit`; `@ptr` and GetLogRecord;
+  `MalformedQueryException` at StartQuery; DescribeQueries; saved query definitions.
+  GetLogGroupFields lists `@timestamp`, `@message` and the JSON fields with percentages.
+- **Metric filters:** TestMetricFilter matches JSON and space-delimited patterns with extracted
+  values; PutMetricFilter, DescribeMetricFilters and the group's `metricFilterCount` work.
+- **Subscription filters** to Kinesis need a role and a reachable stream; not delivered here.
+  The probe's Lambda function couldn't be made (no zip tool), so Lambda's own logs weren't seen.
 
 What the probe should look for, from the model and AWS's docs:
 
@@ -726,34 +744,73 @@ rm -rf "$tmp"
 
 ## Plan
 
-Waiting on Andrew's sign-off of the research.
-
 ### Operations
 
-<The operations the console calls, by tier, each with the page that calls it. Out of scope,
-each with why.>
+- **Core:** DescribeLogGroups (prefix or substring), CreateLogGroup, DeleteLogGroup (Log groups);
+  DescribeLogStreams, GetLogEvents, FilterLogEvents, PutLogEvents (a group's page).
+- **Common:** StartQuery, GetQueryResults, GetLogGroupFields, GetLogRecord (Insights);
+  PutRetentionPolicy, DeleteRetentionPolicy, TagResource, UntagResource, ListTagsForResource,
+  PutLogGroupDeletionProtection, DescribeMetricFilters, TestMetricFilter (Settings).
+- **Left out:** subscription filters (not delivered here), Live Tail (a streaming operation the
+  engine refuses), saved query definitions, data protection, anomaly detection, exports (rare
+  locally or not usable). All stay in the generic console.
 
 ### Workflows
 
-<Each as: the person wants to <goal>: <steps> (<operations>), on <page>.>
+- Follow a whole group: every stream merged in time order, polled with FilterLogEvents from the
+  last event's time, the stream as a short label, a filter pattern, paused while scrolled up.
+- Read events: rows that expand JSON, copy the message, Lambda's START/END/REPORT dimmed.
+- Search: a pattern, a relative or absolute range, a stream; pattern help beside the box.
+- Query with Insights: a query prefilled with the 20 newest events, the group's fields to click
+  in, results as a table, a row's full record; the status while it runs.
+- Settings: retention, tags, deletion protection (a switch, since it blocks reset), metric
+  filters with Test pattern against sample lines.
+- Reset: find groups by a substring, pick several and delete them.
 
 ### Layouts
 
-<2 to 5 options. Each: its pages and routes, the left panel's page labels, an ASCII sketch of
-the main page, which workflows it serves well and badly, the existing console it resembles,
-and its rough size. Mark the recommended one.>
+A. **Tabs on a group's page (recommended).** `/cloudwatchlogs` and `/cloudwatchlogs/$group` with
+   tabs Live, Streams, Search, Insights, Settings; Write a log event stays in the header. Resembles
+   SQS's queue page and CloudTrail's event history.
+
+```
+CloudWatch Logs / /aws/lambda/orders                    [Write event] [Delete]
+[Live] [Streams] [Search] [Insights] [Settings]
+  pattern [ERROR      ]  ● following            stream  message
+  11:56:04  2026/12/19/[$LATEST]ab12  ▸ {"level":"ERROR","msg":"timed out"}
+  11:56:05  2026/12/19/[$LATEST]ab12    REPORT Duration: 12 ms …   (dimmed)
+```
+
+B. **Keep one page with Log streams and Search** and add Insights and Settings below. Long; the
+   whole-group follow has no natural place.
 
 ### Decision
 
-<The layout chosen, any changes asked for, and the date. New terms or rules the ontology
-needed, and whether they were approved. The `@aws-sdk/client-*` package, and whether adding
-it was approved.>
+Layout A, Claude's call (delegated by Andrew, 2026-12-19). No new term;
+`@aws-sdk/client-cloudwatch-logs` was already a dev dependency.
 
 ## Build
 
-<Files added and changed, the smoke test's step, the checks run and their results, and what's
-left for the next iteration.>
+Built 2026-12-19, layout A.
+
+- `features/cloudwatchlogs/group-events.ts`: events from every stream merged in time order (each
+  once, the newest kept), short stream labels, Lambda's own lines told apart, Insights results as a
+  table, the default query and ranges.
+- `api/cloudwatchlogs`: StartQuery, GetQueryResults, GetLogGroupFields, GetLogRecord, tags,
+  PutLogGroupDeletionProtection, DescribeMetricFilters, TestMetricFilter; the group list searches
+  by substring (`logGroupNamePattern`).
+- `log-group-page.tsx`: tabs Live (`live-tail.tsx`: the whole group followed from five minutes
+  back, a pattern, Lambda's lines dimmed), Log streams, Search, Insights (`insights.tsx`: a query,
+  the group's fields to add, a range, results polled while running, a row's record), Settings
+  (`group-settings.tsx`: deletion protection, tags, metric filters, a pattern tester).
+- Tests: `test/cloudwatchlogs-group-events.test.ts`, `cloudwatchlogs-map.test.ts`. Smoke: see the
+  written event on Live, find it with Insights, test a pattern.
+
+Left for the next iteration:
+
+- Picking several groups or streams to delete; JSON events as expandable rows; absolute search
+  ranges and "show around"; saved queries.
 
 ## Iterations
 
-<One line per pass after the first: date, what changed, why.>
+- 2026-12-19: iteration 2 (layout A), after the probe. Claude's call (review delegated).

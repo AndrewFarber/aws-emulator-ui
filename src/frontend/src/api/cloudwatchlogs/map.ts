@@ -19,6 +19,7 @@ export function toLogGroup(g: Jsonified<CloudWatchLogs.LogGroup>): LogGroup {
     retentionDays: g.retentionInDays ?? undefined,
     storedBytes: g.storedBytes ?? 0,
     created: g.creationTime ?? 0,
+    deletionProtection: g.deletionProtectionEnabled ?? false,
   }
 }
 

@@ -1,6 +1,7 @@
 // CloudWatch Logs: TanStack Query hooks for its console, and their query keys.
 
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import type { Pair } from "@/components/pairs"
 import { logs } from "./client"
 
 const logsKeys = {
@@ -15,11 +16,11 @@ const logsKeys = {
     ["cloudwatchlogs", instance, "group", group, "search", search] as const,
 }
 
-/** Log groups whose names begin with prefix; the last list stays shown while the next loads. */
+/** Log groups whose names contain text, any case; the last list stays shown while the next loads. */
 export function useLogGroups(instance: string, prefix: string) {
   return useQuery({
     queryKey: logsKeys.list(instance, prefix),
-    queryFn: () => logs.listLogGroups(instance, prefix),
+    queryFn: () => logs.listLogGroups(instance, prefix, true),
     placeholderData: (previous) => previous,
   })
 }
@@ -105,4 +106,62 @@ export function useWriteLogEvent(instance: string, group: string) {
     (event: { stream: string; newStream: boolean; message: string }) =>
       logs.writeLogEvent(instance, group, event),
   )
+}
+
+/** The fields a group's events have, for the Insights query. */
+export function useLogGroupFields(instance: string, group: string) {
+  return useQuery({
+    queryKey: [...logsKeys.group(instance, group), "fields"],
+    queryFn: () => logs.groupFields(instance, group),
+  })
+}
+
+/** A Logs Insights query's results; polled while it's Scheduled or Running. */
+export function useInsightsResults(instance: string, queryId: string | undefined) {
+  return useQuery({
+    queryKey: [...logsKeys.all(instance), "query", queryId ?? ""],
+    queryFn: () => logs.queryResults(instance, queryId ?? ""),
+    enabled: queryId !== undefined,
+    refetchInterval: (q) =>
+      q.state.data && ["Scheduled", "Running"].includes(q.state.data.status) ? 1_000 : false,
+  })
+}
+
+export function useLogGroupTags(instance: string, arn: string) {
+  return useQuery({
+    queryKey: [...logsKeys.all(instance), "tags", arn],
+    queryFn: () => logs.tags(instance, arn),
+  })
+}
+
+export function useSaveLogGroupTags(instance: string, arn: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ saved, next }: { saved: Pair[]; next: Pair[] }) =>
+      logs.saveTags(instance, arn, saved, next),
+    onSettled: () => qc.invalidateQueries({ queryKey: logsKeys.all(instance) }),
+  })
+}
+
+export function useSetDeletionProtection(instance: string, group: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (enabled: boolean) => logs.setDeletionProtection(instance, group, enabled),
+    onSettled: () => qc.invalidateQueries({ queryKey: logsKeys.all(instance) }),
+  })
+}
+
+export function useMetricFilters(instance: string, group: string) {
+  return useQuery({
+    queryKey: [...logsKeys.group(instance, group), "metric-filters"],
+    queryFn: () => logs.metricFilters(instance, group),
+  })
+}
+
+/** Tests a filter pattern against sample lines; changes nothing. */
+export function useTestPattern(instance: string) {
+  return useMutation({
+    mutationFn: ({ pattern, lines }: { pattern: string; lines: string[] }) =>
+      logs.testPattern(instance, pattern, lines),
+  })
 }

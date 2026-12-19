@@ -20,6 +20,7 @@ test("a log group's ARN is its own, not the one ending in :*", () => {
     storedBytes: 2048,
     arn: "arn:aws:logs:us-east-1:000000000000:log-group:/aws/lambda/orders:*",
     logGroupArn: "arn:aws:logs:us-east-1:000000000000:log-group:/aws/lambda/orders",
+    deletionProtectionEnabled: true,
   }
   assert.deepEqual(toLogGroup(group), {
     name: "/aws/lambda/orders",
@@ -27,6 +28,7 @@ test("a log group's ARN is its own, not the one ending in :*", () => {
     retentionDays: 14,
     storedBytes: 2048,
     created: 1765965600000,
+    deletionProtection: true,
   })
 })
 
@@ -38,6 +40,7 @@ test("a log group without logGroupArn or retention", () => {
     retentionDays: undefined,
     storedBytes: 0,
     created: 0,
+    deletionProtection: false,
   })
 })
 

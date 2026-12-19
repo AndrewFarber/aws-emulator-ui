@@ -135,8 +135,8 @@ function LogGroupTable({
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <Input
-        aria-label="Name begins with"
-        placeholder="Name begins with, e.g. /aws/lambda/"
+        aria-label="Name contains"
+        placeholder="Name contains, e.g. /aws/lambda/ or orders"
         autoComplete="off"
         spellCheck={false}
         value={prefix}

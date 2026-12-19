@@ -1,6 +1,7 @@
 // CloudWatch Logs: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console works with.
 
+import type { Pair } from "@/components/pairs"
 import { sdkCall } from "../client"
 import type { CloudWatchLogs, Jsonified } from "../sdk"
 import { toFoundLogEventPage, toLogEventPage, toLogGroup, toLogStream } from "./map"
@@ -19,6 +20,8 @@ export type LogGroup = {
   retentionDays?: number
   storedBytes: number
   created: number
+  /** Whether DeleteLogGroup is refused until it's turned off. */
+  deletionProtection: boolean
 }
 
 export type LogStream = {
@@ -51,8 +54,15 @@ type DescribeLogGroupsOutput = Jsonified<CloudWatchLogs.DescribeLogGroupsRespons
 type DescribeLogStreamsOutput = Jsonified<CloudWatchLogs.DescribeLogStreamsResponse>
 
 export const logs = {
-  /** Every log group whose name begins with prefix ("" for all), sorted by name. */
-  listLogGroups: async (instance: string, prefix: string): Promise<LogGroup[]> => {
+  /**
+   * Every log group whose name begins with prefix ("" for all), or with
+   * contains, whose name holds it anywhere (case-insensitive); sorted by name.
+   */
+  listLogGroups: async (
+    instance: string,
+    prefix: string,
+    contains = false,
+  ): Promise<LogGroup[]> => {
     const groups: LogGroup[] = []
     let token: string | undefined
     do {
@@ -60,7 +70,11 @@ export const logs = {
         CloudWatchLogs.DescribeLogGroupsRequest,
         CloudWatchLogs.DescribeLogGroupsResponse
       >(instance, "cloudwatchlogs", "DescribeLogGroups", {
-        ...(prefix ? { logGroupNamePrefix: prefix } : {}),
+        ...(prefix
+          ? contains
+            ? { logGroupNamePattern: prefix }
+            : { logGroupNamePrefix: prefix }
+          : {}),
         ...(token ? { nextToken: token } : {}),
       })
       for (const g of output.logGroups ?? []) {
@@ -198,6 +212,155 @@ export const logs = {
       ...(token ? { nextToken: token } : {}),
     })
     return toFoundLogEventPage(output)
+  },
+
+  /** Starts a Logs Insights query over groups and a time range (ms); resolves to its ID. */
+  startQuery: async (
+    instance: string,
+    groups: string[],
+    range: { start: number; end: number },
+    query: string,
+  ): Promise<string> => {
+    const output = await sdkCall<
+      CloudWatchLogs.StartQueryRequest,
+      CloudWatchLogs.StartQueryResponse
+    >(instance, "cloudwatchlogs", "StartQuery", {
+      logGroupNames: groups,
+      // Insights takes seconds.
+      startTime: Math.floor(range.start / 1000),
+      endTime: Math.ceil(range.end / 1000),
+      queryString: query,
+    })
+    return output.queryId ?? ""
+  },
+
+  /** A query's status and rows so far. */
+  queryResults: async (
+    instance: string,
+    queryId: string,
+  ): Promise<{
+    status: string
+    results: { field?: string; value?: string }[][]
+    matched?: number
+  }> => {
+    const output = await sdkCall<
+      CloudWatchLogs.GetQueryResultsRequest,
+      CloudWatchLogs.GetQueryResultsResponse
+    >(instance, "cloudwatchlogs", "GetQueryResults", { queryId })
+    return {
+      status: output.status ?? "",
+      results: output.results ?? [],
+      matched: output.statistics?.recordsMatched,
+    }
+  },
+
+  /** The fields a group's events have, with how often each appears. */
+  groupFields: async (
+    instance: string,
+    group: string,
+  ): Promise<{ name: string; percent: number }[]> => {
+    const output = await sdkCall<
+      CloudWatchLogs.GetLogGroupFieldsRequest,
+      CloudWatchLogs.GetLogGroupFieldsResponse
+    >(instance, "cloudwatchlogs", "GetLogGroupFields", { logGroupName: group })
+    return (output.logGroupFields ?? []).map((f) => ({
+      name: f.name ?? "",
+      percent: f.percent ?? 0,
+    }))
+  },
+
+  /** One event's every field, from a query row's @ptr. */
+  logRecord: async (instance: string, pointer: string): Promise<Record<string, string>> => {
+    const output = await sdkCall<
+      CloudWatchLogs.GetLogRecordRequest,
+      CloudWatchLogs.GetLogRecordResponse
+    >(instance, "cloudwatchlogs", "GetLogRecord", { logRecordPointer: pointer })
+    return output.logRecord ?? {}
+  },
+
+  /** A group's tags, by its ARN (without the ":*" some ARNs end in). */
+  tags: async (instance: string, arn: string): Promise<Pair[]> => {
+    const output = await sdkCall<
+      CloudWatchLogs.ListTagsForResourceRequest,
+      CloudWatchLogs.ListTagsForResourceResponse
+    >(instance, "cloudwatchlogs", "ListTagsForResource", { resourceArn: arn.replace(/:\*$/, "") })
+    return Object.entries(output.tags ?? {}).map(([key, value]) => ({ key, value }))
+  },
+
+  /** Replaces a group's tags: removes the keys that went, then sets the rest. */
+  saveTags: async (instance: string, arn: string, saved: Pair[], next: Pair[]) => {
+    const resourceArn = arn.replace(/:\*$/, "")
+    const kept = new Set(next.map((t) => t.key.trim()))
+    const removed = saved.map((t) => t.key).filter((k) => !kept.has(k))
+    if (removed.length > 0) {
+      await sdkCall<CloudWatchLogs.UntagResourceRequest, object>(
+        instance,
+        "cloudwatchlogs",
+        "UntagResource",
+        {
+          resourceArn,
+          tagKeys: removed,
+        },
+      )
+    }
+    if (next.length > 0) {
+      await sdkCall<CloudWatchLogs.TagResourceRequest, object>(
+        instance,
+        "cloudwatchlogs",
+        "TagResource",
+        {
+          resourceArn,
+          tags: Object.fromEntries(next.map((t) => [t.key.trim(), t.value])),
+        },
+      )
+    }
+  },
+
+  /** Turns deletion protection on or off: while on, DeleteLogGroup is refused. */
+  setDeletionProtection: (instance: string, group: string, enabled: boolean) =>
+    sdkCall<CloudWatchLogs.PutLogGroupDeletionProtectionRequest, object>(
+      instance,
+      "cloudwatchlogs",
+      "PutLogGroupDeletionProtection",
+      { logGroupIdentifier: group, deletionProtectionEnabled: enabled },
+    ),
+
+  /** A group's metric filters: their patterns and the metrics they feed. */
+  metricFilters: async (
+    instance: string,
+    group: string,
+  ): Promise<{ name: string; pattern: string; metrics: string[] }[]> => {
+    const output = await sdkCall<
+      CloudWatchLogs.DescribeMetricFiltersRequest,
+      CloudWatchLogs.DescribeMetricFiltersResponse
+    >(instance, "cloudwatchlogs", "DescribeMetricFilters", { logGroupName: group })
+    return (output.metricFilters ?? []).map((f) => ({
+      name: f.filterName ?? "",
+      pattern: f.filterPattern ?? "",
+      metrics: (f.metricTransformations ?? []).map(
+        (t) => `${t.metricNamespace ?? ""}/${t.metricName ?? ""}`,
+      ),
+    }))
+  },
+
+  /** Which sample lines a filter pattern matches, with the values it extracts. */
+  testPattern: async (
+    instance: string,
+    pattern: string,
+    lines: string[],
+  ): Promise<{ line: number; message: string; extracted: Record<string, string> }[]> => {
+    const output = await sdkCall<
+      CloudWatchLogs.TestMetricFilterRequest,
+      CloudWatchLogs.TestMetricFilterResponse
+    >(instance, "cloudwatchlogs", "TestMetricFilter", {
+      filterPattern: pattern,
+      logEventMessages: lines,
+    })
+    return (output.matches ?? []).map((m) => ({
+      line: m.eventNumber ?? 0,
+      message: m.eventMessage ?? "",
+      extracted: m.extractedValues ?? {},
+    }))
   },
 
   /** Writes one event, timestamped now, creating the stream first when it's new. */

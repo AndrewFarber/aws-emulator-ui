@@ -1032,7 +1032,9 @@ await receivedList
   .first()
   .waitFor()
 
-console.log("CloudWatch Logs: create a group named with slashes, write an event, see it")
+console.log(
+  "CloudWatch Logs: a group named with slashes, an event followed live, queried, a pattern tested",
+)
 await mainNav.getByRole("button", { name: "CloudWatch Logs", exact: true }).click()
 await window.getByRole("heading", { name: "Log groups" }).waitFor()
 await window.getByRole("button", { name: "Create log group" }).click()
@@ -1043,8 +1045,22 @@ await window.getByRole("button", { name: "Write a log event" }).click()
 await window.getByLabel("New stream name").fill("smoke-stream")
 await window.getByLabel("Message", { exact: true }).fill("hello from the logs smoke test")
 await window.getByRole("dialog").getByRole("button", { name: "Write", exact: true }).click()
-await window.getByText("hello from the logs smoke test").waitFor()
+// Live follows every stream of the group.
+await window
+  .getByRole("log", { name: "Following /smoke/app" })
+  .getByText("hello from the logs smoke test")
+  .waitFor()
 await shot("15-logs")
+await window.getByRole("tab", { name: "Insights" }).click()
+await window.getByRole("button", { name: "Run query" }).click()
+await window
+  .getByRole("table", { name: "Query results" })
+  .getByText("hello from the logs smoke test")
+  .waitFor()
+await shot("15-logs-insights")
+await window.getByRole("tab", { name: "Settings" }).click()
+await window.getByRole("button", { name: "Test pattern" }).click()
+await window.getByText(/^Matches line 1/).waitFor()
 
 console.log("CloudWatch: an alarm notifies smoke-topic; set it to ALARM, see it reach the queue")
 await mainNav.getByRole("button", { name: "CloudWatch", exact: true }).click()

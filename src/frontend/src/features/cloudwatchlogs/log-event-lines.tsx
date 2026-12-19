@@ -3,7 +3,14 @@ import { useLayoutEffect, useRef } from "react"
 import { formatEventTime } from "./format"
 
 /** One line to show: an event's time, its stream when it matters, and its message. */
-export type EventLine = { key: string; timestamp: number; stream?: string; message: string }
+export type EventLine = {
+  key: string
+  timestamp: number
+  stream?: string
+  message: string
+  /** Shown faintly: a line from the platform (Lambda's START, END, REPORT), not the code. */
+  dim?: boolean
+}
 
 /**
  * Log events in the look of an instance's own log: oldest at the top, newest
@@ -58,7 +65,14 @@ export function LogEventLines({
         <p className="text-muted-foreground">{empty}</p>
       ) : (
         lines.map((line) => (
-          <div key={line.key} className="whitespace-pre-wrap break-all">
+          <div
+            key={line.key}
+            className={
+              line.dim
+                ? "whitespace-pre-wrap break-all opacity-50"
+                : "whitespace-pre-wrap break-all"
+            }
+          >
             <span className="text-muted-foreground">{formatEventTime(line.timestamp)} </span>
             {line.stream && <span className="text-sky-600 dark:text-sky-400">{line.stream} </span>}
             {/* Lambda ends each message with a newline; the line break is enough. */}
