@@ -1,8 +1,11 @@
+import { useQuery } from "@tanstack/react-query"
 import { SendIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { PutEventsEntry } from "@/api/eventbridge/client"
-import { usePutEvent } from "@/api/eventbridge/queries"
+import { eventBridge, type Rule } from "@/api/eventbridge/client"
+import { usePutEvent, useRules, useRuleTargets } from "@/api/eventbridge/queries"
+import { useCallerIdentity } from "@/api/sts/queries"
+import { useInstanceChoice } from "@/components/instance-provider"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -18,6 +21,7 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
+import { type DraftEvent, envelope } from "./events"
 import { jsonObjectError } from "./json"
 
 /** A first event that the default rule pattern, {"source": ["my.app"]}, matches. */
@@ -42,13 +46,15 @@ export function PutEventsDialog({ instance, bus }: { instance: string; bus: stri
 
   const detailError = jsonObjectError(detail)
 
+  // The event put last, as sent, to say which rules matched it.
+  const [sent, setSent] = useState<{ draft: DraftEvent; at: Date }>()
+
   function onOpenChange(next: boolean) {
     setOpen(next)
+    // The event stays, to put again; only the last result goes.
     if (!next) {
-      setSource(defaultSource)
-      setDetailType(defaultDetailType)
-      setDetail(defaultDetail)
       setOutcome(undefined)
+      setSent(undefined)
       putEvent.reset()
     }
   }
@@ -56,17 +62,16 @@ export function PutEventsDialog({ instance, bus }: { instance: string; bus: stri
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     setOutcome(undefined)
+    setSent(undefined)
+    const draft = { source: source.trim(), detailType: detailType.trim(), detail }
     let result: Outcome
     try {
-      result = await putEvent.mutateAsync({
-        source: source.trim(),
-        detailType: detailType.trim(),
-        detail,
-      })
+      result = await putEvent.mutateAsync(draft)
     } catch {
       return // shown under the form
     }
     setOutcome(result)
+    setSent({ draft, at: new Date() })
     if (result.failedCount === 0) {
       toast.success("Put an event")
     }
@@ -126,9 +131,18 @@ export function PutEventsDialog({ instance, bus }: { instance: string; bus: stri
           </Field>
           {putEvent.isError && <FieldError>{errorMessage(putEvent.error)}</FieldError>}
           {outcome && <OutcomeView outcome={outcome} />}
+          {outcome?.entries[0]?.eventId && sent && (
+            <WhereItWent
+              instance={instance}
+              bus={bus}
+              event={sent.draft}
+              eventId={outcome.entries[0].eventId}
+              at={sent.at}
+            />
+          )}
           <DialogFooter>
             <Button type="submit" disabled={!ready || putEvent.isPending}>
-              {putEvent.isPending ? "Putting…" : "Put event"}
+              {putEvent.isPending ? "Putting…" : outcome ? "Put again" : "Put event"}
             </Button>
           </DialogFooter>
         </form>
@@ -148,8 +162,7 @@ function OutcomeView({ outcome }: { outcome: Outcome }) {
           <li key={i}>
             {entry.eventId ? (
               <>
-                Event <span className="font-mono text-xs">{entry.eventId}</span>. Matching rules
-                have sent it to their targets.
+                Event <span className="font-mono text-xs">{entry.eventId}</span>.
               </>
             ) : (
               <span className="text-destructive">
@@ -160,5 +173,73 @@ function OutcomeView({ outcome }: { outcome: Outcome }) {
         ))}
       </ul>
     </div>
+  )
+}
+
+/** Each rule of the bus with whether its pattern matched the event put, asked of the instance. */
+function WhereItWent({
+  instance,
+  bus,
+  event,
+  eventId,
+  at,
+}: {
+  instance: string
+  bus: string
+  event: DraftEvent
+  eventId: string
+  at: Date
+}) {
+  const rules = useRules(instance, bus)
+  const identity = useCallerIdentity(instance)
+  const { current } = useInstanceChoice()
+  if (!rules.data || !identity.data) return null
+  const place = { account: identity.data.account, region: current?.region ?? "us-east-1" }
+  const whole = JSON.stringify(envelope(event, place, eventId, at))
+  const patterned = rules.data.filter((r) => r.eventPattern)
+  return (
+    <section role="status" aria-label="Where it went" className="flex flex-col gap-1 text-sm">
+      {patterned.length === 0 && (
+        <p className="text-muted-foreground">No rule on {bus} has a pattern: nothing got it.</p>
+      )}
+      <ul className="flex flex-col gap-1">
+        {patterned.map((rule) => (
+          <RuleMatch key={rule.name} instance={instance} bus={bus} rule={rule} event={whole} />
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function RuleMatch({
+  instance,
+  bus,
+  rule,
+  event,
+}: {
+  instance: string
+  bus: string
+  rule: Rule
+  event: string
+}) {
+  const match = useQuery({
+    queryKey: ["eventbridge", instance, "match", rule.name, event],
+    queryFn: () => eventBridge.testEventPattern(instance, rule.eventPattern ?? "", event),
+  })
+  const targets = useRuleTargets(instance, bus, rule.name)
+  let outcome: string
+  if (match.isError) outcome = `can't tell: ${errorMessage(match.error)}`
+  else if (match.data === undefined) outcome = "…"
+  else if (!match.data) outcome = "didn't match"
+  else if (!rule.enabled) outcome = "matched, but the rule is disabled"
+  else {
+    const names = (targets.data ?? []).map((t) => t.arn.slice(t.arn.lastIndexOf(":") + 1))
+    outcome =
+      names.length > 0 ? `matched: sent to ${names.join(", ")}` : "matched, but it has no targets"
+  }
+  return (
+    <li>
+      <span className="font-medium">{rule.name}</span> {outcome}
+    </li>
   )
 }

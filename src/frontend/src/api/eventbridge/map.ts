@@ -2,7 +2,7 @@
 // works with. Plain functions, no React, so `just test-web` tests them under plain Node.
 
 import type { EventBridge, Jsonified } from "../sdk"
-import type { EventBus, PutEventsEntry, Rule, RuleTarget } from "./client"
+import type { Archive, EventBus, PutEventsEntry, Rule, RuleTarget } from "./client"
 
 /**
  * A target ID from the resource's name, the last part of its ARN. IDs allow
@@ -33,7 +33,34 @@ export function toRule(r: Jsonified<EventBridge.Rule>): Rule {
 
 /** One of a rule's targets, as ListTargetsByRule lists it. */
 export function toRuleTarget(t: Jsonified<EventBridge.Target>): RuleTarget {
-  return { id: t.Id ?? "", arn: t.Arn ?? "" }
+  return {
+    id: t.Id ?? "",
+    arn: t.Arn ?? "",
+    settings: {
+      input: t.Input ?? undefined,
+      inputPath: t.InputPath ?? undefined,
+      inputTransformer: t.InputTransformer
+        ? {
+            paths: t.InputTransformer.InputPathsMap ?? undefined,
+            template: t.InputTransformer.InputTemplate ?? "",
+          }
+        : undefined,
+      maxAttempts: t.RetryPolicy?.MaximumRetryAttempts ?? undefined,
+      maxAgeSeconds: t.RetryPolicy?.MaximumEventAgeInSeconds ?? undefined,
+      deadLetterArn: t.DeadLetterConfig?.Arn ?? undefined,
+      messageGroupId: t.SqsParameters?.MessageGroupId ?? undefined,
+    },
+  }
+}
+
+/** One archive, as ListArchives lists it. */
+export function toArchive(a: Jsonified<EventBridge.Archive>): Archive {
+  return {
+    name: a.ArchiveName ?? "",
+    state: a.State ?? "",
+    eventCount: a.EventCount ?? 0,
+    retentionDays: a.RetentionDays ?? undefined,
+  }
 }
 
 /** PutEvents' outcome: how many events it refused, and each event's ID or error. */

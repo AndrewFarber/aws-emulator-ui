@@ -1,9 +1,10 @@
 // EventBridge: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console works with.
 
+import type { TargetSettings } from "@/features/eventbridge/events"
 import { type PolicyDocument, sdkCall } from "../client"
 import type { EventBridge, SNS, SQS } from "../sdk"
-import { toEventBus, toPutEventsResult, toRule, toRuleTarget } from "./map"
+import { toArchive, toEventBus, toPutEventsResult, toRule, toRuleTarget } from "./map"
 
 export { targetId } from "./map"
 
@@ -23,8 +24,20 @@ export type Rule = {
   scheduleExpression?: string
 }
 
-/** One of a rule's targets (EventBridge's term): where matching events go. */
-export type RuleTarget = { id: string; arn: string }
+/** One of a rule's targets (EventBridge's term): where matching events go, and how. */
+export type RuleTarget = { id: string; arn: string; settings?: TargetSettings }
+
+/** An archive of a bus's events, and how many it holds. */
+export type Archive = {
+  name: string
+  state: string
+  eventCount: number
+  retentionDays?: number
+  pattern?: string
+}
+
+/** A replay of an archive: its state while it runs, and when it ended. */
+export type Replay = { name: string; state: string; reason?: string; endedAt?: string }
 
 /** One event's outcome in PutEvents: its ID, or why it wasn't accepted. */
 export type PutEventsEntry = { eventId?: string; errorCode?: string; errorMessage?: string }
@@ -88,7 +101,14 @@ export const eventBridge = {
   putRule: (
     instance: string,
     bus: string,
-    rule: { name: string; description: string; eventPattern?: string; scheduleExpression?: string },
+    rule: {
+      name: string
+      description: string
+      eventPattern?: string
+      scheduleExpression?: string
+      /** Kept as it is when a rule's pattern is edited; a new rule is enabled. */
+      enabled?: boolean
+    },
   ) =>
     sdkCall<EventBridge.PutRuleRequest, EventBridge.PutRuleResponse>(
       instance,
@@ -97,7 +117,7 @@ export const eventBridge = {
       {
         Name: rule.name,
         EventBusName: bus,
-        State: "ENABLED",
+        State: rule.enabled === false ? "DISABLED" : "ENABLED",
         ...(rule.description ? { Description: rule.description } : {}),
         ...(rule.eventPattern ? { EventPattern: rule.eventPattern } : {}),
         ...(rule.scheduleExpression ? { ScheduleExpression: rule.scheduleExpression } : {}),
@@ -115,6 +135,89 @@ export const eventBridge = {
       Name: name,
       EventBusName: bus,
     }),
+
+  /** Whether an event (the whole envelope, as JSON) matches a pattern, as EventBridge decides. */
+  testEventPattern: async (instance: string, pattern: string, event: string): Promise<boolean> => {
+    const output = await sdkCall<
+      EventBridge.TestEventPatternRequest,
+      EventBridge.TestEventPatternResponse
+    >(instance, "eventbridge", "TestEventPattern", { EventPattern: pattern, Event: event })
+    return output.Result ?? false
+  },
+
+  /** Changes a bus's description. */
+  updateBusDescription: (instance: string, bus: string, description: string) =>
+    sdkCall<EventBridge.UpdateEventBusRequest, EventBridge.UpdateEventBusResponse>(
+      instance,
+      "eventbridge",
+      "UpdateEventBus",
+      { Name: bus, Description: description },
+    ),
+
+  /** The archives of a bus's events. */
+  listArchives: async (instance: string, busArn: string): Promise<Archive[]> => {
+    const output = await sdkCall<EventBridge.ListArchivesRequest, EventBridge.ListArchivesResponse>(
+      instance,
+      "eventbridge",
+      "ListArchives",
+      { EventSourceArn: busArn },
+    )
+    return (output.Archives ?? []).map(toArchive)
+  },
+
+  /** Archives a bus's events, those a pattern matches or every one. */
+  createArchive: (
+    instance: string,
+    busArn: string,
+    archive: { name: string; pattern?: string; retentionDays?: number },
+  ) =>
+    sdkCall<EventBridge.CreateArchiveRequest, EventBridge.CreateArchiveResponse>(
+      instance,
+      "eventbridge",
+      "CreateArchive",
+      {
+        ArchiveName: archive.name,
+        EventSourceArn: busArn,
+        ...(archive.pattern ? { EventPattern: archive.pattern } : {}),
+        ...(archive.retentionDays ? { RetentionDays: archive.retentionDays } : {}),
+      },
+    ),
+
+  deleteArchive: (instance: string, name: string) =>
+    sdkCall<EventBridge.DeleteArchiveRequest, object>(instance, "eventbridge", "DeleteArchive", {
+      ArchiveName: name,
+    }),
+
+  /** Sends an archive's events from a time window to the bus again. */
+  startReplay: (
+    instance: string,
+    replay: { name: string; archiveArn: string; busArn: string; start: Date; end: Date },
+  ) =>
+    sdkCall<EventBridge.StartReplayRequest, EventBridge.StartReplayResponse>(
+      instance,
+      "eventbridge",
+      "StartReplay",
+      {
+        ReplayName: replay.name,
+        EventSourceArn: replay.archiveArn,
+        EventStartTime: replay.start.toISOString(),
+        EventEndTime: replay.end.toISOString(),
+        Destination: { Arn: replay.busArn },
+      },
+    ),
+
+  describeReplay: async (instance: string, name: string): Promise<Replay> => {
+    const output = await sdkCall<
+      EventBridge.DescribeReplayRequest,
+      EventBridge.DescribeReplayResponse
+    >(instance, "eventbridge", "DescribeReplay", { ReplayName: name })
+    return {
+      name: output.ReplayName ?? name,
+      state: output.State ?? "",
+      reason: output.StateReason ?? undefined,
+      endedAt: output.ReplayEndTime ?? undefined,
+    }
+  },
 
   /** Deletes a rule; EventBridge refuses while it still has targets. */
   deleteRule: (instance: string, bus: string, name: string) =>

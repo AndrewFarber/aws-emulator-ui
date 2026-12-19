@@ -19,6 +19,7 @@ import {
 } from "@/api/eventbridge/queries"
 import { topicName } from "@/api/sns/client"
 import { ConfirmButton } from "@/components/confirm-button"
+import { CopyButton } from "@/components/copy-button"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -37,8 +38,11 @@ import {
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
 import { AddTargetDialog } from "./add-target-dialog"
+import { Archives } from "./archives"
 import { CreateRuleDialog } from "./create-rule-dialog"
+import { deliveryOf, inputOf } from "./events"
 import { PutEventsDialog } from "./put-events-dialog"
+import { RulePattern } from "./rule-pattern"
 
 /** One event bus: its rules, each rule's targets, and putting events on it. */
 export function BusPage() {
@@ -94,6 +98,7 @@ function BusView({ instance, bus }: { instance: string; bus: string }) {
     <div className="flex flex-col gap-4">
       <Header instance={instance} bus={details} />
       <Rules instance={instance} bus={bus} />
+      <Archives instance={instance} bus={details} />
     </div>
   )
 }
@@ -105,7 +110,10 @@ function Header({ instance, bus }: { instance: string; bus: EventBus }) {
         <h1 id="bus-title" className="font-heading text-lg font-medium">
           {bus.name}
         </h1>
-        <p className="truncate font-mono text-xs text-muted-foreground">{bus.arn}</p>
+        <div className="flex min-w-0 items-center gap-1">
+          <p className="truncate font-mono text-xs text-muted-foreground">{bus.arn}</p>
+          <CopyButton text={bus.arn} what="bus's ARN" />
+        </div>
         {bus.description && <p className="text-sm text-muted-foreground">{bus.description}</p>}
       </div>
       <div className="flex gap-2">
@@ -183,7 +191,7 @@ function Rules({ instance, bus }: { instance: string; bus: string }) {
                     variant="ghost"
                     size="icon-sm"
                     aria-expanded={isOpen}
-                    aria-label={`${isOpen ? "Hide" : "Show"} the targets of rule ${rule.name}`}
+                    aria-label={`${isOpen ? "Hide" : "Show"} rule ${rule.name}`}
                     onClick={() => setOpened(isOpen ? undefined : rule.name)}
                   >
                     {isOpen ? <ChevronDownIcon /> : <ChevronRightIcon />}
@@ -217,7 +225,8 @@ function Rules({ instance, bus }: { instance: string; bus: string }) {
               </TableRow>
               {isOpen && (
                 <TableRow>
-                  <TableCell colSpan={ruleColumns} className="bg-muted/30">
+                  <TableCell colSpan={ruleColumns} className="bg-muted/30 whitespace-normal">
+                    <RulePattern instance={instance} bus={bus} rule={rule} />
                     <Targets instance={instance} bus={bus} rule={rule} />
                   </TableCell>
                 </TableRow>
@@ -309,6 +318,8 @@ function Targets({ instance, bus, rule }: { instance: string; bus: string; rule:
             <TableRow>
               <TableHead>ID</TableHead>
               <TableHead>ARN</TableHead>
+              <TableHead>Sends</TableHead>
+              <TableHead>Delivery</TableHead>
               <TableHead className="w-12">
                 <span className="sr-only">Actions</span>
               </TableHead>
@@ -320,6 +331,12 @@ function Targets({ instance, bus, rule }: { instance: string; bus: string; rule:
                 <TableCell className="font-mono text-xs">{t.id}</TableCell>
                 <TableCell>
                   <TargetArn arn={t.arn} />
+                </TableCell>
+                <TableCell className="max-w-64 font-mono text-xs break-all">
+                  {t.settings ? inputOf(t.settings) : "—"}
+                </TableCell>
+                <TableCell className="text-xs">
+                  {(t.settings && deliveryOf(t.settings)) ?? "defaults"}
                 </TableCell>
                 <TableCell>
                   <RemoveTargetButton instance={instance} bus={bus} rule={rule.name} target={t} />

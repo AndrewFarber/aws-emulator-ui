@@ -67,7 +67,7 @@ test("a scheduled, disabled rule missing its description", () => {
   })
 })
 
-test("a target keeps its ID and ARN", () => {
+test("a target keeps its ID, ARN, input and delivery settings", () => {
   const target: Jsonified<EventBridge.Target> = {
     Id: "orders",
     Arn: "arn:aws:sqs:us-east-1:000000000000:orders",
@@ -75,7 +75,28 @@ test("a target keeps its ID and ARN", () => {
   assert.deepEqual(toRuleTarget(target), {
     id: "orders",
     arn: "arn:aws:sqs:us-east-1:000000000000:orders",
+    settings: {
+      input: undefined,
+      inputPath: undefined,
+      inputTransformer: undefined,
+      maxAttempts: undefined,
+      maxAgeSeconds: undefined,
+      deadLetterArn: undefined,
+      messageGroupId: undefined,
+    },
   })
+  const full = toRuleTarget({
+    ...target,
+    InputTransformer: { InputPathsMap: { o: "$.detail.order" }, InputTemplate: '{"order": <o>}' },
+    RetryPolicy: { MaximumRetryAttempts: 2, MaximumEventAgeInSeconds: 600 },
+    DeadLetterConfig: { Arn: "arn:aws:sqs:us-east-1:000000000000:orders-dlq" },
+  })
+  assert.deepEqual(full.settings?.inputTransformer, {
+    paths: { o: "$.detail.order" },
+    template: '{"order": <o>}',
+  })
+  assert.equal(full.settings?.maxAttempts, 2)
+  assert.equal(full.settings?.deadLetterArn, "arn:aws:sqs:us-east-1:000000000000:orders-dlq")
 })
 
 test("PutEvents' outcome lists each event's ID or error", () => {

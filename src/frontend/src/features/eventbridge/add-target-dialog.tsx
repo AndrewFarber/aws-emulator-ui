@@ -1,8 +1,8 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { Rule } from "@/api/eventbridge/client"
 import { useAddQueueTarget, useAddTarget, useAddTopicTarget } from "@/api/eventbridge/queries"
+import { useFunctions } from "@/api/lambda/queries"
 import { useTopics } from "@/api/sns/queries"
 import { useQueues } from "@/api/sqs/queries"
 import { Button } from "@/components/ui/button"
@@ -32,6 +32,7 @@ import { errorMessage } from "@/lib/format"
 const destinations = [
   { value: "sqs", label: "SQS queue" },
   { value: "sns", label: "SNS topic" },
+  { value: "lambda", label: "Lambda function" },
   { value: "arn", label: "Any ARN" },
 ] as const
 
@@ -82,6 +83,7 @@ export function AddTargetDialog({
   const readiness: Record<Destination, boolean> = {
     sqs: queueUrl !== "",
     sns: topicArn !== "",
+    lambda: arn !== "",
     arn: arn.trim() !== "",
   }
   const ready = readiness[destination]
@@ -154,6 +156,9 @@ export function AddTargetDialog({
               allow={allow}
               onAllow={setAllow}
             />
+          )}
+          {destination === "lambda" && (
+            <FunctionField instance={instance} arn={arn} onArn={setArn} />
           )}
           {destination === "arn" && (
             <Field>
@@ -282,5 +287,46 @@ function TopicFields(props: {
         </span>
       </div>
     </>
+  )
+}
+
+/** Picks one of the instance's Lambda functions, by its ARN. */
+function FunctionField({
+  instance,
+  arn,
+  onArn,
+}: {
+  instance: string
+  arn: string
+  onArn: (arn: string) => void
+}) {
+  const functions = useFunctions(instance)
+  const all = functions.data ?? []
+  return (
+    <Field>
+      <FieldLabel>Function</FieldLabel>
+      <Select
+        value={arn || null}
+        placeholder="Pick a function"
+        onValueChange={(next) => onArn((next as string | null) ?? "")}
+      >
+        <SelectTrigger aria-label="Function" className="w-full" disabled={all.length === 0}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {all.map((fn) => (
+            <SelectItem key={fn.arn} value={fn.arn} label={fn.name}>
+              {fn.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <FieldDescription>
+        {functions.isSuccess && all.length === 0
+          ? `No functions in ${instance}; create one on the Lambda page.`
+          : "The function gets the whole event as its input."}
+      </FieldDescription>
+      {functions.isError && <FieldError>{errorMessage(functions.error)}</FieldError>}
+    </Field>
   )
 }

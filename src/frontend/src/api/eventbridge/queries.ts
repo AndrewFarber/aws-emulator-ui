@@ -62,6 +62,7 @@ export function usePutRule(instance: string, bus: string) {
       description: string
       eventPattern?: string
       scheduleExpression?: string
+      enabled?: boolean
     }) => eventBridge.putRule(instance, bus, rule),
   )
 }
@@ -136,5 +137,71 @@ export function usePutEvent(instance: string, bus: string) {
     mutationFn: (event: { source: string; detailType: string; detail: string }) =>
       eventBridge.putEvent(instance, bus, event),
     onSettled: () => qc.invalidateQueries({ queryKey: ["sqs", instance] }),
+  })
+}
+
+/** Whether an event matches a pattern; asks the instance, changes nothing. */
+export function useTestEventPattern(instance: string) {
+  return useMutation({
+    mutationFn: ({ pattern, event }: { pattern: string; event: string }) =>
+      eventBridge.testEventPattern(instance, pattern, event),
+  })
+}
+
+export function useUpdateBusDescription(instance: string, bus: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (description: string) =>
+      eventBridge.updateBusDescription(instance, bus, description),
+    onSettled: () => qc.invalidateQueries({ queryKey: eventBridgeKeys.all(instance) }),
+  })
+}
+
+export function useArchives(instance: string, busArn: string) {
+  return useQuery({
+    queryKey: [...eventBridgeKeys.all(instance), "archives", busArn],
+    queryFn: () => eventBridge.listArchives(instance, busArn),
+    // An archive's count moves as events arrive.
+    refetchInterval: 10_000,
+  })
+}
+
+export function useCreateArchive(instance: string, busArn: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (archive: { name: string; pattern?: string; retentionDays?: number }) =>
+      eventBridge.createArchive(instance, busArn, archive),
+    onSettled: () => qc.invalidateQueries({ queryKey: eventBridgeKeys.all(instance) }),
+  })
+}
+
+export function useDeleteArchive(instance: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (name: string) => eventBridge.deleteArchive(instance, name),
+    onSettled: () => qc.invalidateQueries({ queryKey: eventBridgeKeys.all(instance) }),
+  })
+}
+
+export function useStartReplay(instance: string) {
+  return useMutation({
+    mutationFn: (replay: {
+      name: string
+      archiveArn: string
+      busArn: string
+      start: Date
+      end: Date
+    }) => eventBridge.startReplay(instance, replay),
+  })
+}
+
+/** A replay's state, polled while it's STARTING or RUNNING. */
+export function useReplay(instance: string, name: string | undefined) {
+  return useQuery({
+    queryKey: [...eventBridgeKeys.all(instance), "replay", name ?? ""],
+    queryFn: () => eventBridge.describeReplay(instance, name ?? ""),
+    enabled: name !== undefined,
+    refetchInterval: (q) =>
+      q.state.data && ["STARTING", "RUNNING"].includes(q.state.data.state) ? 1_000 : false,
   })
 }

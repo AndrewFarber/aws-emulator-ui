@@ -1,6 +1,6 @@
 # EventBridge console (`eventbridge`)
 
-Status: plan
+Status: done (iteration 2)
 Release: 1.0.1296 · Category: Application Integration · Custom console: Event buses
 (`/eventbridge`: name, description, ARN, create, delete) and a bus's page (`/eventbridge/$bus`:
 its rules with state, pattern or schedule and target count; enable, disable, delete; a rule's
@@ -341,7 +341,27 @@ Ideas ranked for a person running the emulator locally:
 
 ### Probe
 
-Not run yet: this session couldn't download the release (2026-12-18). Run it before the plan.
+Run 2026-12-19 on 1.0.1296 (the script below). Results:
+
+- **Buses:** ListEventBuses (prefix, paging), DescribeEventBus, CreateEventBus (with description
+  and tags), UpdateEventBus (description, log config, dead-letter queue), PutPermission and the
+  bus's Policy; DeleteEventBus refuses a bus with rules, DeleteRule a rule with targets.
+- **Rules:** patterns read back as written; schedules only on the default bus; invalid patterns
+  refused (`InvalidEventPatternException`); a five-field cron refused.
+- **TestEventPattern evaluates every operator tried:** exact, prefix, anything-but, numeric
+  ranges, exists, wildcard, equals-ignore-case and `$or`; an event missing its envelope fields is
+  refused. So the console can say which rules an event matches by asking the instance.
+- **Targets:** input path and input transformer reach the queue as AWS would shape them; retry
+  policy and dead-letter queue read back; a FIFO target needs SqsParameters; bus-to-bus needs a
+  RoleArn. A disabled rule delivers nothing. A queue without a policy letting EventBridge send
+  got nothing (as AWS). A CloudWatch Logs target got nothing in this run.
+- **PutEvents** reports failures per entry (`MalformedDetail`, a missing DetailType, an `aws.*`
+  source); more than 10 entries fail the call.
+- **Archives and replays work:** an archive counts the matching events; StartReplay goes
+  STARTING to COMPLETED and redelivers with a `replay-name` field; cancel answers CANCELLING.
+- **A scheduled rule fires** every minute on the default bus (Scheduled Event, source
+  `aws.events`). ListRuleNamesByTarget finds the rules sending to a queue. Connections and API
+  destinations go AUTHORIZED.
 
 The desktop smoke test already drives one flow (a rule on the default bus, a queue target with
 the console's policy statement, one event, the message in the SQS console), so delivery to a
@@ -691,34 +711,85 @@ rm -rf "$tmp"
 
 ## Plan
 
-Waiting on Andrew's sign-off of the research.
-
 ### Operations
 
-<The operations the console calls, by tier, each with the page that calls it. Out of scope,
-each with why.>
+- **Core:** ListEventBuses, CreateEventBus, DeleteEventBus (Buses); ListRules, PutRule,
+  DescribeRule, EnableRule, DisableRule, DeleteRule, ListTargetsByRule, PutTargets,
+  RemoveTargets, PutEvents (a bus's page).
+- **Common:** TestEventPattern (where an event went; a rule's pattern test), DescribeEventBus and
+  UpdateEventBus (the bus's description), ListArchives, CreateArchive, StartReplay,
+  DescribeReplay (archives on a bus's page).
+- **Left out:** watching a bus through a catch-all rule and queue the console would make (it
+  would create things on the person's instance, a design decision and maybe a new term: ask
+  Andrew), connections and API destinations, partner sources, endpoints (rare locally).
 
 ### Workflows
 
-<Each as: the person wants to <goal>: <steps> (<operations>), on <page>.>
+- Put an event and see where it went: after PutEvents, each rule on the bus with whether its
+  pattern matched (TestEventPattern with the event as sent), and its targets linked to their
+  consoles; send the last event again; start from a template (a custom event, a Scheduled
+  Event, an S3 Object Created event).
+- Test a rule's pattern: the pattern formatted, a sample event, match or no match.
+- Read a rule whole: its pattern or schedule, state, targets with their input (path,
+  transformer, constant), retry policy and dead-letter queue; edit the pattern in place.
+- Add a target: a queue, a topic, a Lambda function or a log group picked from the instance.
+- Archive and replay: an archive's state and event count on its bus; create one; replay a time
+  window, polling while STARTING or RUNNING.
+- The bus's description, editable.
 
 ### Layouts
 
-<2 to 5 options. Each: its pages and routes, the left panel's page labels, an ASCII sketch of
-the main page, which workflows it serves well and badly, the existing console it resembles,
-and its rough size. Mark the recommended one.>
+A. **Keep Buses and a bus's page, extended (recommended).** `/eventbridge` and
+   `/eventbridge/$bus`. The bus's page keeps its rules table; each rule opens a panel with its
+   pattern, test and targets; Put events shows where it went; an Archives section below.
+
+```
+EventBridge / default                              [Put events] [Create rule]
+Rules
+  orders   ENABLED  {"source":["probe.app"]}   2 targets   ▸
+    Pattern (formatted) [Edit]   Test: {sample event} → matches
+    Targets: orders-queue (input path $.detail) · retry 2 · DLQ orders-dlq
+Archives: probe-archive ENABLED 2 events [Replay]
+Put events → 1 sent: orders ✓ (orders-queue), audit ✗
+```
+
+B. **A rule page** (`/eventbridge/$bus/rules/$rule`) as AWS. More routes; the rule's targets are
+   few enough for a panel.
 
 ### Decision
 
-<The layout chosen, any changes asked for, and the date. New terms or rules the ontology
-needed, and whether they were approved. The `@aws-sdk/client-*` package, and whether adding
-it was approved.>
+Layout A, Claude's call (delegated by Andrew, 2026-12-19). Watching a bus (idea 1) is left out:
+the console would have to create a rule and a queue of its own on the instance, which no console
+does yet; ask Andrew first. No new term; `@aws-sdk/client-eventbridge` was already a dev
+dependency.
 
 ## Build
 
-<Files added and changed, the smoke test's step, the checks run and their results, and what's
-left for the next iteration.>
+Built 2026-12-19, layout A.
+
+- `features/eventbridge/events.ts`: the event as a rule sees it (the envelope TestEventPattern
+  needs), templates (a custom order, an S3 Object Created, a Scheduled Event), a target's input
+  and delivery in words, an archive's ARN from its bus's.
+- `api/eventbridge`: TestEventPattern; targets with their input, transformer, retry policy,
+  dead-letter queue and message group; archives (list, create, delete), StartReplay and
+  DescribeReplay (polled while STARTING or RUNNING); PutRule keeps a rule's state when its
+  pattern changes; UpdateEventBus for the description (no page uses it yet).
+- `put-events-dialog.tsx`: the form is kept to put again, and "Where it went" lists each rule
+  with a pattern: matched and sent to its targets, didn't match, matched but disabled or without
+  targets. The aws.* templates aren't offered there: PutEvents refuses aws.* sources.
+- `rule-pattern.tsx` in an opened rule: the pattern formatted, Edit in place, and a test event
+  (from a template, envelope included) checked with Test pattern. Targets show what they send
+  and their delivery. `archives.tsx`: a bus's archives with their event count, Create archive,
+  replay the last hour or day. `add-target-dialog.tsx`: a Lambda function picker.
+- Tests: `test/eventbridge-events.test.ts`, `eventbridge-map.test.ts`. Smoke: test the rule's
+  pattern, put an event, see it matched and sent to the queue.
+
+Left for the next iteration:
+
+- Watching a bus (ask first: the console would create a rule and a queue of its own).
+- Editing the bus's description and settings; a log group picker for targets; the rules that
+  target a queue, topic or function on their consoles.
 
 ## Iterations
 
-<One line per pass after the first: date, what changed, why.>
+- 2026-12-19: iteration 2 (layout A), after the probe. Claude's call (review delegated).
