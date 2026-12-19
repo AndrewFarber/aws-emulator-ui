@@ -1,6 +1,7 @@
 // ECR: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console works with.
 
+import type { Pair } from "@/components/pairs"
 import { bytesToBase64, EngineError, sdkCall } from "../client"
 import type { ECR, Jsonified } from "../sdk"
 import {
@@ -30,12 +31,17 @@ export type EcrRepository = {
   arn: string
   uri: string
   tagMutability: string
+  /** The tags a "with exclusion" mutability leaves out, as wildcards. */
+  exclusionFilters: string[]
   scanOnPush: boolean
   encryptionType: string
   /** Set when encryptionType is KMS and a key was named. */
   kmsKey?: string
   created: string
 }
+
+/** An image's manifest, as BatchGetImage returns it. */
+export type EcrManifest = { text: string; mediaType?: string }
 
 /** What the create form sends. kmsKey is used only with KMS, and may be left empty. */
 export type EcrNewRepository = {
@@ -185,6 +191,128 @@ export const ecr = {
         },
       },
     )
+  },
+
+  /** An image's manifest, by digest. */
+  getManifest: async (
+    instance: string,
+    repository: string,
+    digest: string,
+  ): Promise<EcrManifest> => {
+    const output = await sdkCall<ECR.BatchGetImageRequest, ECR.BatchGetImageResponse>(
+      instance,
+      ecrService,
+      "BatchGetImage",
+      { repositoryName: repository, imageIds: [{ imageDigest: digest }] },
+    )
+    const image = output.images?.[0]
+    if (!image?.imageManifest) {
+      const failure = output.failures?.[0]
+      throw new Error(failure?.failureReason ?? "ECR returned no manifest for the image")
+    }
+    return { text: image.imageManifest, mediaType: image.imageManifestMediaType ?? undefined }
+  },
+
+  /** Adds a tag to an image without Docker: its manifest put again under the tag. */
+  addTag: async (instance: string, repository: string, digest: string, tag: string) => {
+    const manifest = await ecr.getManifest(instance, repository, digest)
+    return sdkCall<ECR.PutImageRequest, ECR.PutImageResponse>(instance, ecrService, "PutImage", {
+      repositoryName: repository,
+      imageManifest: manifest.text,
+      ...(manifest.mediaType ? { imageManifestMediaType: manifest.mediaType } : {}),
+      imageTag: tag,
+    })
+  },
+
+  /** Removes one tag; the image stays, untagged if it was its only tag. */
+  removeTag: async (instance: string, repository: string, tag: string) => {
+    const output = await sdkCall<ECR.BatchDeleteImageRequest, ECR.BatchDeleteImageResponse>(
+      instance,
+      ecrService,
+      "BatchDeleteImage",
+      { repositoryName: repository, imageIds: [{ imageTag: tag }] },
+    )
+    const failure = output.failures?.[0]
+    if (failure) {
+      throw new Error(failure.failureReason ?? failure.failureCode ?? "The tag wasn't removed")
+    }
+  },
+
+  /** Deletes several images, by digest, every tag on them; up to 100 a call. */
+  deleteImages: async (instance: string, repository: string, digests: string[]) => {
+    for (let start = 0; start < digests.length; start += 100) {
+      const output = await sdkCall<ECR.BatchDeleteImageRequest, ECR.BatchDeleteImageResponse>(
+        instance,
+        ecrService,
+        "BatchDeleteImage",
+        {
+          repositoryName: repository,
+          imageIds: digests.slice(start, start + 100).map((imageDigest) => ({ imageDigest })),
+        },
+      )
+      const failure = output.failures?.[0]
+      if (failure) {
+        throw new Error(failure.failureReason ?? failure.failureCode ?? "An image wasn't deleted")
+      }
+    }
+  },
+
+  /** Changes whether tags may move, with exclusion filters for the "with exclusion" forms. */
+  setTagMutability: (
+    instance: string,
+    repository: string,
+    mutability: string,
+    filters: { filterType: "WILDCARD"; filter: string }[],
+  ) =>
+    sdkCall<ECR.PutImageTagMutabilityRequest, ECR.PutImageTagMutabilityResponse>(
+      instance,
+      ecrService,
+      "PutImageTagMutability",
+      {
+        repositoryName: repository,
+        imageTagMutability: mutability as ECR.ImageTagMutability,
+        ...(filters.length > 0 ? { imageTagMutabilityExclusionFilters: filters } : {}),
+      },
+    ),
+
+  setScanOnPush: (instance: string, repository: string, scanOnPush: boolean) =>
+    sdkCall<ECR.PutImageScanningConfigurationRequest, ECR.PutImageScanningConfigurationResponse>(
+      instance,
+      ecrService,
+      "PutImageScanningConfiguration",
+      {
+        repositoryName: repository,
+        imageScanningConfiguration: { scanOnPush },
+      },
+    ),
+
+  /** A repository's tags, by its ARN. */
+  listTags: async (instance: string, arn: string): Promise<Pair[]> => {
+    const output = await sdkCall<ECR.ListTagsForResourceRequest, ECR.ListTagsForResourceResponse>(
+      instance,
+      ecrService,
+      "ListTagsForResource",
+      { resourceArn: arn },
+    )
+    return (output.tags ?? []).map((t) => ({ key: t.Key ?? "", value: t.Value ?? "" }))
+  },
+
+  /** Replaces a repository's tags: removes the keys that went, then sets the rest. */
+  saveTags: async (instance: string, arn: string, saved: Pair[], next: Pair[]) => {
+    const kept = new Set(next.map((t) => t.key.trim()))
+    const removed = saved.map((t) => t.key).filter((k) => !kept.has(k))
+    if (removed.length > 0) {
+      await sdkCall<ECR.UntagResourceRequest, object>(instance, ecrService, "UntagResource", {
+        resourceArn: arn,
+        tagKeys: removed,
+      })
+    }
+    if (next.length > 0) {
+      await sdkCall<ECR.TagResourceRequest, object>(instance, ecrService, "TagResource", {
+        resourceArn: arn,
+        tags: next.map((t) => ({ Key: t.key.trim(), Value: t.value })),
+      })
+    }
   },
 
   /** Deletes a repository; with force, its images too (ECR refuses one with images otherwise). */

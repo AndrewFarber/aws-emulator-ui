@@ -17,6 +17,7 @@ export function toEcrRepository(r: Jsonified<ECR.Repository>): EcrRepository {
     arn: r.repositoryArn ?? "",
     uri: r.repositoryUri ?? "",
     tagMutability: r.imageTagMutability ?? "MUTABLE",
+    exclusionFilters: (r.imageTagMutabilityExclusionFilters ?? []).map((f) => f.filter ?? ""),
     scanOnPush: r.imageScanningConfiguration?.scanOnPush ?? false,
     encryptionType: r.encryptionConfiguration?.encryptionType ?? "AES256",
     kmsKey: r.encryptionConfiguration?.kmsKey ?? undefined,

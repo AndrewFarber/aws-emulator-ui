@@ -20,6 +20,7 @@ import {
 import { errorMessage, formatDate } from "@/lib/format"
 import { CreateRepositoryDialog } from "./create-repository-dialog"
 import { DeleteRepositoryButton } from "./delete-repository-button"
+import { mutabilityLabel } from "./image-refs"
 
 /** Every ECR repository on the instance: create, open or delete one. */
 export function RepositoriesPage() {
@@ -105,9 +106,7 @@ function RepositoryTable({
             </TableCell>
             <TableCell className="font-mono text-xs text-muted-foreground">{r.uri}</TableCell>
             <TableCell>
-              <Badge variant="outline">
-                {r.tagMutability === "IMMUTABLE" ? "Immutable" : "Mutable"}
-              </Badge>
+              <Badge variant="outline">{mutabilityLabel(r.tagMutability)}</Badge>
             </TableCell>
             <TableCell>{r.scanOnPush ? "On" : "Off"}</TableCell>
             <TableCell>{formatDate(r.created)}</TableCell>

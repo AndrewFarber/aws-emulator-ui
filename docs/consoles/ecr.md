@@ -1,6 +1,6 @@
 # ECR console (`ecr`)
 
-Status: plan
+Status: done (iteration 2)
 Release: 1.0.1296 · Category: Containers · Custom console: Repositories (`/ecr`: name, URI,
 tag mutability, scan on push, created; create, delete) and a repository's page
 (`/ecr/$repository`: details, images with a test-image push and delete, Docker push commands,
@@ -329,7 +329,29 @@ Ideas ranked for a person running the emulator locally:
 
 ### Probe
 
-Not run yet: this session couldn't download the release (2026-12-18). Run it before the plan.
+Run 2026-12-19 on 1.0.1296 (the script below). Results:
+
+- **The registry is the instance's endpoint:** GetAuthorizationToken's `proxyEndpoint` is
+  `https://127.0.0.1:<port>`, the token's user is `AWS`, and `/v2/` answers 200; a manifest comes
+  back as pushed. Repository URIs name the account's `dkr.ecr` host, which doesn't resolve
+  (as the push commands already say).
+- **Repositories:** tags, scan on push, KMS encryption, and `IMMUTABLE_WITH_EXCLUSION` with its
+  `WILDCARD` filters round-trip; PutImageTagMutability and PutImageScanningConfiguration work.
+  Name and duplicate errors as AWS.
+- **Images:** pushing through the layer API works; DescribeImages has tags, digest, size,
+  pushed time, `imageManifestMediaType`, `artifactMediaType`. BatchGetImage returns the
+  manifest (config digest, layers with sizes); GetDownloadUrlForLayer's URL, on the instance,
+  serves the config JSON (architecture, os, entrypoint, environment), but only with the
+  instance's CA, which the app's renderer can't use.
+- **Retag works without Docker** (BatchGetImage's manifest, PutImage under a new tag), and a new
+  push moves a mutable tag. Removing an image's only tag leaves it untagged. An immutable tag
+  can't be pushed again, but one matching an exclusion filter can.
+- **Scanning:** StartImageScan leaves the image's scan `FAILED`, and a second one is refused with
+  `LimitExceededException`: there are no findings to show.
+- **Lifecycle policy:** put, get and preview (`IN_PROGRESS`, then `COMPLETE` with results);
+  `lastEvaluatedAt` is the epoch until it runs. Repository policy put, get and delete work.
+- **BatchDeleteImage** by tag removes one tag; a missing one comes back under `failures`.
+  DeleteRepository refuses a non-empty repository without `force`.
 
 What the probe should look for, from the model and AWS's docs:
 
@@ -579,34 +601,83 @@ rm -rf "$tmp"
 
 ## Plan
 
-Waiting on Andrew's sign-off of the research.
-
 ### Operations
 
-<The operations the console calls, by tier, each with the page that calls it. Out of scope,
-each with why.>
+- **Core:** DescribeRepositories, CreateRepository, DeleteRepository (Repositories);
+  DescribeImages, BatchGetImage, BatchDeleteImage, PutImage (a repository's Images).
+- **Common:** PutImageTagMutability (with exclusion filters), PutImageScanningConfiguration,
+  ListTagsForResource, TagResource, UntagResource (Settings); GetLifecyclePolicy,
+  PutLifecyclePolicy, DeleteLifecyclePolicy, StartLifecyclePolicyPreview,
+  GetLifecyclePolicyPreview (Lifecycle policy); GetRepositoryPolicy, SetRepositoryPolicy,
+  DeleteRepositoryPolicy (Permissions); the test-image push (as now).
+- **Left out:** StartImageScan and its findings (the release fails every scan; the probe),
+  GetDownloadUrlForLayer's config (the renderer can't reach the instance with its CA; an engine
+  method would, to ask about), replication, pull-through cache, registry policy (rare locally).
 
 ### Workflows
 
-<Each as: the person wants to <goal>: <steps> (<operations>), on <page>.>
+- Use an image elsewhere: copy its URI with a tag, with its digest, a `docker pull` line, and the
+  full digest (Images).
+- See what a build produced: open an image: manifest media type, config digest, layers with
+  sizes, platforms of an index (BatchGetImage).
+- Tag without Docker: add a tag (BatchGetImage, then PutImage), remove one tag (BatchDeleteImage
+  by tag), delete the image (by digest, every tag).
+- Clean up: filter tagged or untagged; pick several and delete; delete every untagged image.
+- Change settings: tag mutability in its four forms with exclusion filters, scan on push, tags.
+- Lifecycle rules: a readable list beside the JSON; preview a draft, then Apply as policy; when
+  it last ran.
 
 ### Layouts
 
-<2 to 5 options. Each: its pages and routes, the left panel's page labels, an ASCII sketch of
-the main page, which workflows it serves well and badly, the existing console it resembles,
-and its rough size. Mark the recommended one.>
+A. **Tabs on a repository's page (recommended).** `/ecr` (Repositories) and `/ecr/$repository`
+   with tabs Images, Settings, Lifecycle policy, Permissions, as AWS splits them; the push
+   commands under Images. Resembles SQS's queue page (layout B there) and Secrets Manager.
+
+```
+ECR / probe/app                                         [Delete]
+URI 000000000000.dkr.ecr.us-east-1.amazonaws.com/probe/app [copy]
+[Images] [Settings] [Lifecycle policy] [Permissions]
+  [All ▾ tagged/untagged]                [Delete untagged] [Delete selected] [Push test image]
+  ☐ v1, latest  sha256:c0cc…  1.2 KB  pushed 11:56   [copy ▾] [Add tag] [⋯]
+  ▸ manifest: OCI · config sha256:5804… · 1 layer, 1 KB
+```
+
+B. **Keep one long page, extended** with every section stacked. Least change, but long once a
+   repository has a dozen images and two JSON editors.
 
 ### Decision
 
-<The layout chosen, any changes asked for, and the date. New terms or rules the ontology
-needed, and whether they were approved. The `@aws-sdk/client-*` package, and whether adding
-it was approved.>
+Layout A, Claude's call (delegated by Andrew, 2026-12-19). Image config (entrypoint,
+environment) is left out: it needs an engine method that downloads a blob with the instance's
+CA, a protocol change to ask Andrew about. No new term; `@aws-sdk/client-ecr` was already a dev
+dependency.
 
 ## Build
 
-<Files added and changed, the smoke test's step, the checks run and their results, and what's
-left for the next iteration.>
+Built 2026-12-19, layout A.
+
+- `features/ecr/image-refs.ts`: the four tag mutabilities in words (the list no longer calls
+  `IMMUTABLE_WITH_EXCLUSION` "Mutable"), exclusion filters, an image's references and pull
+  commands by tag and digest, a manifest's config, layers and an index's platforms, the images
+  filter, tag rules, and a lifecycle policy's rules in words.
+- `api/ecr`: BatchGetImage for a manifest; add a tag (the manifest put again under it); remove
+  one tag; delete several images (100 a call); PutImageTagMutability with exclusion filters;
+  PutImageScanningConfiguration; repository tags.
+- `repository-page.tsx`: tabs Images, Settings, Lifecycle policy, Permissions, and copy the URI.
+  `images.tsx`: tagged or untagged filter, checkboxes, Delete selected, Delete untagged, Add a
+  tag, remove a tag from its badge, copy the digest, and an opened image's references (copy) and
+  manifest (media type, config, layers, platforms). `settings.tsx`: tag mutability with
+  exclusion filters, scan on push, encryption (read-only), tags. `lifecycle-policy.tsx`: the
+  draft's rules in words.
+- Tests: `test/ecr-image-refs.test.ts`, `ecr-map.test.ts`. Smoke: add and remove a tag, open the
+  image's manifest, turn scan on push on, see the rules in words.
+
+Left for the next iteration:
+
+- An image's config (entrypoint, environment): needs an engine method that reads a blob with the
+  instance's CA (ask first).
+- The repositories list's image counts and last push; the CDK assets repository marked.
 
 ## Iterations
 
-<One line per pass after the first: date, what changed, why.>
+- 2026-12-19: iteration 2 (layout A), after the probe. Claude's call (review delegated).

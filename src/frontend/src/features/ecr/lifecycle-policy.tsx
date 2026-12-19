@@ -26,6 +26,7 @@ import {
 import { toast } from "@/components/ui/toast"
 import { errorMessage, formatDate } from "@/lib/format"
 import { lifecyclePolicyProblem, prettyJson, starterLifecyclePolicy } from "./documents"
+import { lifecycleRules } from "./image-refs"
 import { JsonDocumentField } from "./json-document-field"
 
 /** A repository's lifecycle policy: edit, save, preview or delete it. */
@@ -116,6 +117,7 @@ function LifecycleEditor({
         onChange={setDraft}
         problem={problem}
       />
+      <RulesInWords text={draft} />
       <div className="flex flex-wrap gap-2">
         <Button disabled={problem !== undefined || put.isPending} onClick={save}>
           <SaveIcon data-icon="inline-start" />
@@ -224,5 +226,23 @@ function LifecyclePreview({ instance, repository }: { instance: string; reposito
         </Table>
       )}
     </div>
+  )
+}
+
+/** The draft's rules in words, by priority: which images each selects, and when it expires them. */
+function RulesInWords({ text }: { text: string }) {
+  const rules = lifecycleRules(text)
+  if (rules.length === 0) return null
+  return (
+    <ol aria-label="Rules in words" className="flex flex-col gap-1 text-sm">
+      {rules.map((rule) => (
+        <li key={rule.priority}>
+          <span className="font-medium">{rule.priority}.</span>{" "}
+          {rule.description && `${rule.description}: `}
+          expire {rule.selects}
+          {rule.when && ` ${rule.when}`}
+        </li>
+      ))}
+    </ol>
   )
 }

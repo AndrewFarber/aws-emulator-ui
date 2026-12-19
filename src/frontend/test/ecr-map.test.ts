@@ -30,6 +30,7 @@ test("a repository keeps its settings, including a KMS key", () => {
     arn: "arn:aws:ecr:us-east-1:000000000000:repository/web",
     uri: "000000000000.dkr.ecr.us-east-1.localhost/web",
     tagMutability: "IMMUTABLE",
+    exclusionFilters: [],
     scanOnPush: true,
     encryptionType: "KMS",
     kmsKey: "alias/ecr",
@@ -43,6 +44,7 @@ test("a repository missing its settings shows ECR's defaults", () => {
     arn: "",
     uri: "",
     tagMutability: "MUTABLE",
+    exclusionFilters: [],
     scanOnPush: false,
     encryptionType: "AES256",
     kmsKey: undefined,
@@ -134,4 +136,13 @@ test("a preview has its status, policy and expiring count, with every page's res
     expiringCount: 0,
     results: [],
   })
+})
+
+test("a repository's exclusion filters are read", () => {
+  const repository = toEcrRepository({
+    repositoryName: "probe/locked",
+    imageTagMutability: "IMMUTABLE_WITH_EXCLUSION",
+    imageTagMutabilityExclusionFilters: [{ filterType: "WILDCARD", filter: "latest*" }],
+  })
+  assert.deepEqual(repository.exclusionFilters, ["latest*"])
 })

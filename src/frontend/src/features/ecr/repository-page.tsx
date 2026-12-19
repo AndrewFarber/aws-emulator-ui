@@ -2,10 +2,12 @@ import { useNavigate, useParams } from "@tanstack/react-router"
 
 import type { EcrRepository } from "@/api/ecr/client"
 import { useEcrRepository } from "@/api/ecr/queries"
+import { CopyButton } from "@/components/copy-button"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { errorMessage, formatDate } from "@/lib/format"
 import { DeleteRepositoryButton } from "./delete-repository-button"
 import { accountOf } from "./documents"
@@ -13,6 +15,7 @@ import { Images } from "./images"
 import { LifecyclePolicy } from "./lifecycle-policy"
 import { PushCommands } from "./push-commands"
 import { RepositoryPolicy } from "./repository-policy"
+import { RepositorySettings } from "./settings"
 
 /** One repository: its details, images, push commands, lifecycle policy and repository policy. */
 export function RepositoryPage() {
@@ -67,19 +70,39 @@ function RepositoryView({
           <h1 id="repository-title" className="font-heading text-lg font-medium break-all">
             {repository}
           </h1>
-          <p className="font-mono text-xs break-all text-muted-foreground">{details.data.uri}</p>
+          <div className="flex min-w-0 items-center gap-1">
+            <p className="font-mono text-xs break-all text-muted-foreground">{details.data.uri}</p>
+            <CopyButton text={details.data.uri} what="repository URI" />
+          </div>
         </div>
         <DeleteRepositoryButton instance={instance} repository={repository} onDeleted={onDeleted} />
       </div>
       <Details repository={details.data} />
-      <Images instance={instance} repository={repository} />
-      <PushCommands repository={repository} />
-      <LifecyclePolicy instance={instance} repository={repository} />
-      <RepositoryPolicy
-        instance={instance}
-        repository={repository}
-        account={accountOf(details.data.arn)}
-      />
+      <Tabs defaultValue="images">
+        <TabsList aria-label="Repository">
+          <TabsTrigger value="images">Images</TabsTrigger>
+          <TabsTrigger value="settings">Settings</TabsTrigger>
+          <TabsTrigger value="lifecycle">Lifecycle policy</TabsTrigger>
+          <TabsTrigger value="permissions">Permissions</TabsTrigger>
+        </TabsList>
+        <TabsContent value="images" className="flex flex-col gap-6 pt-3">
+          <Images instance={instance} repository={repository} uri={details.data.uri} />
+          <PushCommands repository={repository} />
+        </TabsContent>
+        <TabsContent value="settings" className="pt-3">
+          <RepositorySettings instance={instance} repository={details.data} />
+        </TabsContent>
+        <TabsContent value="lifecycle" className="pt-3">
+          <LifecyclePolicy instance={instance} repository={repository} />
+        </TabsContent>
+        <TabsContent value="permissions" className="pt-3">
+          <RepositoryPolicy
+            instance={instance}
+            repository={repository}
+            account={accountOf(details.data.arn)}
+          />
+        </TabsContent>
+      </Tabs>
     </div>
   )
 }

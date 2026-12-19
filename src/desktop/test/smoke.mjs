@@ -1355,7 +1355,9 @@ await window.keyboard.press("Escape")
 await mainNav.getByRole("button", { name: "Sending", exact: true }).click()
 await window.getByText("1 of 200").waitFor()
 
-console.log("ECR: create a repository, push a test image without Docker, save a lifecycle policy")
+console.log(
+  "ECR: create a repository, push a test image, tag it, read its manifest, settings, lifecycle",
+)
 await mainNav.getByRole("button", { name: "ECR", exact: true }).click()
 await window.getByRole("heading", { name: "ECR repositories" }).waitFor()
 await window.getByRole("button", { name: "Create repository" }).click()
@@ -1364,10 +1366,27 @@ await window.getByRole("dialog").getByRole("button", { name: "Create", exact: tr
 await window.getByRole("heading", { name: "smoke-repo", exact: true }).waitFor()
 await window.getByRole("button", { name: "Push test image" }).click()
 await window.getByText("Pushed a test image as smoke-repo:test").waitFor()
-await window.getByRole("table", { name: "Images" }).getByText("test", { exact: true }).waitFor()
+const ecrImages = window.getByRole("table", { name: "Images" })
+await ecrImages.getByText("test", { exact: true }).waitFor()
+// A second tag without Docker, then the image's references and manifest.
+await ecrImages.getByRole("button", { name: /^Add a tag to image / }).click()
+await window.getByRole("dialog").getByLabel("Tag").fill("v1")
+await window.getByRole("dialog").getByRole("button", { name: "Add tag" }).click()
+await ecrImages.getByText("v1", { exact: true }).waitFor()
+await ecrImages.getByRole("button", { name: /^Show image / }).click()
+await ecrImages.getByText("Pull by tag").waitFor()
+await ecrImages.getByRole("list", { name: "Layers" }).waitFor()
+await shot("24-ecr")
+await ecrImages.getByRole("button", { name: "Remove tag v1" }).click()
+await ecrImages.getByText("v1", { exact: true }).waitFor({ state: "detached" })
+await window.getByRole("tab", { name: "Settings" }).click()
+await window.getByRole("switch", { name: "Scan on push" }).click()
+await window.getByText("Scan on push is on").waitFor()
+await window.getByRole("tab", { name: "Lifecycle policy" }).click()
+await window.getByRole("list", { name: "Rules in words" }).waitFor()
 await window.getByRole("button", { name: "Save lifecycle policy" }).click()
 await window.getByRole("button", { name: "Delete lifecycle policy" }).waitFor()
-await shot("24-ecr")
+await shot("24-ecr-lifecycle")
 
 console.log(
   "CloudTrail: open smoke-queue's CreateQueue event and its record; follow; create, start and tag a trail",

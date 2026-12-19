@@ -1,6 +1,7 @@
 // ECR: TanStack Query hooks for its console, and their query keys.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import type { Pair } from "@/components/pairs"
 import { type EcrNewRepository, ecr } from "./client"
 
 const ecrKeys = {
@@ -152,4 +153,90 @@ export function useDeleteEcrRepositoryPolicy(instance: string, repository: strin
     onSettled: () =>
       qc.invalidateQueries({ queryKey: ecrKeys.repositoryPolicy(instance, repository) }),
   })
+}
+
+/** An image's manifest, read when its row opens. */
+export function useEcrManifest(instance: string, repository: string, digest: string) {
+  return useQuery({
+    queryKey: [...ecrKeys.images(instance, repository), "manifest", digest],
+    queryFn: () => ecr.getManifest(instance, repository, digest),
+  })
+}
+
+/** Changes to a repository's images refresh its images. */
+function useEcrImagesMutation<T, R>(
+  instance: string,
+  repository: string,
+  mutationFn: (variables: T) => Promise<R>,
+) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn,
+    onSettled: () => qc.invalidateQueries({ queryKey: ecrKeys.images(instance, repository) }),
+  })
+}
+
+export function useAddEcrTag(instance: string, repository: string) {
+  return useEcrImagesMutation(
+    instance,
+    repository,
+    ({ digest, tag }: { digest: string; tag: string }) =>
+      ecr.addTag(instance, repository, digest, tag),
+  )
+}
+
+export function useRemoveEcrTag(instance: string, repository: string) {
+  return useEcrImagesMutation(instance, repository, (tag: string) =>
+    ecr.removeTag(instance, repository, tag),
+  )
+}
+
+export function useDeleteEcrImages(instance: string, repository: string) {
+  return useEcrImagesMutation(instance, repository, (digests: string[]) =>
+    ecr.deleteImages(instance, repository, digests),
+  )
+}
+
+/** Changes to a repository's settings refresh it and the list. */
+function useEcrRepositoryMutation<T, R>(
+  instance: string,
+  mutationFn: (variables: T) => Promise<R>,
+) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn,
+    onSettled: () => qc.invalidateQueries({ queryKey: ecrKeys.all(instance) }),
+  })
+}
+
+export function useSetEcrTagMutability(instance: string, repository: string) {
+  return useEcrRepositoryMutation(
+    instance,
+    ({
+      mutability,
+      filters,
+    }: {
+      mutability: string
+      filters: { filterType: "WILDCARD"; filter: string }[]
+    }) => ecr.setTagMutability(instance, repository, mutability, filters),
+  )
+}
+
+export function useSetEcrScanOnPush(instance: string, repository: string) {
+  return useEcrRepositoryMutation(instance, (scanOnPush: boolean) =>
+    ecr.setScanOnPush(instance, repository, scanOnPush),
+  )
+}
+
+export function useEcrTags(instance: string, arn: string) {
+  return useQuery({
+    queryKey: [...ecrKeys.all(instance), "tags", arn],
+    queryFn: () => ecr.listTags(instance, arn),
+  })
+}
+
+export function useSaveEcrTags(instance: string, arn: string) {
+  return useEcrRepositoryMutation(instance, ({ saved, next }: { saved: Pair[]; next: Pair[] }) =>
+    ecr.saveTags(instance, arn, saved, next),
+  )
 }
