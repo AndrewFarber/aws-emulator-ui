@@ -1157,14 +1157,22 @@ await window.getByRole("dialog").getByRole("button", { name: "This account" }).c
 await window.getByRole("dialog").getByRole("button", { name: "Create", exact: true }).click()
 await window.getByRole("heading", { name: "smoke-role", exact: true }).waitFor()
 
-console.log("STS: see the caller's account, assume smoke-role")
-await mainNav.getByRole("button", { name: "STS", exact: true }).click()
+console.log("STS: from smoke-role's page, see the caller's account, assume the role")
+await window.getByRole("button", { name: "Assume role" }).click()
 await window.getByRole("heading", { name: "Caller identity" }).waitFor()
 await window.getByText("000000000000").first().waitFor()
-await window.getByRole("combobox", { name: "Role" }).click()
-await window.getByRole("option", { name: "smoke-role" }).click()
+// IAM's role page picked the role; the picker says the account may assume it.
+await window.getByRole("combobox", { name: "Role" }).getByText("smoke-role").waitFor()
+await window.getByText(/^Trusts this account; sessions last at most 1 h\.$/).waitFor()
 await window.getByRole("button", { name: "Assume role" }).click()
-await window.getByText("arn:aws:sts::000000000000:assumed-role/smoke-role/slipwork").waitFor()
+await window
+  .getByText("arn:aws:sts::000000000000:assumed-role/smoke-role/slipwork")
+  .first()
+  .waitFor()
+await window
+  .getByRole("table", { name: "Sessions started" })
+  .getByRole("cell", { name: "smoke-role", exact: true })
+  .waitFor()
 await shot("22-sts")
 // Copying the credentials writes the clipboard; the page still can't read it.
 await window.getByRole("button", { name: "Reveal secret access key and session token" }).click()
@@ -1173,6 +1181,9 @@ await window.getByText("Copied as environment variables").waitFor()
 const copied = await app.evaluate(({ clipboard }) => clipboard.readText())
 assert.match(copied, /^export AWS_ACCESS_KEY_ID=/m)
 assert.match(copied, /^export AWS_SESSION_TOKEN=/m)
+// The pasted shell calls this instance, trusting its CA, not AWS.
+assert.match(copied, /^export AWS_ENDPOINT_URL=https:\/\/127\.0\.0\.1:\d+$/m)
+assert.match(copied, /^export AWS_CA_BUNDLE=.*\/ca\.pem$/m)
 const pageRead = await window.evaluate(() =>
   navigator.clipboard.readText().then(
     () => "read",

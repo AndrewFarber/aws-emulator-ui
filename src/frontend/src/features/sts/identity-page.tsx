@@ -1,3 +1,5 @@
+import { useSearch } from "@tanstack/react-router"
+
 import { useCallerIdentity } from "@/api/sts/queries"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
@@ -8,10 +10,13 @@ import { errorMessage } from "@/lib/format"
 import { AssumeRole } from "./assume-role"
 import { AccessKeyInfo, DecodeMessage } from "./lookups"
 import { SessionToken } from "./session-token"
+import { StartedSessions } from "./started-sessions"
 
 /** STS: who the instance's calls are signed as, and temporary credentials to try. */
 export function IdentityPage() {
   const instance = useHealthyInstance()
+  // A role to start with, when IAM's role page opened this one.
+  const { role } = useSearch({ from: "/sts" })
 
   return (
     <section className="flex flex-col gap-6" aria-labelledby="identity-title">
@@ -21,7 +26,8 @@ export function IdentityPage() {
       </h1>
       {/* With no healthy instance, the alert above the page says why. */}
       {instance && <CallerIdentity instance={instance} />}
-      {instance && <TryIt instance={instance} />}
+      {instance && <TryIt instance={instance} initialRole={role} />}
+      {instance && <StartedSessions instance={instance} />}
     </section>
   )
 }
@@ -59,8 +65,8 @@ function CallerIdentity({ instance }: { instance: string }) {
   )
 }
 
-/** Temporary credentials and lookups, one tab each. */
-function TryIt({ instance }: { instance: string }) {
+/** Temporary credentials, one tab each, then the rarer lookups. */
+function TryIt({ instance, initialRole }: { instance: string; initialRole?: string }) {
   return (
     <section aria-labelledby="try-title" className="flex flex-col gap-3 rounded-lg border p-4">
       <h2 id="try-title" className="font-heading font-medium">
@@ -70,25 +76,23 @@ function TryIt({ instance }: { instance: string }) {
         <TabsList aria-label="Operation">
           <TabsTrigger value="assume-role">Assume a role</TabsTrigger>
           <TabsTrigger value="session-token">Session token</TabsTrigger>
-          <TabsTrigger value="access-key">Access key info</TabsTrigger>
-          <TabsTrigger value="decode">Decode a message</TabsTrigger>
+          <TabsTrigger value="lookups">Lookups</TabsTrigger>
         </TabsList>
         <TabsContent value="assume-role" className="pt-3">
-          <AssumeRole instance={instance} />
+          <AssumeRole instance={instance} initialRole={initialRole} />
         </TabsContent>
         <TabsContent value="session-token" className="pt-3">
           <SessionToken instance={instance} />
         </TabsContent>
-        <TabsContent value="access-key" className="pt-3">
+        <TabsContent value="lookups" className="flex flex-col gap-6 pt-3">
           <AccessKeyInfo instance={instance} />
-        </TabsContent>
-        <TabsContent value="decode" className="pt-3">
           <DecodeMessage instance={instance} />
         </TabsContent>
       </Tabs>
       <p className="text-xs text-muted-foreground">
-        AssumeRole and GetSessionToken are partial in this release: their access key IDs start with
-        EMULATOR rather than AWS's ASIA, and session tags and revocation don't take effect.
+        The instance checks a role&apos;s trust policy, and a session&apos;s policies and session
+        policies, on each call it signs. Its access key IDs start with EMUL, where AWS&apos;s start
+        with ASIA.
       </p>
     </section>
   )

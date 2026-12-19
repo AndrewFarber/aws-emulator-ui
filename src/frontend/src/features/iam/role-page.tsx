@@ -6,6 +6,7 @@ import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { errorMessage, formatDate } from "@/lib/format"
 import { isServiceLinked } from "./arns"
@@ -51,6 +52,7 @@ function RoleView({
   role: string
   onDeleted: () => void
 }) {
+  const navigate = useNavigate()
   const details = useIamRole(instance, role)
   const remove = useDeleteRole(instance)
 
@@ -87,12 +89,20 @@ function RoleView({
           </div>
           <p className="truncate font-mono text-xs text-muted-foreground">{r.arn}</p>
         </div>
-        <DeleteWithCleanupButton
-          what={`role ${r.name}`}
-          {...cleanups.role}
-          size="default"
-          onConfirm={onDelete}
-        />
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            onClick={() => navigate({ to: "/sts", search: { role: r.arn } })}
+          >
+            Assume role
+          </Button>
+          <DeleteWithCleanupButton
+            what={`role ${r.name}`}
+            {...cleanups.role}
+            size="default"
+            onConfirm={onDelete}
+          />
+        </div>
       </div>
       <DetailsList
         rows={[

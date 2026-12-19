@@ -9,16 +9,22 @@ import {
   type HeldCredentials,
   holdCredentials,
 } from "./credentials-view"
-import { DurationField, longestSession, parseDuration } from "./duration-field"
+import { DurationField } from "./duration-field"
+import {
+  parseDuration,
+  sessionTokenDefault,
+  sessionTokenMaximum,
+  shortestSession,
+} from "./lifetimes"
 
 /** Gets temporary credentials for the caller itself, with GetSessionToken. */
 export function SessionToken({ instance }: { instance: string }) {
   const getToken = useGetSessionToken(instance)
-  const [duration, setDuration] = useState(String(longestSession))
+  const [duration, setDuration] = useState(String(sessionTokenDefault))
   // The credentials live here only, never in a query or mutation cache.
   const [credentials, setCredentials] = useState<HeldCredentials>()
 
-  const durationSeconds = parseDuration(duration)
+  const durationSeconds = parseDuration(duration, shortestSession, sessionTokenMaximum)
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -39,9 +45,15 @@ export function SessionToken({ instance }: { instance: string }) {
     <div className="flex flex-col gap-4">
       <form onSubmit={onSubmit} className="flex flex-col gap-3">
         <p className="text-sm text-muted-foreground">
-          Credentials that speak for the same identity as the caller, for a limited time.
+          Credentials that speak for the same identity as the caller, for a limited time: for code
+          that expects AWS_SESSION_TOKEN to be set. STS refuses it with session credentials.
         </p>
-        <DurationField value={duration} onChange={setDuration} />
+        <DurationField
+          value={duration}
+          onChange={setDuration}
+          min={shortestSession}
+          max={sessionTokenMaximum}
+        />
         <div>
           <Button type="submit" disabled={durationSeconds === undefined || getToken.isPending}>
             {getToken.isPending ? "Getting…" : "Get session token"}
@@ -59,6 +71,7 @@ export function SessionToken({ instance }: { instance: string }) {
           <CredentialsView
             key={credentials.accessKeyId}
             credentials={credentials}
+            profile="slipwork-session"
             onHide={onHide}
           />
         </section>

@@ -354,6 +354,9 @@ const iamPolicyRoute = createRoute({
 const stsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/sts",
+  // A role to pick at once (?role=<ARN>), when IAM's role page opens this one.
+  validateSearch: (search: Record<string, unknown>): { role?: string } =>
+    typeof search.role === "string" ? { role: search.role } : {},
   component: IdentityPage,
 })
 

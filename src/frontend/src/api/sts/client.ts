@@ -1,6 +1,7 @@
 // STS: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console works with.
 
+import type { Pair } from "@/components/pairs"
 import { sdkCall } from "../client"
 import { readIamPages } from "../iam/client"
 import type { IAM, STS } from "../sdk"
@@ -10,7 +11,15 @@ import { toAssumableRole, toAssumedRole, toCallerIdentity, toTemporaryCredential
 export type CallerIdentity = { account: string; arn: string; userId: string }
 
 /** A role that can be picked to assume, from IAM's ListRoles. */
-export type AssumableRole = { name: string; arn: string; path: string }
+export type AssumableRole = {
+  name: string
+  arn: string
+  path: string
+  /** The longest session it allows, in seconds, when IAM says. */
+  maxSessionSeconds?: number
+  /** Its trust policy, as JSON (decoded from ListRoles' URL encoding). */
+  trustPolicy: string
+}
 
 /**
  * Temporary credentials. The secret access key and session token must stay
@@ -26,17 +35,26 @@ export type TemporaryCredentials = {
 /** A role session, from AssumeRole. */
 export type AssumedRole = {
   arn: string
+  /** The source identity STS recorded, when one was asked for. */
+  sourceIdentity?: string
   assumedRoleId: string
   credentials: TemporaryCredentials
 }
 
-/** What AssumeRole needs: the role, a session name, a lifetime and an optional session policy. */
+/** What AssumeRole needs: the role, a session name and a lifetime; the rest is optional. */
 export type AssumeRoleRequest = {
   roleArn: string
   sessionName: string
   durationSeconds: number
   /** A session policy document (JSON), which narrows what the session may do. */
   policy?: string
+  /** Managed policies' ARNs, as session policies (at most 10). */
+  policyArns?: string[]
+  /** The external ID the role's trust policy requires. */
+  externalId?: string
+  /** Who is behind the session, recorded with it and kept across role chaining. */
+  sourceIdentity?: string
+  tags?: Pair[]
 }
 
 export const sts = {
@@ -73,6 +91,14 @@ export const sts = {
         RoleSessionName: request.sessionName,
         DurationSeconds: request.durationSeconds,
         ...(request.policy ? { Policy: request.policy } : {}),
+        ...(request.policyArns?.length
+          ? { PolicyArns: request.policyArns.map((arn) => ({ arn })) }
+          : {}),
+        ...(request.externalId ? { ExternalId: request.externalId } : {}),
+        ...(request.sourceIdentity ? { SourceIdentity: request.sourceIdentity } : {}),
+        ...(request.tags?.length
+          ? { Tags: request.tags.map((tag) => ({ Key: tag.key.trim(), Value: tag.value })) }
+          : {}),
       },
     )
     return toAssumedRole(output)

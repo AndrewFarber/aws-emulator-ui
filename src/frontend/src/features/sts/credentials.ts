@@ -1,0 +1,64 @@
+// Temporary credentials as a person pastes them: shell export lines and a
+// credentials-file profile, both pointed at the instance (its endpoint, its
+// CA and its region), so the pasted shell calls this instance, not AWS.
+// Plain functions, no React, so `just test-web` tests them under plain Node.
+
+/** The keys of temporary credentials. */
+export type CredentialKeys = {
+  accessKeyId: string
+  secretAccessKey: string
+  sessionToken: string
+}
+
+/** Where the credentials are used: the instance's endpoint, its CA file and region. */
+export type CredentialsTarget = {
+  endpoint: string
+  /** The instance's CA certificate (ca.pem in its run folder), if known. */
+  caBundle?: string
+  region: string
+}
+
+/** The credentials and the instance as shell export lines. */
+export function exportLines(keys: CredentialKeys, target: CredentialsTarget): string {
+  const lines = [
+    `export AWS_ACCESS_KEY_ID=${keys.accessKeyId}`,
+    `export AWS_SECRET_ACCESS_KEY=${keys.secretAccessKey}`,
+    `export AWS_SESSION_TOKEN=${keys.sessionToken}`,
+    `export AWS_ENDPOINT_URL=${target.endpoint}`,
+    `export AWS_REGION=${target.region}`,
+  ]
+  if (target.caBundle) lines.push(`export AWS_CA_BUNDLE=${target.caBundle}`)
+  return `${lines.join("\n")}\n`
+}
+
+/**
+ * The credentials as a profile for ~/.aws/credentials, and the endpoint, region
+ * and CA for ~/.aws/config, each under its own header as the AWS CLI reads them.
+ */
+export function profileBlock(
+  keys: CredentialKeys,
+  target: CredentialsTarget,
+  profile: string,
+): string {
+  const credentials = [
+    "# ~/.aws/credentials",
+    `[${profile}]`,
+    `aws_access_key_id = ${keys.accessKeyId}`,
+    `aws_secret_access_key = ${keys.secretAccessKey}`,
+    `aws_session_token = ${keys.sessionToken}`,
+  ]
+  const config = [
+    "# ~/.aws/config",
+    `[profile ${profile}]`,
+    `endpoint_url = ${target.endpoint}`,
+    `region = ${target.region}`,
+  ]
+  if (target.caBundle) config.push(`ca_bundle = ${target.caBundle}`)
+  return `${credentials.join("\n")}\n\n${config.join("\n")}\n`
+}
+
+/** A profile name from a role session's name: letters, digits, dots, dashes and underscores. */
+export function profileName(sessionName: string): string {
+  const cleaned = sessionName.replace(/[^\w.-]/g, "-")
+  return cleaned === "" ? "slipwork" : cleaned
+}

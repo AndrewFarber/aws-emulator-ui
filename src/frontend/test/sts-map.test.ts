@@ -32,18 +32,22 @@ test("the caller's identity is its account, ARN and user ID", () => {
   assert.deepEqual(toCallerIdentity({}), { account: "", arn: "", userId: "" })
 })
 
-test("an assumable role is its name, ARN and path", () => {
+test("an assumable role is its name, ARN, path, maximum session and readable trust policy", () => {
   const role: Jsonified<IAM.Role> = {
     RoleName: "orders-function",
     RoleId: "AROAEXAMPLE1234567890",
     Arn: "arn:aws:iam::000000000000:role/service/orders-function",
     Path: "/service/",
     CreateDate: "2026-12-17T10:15:00Z",
+    MaxSessionDuration: 7200,
+    AssumeRolePolicyDocument: encodeURIComponent('{"Version":"2012-10-17","Statement":[]}'),
   }
   assert.deepEqual(toAssumableRole(role), {
     name: "orders-function",
     arn: "arn:aws:iam::000000000000:role/service/orders-function",
     path: "/service/",
+    maxSessionSeconds: 7200,
+    trustPolicy: '{\n  "Version": "2012-10-17",\n  "Statement": []\n}',
   })
   const missing: Jsonified<IAM.Role> = {
     Path: undefined,
@@ -52,7 +56,13 @@ test("an assumable role is its name, ARN and path", () => {
     Arn: undefined,
     CreateDate: undefined,
   }
-  assert.deepEqual(toAssumableRole(missing), { name: "", arn: "", path: "" })
+  assert.deepEqual(toAssumableRole(missing), {
+    name: "",
+    arn: "",
+    path: "",
+    maxSessionSeconds: undefined,
+    trustPolicy: "",
+  })
 })
 
 test("temporary credentials keep their expiration as an ISO string", () => {
@@ -80,6 +90,11 @@ test("an assumed role is its session's ARN and ID, with its credentials", () => 
   assert.equal(assumed.arn, "arn:aws:sts::000000000000:assumed-role/orders-function/console")
   assert.equal(assumed.assumedRoleId, "AROAEXAMPLE1234567890:console")
   assert.equal(assumed.credentials.accessKeyId, "ASIAEXAMPLE123456789")
+  assert.equal(assumed.sourceIdentity, undefined)
+  assert.equal(
+    toAssumedRole({ ...output, SourceIdentity: "probe-person" }).sourceIdentity,
+    "probe-person",
+  )
 })
 
 test("an assumed role without its user has empty names", () => {

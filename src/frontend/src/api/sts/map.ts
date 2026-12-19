@@ -1,6 +1,7 @@
 // STS: its outputs, as they cross in a call, in the shapes its console works
 // with. Plain functions, no React, so `just test-web` tests them under plain Node.
 
+import { readablePolicyDocument } from "../iam/map.ts"
 import type { IAM, Jsonified, STS } from "../sdk"
 import type { AssumableRole, AssumedRole, CallerIdentity, TemporaryCredentials } from "./client"
 
@@ -15,6 +16,8 @@ export function toAssumableRole(role: Jsonified<IAM.Role>): AssumableRole {
     name: role.RoleName ?? "",
     arn: role.Arn ?? "",
     path: role.Path ?? "",
+    maxSessionSeconds: role.MaxSessionDuration,
+    trustPolicy: readablePolicyDocument(role.AssumeRolePolicyDocument ?? ""),
   }
 }
 
@@ -38,6 +41,7 @@ export function toAssumedRole(output: Jsonified<STS.AssumeRoleResponse>): Assume
   return {
     arn: output.AssumedRoleUser?.Arn ?? "",
     assumedRoleId: output.AssumedRoleUser?.AssumedRoleId ?? "",
+    sourceIdentity: output.SourceIdentity,
     credentials: toTemporaryCredentials(output.Credentials),
   }
 }

@@ -1,6 +1,6 @@
 # STS console (`sts`)
 
-Status: plan
+Status: done (iteration 2)
 Release: 1.0.1296 · Category: Security, Identity, & Compliance · Custom console: Caller identity
 (`/sts`): the instance's own identity, then four tabs that call STS (Assume a role, Session token,
 Access key info, Decode a message)
@@ -252,7 +252,34 @@ Ideas ranked for a person running the emulator locally:
 
 ### Probe
 
-Not run yet: this session couldn't download the release (2026-12-18). Run it before the plan.
+Run 2026-12-19 on 1.0.1296 (the script below; its `as_session` helper first set `AWS_PROFILE=''`,
+which the CLI reads as a profile named "", so it was fixed to leave the variable unset). Results:
+
+- **GetCallerIdentity:** `arn:aws:iam::000000000000:user/emulator`, a user ID starting `AIDA`. As a
+  role session: the assumed-role ARN and `<role ID>:<session name>`, as AWS.
+- **AssumeRole:** the ARN and `AssumedRoleId` as AWS; access key IDs start with `EMUL` (AWS: `ASIA`);
+  an hour by default. The role's `MaxSessionDuration` is enforced (`ValidationError` over 7200 on a
+  7200 role), and so is the one-hour limit on role chaining. The session name's pattern is
+  checked. A malformed session policy fails with `MalformedPolicyDocument`. `SourceIdentity` is
+  echoed; `PackedPolicySize` is a small number (1 to 4 here).
+- **Trust is enforced:** `AccessDenied` for a service-only role, a missing role, and a role
+  needing an `ExternalId` that wasn't given; success with it.
+- **Permissions are enforced:** the session could `ListBuckets` (its role allows it) and got
+  `AccessDenied` on `ListQueues` ("no identity-based policy allows"); a session policy narrowed it
+  ("no session policy allows"). So a console can show real allowed and denied answers as a session.
+- **DecodeAuthorizationMessage:** no denial carried an encoded message (SQS and S3 denials don't
+  on AWS either); junk fails with `InvalidAuthorizationMessageException`.
+- **GetSessionToken:** 12 hours by default, 900 to 129600 accepted, 129601 a `ValidationError`;
+  refused with session credentials ("Cannot call GetSessionToken with session credentials"); as
+  the caller's own identity. Keys start with `EMUL`.
+- **GetFederationToken:** the federated user's ARN as AWS.
+- **AssumeRoleWithWebIdentity** with an unsigned JWT: `InvalidIdentityToken`, "Couldn't retrieve
+  verification key from your identity provider": the release fetches the issuer's keys, so a
+  made-up issuer can't be used locally. **AssumeRoleWithSAML** with junk: `InvalidIdentityToken`.
+- **GetWebIdentityToken:** `OutboundWebIdentityFederationDisabledException`, as AWS by default.
+  **AssumeRoot:** `AccessDenied`. **GetDelegatedAccessToken:** `ValidationError`.
+- `GetScopedCredentials` and `GetCertificate` aren't in the CLI (awscli 2.36.31): not tried.
+- **A session outlives its role:** still valid after the role is deleted, as AWS.
 
 What the probe should look for, from the model and AWS's docs:
 
@@ -307,7 +334,7 @@ as_session() {
   AWS_ACCESS_KEY_ID="$(jq -r .Credentials.AccessKeyId "$creds")" \
     AWS_SECRET_ACCESS_KEY="$(jq -r .Credentials.SecretAccessKey "$creds")" \
     AWS_SESSION_TOKEN="$(jq -r .Credentials.SessionToken "$creds")" \
-    AWS_SHARED_CREDENTIALS_FILE=/dev/null AWS_PROFILE='' \
+    AWS_SHARED_CREDENTIALS_FILE=/dev/null \
     aws "$@" --output json 2>&1
 }
 
@@ -491,33 +518,103 @@ rm -rf "$tmp"
 
 ## Plan
 
-Waiting on Andrew's sign-off of the research.
-
 ### Operations
 
-<The operations the console calls, by tier, each with the page that calls it. Out of scope,
-each with why.>
+- **Core:** `GetCallerIdentity` (the page's header), `AssumeRole` (Assume a role tab), IAM's
+  `ListRoles` (the role picker, with each role's trust policy and maximum session).
+- **Common:** `GetSessionToken` (Session token tab), `GetAccessKeyInfo` and
+  `DecodeAuthorizationMessage` (Lookups tab).
+- **Left out:** `AssumeRoleWithWebIdentity` and `AssumeRoleWithSAML` (the release fetches the
+  issuer's keys, so they need a real identity provider; the probe), `GetFederationToken`,
+  `GetWebIdentityToken`, `GetScopedCredentials`, `GetDelegatedAccessToken`, `AssumeRoot` (rare,
+  or production-only). All stay in the generic console.
 
 ### Workflows
 
-<Each as: the person wants to <goal>: <steps> (<operations>), on <page>.>
+- Check who the instance thinks the caller is: the page's header (`GetCallerIdentity`).
+- Assume a role a stack created: pick it (roles this account may assume first; service-only
+  roles listed apart, with who may assume them, and not pickable), name the session, a lifetime
+  up to the role's maximum, and optionally an external ID (prefilled hint when the trust policy
+  requires one), a source identity, session tags, managed session policies and an inline session
+  policy (`AssumeRole`).
+- Use the session in a terminal: copy export lines or a credentials-file profile that include
+  the instance's endpoint and CA, so the pasted shell calls this instance, not AWS.
+- Start a session from IAM: a role's page has "Assume role", which opens this page with that
+  role picked (`/sts?role=<arn>`).
+- See the sessions started in this run: role, session name, ARN, expiry; no secrets kept.
+- Get a session token for the caller, 15 minutes to 36 hours (`GetSessionToken`).
+- Look up an access key's account, or decode an encoded denial (Lookups).
 
 ### Layouts
 
-<2 to 5 options. Each: its pages and routes, the left panel's page labels, an ASCII sketch of
-the main page, which workflows it serves well and badly, the existing console it resembles,
-and its rough size. Mark the recommended one.>
+A. **Keep one page, extended (recommended).** `/sts`, "Caller identity" in the left panel. The
+   identity on top, then tabs Assume a role, Session token, Lookups; the sessions of this run
+   below. Resembles the current page; about 10 files touched.
+
+```
+STS / Caller identity
+Account 000000000000  ARN arn:aws:iam::000000000000:user/emulator
+[Assume a role] [Session token] [Lookups]
+  Role [smoke-role ▾]  (this account may assume it · max 1 h)
+  Session name [slipwork]   Lifetime [3600] s = 1 h
+  ▸ More options: external ID, source identity, tags, managed policies, session policy
+  [Assume role]
+  Role session  arn:aws:sts::…:assumed-role/smoke-role/slipwork
+  [Reveal] → [Copy as environment variables] [Copy as profile] [Hide]
+Sessions this run
+  Role | Session name | ARN | Expires
+```
+
+B. **Two pages:** Caller identity (identity and lookups) and Role sessions (assume, the sessions
+   list). Splits the core task from the header that motivates it; more routes for a one-call
+   service.
+
+C. **Session list first** (Leapp's shape): the sessions as the page's main table, Assume role as
+   a dialog. Good once "act as a session" exists; today a session can't do anything in the app.
 
 ### Decision
 
-<The layout chosen, any changes asked for, and the date. New terms or rules the ontology
-needed, and whether they were approved. The `@aws-sdk/client-*` package, and whether adding
-it was approved.>
+Layout A, Claude's call (delegated by Andrew, 2026-12-19: "I don't want to be bothered with all
+the review"). Built with the probe's facts in the page's copy (keys start `EMUL`; trust,
+policies and session policies are enforced), replacing the "partial" note the ontology forbids.
+
+Not built, needing Andrew first: acting as a session inside Slipwork (idea 2). The engine would
+sign calls with credentials the renderer passes, which crosses the IPC boundary with secrets
+and changes the protocol: a security trade-off CLAUDE.md says to ask about. The probe shows it
+would be worth it: the emulator enforces a session's policies.
+
+The `@aws-sdk/client-sts` package was already a dev dependency. No new term.
 
 ## Build
 
-<Files added and changed, the smoke test's step, the checks run and their results, and what's
-left for the next iteration.>
+Built 2026-12-19, layout A.
+
+- `features/sts/trust.ts`: who a role's trust policy lets in (this account, anyone, the caller's
+  ARN), the principals it names, and the external ID a condition requires. The picker groups
+  roles the account may assume apart from the rest, which can't be picked.
+- `features/sts/lifetimes.ts` and `duration-field.tsx`: a lifetime between 15 minutes and the
+  role's `MaxSessionDuration` (AssumeRole) or 36 hours (GetSessionToken, 12 by default), read
+  back in hours and minutes.
+- `features/sts/credentials.ts`: export lines and a credentials-file profile with the
+  instance's endpoint, region and CA (`AWS_ENDPOINT_URL`, `AWS_REGION`, `AWS_CA_BUNDLE`).
+- `assume-role.tsx`: More options with external ID (filled from the trust policy), source
+  identity, session tags (`components/pairs-editor.tsx`), managed session policies and the
+  inline session policy. `started-sessions.tsx`: the sessions started while the app runs, kept
+  in the query cache without credentials.
+- `identity-page.tsx`: tabs Assume a role, Session token, Lookups; the copy now states what the
+  probe showed. The route takes `?role=<ARN>`, and IAM's role page has Assume role, which opens
+  it.
+- Tests: `test/sts-console.test.ts` (trust, lifetimes, credentials), `test/sts-map.test.ts`
+  (the role's maximum and trust policy). Smoke: from smoke-role's page, Assume role, the trust
+  line, the session listed, and the copied lines naming the instance's endpoint and CA.
+
+Checks: `just verify` passed; `just smoke-desktop 9483` passed, screenshot `22-sts.png` looked at.
+
+Left for the next iteration:
+
+- Acting as a session inside Slipwork (see Decision): ask first.
+- Web identity, once there's a local identity provider the release can fetch keys from (the
+  Cognito user pool's issuer may be one: probe it).
 
 ## Iterations
 

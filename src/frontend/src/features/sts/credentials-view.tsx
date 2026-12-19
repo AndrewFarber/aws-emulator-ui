@@ -2,9 +2,11 @@ import { CopyIcon, EyeIcon, EyeOffIcon } from "lucide-react"
 import { useState } from "react"
 
 import type { TemporaryCredentials } from "@/api/sts/client"
+import { useInstanceChoice } from "@/components/instance-provider"
 import { Button } from "@/components/ui/button"
 import { toast } from "@/components/ui/toast"
 import { errorMessage, formatDate } from "@/lib/format"
+import { type CredentialsTarget, exportLines, profileBlock } from "./credentials"
 
 /** The secret parts of temporary credentials. */
 type Secrets = { secretAccessKey: string; sessionToken: string }
@@ -36,14 +38,18 @@ export function forgetSecrets(credentials: HeldCredentials): HeldCredentials {
   return { accessKeyId: credentials.accessKeyId, expiration: credentials.expiration }
 }
 
-/** The credentials as shell export lines, for pasting into a terminal. */
-function exportLines(accessKeyId: string, secrets: Secrets): string {
-  const lines = [
-    `export AWS_ACCESS_KEY_ID=${accessKeyId}`,
-    `export AWS_SECRET_ACCESS_KEY=${secrets.secretAccessKey}`,
-    `export AWS_SESSION_TOKEN=${secrets.sessionToken}`,
-  ]
-  return `${lines.join("\n")}\n`
+/** The region the pasted lines use when the instance doesn't report one. */
+const defaultRegion = "us-east-1"
+
+/** Where pasted credentials should call: the chosen instance, with its CA. */
+function useCredentialsTarget(): CredentialsTarget | undefined {
+  const { current } = useInstanceChoice()
+  if (!current?.endpoint) return undefined
+  return {
+    endpoint: current.endpoint,
+    caBundle: current.runDir ? `${current.runDir}/ca.pem` : undefined,
+    region: current.region ?? defaultRegion,
+  }
 }
 
 /**
@@ -52,24 +58,39 @@ function exportLines(accessKeyId: string, secrets: Secrets): string {
  */
 export function CredentialsView({
   credentials,
+  profile,
   onHide,
 }: {
   credentials: HeldCredentials
+  /** The profile name "Copy as profile" uses. */
+  profile: string
   /** Drops the secret parts from the page's state. */
   onHide: () => void
 }) {
   const [revealed, setRevealed] = useState(false)
+  const target = useCredentialsTarget()
   const secrets = credentials.secrets
 
-  async function onCopy() {
-    if (!secrets) return
+  async function copy(text: string, done: string) {
     try {
-      await navigator.clipboard.writeText(exportLines(credentials.accessKeyId, secrets))
+      await navigator.clipboard.writeText(text)
     } catch (err) {
       toast.error("Couldn't copy to the clipboard", { description: errorMessage(err) })
       return
     }
-    toast.success("Copied as environment variables")
+    toast.success(done)
+  }
+
+  function onCopyExports() {
+    if (!secrets || !target) return
+    const keys = { accessKeyId: credentials.accessKeyId, ...secrets }
+    void copy(exportLines(keys, target), "Copied as environment variables")
+  }
+
+  function onCopyProfile() {
+    if (!secrets || !target) return
+    const keys = { accessKeyId: credentials.accessKeyId, ...secrets }
+    void copy(profileBlock(keys, target, profile), `Copied as profile ${profile}`)
   }
 
   function onHideClick() {
@@ -109,15 +130,23 @@ export function CredentialsView({
           <Secret label="Secret access key" value={secrets.secretAccessKey} />
           <Secret label="Session token" value={secrets.sessionToken} />
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={onCopy}>
+            <Button variant="outline" disabled={!target} onClick={onCopyExports}>
               <CopyIcon data-icon="inline-start" />
               Copy as environment variables
+            </Button>
+            <Button variant="outline" disabled={!target} onClick={onCopyProfile}>
+              <CopyIcon data-icon="inline-start" />
+              Copy as profile
             </Button>
             <Button variant="outline" onClick={onHideClick}>
               <EyeOffIcon data-icon="inline-start" />
               Hide
             </Button>
           </div>
+          <p className="text-xs text-muted-foreground">
+            Both include this instance&apos;s endpoint, region and CA certificate, so a shell or SDK
+            using them calls the instance, not AWS.
+          </p>
         </div>
       )}
     </div>

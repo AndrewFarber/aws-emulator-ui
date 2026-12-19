@@ -2,45 +2,38 @@ import { useId } from "react"
 
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { lifetimeLabel, parseDuration } from "./lifetimes"
 
-/** The shortest session STS allows, in seconds. */
-export const shortestSession = 900
-
-/** The longest session this page offers, in seconds: a role's default maximum. */
-export const longestSession = 3600
-
-/** The typed duration as whole seconds, or undefined when it's out of range. */
-export function parseDuration(typed: string): number | undefined {
-  const seconds = Number(typed)
-  if (!Number.isInteger(seconds)) return undefined
-  if (seconds < shortestSession || seconds > longestSession) return undefined
-  return seconds
-}
-
-/** How long the credentials last, in seconds. */
+/** How long the credentials last, in seconds, between min and max. */
 export function DurationField({
   value,
   onChange,
+  min,
+  max,
 }: {
   value: string
   onChange: (value: string) => void
+  min: number
+  max: number
 }) {
   const id = useId()
-  const invalid = parseDuration(value) === undefined
+  const seconds = parseDuration(value, min, max)
   return (
-    <Field className="max-w-48">
-      <FieldLabel htmlFor={id}>Duration (seconds)</FieldLabel>
+    <Field className="max-w-64">
+      <FieldLabel htmlFor={id}>Lifetime (seconds)</FieldLabel>
       <Input
         id={id}
         type="number"
-        min={shortestSession}
-        max={longestSession}
-        aria-invalid={invalid}
+        min={min}
+        max={max}
+        aria-invalid={seconds === undefined}
         value={value}
         onValueChange={(next) => onChange(next)}
       />
       <FieldDescription>
-        {shortestSession} to {longestSession}.
+        {seconds === undefined
+          ? `${min} to ${max} (${lifetimeLabel(min)} to ${lifetimeLabel(max)}).`
+          : `${lifetimeLabel(seconds)}, at most ${lifetimeLabel(max)}.`}
       </FieldDescription>
     </Field>
   )
