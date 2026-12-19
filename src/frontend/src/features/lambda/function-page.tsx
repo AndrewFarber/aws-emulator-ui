@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { errorMessage } from "@/lib/format"
+import { LiveTail } from "../cloudwatchlogs/live-tail"
 import { Configuration } from "./configuration"
 import { FunctionStateBadge, runtimeLabel } from "./labels"
 import { TestFunction } from "./test-function"
@@ -81,12 +82,17 @@ function FunctionView({
       <Tabs defaultValue="test">
         <TabsList aria-label="Function views">
           <TabsTrigger value="test">Test</TabsTrigger>
+          <TabsTrigger value="logs">Logs</TabsTrigger>
           <TabsTrigger value="configuration">Configuration</TabsTrigger>
           <TabsTrigger value="versions">Versions and aliases</TabsTrigger>
           <TabsTrigger value="triggers">Triggers</TabsTrigger>
         </TabsList>
         <TabsContent value="test" className="pt-3">
           <TestFunction instance={instance} fn={fn} />
+        </TabsContent>
+        <TabsContent value="logs" className="pt-3">
+          {/* Every invocation's lines as they arrive, however it was invoked. */}
+          <LiveTail instance={instance} group={fn.logGroup} />
         </TabsContent>
         <TabsContent value="configuration" className="pt-3">
           <Configuration instance={instance} fn={fn} />

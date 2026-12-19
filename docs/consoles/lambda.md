@@ -1,6 +1,6 @@
 # Lambda console (`lambda`)
 
-Status: plan
+Status: done (iteration 2)
 Release: 1.0.1296 · Category: Compute · Custom console: Functions (`/lambda`: list, create from
 inline Python or Node.js or an ECR image, delete) and a function's page (`/lambda/$fn`, with
 tabs Test, Configuration, Versions and aliases, Triggers)
@@ -351,7 +351,27 @@ Ideas ranked for a person running the emulator locally:
 
 ### Probe
 
-Not run yet: this session couldn't download the release (2026-12-18). Run it before the plan.
+Run 2026-12-19 on 1.0.1296 (the script below). Results:
+
+- CreateFunction is Pending, then Active; the log group is `/aws/lambda/<name>`.
+  `Code.Location` is a presigned URL on the instance.
+- **Invoke runs Python and Node** (an ES module, and CommonJS with `require` of the AWS SDK),
+  python3.14 and nodejs24.x included; the log tail has START, END and a REPORT line with
+  Duration, Billed Duration, Memory Size, Max Memory Used and, on a cold start, Init Duration.
+  The environment has `AWS_LAMBDA_LOG_GROUP_NAME` and the region, but no endpoint variable.
+- A raised error is `FunctionError: Unhandled`; a timeout is a RuntimeError, not AWS's
+  `Task timed out` text. **Code runs as the function's role, and IAM is enforced**: boto3's
+  ListBuckets was AccessDenied with only the basic execution role.
+- Event and DryRun invocations; configuration and code updates; layers on the path; versions
+  and weighted aliases; resource policies; **S3 notifications and SQS event source mappings
+  invoke the function** (with filters); reserved concurrency 0 throttles.
+- A function URL is served on the instance (`/_aws/lambda-url/<id>/`) but answered 403 with
+  auth NONE and no `lambda:InvokeFunctionUrl` permission. A failure destination needs the role's
+  permission. A container image from a missing repository is refused at creation.
+
+The dev shell has no python3 or zip, so the probe's packages were written by a small Node
+script (stored entries, `node:zlib`'s CRC-32) in place of the Python block; the rest ran as
+written. `unzip` is missing too, so the downloaded package wasn't listed.
 
 What the probe should look for, from the model and AWS's docs:
 
@@ -755,34 +775,49 @@ rm -rf "$tmp"
 
 ## Plan
 
-Waiting on Andrew's sign-off of the research.
-
 ### Operations
 
-<The operations the console calls, by tier, each with the page that calls it. Out of scope,
-each with why.>
+- **Core:** as now (Invoke with LogType Tail, the configuration and code calls).
+- **Common:** FilterLogEvents on the function's log group, through CloudWatch Logs' Live tail.
+- **Left out:** showing and editing the package's files (an engine method to download
+  `Code.Location`, to be asked for), saved test events, the triggers list in full, the
+  configuration in full, uploads. Next iterations.
 
 ### Workflows
 
-<Each as: the person wants to <goal>: <steps> (<operations>), on <page>.>
+- Test with what another service sends: start from an SQS, S3, SNS, EventBridge or HTTP API
+  event, run it, and read duration, billed time, memory used and whether it was a cold start.
+- Watch every invocation however it was triggered (S3, SQS, an API): the Logs tab follows the
+  function's log group live.
 
 ### Layouts
 
-<2 to 5 options. Each: its pages and routes, the left panel's page labels, an ASCII sketch of
-the main page, which workflows it serves well and badly, the existing console it resembles,
-and its rough size. Mark the recommended one.>
+A. **The function page's tabs, extended (recommended).** Test gains the templates and the
+   report; a Logs tab after Test.
+
+B. **A test events page** with saved events per function (AWS's shareable test events). Needs
+   somewhere to keep them; the templates cover starting points.
 
 ### Decision
 
-<The layout chosen, any changes asked for, and the date. New terms or rules the ontology
-needed, and whether they were approved. The `@aws-sdk/client-*` package, and whether adding
-it was approved.>
+Layout A, Claude's call (delegated by Andrew, 2026-12-19). No new term;
+`@aws-sdk/client-lambda` was already a dev dependency.
 
 ## Build
 
-<Files added and changed, the smoke test's step, the checks run and their results, and what's
-left for the next iteration.>
+Built 2026-12-19, layout A.
+
+- `features/lambda/test-events.ts`: event templates (hello, SQS, S3, SNS, EventBridge, HTTP API
+  2.0) for the instance's region and the function's account; the REPORT line read into numbers.
+- `test-function.tsx`: Start from, and the invocation report. `function-page.tsx`: a Logs tab
+  with CloudWatch Logs' `LiveTail` on the function's group.
+- Tests: `test/lambda-test-events.test.ts`. Smoke: an SQS event run with its report, then the
+  Logs tab's START line.
+
+Left for the next iteration: the package's files viewed and edited (an engine method, asked
+first); saved test events; every trigger in one list with links; the configuration in full;
+uploads; function URLs with their permission.
 
 ## Iterations
 
-<One line per pass after the first: date, what changed, why.>
+- 2026-12-19: iteration 2 (layout A), after the probe. Claude's call (review delegated).

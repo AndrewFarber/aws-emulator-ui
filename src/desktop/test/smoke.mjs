@@ -1498,7 +1498,9 @@ await window.getByRole("cell", { name: "env", exact: true }).waitFor()
 await window.getByRole("heading", { name: "Events recorded" }).waitFor()
 await shot("25-cloudtrail-trail")
 
-console.log("Lambda: create smoke-fn from inline Python with a basic role, run a test")
+console.log(
+  "Lambda: smoke-fn from inline Python; a test, then an SQS event with its report; its logs",
+)
 await mainNav.getByRole("button", { name: "Lambda", exact: true }).click()
 await window.getByRole("heading", { name: "Lambda functions" }).waitFor()
 await window.getByRole("button", { name: "Create function" }).click()
@@ -1518,7 +1520,24 @@ await window
   .getByText(/Received event:/)
   .first()
   .waitFor()
+// An SQS message as SQS sends it; the REPORT line read into numbers.
+await window.getByRole("button", { name: "SQS message" }).click()
+await window.getByRole("button", { name: "Run test" }).click()
+await window
+  .getByText(/"eventSource": "aws:sqs"/)
+  .first()
+  .waitFor()
+await window
+  .getByRole("definition")
+  .filter({ hasText: /^\d+(\.\d+)? ms$/ })
+  .first()
+  .waitFor()
 await shot("28-lambda")
+await window.getByRole("tab", { name: "Logs" }).click()
+await window
+  .getByText(/^START RequestId:/)
+  .first()
+  .waitFor()
 
 console.log("API Gateway: create an HTTP API, route GET /hello to smoke-fn, see the curl example")
 await mainNav.getByRole("button", { name: "API Gateway", exact: true }).click()

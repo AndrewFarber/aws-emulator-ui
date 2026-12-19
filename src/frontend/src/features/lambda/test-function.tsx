@@ -6,6 +6,7 @@ import { EngineError } from "@/api/client"
 import { useLogGroups } from "@/api/cloudwatchlogs/queries"
 import { type LambdaFunction, lambdaIsSettling } from "@/api/lambda/client"
 import { useFunctionAliases, useFunctionVersions, useInvokeFunction } from "@/api/lambda/queries"
+import { useInstanceChoice } from "@/components/instance-provider"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -19,6 +20,7 @@ import {
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { errorMessage } from "@/lib/format"
+import { eventTemplates, readReport } from "./test-events"
 
 /** The event a test starts with. */
 const defaultEvent = `{
@@ -59,6 +61,10 @@ export function TestFunction({ instance, fn }: { instance: string; fn: LambdaFun
   const [eventError, setEventError] = useState<string | undefined>()
   const invoke = useInvokeFunction(instance, fn.name)
   const logGroups = useLogGroups(instance, fn.logGroup)
+  const { current } = useInstanceChoice()
+  // The function's ARN names its account: arn:aws:lambda:<region>:<account>:function:<name>.
+  const place = { region: current?.region ?? "us-east-1", account: fn.arn.split(":")[4] ?? "" }
+  const report = invoke.data?.logTail ? readReport(invoke.data.logTail) : undefined
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -101,6 +107,23 @@ export function TestFunction({ instance, fn }: { instance: string; fn: LambdaFun
           />
           {eventError && <FieldError>Not valid JSON: {eventError}</FieldError>}
         </Field>
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-muted-foreground">Start from:</span>
+          {eventTemplates.map((t) => (
+            <Button
+              key={t.id}
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setEvent(t.event(place))
+                setEventError(undefined)
+              }}
+            >
+              {t.label}
+            </Button>
+          ))}
+        </div>
         <div className="flex flex-wrap items-end gap-3">
           <QualifierSelect
             instance={instance}
@@ -137,6 +160,33 @@ export function TestFunction({ instance, fn }: { instance: string; fn: LambdaFun
               <span className="text-muted-foreground">Version {invoke.data.executedVersion}</span>
             )}
           </p>
+          {report && (
+            <dl
+              aria-label="Invocation report"
+              className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-4"
+            >
+              <div>
+                <dt className="text-muted-foreground">Duration</dt>
+                <dd className="tabular-nums">{report.durationMs} ms</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">Billed</dt>
+                <dd className="tabular-nums">{report.billedMs} ms</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">Memory used</dt>
+                <dd className="tabular-nums">
+                  {report.maxMemoryMb} of {report.memoryMb} MB
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">Cold start</dt>
+                <dd className="tabular-nums">
+                  {report.initMs === undefined ? "No" : `Init ${report.initMs} ms`}
+                </dd>
+              </div>
+            </dl>
+          )}
           {invoke.data.functionError && (
             <Alert variant="destructive">
               <AlertTitle>The function failed ({invoke.data.functionError})</AlertTitle>
