@@ -3,6 +3,7 @@ import { PowerIcon, PowerOffIcon } from "lucide-react"
 
 import type { DistributionDetails } from "@/api/cloudfront/client"
 import { useDistribution, useSetDistributionEnabled } from "@/api/cloudfront/queries"
+import { CopyButton } from "@/components/copy-button"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -11,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { toast } from "@/components/ui/toast"
 import { errorMessage, formatDate } from "@/lib/format"
 import { BehaviorsSection } from "./behaviors-section"
+import { ConfigJson } from "./config-json"
 import { DeleteDistributionButton } from "./delete-distribution-button"
 import { InvalidationsSection } from "./invalidations-section"
 import { DistributionEnabledBadge, DistributionStatusBadge } from "./labels"
@@ -88,8 +90,9 @@ function DistributionView({
       <Details instance={instance} distribution={distribution} />
       <OriginsSection distribution={distribution} />
       <BehaviorsSection instance={instance} distribution={distribution} />
-      <InvalidationsSection instance={instance} id={distribution.id} />
       <TryItSection distribution={distribution} />
+      <InvalidationsSection instance={instance} id={distribution.id} />
+      <ConfigJson instance={instance} id={distribution.id} />
     </div>
   )
 }
@@ -138,9 +141,16 @@ function Details({
   instance: string
   distribution: DistributionDetails
 }) {
-  const rows = [
-    { label: "ARN", value: distribution.arn },
-    { label: "Domain name", value: distribution.domainName },
+  const copyable = (text: string, what: string) => (
+    <span className="inline-flex items-center gap-1">
+      <span className="font-mono text-xs break-all">{text}</span>
+      <CopyButton text={text} what={what} />
+    </span>
+  )
+  const rows: { label: string; value: React.ReactNode }[] = [
+    { label: "ID", value: copyable(distribution.id, "distribution's ID") },
+    { label: "ARN", value: copyable(distribution.arn, "distribution's ARN") },
+    { label: "Domain name", value: copyable(distribution.domainName, "domain name") },
     { label: "Comment", value: distribution.comment || "—" },
     { label: "Default root object", value: distribution.defaultRootObject || "—" },
     { label: "Price class", value: distribution.priceClass || "—" },

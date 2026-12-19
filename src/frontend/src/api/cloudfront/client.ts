@@ -12,7 +12,7 @@ import {
   toDistributionSummary,
 } from "./map"
 
-export { distributionCurlExample, distributionUrls } from "./map"
+export { distributionUrls } from "./map"
 
 /** The managed cache policies a new distribution can use, by their names. */
 export const distributionCachePolicies = {
@@ -288,6 +288,30 @@ async function newDistributionOriginJson(
 }
 
 export const cloudFront = {
+  /** The distributions whose behaviors run a function, with which behaviors, read from each one. */
+  distributionsUsing: async (
+    instance: string,
+    functionArn: string,
+  ): Promise<{ id: string; behaviors: string[] }[]> => {
+    const summaries = await cloudFront.listDistributions(instance)
+    const details = await Promise.all(
+      summaries.map((d) => cloudFront.getDistribution(instance, d.id)),
+    )
+    return details
+      .map((d) => ({
+        id: d.id,
+        behaviors: d.behaviors
+          .filter((b) => b.functions.some((f) => f.functionArn === functionArn))
+          .map((b) => b.pathPattern ?? "Default (*)"),
+      }))
+      .filter((d) => d.behaviors.length > 0)
+  },
+  /** A distribution's whole configuration as CloudFront returns it, formatted. */
+  configJson: async (instance: string, id: string): Promise<string> => {
+    const { DistributionConfig } = await getDistributionConfig(instance, id)
+    return JSON.stringify(DistributionConfig, null, 2)
+  },
+
   /** Every distribution, following NextMarker through the pages. */
   listDistributions: async (instance: string): Promise<DistributionSummary[]> => {
     const distributions: DistributionSummary[] = []

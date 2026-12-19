@@ -4,7 +4,6 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import {
-  distributionCurlExample,
   distributionItems,
   distributionOriginType,
   distributionUrls,
@@ -302,11 +301,4 @@ test("an instance serves a distribution at its own listener and under its endpoi
 test("a cloudfront.net domain name isn't reachable, and no endpoint gives no path URL", () => {
   const distribution = { id: "E1A2B3C4D5E6F7", domainName: "d111111abcdef8.cloudfront.net" }
   assert.deepEqual(distributionUrls(distribution, undefined), [])
-})
-
-test("the curl example fetches a path without checking the certificate", () => {
-  assert.equal(
-    distributionCurlExample("https://127.0.0.1:4600", "/index.html"),
-    "curl -k https://127.0.0.1:4600/index.html",
-  )
 })

@@ -143,8 +143,3 @@ export function distributionUrls(
   }
   return urls
 }
-
-/** A curl command that fetches one path from a distribution, skipping the certificate check. */
-export function distributionCurlExample(baseUrl: string, path: string): string {
-  return `curl -k ${baseUrl}${path}`
-}

@@ -1593,7 +1593,7 @@ await window
   .click()
 
 console.log(
-  "CloudFront: create a distribution in front of smoke-bucket, see it deployed, invalidate /*",
+  "CloudFront: a distribution in front of smoke-bucket, a path tried, invalidations, its JSON",
 )
 await mainNav.getByRole("button", { name: "CloudFront", exact: true }).click()
 await window.getByRole("heading", { name: "Distributions", exact: true }).waitFor()
@@ -1609,6 +1609,16 @@ await window
 await window.getByRole("button", { name: "Create invalidation" }).click()
 await window.getByRole("dialog").getByRole("button", { name: "Create", exact: true }).click()
 await window.getByText("Created an invalidation for /*").waitFor()
+await window.getByRole("button", { name: "Invalidate everything" }).click()
+await window.getByText("Invalidating every path (/*)").waitFor()
+await window.getByLabel("Path", { exact: true }).fill("/photos/cat.jpg")
+await window.getByText(/^Served by the default behavior, from origin /).waitFor()
+await window
+  .getByText(/curl -i --cacert .*\/ca\.pem .*\/photos\/cat\.jpg/)
+  .first()
+  .waitFor()
+await window.getByRole("button", { name: "Show JSON" }).click()
+await window.getByText(/"DefaultCacheBehavior"/).waitFor()
 await shot("30-cloudfront")
 
 console.log(
@@ -1652,6 +1662,7 @@ await cfDialog.getByRole("combobox", { name: "Key value store" }).click()
 await window.getByRole("option", { name: "smoke-kvs" }).click()
 await cfDialog.getByRole("button", { name: "Create", exact: true }).click()
 await window.getByRole("heading", { name: "smoke-cf-fn", exact: true }).waitFor()
+await window.getByText(/^No distribution runs it/).waitFor()
 await window.getByRole("button", { name: "Run test" }).click()
 await window.getByText("Succeeded", { exact: true }).waitFor()
 await window

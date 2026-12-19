@@ -1,6 +1,6 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
 import { RocketIcon, Trash2Icon } from "lucide-react"
-
+import { useDistributionsUsingFunction } from "@/api/cloudfront/queries"
 import type { CfFunctionDetails, CfFunctionStageDetails } from "@/api/cloudfront-functions/client"
 import {
   useCfFunction,
@@ -94,6 +94,7 @@ function FunctionView({
         </div>
       </div>
       <Details instance={instance} fn={fn} />
+      <UsedBy instance={instance} arn={fn.arn} />
       <Tabs defaultValue="test">
         <TabsList aria-label="Function views">
           <TabsTrigger value="test">Test</TabsTrigger>
@@ -232,5 +233,46 @@ function DeleteFunctionButton({
       <Trash2Icon data-icon="inline-start" />
       Delete
     </ConfirmButton>
+  )
+}
+
+/** The distributions and behaviors that run this function's LIVE stage, each a link. */
+function UsedBy({ instance, arn }: { instance: string; arn: string }) {
+  const navigate = useNavigate()
+  const using = useDistributionsUsingFunction(instance, arn)
+  return (
+    <section aria-labelledby="cf-used-by-title" className="flex flex-col gap-2 text-sm">
+      <h2 id="cf-used-by-title" className="font-heading font-medium">
+        Used by
+      </h2>
+      {using.isPending && <Skeleton className="h-6" />}
+      {using.isError && <p className="text-destructive">{errorMessage(using.error)}</p>}
+      {using.data?.length === 0 && (
+        <p className="text-muted-foreground">
+          No distribution runs it. Publish it, then pick it on a distribution&apos;s behavior.
+        </p>
+      )}
+      {using.data && using.data.length > 0 && (
+        <ul className="flex flex-col gap-1">
+          {using.data.map((d) => (
+            <li key={d.id} className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="link"
+                className="h-auto px-0 font-mono"
+                onClick={() =>
+                  navigate({
+                    to: "/cloudfront/distributions/$distribution",
+                    params: { distribution: d.id },
+                  })
+                }
+              >
+                {d.id}
+              </Button>
+              <span className="text-muted-foreground">{d.behaviors.join(", ")}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }

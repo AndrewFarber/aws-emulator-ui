@@ -1,6 +1,6 @@
 # CloudFront console (`cloudfront`)
 
-Status: plan
+Status: done (iteration 2)
 Release: 1.0.1296 · Category: Networking & Content Delivery · Custom console: Distributions
 (`/cloudfront/distributions`: ID, domain name, origins, status, state, comment; create with one
 S3 or custom origin, delete) and a distribution's page (`/cloudfront/distributions/$distribution`:
@@ -316,7 +316,19 @@ Ideas ranked for a person running the emulator locally:
 
 ### Probe
 
-Not run yet: this session couldn't download the release (2026-12-18). Run it before the plan.
+Run 2026-12-19 on 1.0.1296 (the script below). Results:
+
+- **The instance serves a distribution** at `<endpoint>/_aws/cloudfront/<ID>` (and on a port of
+  its own, its domain name), with `X-Cache` (Miss, then Hit with an `Age`), `Via` and
+  `X-Amz-Cf-Id`, the response headers policy's header on matching paths, and a 403 from S3 with
+  OAC for a missing key (the 404 error response didn't replace it).
+- **Caching and invalidation:** an overwritten object stays cached until an invalidation of `/*`,
+  which goes InProgress then Completed.
+- **Functions run:** a viewer-response function's header appears on responses; TestFunction
+  returns the output and logs; stale ETags fail with `InvalidIfMatchVersion`; a function in use
+  can't be deleted (`FunctionInUse`).
+- Managed and custom policies, OACs, tags and the reverse lookups
+  (`ListDistributionsByCachePolicyId`, …) work; an enabled distribution can't be deleted.
 
 What the probe should look for, from the model and AWS's docs:
 
@@ -598,34 +610,55 @@ rm -rf "$tmp"
 ```
 ## Plan
 
-Waiting on Andrew's sign-off of the research.
-
 ### Operations
 
-<The operations the console calls, by tier, each with the page that calls it. Out of scope,
-each with why.>
+- **Core:** ListDistributions, GetDistribution, CreateDistribution, UpdateDistribution,
+  DeleteDistribution, CreateInvalidation, ListInvalidations (as now).
+- **Common:** GetDistributionConfig (the configuration as JSON); GetDistribution across
+  distributions (a function's "Used by").
+- **Left out:** fetching through the distribution from the app (the renderer can't reach the
+  instance with its CA; an engine method would, to ask about), policy and OAC pages, editing
+  every behavior field (rare locally; the generic console has them).
 
 ### Workflows
 
-<Each as: the person wants to <goal>: <steps> (<operations>), on <page>.>
+- Try a path: type it, see which behavior serves it (as CloudFront matches patterns) and its
+  origin, copy the curl line that trusts the instance's CA.
+- Reset the cache in one click: Invalidate everything (`/*`).
+- Read the configuration as a stack wrote it: JSON, with copy; copy the ID, ARN and domain.
+- From a function: which distributions and behaviors run it.
 
 ### Layouts
 
-<2 to 5 options. Each: its pages and routes, the left panel's page labels, an ASCII sketch of
-the main page, which workflows it serves well and badly, the existing console it resembles,
-and its rough size. Mark the recommended one.>
+A. **Keep the pages, extended (recommended).** The distribution's page gains the path tester,
+   Invalidate everything, a Configuration section; a function's page gains Used by.
+
+B. **Tabs on the distribution's page** (General, Behaviors, Invalidations, Try it, JSON). Tidier,
+   but the path tester belongs next to the behaviors it explains.
 
 ### Decision
 
-<The layout chosen, any changes asked for, and the date. New terms or rules the ontology
-needed, and whether they were approved. The `@aws-sdk/client-*` package, and whether adding
-it was approved.>
+Layout A, Claude's call (delegated by Andrew, 2026-12-19). Fetching a path from inside the app
+(idea 1) needs a new engine method that sends HTTP to the instance: ask Andrew first. No new
+term; `@aws-sdk/client-cloudfront` was already a dev dependency.
 
 ## Build
 
-<Files added and changed, the smoke test's step, the checks run and their results, and what's
-left for the next iteration.>
+Built 2026-12-19, layout A.
+
+- `features/cloudfront/paths.ts`: CloudFront's path pattern matching (`*` spans slashes, `?` one
+  character, case-sensitive), which behavior serves a path, and a curl line with `--cacert`.
+- `try-it-section.tsx`: a path to try, the behavior and origin serving it, curl lines with copy.
+  `config-json.tsx`: the configuration as JSON. `invalidations-section.tsx`: Invalidate
+  everything. `distribution-page.tsx`: copy the ID, ARN and domain.
+  `cloudfront-functions/function-page.tsx`: Used by. The old `-k` curl example is gone.
+- Tests: `test/cloudfront-paths.test.ts`. Smoke: try a path, invalidate everything, read the
+  JSON; a function's Used by.
+
+Left for the next iteration:
+
+- Fetching from the app (ask first); policy and OAC pages; "copy to new" invalidations.
 
 ## Iterations
 
-<One line per pass after the first: date, what changed, why.>
+- 2026-12-19: iteration 2 (layout A), after the probe. Claude's call (review delegated).

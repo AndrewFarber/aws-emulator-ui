@@ -88,7 +88,10 @@ export function InvalidationsSection({ instance, id }: { instance: string; id: s
         <h2 id="invalidations-title" className="font-heading font-medium">
           Invalidations
         </h2>
-        <CreateInvalidationDialog instance={instance} id={id} />
+        <div className="flex gap-2">
+          <InvalidateEverything instance={instance} id={id} />
+          <CreateInvalidationDialog instance={instance} id={id} />
+        </div>
       </div>
       {body}
     </section>
@@ -159,5 +162,24 @@ function CreateInvalidationDialog({ instance, id }: { instance: string; id: stri
         </form>
       </DialogContent>
     </Dialog>
+  )
+}
+
+/** Invalidates every path (/*) in one click: the usual reset after changing an origin's files. */
+function InvalidateEverything({ instance, id }: { instance: string; id: string }) {
+  const create = useCreateDistributionInvalidation(instance, id)
+  async function onClick() {
+    try {
+      await create.mutateAsync(["/*"])
+    } catch (err) {
+      toast.error("Couldn't invalidate", { description: errorMessage(err) })
+      return
+    }
+    toast.success("Invalidating every path (/*)")
+  }
+  return (
+    <Button variant="outline" disabled={create.isPending} onClick={() => void onClick()}>
+      Invalidate everything
+    </Button>
   )
 }

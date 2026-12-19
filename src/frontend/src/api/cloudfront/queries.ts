@@ -111,6 +111,23 @@ export function useDistributionInvalidations(instance: string, id: string) {
 }
 
 /** Creates an invalidation for the given paths. */
+/** The distributions and behaviors running a function. */
+export function useDistributionsUsingFunction(instance: string, functionArn: string) {
+  return useQuery({
+    queryKey: [...distributionKeys.all(instance), "using", functionArn],
+    queryFn: () => cloudFront.distributionsUsing(instance, functionArn),
+  })
+}
+
+/** A distribution's configuration as JSON, read when asked for. */
+export function useDistributionConfigJson(instance: string, id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: [...distributionKeys.one(instance, id), "json"],
+    queryFn: () => cloudFront.configJson(instance, id),
+    enabled,
+  })
+}
+
 export function useCreateDistributionInvalidation(instance: string, id: string) {
   const qc = useQueryClient()
   return useMutation({
