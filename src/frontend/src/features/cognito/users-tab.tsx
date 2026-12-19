@@ -1,13 +1,27 @@
-import { ChevronDownIcon, ChevronRightIcon, UserIcon } from "lucide-react"
+import { ChevronDownIcon, ChevronRightIcon, LogOutIcon, UserIcon } from "lucide-react"
 import { Fragment, useState } from "react"
 
 import type { PoolUser, UserPoolDetails } from "@/api/cognito/client"
-import { useDeletePoolUser, usePoolUsers, useSetUserEnabled } from "@/api/cognito/queries"
+import {
+  useConfirmPoolUser,
+  useDeletePoolUser,
+  usePoolUsers,
+  useSetUserEnabled,
+  useSignOutPoolUser,
+} from "@/api/cognito/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
+import { Input } from "@/components/ui/input"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
@@ -19,6 +33,7 @@ import {
 } from "@/components/ui/table"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
+import { type UserSearchAttribute, userFilter, userSearchAttributes } from "./cognito-data"
 import { CreateUserDialog } from "./create-user-dialog"
 import { SetPasswordDialog } from "./set-password-dialog"
 import { userLabel } from "./user-label"
@@ -27,22 +42,85 @@ import { userLabel } from "./user-label"
 const userColumns = 6
 
 /** A pool's users: creating them, setting passwords, enabling, disabling and deleting. */
-export function UsersTab({ instance, pool }: { instance: string; pool: UserPoolDetails }) {
+export function UsersTab({
+  instance,
+  pool,
+  onSignInAs,
+}: {
+  instance: string
+  pool: UserPoolDetails
+  /** Opens Sign in with this username filled in. */
+  onSignInAs: (username: string) => void
+}) {
+  const [attribute, setAttribute] = useState<UserSearchAttribute>("email")
+  const [text, setText] = useState("")
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <p className="text-sm text-muted-foreground">
-          Users created here get no email: Cognito's invitation is suppressed.
+          Users created here get no email: Cognito&apos;s invitation is suppressed.
         </p>
         <CreateUserDialog instance={instance} pool={pool} />
       </div>
-      <UserTable instance={instance} pool={pool.id} />
+      <div className="flex flex-wrap items-center gap-2">
+        <Select
+          value={attribute}
+          onValueChange={(next) => setAttribute((next as UserSearchAttribute | null) ?? "email")}
+        >
+          <SelectTrigger aria-label="Search by" className="w-32">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {userSearchAttributes.map((a) => (
+              <SelectItem key={a.value} value={a.value} label={a.label}>
+                {a.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Input
+          aria-label="Search users"
+          type="search"
+          className="max-w-xs"
+          placeholder={attribute === "cognito:user_status" ? "UNCONFIRMED" : "Starts with…"}
+          value={text}
+          onValueChange={(next) => setText(next)}
+        />
+      </div>
+      <UserTable
+        instance={instance}
+        pool={pool.id}
+        filter={userFilter(attribute, text)}
+        onSignInAs={onSignInAs}
+      />
     </div>
   )
 }
 
-function UserTable({ instance, pool }: { instance: string; pool: string }) {
-  const users = usePoolUsers(instance, pool)
+function UserTable({
+  instance,
+  pool,
+  filter,
+  onSignInAs,
+}: {
+  instance: string
+  pool: string
+  filter: string | undefined
+  onSignInAs: (username: string) => void
+}) {
+  const users = usePoolUsers(instance, pool, filter)
+  const confirm = useConfirmPoolUser(instance, pool)
+  const signOut = useSignOutPoolUser(instance, pool)
+
+  async function run(action: () => Promise<unknown>, done: string, failed: string) {
+    try {
+      await action()
+    } catch (err) {
+      toast.error(failed, { description: errorMessage(err) })
+      return
+    }
+    toast.success(done)
+  }
   const deleteUser = useDeletePoolUser(instance, pool)
   // The user whose attributes are shown.
   const [opened, setOpened] = useState<string | undefined>(undefined)
@@ -62,6 +140,9 @@ function UserTable({ instance, pool }: { instance: string; pool: string }) {
         <AlertDescription>{errorMessage(users.error)}</AlertDescription>
       </Alert>
     )
+  }
+  if (users.data.length === 0 && filter) {
+    return <p className="text-sm text-muted-foreground">No user matches {filter}.</p>
   }
   if (users.data.length === 0) {
     return (
@@ -126,6 +207,46 @@ function UserTable({ instance, pool }: { instance: string; pool: string }) {
                 </TableCell>
                 <TableCell>
                   <div className="flex items-center justify-end gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label={`Sign in as ${label}`}
+                      disabled={!user.enabled}
+                      onClick={() => onSignInAs(user.email ?? user.username)}
+                    >
+                      Sign in as
+                    </Button>
+                    {user.status === "UNCONFIRMED" && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`Confirm ${label}`}
+                        onClick={() =>
+                          void run(
+                            () => confirm.mutateAsync(user.username),
+                            `Confirmed ${label}`,
+                            `Couldn't confirm ${label}`,
+                          )
+                        }
+                      >
+                        Confirm
+                      </Button>
+                    )}
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={`Sign ${label} out everywhere`}
+                      title="Sign out everywhere: their refresh tokens stop working"
+                      onClick={() =>
+                        void run(
+                          () => signOut.mutateAsync(user.username),
+                          `Signed ${label} out everywhere`,
+                          `Couldn't sign ${label} out`,
+                        )
+                      }
+                    >
+                      <LogOutIcon />
+                    </Button>
                     <SetPasswordDialog instance={instance} pool={pool} user={user} />
                     <EnableButton instance={instance} pool={pool} user={user} />
                     <ConfirmDelete

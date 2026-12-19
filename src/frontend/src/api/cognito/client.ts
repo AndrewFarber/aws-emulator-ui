@@ -60,7 +60,18 @@ export type PoolUser = {
 }
 
 /** What creating a user asks for; no temporary password means Cognito generates one. */
-export type NewPoolUser = { username: string; email?: string; temporaryPassword?: string }
+export type NewPoolUser = {
+  username: string
+  email?: string
+  /** Marks the email verified, so sign-in and password resets can use it. */
+  emailVerified?: boolean
+  /** Temporary (changed at the first sign-in), or permanent: the user is CONFIRMED at once. */
+  password?: string
+  permanent?: boolean
+  /** Other attributes, custom: ones included. */
+  attributes?: { key: string; value: string }[]
+  groups?: string[]
+}
 
 /** A group of users in a user pool. */
 export type PoolGroup = {
@@ -212,7 +223,7 @@ export const cognito = {
     ),
 
   /** Every user in a pool, by username. */
-  listUsers: async (instance: string, pool: string): Promise<PoolUser[]> => {
+  listUsers: async (instance: string, pool: string, filter?: string): Promise<PoolUser[]> => {
     const users: PoolUser[] = []
     let token: string | undefined
     do {
@@ -222,6 +233,7 @@ export const cognito = {
       >(instance, cognitoService, "ListUsers", {
         UserPoolId: pool,
         Limit: cognitoPageSize,
+        ...(filter ? { Filter: filter } : {}),
         ...(token ? { PaginationToken: token } : {}),
       })
       for (const user of output.Users ?? []) users.push(toPoolUser(user))
@@ -230,18 +242,57 @@ export const cognito = {
     return users.sort((a, b) => (a.email ?? a.username).localeCompare(b.email ?? b.username))
   },
 
-  /** Creates a user without sending any message (MessageAction SUPPRESS). */
-  createUser: (instance: string, pool: string, user: NewPoolUser) =>
-    sdkCall<
+  /**
+   * Creates a user without sending any message (MessageAction SUPPRESS), with
+   * its attributes; a permanent password then makes it CONFIRMED (AdminSetUserPassword),
+   * and each group gets it (AdminAddUserToGroup).
+   */
+  createUser: async (instance: string, pool: string, user: NewPoolUser) => {
+    const attributes = [
+      ...(user.email ? [{ Name: "email", Value: user.email }] : []),
+      ...(user.email && user.emailVerified ? [{ Name: "email_verified", Value: "true" }] : []),
+      ...(user.attributes ?? []).map((a) => ({ Name: a.key.trim(), Value: a.value })),
+    ]
+    await sdkCall<
       CognitoIdentityProvider.AdminCreateUserRequest,
       CognitoIdentityProvider.AdminCreateUserResponse
     >(instance, cognitoService, "AdminCreateUser", {
       UserPoolId: pool,
       Username: user.username,
       MessageAction: "SUPPRESS",
-      ...(user.email ? { UserAttributes: [{ Name: "email", Value: user.email }] } : {}),
-      ...(user.temporaryPassword ? { TemporaryPassword: user.temporaryPassword } : {}),
-    }),
+      ...(attributes.length > 0 ? { UserAttributes: attributes } : {}),
+      ...(user.password && !user.permanent ? { TemporaryPassword: user.password } : {}),
+    })
+    if (user.password && user.permanent) {
+      await cognito.setUserPassword(instance, pool, user.username, user.password, true)
+    }
+    for (const group of user.groups ?? []) {
+      await sdkCall<CognitoIdentityProvider.AdminAddUserToGroupRequest, object>(
+        instance,
+        cognitoService,
+        "AdminAddUserToGroup",
+        { UserPoolId: pool, Username: user.username, GroupName: group },
+      )
+    }
+  },
+
+  /** Confirms a user who signed up (UNCONFIRMED), as if they had entered the code. */
+  confirmUser: (instance: string, pool: string, username: string) =>
+    sdkCall<CognitoIdentityProvider.AdminConfirmSignUpRequest, object>(
+      instance,
+      cognitoService,
+      "AdminConfirmSignUp",
+      { UserPoolId: pool, Username: username },
+    ),
+
+  /** Signs a user out everywhere: their refresh tokens stop working. */
+  signOutEverywhere: (instance: string, pool: string, username: string) =>
+    sdkCall<CognitoIdentityProvider.AdminUserGlobalSignOutRequest, object>(
+      instance,
+      cognitoService,
+      "AdminUserGlobalSignOut",
+      { UserPoolId: pool, Username: username },
+    ),
 
   /** Sets a password: permanent, or temporary, to be changed at the next sign-in. */
   setUserPassword: (

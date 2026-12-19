@@ -2,8 +2,11 @@ import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
 import type { NewPoolUser, UserPoolDetails } from "@/api/cognito/client"
-import { useCreatePoolUser } from "@/api/cognito/queries"
+import { useCreatePoolUser, usePoolGroups } from "@/api/cognito/queries"
+import { type Pair, pairsProblem } from "@/components/pairs"
+import { PairsEditor } from "@/components/pairs-editor"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
   DialogContent,
@@ -15,20 +18,28 @@ import {
 } from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Switch } from "@/components/ui/switch"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
 
 /**
- * Creates a user with AdminCreateUser. In a pool that signs in with email, the
- * email is the username. With no temporary password, Cognito generates one,
- * which nobody sees: set a password afterwards.
+ * Creates a user ready to sign in, in one go: AdminCreateUser with its email
+ * (verified), its attributes (custom: ones included) and a password; a
+ * permanent password makes it CONFIRMED at once; then its groups. In a pool
+ * that signs in with email, the email is the username. No message is sent.
  */
 export function CreateUserDialog({ instance, pool }: { instance: string; pool: UserPoolDetails }) {
   const [open, setOpen] = useState(false)
   const [username, setUsername] = useState("")
   const [email, setEmail] = useState("")
-  const [temporaryPassword, setTemporaryPassword] = useState("")
+  const [emailVerified, setEmailVerified] = useState(true)
+  const [password, setPassword] = useState("")
+  const [permanent, setPermanent] = useState(true)
+  const [attributes, setAttributes] = useState<Pair[]>([])
+  const [groups, setGroups] = useState<string[]>([])
   const create = useCreatePoolUser(instance, pool.id)
+  const poolGroups = usePoolGroups(instance, pool.id)
   const emailIsUsername = pool.signInWith === "email"
 
   function onOpenChange(next: boolean) {
@@ -36,15 +47,24 @@ export function CreateUserDialog({ instance, pool }: { instance: string; pool: U
     if (!next) {
       setUsername("")
       setEmail("")
-      setTemporaryPassword("")
+      setPassword("")
+      setAttributes([])
+      setGroups([])
       create.reset()
     }
   }
 
+  const attributesProblem = attributes.length > 0 ? pairsProblem(attributes) : undefined
   // In an email pool, the one field is both the username and the email attribute.
-  const user: NewPoolUser = emailIsUsername
-    ? { username: email.trim(), email: email.trim(), temporaryPassword }
-    : { username: username.trim(), email: email.trim(), temporaryPassword }
+  const user: NewPoolUser = {
+    username: emailIsUsername ? email.trim() : username.trim(),
+    email: email.trim() || undefined,
+    emailVerified,
+    password: password || undefined,
+    permanent,
+    attributes,
+    groups,
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -63,13 +83,13 @@ export function CreateUserDialog({ instance, pool }: { instance: string; pool: U
         <PlusIcon data-icon="inline-start" />
         Create user
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="sm:max-w-xl">
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Create user</DialogTitle>
             <DialogDescription>
-              No invitation is sent (MessageAction SUPPRESS). The user starts in
-              FORCE_CHANGE_PASSWORD.
+              No invitation is sent (MessageAction SUPPRESS). With a permanent password the user is
+              CONFIRMED and can sign in at once.
             </DialogDescription>
           </DialogHeader>
           {!emailIsUsername && (
@@ -104,22 +124,71 @@ export function CreateUserDialog({ instance, pool }: { instance: string; pool: U
                 : "Optional; stored as the email attribute."}
             </FieldDescription>
           </Field>
+          {email.trim() !== "" && (
+            <Label>
+              <Switch
+                aria-label="Email verified"
+                checked={emailVerified}
+                onCheckedChange={setEmailVerified}
+              />
+              Email verified
+            </Label>
+          )}
           <Field>
-            <FieldLabel htmlFor="cognito-new-temporary-password">Temporary password</FieldLabel>
+            <FieldLabel htmlFor="cognito-new-password">Password</FieldLabel>
             <Input
-              id="cognito-new-temporary-password"
+              id="cognito-new-password"
               type="password"
               autoComplete="new-password"
-              value={temporaryPassword}
-              onValueChange={(value) => setTemporaryPassword(value)}
+              value={password}
+              onValueChange={(value) => setPassword(value)}
             />
             <FieldDescription>
-              Leave empty to have Cognito generate one, then use Set password.
+              Leave empty to have Cognito generate one nobody sees, then use Set password.
             </FieldDescription>
           </Field>
+          {password !== "" && (
+            <Label>
+              <Switch
+                aria-label="Permanent password"
+                checked={permanent}
+                onCheckedChange={setPermanent}
+              />
+              Permanent: CONFIRMED at once (off: changed at the first sign-in)
+            </Label>
+          )}
+          <Field>
+            <FieldLabel>Other attributes (optional)</FieldLabel>
+            <PairsEditor pairs={attributes} onChange={setAttributes} what="attribute" />
+            <FieldDescription>
+              {attributesProblem ??
+                "Standard ones (name, phone_number) or the pool's custom: ones."}
+            </FieldDescription>
+          </Field>
+          {(poolGroups.data ?? []).length > 0 && (
+            <fieldset className="flex flex-col gap-1 text-sm">
+              <legend className="mb-1 font-medium">Groups</legend>
+              {(poolGroups.data ?? []).map((group) => (
+                <Label key={group.name}>
+                  <Checkbox
+                    checked={groups.includes(group.name)}
+                    onCheckedChange={(on) =>
+                      setGroups((list) =>
+                        on === true ? [...list, group.name] : list.filter((g) => g !== group.name),
+                      )
+                    }
+                  />
+                  {group.name}
+                </Label>
+              ))}
+            </fieldset>
+          )}
           {create.isError && <FieldError>{errorMessage(create.error)}</FieldError>}
           <DialogFooter>
-            <Button type="submit" disabled={!user.username || create.isPending}>
+            <Button
+              type="submit"
+              disabled={!user.username || attributesProblem !== undefined || create.isPending}
+            >
               {create.isPending ? "Creating…" : "Create"}
             </Button>
           </DialogFooter>

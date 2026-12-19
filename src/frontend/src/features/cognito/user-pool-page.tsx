@@ -1,14 +1,17 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
+import { useState } from "react"
 
 import type { PasswordPolicy, UserPoolDetails } from "@/api/cognito/client"
 import { useUserPool } from "@/api/cognito/queries"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { CopyButton } from "@/components/copy-button"
+import { useHealthyInstance, useInstanceChoice } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { errorMessage, formatDate } from "@/lib/format"
 import { AppClientsTab } from "./app-clients-tab"
+import { issuerUrls } from "./cognito-data"
 import { GroupsTab } from "./groups-tab"
 import { SignInTab } from "./sign-in-tab"
 import { UsersTab } from "./users-tab"
@@ -37,6 +40,8 @@ export function UserPoolPage() {
 
 function UserPoolView({ instance, pool }: { instance: string; pool: string }) {
   const details = useUserPool(instance, pool)
+  const [tab, setTab] = useState("users")
+  const [signInAs, setSignInAs] = useState<string>()
 
   if (details.isPending) {
     return <Skeleton className="h-32" />
@@ -55,7 +60,7 @@ function UserPoolView({ instance, pool }: { instance: string; pool: string }) {
         {details.data.name}
       </h1>
       <Details pool={details.data} />
-      <Tabs defaultValue="users">
+      <Tabs value={tab} onValueChange={(next) => setTab(String(next))}>
         <TabsList aria-label="User pool views">
           <TabsTrigger value="users">Users</TabsTrigger>
           <TabsTrigger value="groups">Groups</TabsTrigger>
@@ -63,7 +68,14 @@ function UserPoolView({ instance, pool }: { instance: string; pool: string }) {
           <TabsTrigger value="sign-in">Sign in</TabsTrigger>
         </TabsList>
         <TabsContent value="users" className="pt-3">
-          <UsersTab instance={instance} pool={details.data} />
+          <UsersTab
+            instance={instance}
+            pool={details.data}
+            onSignInAs={(username) => {
+              setSignInAs(username)
+              setTab("sign-in")
+            }}
+          />
         </TabsContent>
         <TabsContent value="groups" className="pt-3">
           <GroupsTab instance={instance} pool={pool} />
@@ -72,7 +84,13 @@ function UserPoolView({ instance, pool }: { instance: string; pool: string }) {
           <AppClientsTab instance={instance} pool={pool} />
         </TabsContent>
         <TabsContent value="sign-in" className="pt-3">
-          <SignInTab instance={instance} pool={details.data} />
+          {/* Keyed by the user chosen, so the form starts from them. */}
+          <SignInTab
+            key={signInAs ?? ""}
+            instance={instance}
+            pool={details.data}
+            initialUsername={signInAs}
+          />
         </TabsContent>
       </Tabs>
     </div>
@@ -93,9 +111,23 @@ function describePolicy(policy: PasswordPolicy | undefined): string {
 }
 
 function Details({ pool }: { pool: UserPoolDetails }) {
-  const rows = [
-    { label: "ID", value: pool.id },
-    { label: "ARN", value: pool.arn ?? "—" },
+  const { current } = useInstanceChoice()
+  const urls = current?.endpoint ? issuerUrls(current.endpoint, pool.id) : undefined
+  const copyable = (text: string, what: string) => (
+    <span className="inline-flex items-center gap-1">
+      {text}
+      <CopyButton text={text} what={what} />
+    </span>
+  )
+  const rows: { label: string; value: React.ReactNode }[] = [
+    { label: "ID", value: copyable(pool.id, "pool's ID") },
+    { label: "ARN", value: pool.arn ? copyable(pool.arn, "pool's ARN") : "—" },
+    ...(urls
+      ? [
+          { label: "Issuer", value: copyable(urls.issuer, "issuer URL") },
+          { label: "JWKS", value: copyable(urls.jwks, "JWKS URL") },
+        ]
+      : []),
     { label: "Sign in with", value: pool.signInWith === "email" ? "Email address" : "Username" },
     { label: "Passwords", value: describePolicy(pool.passwordPolicy) },
     { label: "Created", value: pool.created ? formatDate(pool.created) : "—" },

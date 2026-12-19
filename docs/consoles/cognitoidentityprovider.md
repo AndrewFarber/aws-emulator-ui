@@ -1,6 +1,6 @@
 # Cognito console (`cognitoidentityprovider`)
 
-Status: plan
+Status: done (iteration 2)
 Release: 1.0.1296 · Category: Security, Identity, & Compliance · Custom console: User pools
 (`/cognito`: name, ID, created; create, delete) and a pool's page (`/cognito/$pool`: its
 details, then tabs for Users, Groups, App clients and Sign in)
@@ -352,7 +352,24 @@ Ideas ranked for a person running the emulator locally:
 
 ### Probe
 
-Not run yet: this session couldn't download the release (2026-12-18). Run it before the plan.
+Run 2026-12-19 on 1.0.1296 (the script below). Results:
+
+- **Pools, clients, users, groups** as AWS: an email pool's username is the `sub`; AdminCreateUser
+  leaves FORCE_CHANGE_PASSWORD; NEW_PASSWORD_REQUIRED is answered; AdminSetUserPassword
+  `--permanent` makes a user CONFIRMED in one step; a client with a secret needs SECRET_HASH.
+- **Tokens are real:** ID and access tokens carry `aud` or `client_id`, `token_use`, email,
+  `cognito:username`, `cognito:groups` (by precedence), an hour's life; the issuer is
+  `<endpoint>/<pool>`, and the instance serves `.well-known/jwks.json` (the token's `kid`) and
+  `.well-known/openid-configuration` there. Refresh works; GetUser and UpdateUserAttributes with
+  the access token work.
+- **ListUsers filters** (prefix on email, exact status) and pages; an attribute the pool doesn't
+  define is refused.
+- **SignUp** leaves UNCONFIRMED; the code isn't anywhere the probe could read (a wrong one is
+  `CodeMismatchException`); AdminConfirmSignUp confirms. A weak password is
+  `InvalidPasswordException`.
+- **Enforcement:** a disabled user can't sign in and their access token stops working;
+  GlobalSignOut, AdminUserGlobalSignOut and RevokeToken revoke tokens.
+- A PreSignUp trigger naming a missing function fails SignUp (`UnexpectedLambdaException`).
 
 What it should look for, from the model and AWS's docs:
 
@@ -657,34 +674,57 @@ idp list-user-pools --max-results 60 --query 'UserPools[].Id'
 
 ## Plan
 
-Waiting on Andrew's sign-off of the research.
-
 ### Operations
 
-<The operations the console calls, by tier, each with the page that calls it. Out of scope,
-each with why.>
+- **Core:** ListUserPools, DescribeUserPool, CreateUserPool, ListUsers, AdminCreateUser,
+  AdminSetUserPassword, AdminDeleteUser, InitiateAuth (as now).
+- **Common:** ListUsers with a Filter (search), AdminAddUserToGroup (at creation),
+  AdminConfirmSignUp, AdminUserGlobalSignOut, AdminDisableUser and AdminEnableUser (as now).
+- **Left out:** reading sign-up codes (nothing the engine can read holds them), the pool's
+  triggers and settings in full, app client pages, M2M tokens (next iteration).
 
 ### Workflows
 
-<Each as: the person wants to <goal>: <steps> (<operations>), on <page>.>
+- Seed a ready user in one step: email (verified), a permanent password (CONFIRMED at once),
+  custom attributes, groups.
+- Sign in as a user from their row: the Sign in tab opens with them filled in.
+- Find a user by email, username, status or sub.
+- Confirm an UNCONFIRMED user; sign a user out everywhere.
+- Copy the pool's issuer and JWKS URLs, which the instance serves, for an API's JWT settings.
 
 ### Layouts
 
-<2 to 5 options. Each: its pages and routes, the left panel's page labels, an ASCII sketch of
-the main page, which workflows it serves well and badly, the existing console it resembles,
-and its rough size. Mark the recommended one.>
+A. **Keep the pool's tabs, extended (recommended).** Users gains search and row actions; the
+   pool's details gain the issuer and JWKS; Create user grows.
+
+B. **A user's page** with attributes and actions, as AWS's. More routes; the row's actions and
+   attributes panel cover what people do here.
 
 ### Decision
 
-<The layout chosen, any changes asked for, and the date. New terms or rules the ontology
-needed, and whether they were approved. The `@aws-sdk/client-*` package, and whether adding
-it was approved.>
+Layout A, Claude's call (delegated by Andrew, 2026-12-19). No new term;
+`@aws-sdk/client-cognito-identity-provider` was already a dev dependency.
 
 ## Build
 
-<Files added and changed, the smoke test's step, the checks run and their results, and what's
-left for the next iteration.>
+Built 2026-12-19, layout A.
+
+- `features/cognito/cognito-data.ts`: ListUsers filters (a prefix for email and username, a
+  whole value for status and sub) and the issuer, JWKS and OpenID configuration URLs.
+- `api/cognito`: AdminCreateUser with attributes and a verified email, then a permanent password
+  and groups; ListUsers with a filter; AdminConfirmSignUp; AdminUserGlobalSignOut.
+- `create-user-dialog.tsx`: email verified, a password permanent or temporary, other attributes,
+  groups. `users-tab.tsx`: search, Sign in as, Confirm, Sign out everywhere.
+  `user-pool-page.tsx`: controlled tabs, issuer and JWKS URLs with copy. `sign-in-tab.tsx`: starts
+  from the chosen user.
+- Tests: `test/cognito-data.test.ts`. Smoke: a user CONFIRMED at creation, found by search,
+  signed in as from the row.
+
+Left for the next iteration:
+
+- A pool's triggers linked to Lambda, its settings in full; app client pages; deleting several
+  users; machine-to-machine tokens.
 
 ## Iterations
 
-<One line per pass after the first: date, what changed, why.>
+- 2026-12-19: iteration 2 (layout A), after the probe. Claude's call (review delegated).

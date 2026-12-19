@@ -26,12 +26,21 @@ type PendingChallenge = { session: string; username: string; requiredAttributes:
  * USER_PASSWORD_AUTH, answers a NEW_PASSWORD_REQUIRED challenge, and shows the
  * tokens. Tokens live in this component's state only.
  */
-export function SignInTab({ instance, pool }: { instance: string; pool: UserPoolDetails }) {
+export function SignInTab({
+  instance,
+  pool,
+  initialUsername,
+}: {
+  instance: string
+  pool: UserPoolDetails
+  /** A user to start from, when Sign in as on Users opened this tab. */
+  initialUsername?: string
+}) {
   const clients = useAppClients(instance, pool.id)
   const signIn = useCognitoSignIn(instance)
   const newPassword = useCognitoNewPassword(instance)
   const [chosenClient, setChosenClient] = useState<string | undefined>(undefined)
-  const [username, setUsername] = useState("")
+  const [username, setUsername] = useState(initialUsername ?? "")
   const [password, setPassword] = useState("")
   const [nextPassword, setNextPassword] = useState("")
   const [challenge, setChallenge] = useState<PendingChallenge | undefined>(undefined)

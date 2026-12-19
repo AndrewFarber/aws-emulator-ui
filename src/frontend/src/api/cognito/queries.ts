@@ -38,10 +38,12 @@ export function useUserPool(instance: string, pool: string) {
 }
 
 /** Every user in a pool. */
-export function usePoolUsers(instance: string, pool: string) {
+/** A pool's users, or those a ListUsers filter matches; the last list stays while the next loads. */
+export function usePoolUsers(instance: string, pool: string, filter?: string) {
   return useQuery({
-    queryKey: cognitoKeys.users(instance, pool),
-    queryFn: () => cognito.listUsers(instance, pool),
+    queryKey: [...cognitoKeys.users(instance, pool), filter ?? ""],
+    queryFn: () => cognito.listUsers(instance, pool, filter),
+    placeholderData: (previous) => previous,
   })
 }
 
@@ -90,6 +92,18 @@ export function useDeleteUserPool(instance: string) {
 export function useCreatePoolUser(instance: string, pool: string) {
   return useCognitoMutation(instance, (user: NewPoolUser) =>
     cognito.createUser(instance, pool, user),
+  )
+}
+
+export function useConfirmPoolUser(instance: string, pool: string) {
+  return useCognitoMutation(instance, (username: string) =>
+    cognito.confirmUser(instance, pool, username),
+  )
+}
+
+export function useSignOutPoolUser(instance: string, pool: string) {
+  return useCognitoMutation(instance, (username: string) =>
+    cognito.signOutEverywhere(instance, pool, username),
   )
 }
 
