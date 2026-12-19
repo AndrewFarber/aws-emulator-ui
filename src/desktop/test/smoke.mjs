@@ -1770,7 +1770,7 @@ await window.getByRole("dialog").getByRole("button", { name: "Add rule" }).click
 await window.getByRole("table", { name: "Inbound rules" }).getByText("0.0.0.0/0").waitFor()
 
 console.log(
-  "CloudFormation: create a stack from the starter template, open its queue, see its outputs",
+  "CloudFormation: a stack from the starter template; failures only, outputs copied, a filter",
 )
 await mainNav.getByRole("button", { name: "CloudFormation", exact: true }).click()
 await window.getByRole("heading", { name: "Stacks", exact: true }).waitFor()
@@ -1785,10 +1785,20 @@ assert.equal(await stackDialog.getByText(/can't tell which it creates/).count(),
 await stackDialog.getByRole("button", { name: "Create", exact: true }).click()
 await window.getByRole("heading", { name: "smoke-stack", exact: true }).waitFor()
 await window.getByText("CREATE_COMPLETE", { exact: true }).first().waitFor()
+// Nothing failed, so failures only leaves no event, and no likely cause is named.
+await window.getByRole("switch", { name: "Failures only" }).click()
+assert.equal(await window.getByRole("table", { name: "Stack events" }).getByRole("row").count(), 1)
+assert.equal(await window.getByText(/likely cause/).count(), 0)
 await window.getByRole("tab", { name: "Outputs" }).click()
 await window.getByRole("cell", { name: "QueueUrl", exact: true }).waitFor()
+await window.getByRole("button", { name: "Copy the value of QueueUrl" }).waitFor()
 await shot("34-cloudformation")
 await window.getByRole("tab", { name: "Resources" }).click()
+// A filter by type hides the queue; cleared, it is back.
+await window.getByLabel("Filter resources").fill("AWS::SNS")
+await window.getByRole("cell", { name: "AWS::SNS::Topic" }).waitFor()
+assert.equal(await window.getByRole("button", { name: /smoke-stack-Queue-/ }).count(), 0)
+await window.getByLabel("Filter resources").fill("")
 await window.getByRole("button", { name: /smoke-stack-Queue-/ }).click()
 await window.getByRole("heading", { name: /^smoke-stack-Queue-/ }).waitFor()
 

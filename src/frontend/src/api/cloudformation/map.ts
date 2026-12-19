@@ -100,6 +100,7 @@ export function toStackEvent(e: Jsonified<CloudFormation.StackEvent>): StackEven
     type: e.ResourceType ?? "",
     status: e.ResourceStatus ?? "",
     reason: e.ResourceStatusReason ?? undefined,
+    ...(e.ClientRequestToken ? { operation: e.ClientRequestToken } : {}),
   }
 }
 

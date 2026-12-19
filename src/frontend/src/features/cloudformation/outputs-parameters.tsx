@@ -1,4 +1,5 @@
 import type { StackOutput, StackParameter } from "@/api/cloudformation/client"
+import { CopyButton } from "@/components/copy-button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import {
   Table,
@@ -39,6 +40,7 @@ export function StackOutputs({ outputs }: { outputs: StackOutput[] }) {
             <TableCell>{o.key}</TableCell>
             <TableCell className="font-mono text-xs break-all whitespace-normal">
               {o.value || "—"}
+              {o.value && <CopyButton text={o.value} what={`value of ${o.key}`} />}
             </TableCell>
             <TableCell className="text-muted-foreground">{o.description ?? "—"}</TableCell>
             <TableCell className="font-mono text-xs">{o.exportName ?? "—"}</TableCell>

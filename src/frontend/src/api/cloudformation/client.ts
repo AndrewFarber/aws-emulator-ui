@@ -60,6 +60,8 @@ export type StackEvent = {
   type: string
   status: string
   reason?: string
+  /** The operation it belongs to: the client request token every event of one call shares. */
+  operation?: string
 }
 
 /** One resource a stack manages. */

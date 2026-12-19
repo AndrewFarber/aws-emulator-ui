@@ -1,6 +1,6 @@
 # CloudFormation console (`cloudformation`)
 
-Status: plan
+Status: done (iteration 2)
 Release: 1.0.1296 · Category: Management & Governance · Custom console: Stacks
 (`/cloudformation/stacks`, with Create stack), a stack's page (`/cloudformation/stacks/$stack`,
 tabs Events, Resources, Outputs, Parameters, Template, Change sets, Drift) and Deploy
@@ -329,7 +329,23 @@ Ideas ranked for a person running the emulator locally:
 
 ### Probe
 
-Not run yet: this session couldn't download the release (2026-12-18). Run it before the plan.
+Run 2026-12-19 on 1.0.1296 (the script below). Results:
+
+- ValidateTemplate and GetTemplateSummary as AWS (CAPABILITY_IAM with its reason, the resource
+  types); CreateStack without the capability is `InsufficientCapabilitiesException`.
+- DescribeStacks has outputs with export names, tags, termination protection, drift
+  information. **Events come newest first, every event of one operation sharing its
+  ClientRequestToken**; 27 events came in one page.
+- Physical IDs as AWS: a queue's URL, a topic's ARN, a parameter's name; the template keeps
+  `aws:cdk:path` metadata; every stack resource exists in its own service.
+- Exports and imports; `No updates are to be performed.`; change sets with Modify, Replacement
+  and Remove and before and after values; execution leaves ListChangeSets; drift detection
+  finds an out-of-band change (expected 30, actual 99).
+- A failing create rolls back (ROLLBACK_COMPLETE; the good resource deleted). With
+  `--on-failure DO_NOTHING` the stack didn't stay to roll back by hand. **A custom resource with
+  no provider rolled back** here, unlike the skip seen before.
+- A nested stack from an S3 template is created; its resource's physical ID is a stack ARN.
+- Termination protection refuses DeleteStack; an imported export didn't block deleting.
 
 What the probe should look for, from the model and AWS's docs:
 
@@ -639,34 +655,53 @@ rm -rf "$tmp"
 
 ## Plan
 
-Waiting on Andrew's sign-off of the research.
-
 ### Operations
 
-<The operations the console calls, by tier, each with the page that calls it. Out of scope,
-each with why.>
+- **Core:** as now. DescribeStackEvents' ClientRequestToken and GetTemplate's `aws:cdk:path`
+  metadata, now read.
+- **Left out:** a deployment preview (the toolkit's diff), Deploy's results linked, an Exports
+  page, recovery (RollbackStack, ContinueUpdateRollback), nested stacks under their root, a
+  change set's property values, create from a file. Next iterations.
 
 ### Workflows
 
-<Each as: the person wants to <goal>: <steps> (<operations>), on <page>.>
+- Find why a deployment failed: Failures only, and the latest operation's first failure marked
+  as the likely cause, on the Events tab.
+- Go from a stack resource to its own page: 13 more types open their console's page (nested
+  stacks, secrets, VPCs, security groups, zones, user pools, certificates, HTTP APIs, alarms,
+  DB instances, distributions, trails, email identities).
+- Find a stack resource by its CDK construct path, logical ID, type or physical ID.
+- Copy an output's value.
 
 ### Layouts
 
-<2 to 5 options. Each: its pages and routes, the left panel's page labels, an ASCII sketch of
-the main page, which workflows it serves well and badly, the existing console it resembles,
-and its rough size. Mark the recommended one.>
+A. **The stack page's tabs, extended (recommended).** Events gain the switch and the cause;
+   Resources gain construct paths and a filter; Outputs gain copy.
+
+B. **Events grouped by operation**, each collapsible (Azure's operation details). Clearer for
+   long histories, but a local stack has few operations, and the cause line covers the need.
 
 ### Decision
 
-<The layout chosen, any changes asked for, and the date. New terms or rules the ontology
-needed, and whether they were approved. The `@aws-sdk/client-*` package, and whether adding
-it was approved.>
+Layout A, Claude's call (delegated by Andrew, 2026-12-19). No new term;
+`@aws-sdk/client-cloudformation` was already a dev dependency.
 
 ## Build
 
-<Files added and changed, the smoke test's step, the checks run and their results, and what's
-left for the next iteration.>
+Built 2026-12-19, layout A.
+
+- `features/cloudformation/stack-data.ts`: construct paths from a JSON template, the stack
+  resource filter, failures, and the latest operation's first failure.
+- `api/cloudformation`: an event's `operation` (its ClientRequestToken). `stack-events.tsx`:
+  Failures only, Likely cause. `stack-resources.tsx`: construct paths, a filter.
+  `resource-pages.ts`: 13 more types. `outputs-parameters.tsx`: copy a value.
+- Tests: `test/cloudformation-stack-data.test.ts`. Smoke: failures only empty, an output's copy
+  button, the filter hiding the queue.
+
+Left for the next iteration: a deployment preview; Deploy's result linked to each stack and
+kept for a redeploy; an Exports page; recovery actions; nested stacks under their root; a
+change set's property values.
 
 ## Iterations
 
-<One line per pass after the first: date, what changed, why.>
+- 2026-12-19: iteration 2 (layout A), after the probe. Claude's call (review delegated).

@@ -1,9 +1,15 @@
 import { useNavigate } from "@tanstack/react-router"
+import { useState } from "react"
 
-import { useResourceTypeCoverage, useStackResources } from "@/api/cloudformation/queries"
+import {
+  useResourceTypeCoverage,
+  useStackResources,
+  useStackTemplate,
+} from "@/api/cloudformation/queries"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
+import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
@@ -16,6 +22,7 @@ import {
 import { errorMessage } from "@/lib/format"
 import { coverageOf, ResourceTypeCoverageBadge, StackStatusBadge } from "./labels"
 import { resourcePages } from "./resource-pages"
+import { constructPaths, resourceMatches } from "./stack-data"
 
 /**
  * A stack's resources, each with its type's coverage; a physical ID opens the
@@ -33,6 +40,9 @@ export function StackResources({
   const navigate = useNavigate()
   const resources = useStackResources(instance, stack, status)
   const coverage = useResourceTypeCoverage(instance)
+  const template = useStackTemplate(instance, stack)
+  const [filter, setFilter] = useState("")
+  const paths = constructPaths(template.data?.original ?? "")
 
   if (resources.isPending) {
     return <Skeleton className="h-24" />
@@ -55,56 +65,77 @@ export function StackResources({
       </Empty>
     )
   }
+  const shown = resources.data.filter((r) => resourceMatches(r, paths[r.logicalId], filter))
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Logical ID</TableHead>
-          <TableHead>Physical ID</TableHead>
-          <TableHead>Type</TableHead>
-          <TableHead>Coverage</TableHead>
-          <TableHead>Status</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {resources.data.map((r) => {
-          const openPage = resourcePages[r.type]
-          const linked =
-            openPage !== undefined && r.physicalId !== "" && !r.status.startsWith("DELETE_")
-          return (
-            <TableRow key={r.logicalId}>
-              <TableCell>{r.logicalId}</TableCell>
-              <TableCell className="max-w-sm truncate font-mono text-xs">
-                {linked ? (
-                  <Button
-                    variant="link"
-                    className="h-auto px-0 font-mono text-xs"
-                    onClick={() => openPage(navigate, r.physicalId)}
-                  >
-                    {r.physicalId}
-                  </Button>
-                ) : (
-                  r.physicalId || "—"
-                )}
-              </TableCell>
-              <TableCell className="font-mono text-xs">{r.type}</TableCell>
-              <TableCell>
-                <ResourceTypeCoverageBadge coverage={coverageOf(r.type, coverage.data)} />
-              </TableCell>
-              <TableCell>
-                <div className="flex flex-col gap-1">
-                  <StackStatusBadge status={r.status} />
-                  {r.reason && (
-                    <span className="max-w-md text-xs whitespace-normal break-words text-muted-foreground">
-                      {r.reason}
-                    </span>
+    <div className="flex flex-col gap-3">
+      <Input
+        aria-label="Filter resources"
+        type="search"
+        className="max-w-xs"
+        placeholder="Logical ID, construct path, type…"
+        value={filter}
+        onValueChange={(next) => setFilter(next)}
+      />
+      <Table aria-label="Stack resources">
+        <TableHeader>
+          <TableRow>
+            <TableHead>Logical ID</TableHead>
+            <TableHead>Physical ID</TableHead>
+            <TableHead>Type</TableHead>
+            <TableHead>Coverage</TableHead>
+            <TableHead>Status</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {shown.map((r) => {
+            const openPage = resourcePages[r.type]
+            const linked =
+              openPage !== undefined && r.physicalId !== "" && !r.status.startsWith("DELETE_")
+            return (
+              <TableRow key={r.logicalId}>
+                <TableCell>
+                  <div>{r.logicalId}</div>
+                  {paths[r.logicalId] && (
+                    <div className="font-mono text-xs break-all text-muted-foreground">
+                      {paths[r.logicalId]}
+                    </div>
                   )}
-                </div>
-              </TableCell>
-            </TableRow>
-          )
-        })}
-      </TableBody>
-    </Table>
+                </TableCell>
+                <TableCell className="max-w-sm truncate font-mono text-xs">
+                  {linked ? (
+                    <Button
+                      variant="link"
+                      className="h-auto px-0 font-mono text-xs"
+                      onClick={() => openPage(navigate, r.physicalId)}
+                    >
+                      {r.physicalId}
+                    </Button>
+                  ) : (
+                    r.physicalId || "—"
+                  )}
+                </TableCell>
+                <TableCell className="font-mono text-xs">{r.type}</TableCell>
+                <TableCell>
+                  <ResourceTypeCoverageBadge coverage={coverageOf(r.type, coverage.data)} />
+                </TableCell>
+                <TableCell>
+                  <div className="flex flex-col gap-1">
+                    <StackStatusBadge status={r.status} />
+                    {r.reason && (
+                      <span className="max-w-md text-xs whitespace-normal break-words text-muted-foreground">
+                        {r.reason}
+                      </span>
+                    )}
+                  </div>
+                </TableCell>
+              </TableRow>
+            )
+          })}
+        </TableBody>
+      </Table>
+      {shown.length === 0 && (
+        <p className="text-sm text-muted-foreground">No stack resource matches “{filter}”.</p>
+      )}
+    </div>
   )
 }
