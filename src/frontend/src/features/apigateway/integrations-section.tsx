@@ -1,7 +1,15 @@
-import { useApiIntegrations, useDeleteApiIntegration } from "@/api/apigateway/queries"
+import { Link } from "@tanstack/react-router"
+
+import {
+  useAllowInvoke,
+  useApiIntegrations,
+  useDeleteApiIntegration,
+  useInvokeAllowed,
+} from "@/api/apigateway/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
@@ -11,9 +19,87 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
 import { CreateIntegrationDialog } from "./create-integration-dialog"
+import { functionArnOf, functionNameOf } from "./invoke-permission"
 import { integrationLabel } from "./labels"
+
+/**
+ * Whether a Lambda integration's function lets this API invoke it, with its
+ * page linked. The instance enforces the function's policy: without the
+ * statement every call through it answers 500. Allow adds it.
+ */
+function PermissionCell({
+  instance,
+  apiId,
+  uri,
+}: {
+  instance: string
+  apiId: string
+  uri: string
+}) {
+  const functionArn = functionArnOf(uri)
+  if (!functionArn) return <span className="text-muted-foreground">—</span>
+  return <FunctionPermission instance={instance} apiId={apiId} functionArn={functionArn} />
+}
+
+function FunctionPermission({
+  instance,
+  apiId,
+  functionArn,
+}: {
+  instance: string
+  apiId: string
+  functionArn: string
+}) {
+  const allowed = useInvokeAllowed(instance, functionArn, apiId)
+  const allow = useAllowInvoke(instance, apiId)
+  const name = functionNameOf(functionArn)
+
+  async function onAllow() {
+    try {
+      await allow.mutateAsync(functionArn)
+    } catch (err) {
+      toast.error(`Couldn't let the API invoke ${name}`, { description: errorMessage(err) })
+      return
+    }
+    toast.success(`The API may now invoke ${name}`)
+  }
+
+  return (
+    <div className="flex flex-col items-start gap-1">
+      <Link
+        to="/lambda/$fn"
+        params={{ fn: name }}
+        className="font-mono text-xs underline-offset-4 hover:underline"
+      >
+        {name}
+      </Link>
+      {allowed.isPending && <Skeleton className="h-5 w-20" />}
+      {allowed.isError && (
+        <span className="text-xs text-muted-foreground">Couldn&apos;t check</span>
+      )}
+      {allowed.data === true && <Badge variant="secondary">Allowed</Badge>}
+      {allowed.data === false && (
+        <div className="flex flex-wrap items-center gap-1">
+          <Badge variant="destructive" title="Calls through it answer 500 Internal Server Error">
+            Not allowed
+          </Badge>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={allow.isPending}
+            aria-label={`Allow the API to invoke ${name}`}
+            onClick={() => void onAllow()}
+          >
+            Allow
+          </Button>
+        </div>
+      )}
+    </div>
+  )
+}
 
 /** An API's integrations, with add and delete. API Gateway refuses to delete one a route uses. */
 export function IntegrationsSection({ instance, apiId }: { instance: string; apiId: string }) {
@@ -45,6 +131,7 @@ export function IntegrationsSection({ instance, apiId }: { instance: string; api
             <TableHead>Type</TableHead>
             <TableHead>URI</TableHead>
             <TableHead>Payload format</TableHead>
+            <TableHead>Permission</TableHead>
             <TableHead className="w-12">
               <span className="sr-only">Actions</span>
             </TableHead>
@@ -61,6 +148,9 @@ export function IntegrationsSection({ instance, apiId }: { instance: string; api
                 {integration.uri || "—"}
               </TableCell>
               <TableCell>{integration.payloadFormat || "—"}</TableCell>
+              <TableCell>
+                <PermissionCell instance={instance} apiId={apiId} uri={integration.uri} />
+              </TableCell>
               <TableCell>
                 <ConfirmDelete
                   what={`integration ${integrationLabel(integration)}`}

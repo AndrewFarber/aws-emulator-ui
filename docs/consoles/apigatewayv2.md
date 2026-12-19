@@ -1,6 +1,6 @@
 # API Gateway console (`apigatewayv2`)
 
-Status: plan
+Status: done (iteration 2)
 Release: 1.0.1296 · Category: Networking & Content Delivery · Custom console: HTTP APIs
 (`/apigateway`: name, protocol, ID, endpoint, created; create an HTTP API with CORS origins and
 the `$default` stage; delete) and an API's page (`/apigateway/$api`: details, routes,
@@ -354,7 +354,26 @@ Ideas ranked for a person running the emulator locally:
 
 ### Probe
 
-Not run yet: this session couldn't download the release (2026-12-18). Run it before the plan.
+Run 2026-12-19 on 1.0.1296 (the script below). Results:
+
+- Quick create makes a `$default` route, an AWS_PROXY integration (format 2.0) and an
+  auto-deploying `$default` stage. **Each API has an endpoint of its own**,
+  `https://127.0.0.1:<port>`.
+- **The function's resource policy is enforced: before AddPermission, a call answers 500**
+  `Internal Server Error`, as on AWS; after it, 200.
+- Routing as AWS: path parameters, greedy paths with format 1.0, query strings, HTTP proxy
+  integrations, `$default`; a stage without auto-deploy serves only what was deployed; stage
+  variables reach the event.
+- CORS preflights and responses carry the configured headers, none for an origin not listed.
+- A JWT authorizer with a Cognito issuer on AWS's host is refused (it fetches the issuer); a
+  Lambda REQUEST authorizer answers 401, 403 and 200 with its context. Access logs write one
+  line per call; throttling settings are accepted.
+- ExportApi works; ImportApi of that export was refused (`Unable to determine OAS version`).
+  An SQS-SendMessage integration reached SQS as its role, which IAM refused (AccessDenied).
+
+The dev shell has no python3 or zip, so the probe's packages were written by a small Node
+script (stored entries, `node:zlib`'s CRC-32) in place of the Python block; the rest ran as
+written. `unzip` is missing too, so the downloaded package wasn't listed.
 
 What the probe should look for, from the model and AWS's docs:
 
@@ -680,34 +699,46 @@ rm -rf "$tmp"
 
 ## Plan
 
-Waiting on Andrew's sign-off of the research.
-
 ### Operations
 
-<The operations the console calls, by tier, each with the page that calls it. Out of scope,
-each with why.>
+- **Core:** as now (APIs, routes, integrations, stages, deployments).
+- **Common:** Lambda's GetPolicy, to check each Lambda integration's permission; AddPermission
+  (already used when an integration is added) to fix one.
+- **Left out:** sending a request from the app (an engine method, a security decision to ask),
+  authorizers, CORS editing, stage logging, OpenAPI, service integrations. Next iterations.
 
 ### Workflows
 
-<Each as: the person wants to <goal>: <steps> (<operations>), on <page>.>
+- Explain a 500: each Lambda integration says whether its function lets this API invoke it,
+  and Allow adds the statement; the function links to its page.
 
 ### Layouts
 
-<2 to 5 options. Each: its pages and routes, the left panel's page labels, an ASCII sketch of
-the main page, which workflows it serves well and badly, the existing console it resembles,
-and its rough size. Mark the recommended one.>
+A. **A Permission column in Integrations (recommended),** where the function already is.
+
+B. **A troubleshooting panel** on the API page listing every problem found. One check so far;
+   a column says it where it applies.
 
 ### Decision
 
-<The layout chosen, any changes asked for, and the date. New terms or rules the ontology
-needed, and whether they were approved. The `@aws-sdk/client-*` package, and whether adding
-it was approved.>
+Layout A, Claude's call (delegated by Andrew, 2026-12-19). No new term;
+`@aws-sdk/client-apigatewayv2` and `@aws-sdk/client-lambda` were already dev dependencies.
 
 ## Build
 
-<Files added and changed, the smoke test's step, the checks run and their results, and what's
-left for the next iteration.>
+Built 2026-12-19, layout A.
+
+- `features/apigateway/invoke-permission.ts`: the function in an integration's URI, and whether
+  a policy allows API Gateway to invoke it for this API (principal, action, Deny, SourceArn
+  wildcards).
+- `api/apigateway`: `invokeAllowed` (GetPolicy; no policy means not allowed) and
+  `allowInvoke`, their hooks. `integrations-section.tsx`: the Permission column with Allow and
+  the function linked.
+- Tests: `test/apigateway-invoke-permission.test.ts`. Smoke: the integration shows Allowed.
+
+Left for the next iteration: sending a request from the app (asked first); authorizers with
+Cognito filled in; CORS and stage logging edited; OpenAPI export; routes as SAM prints them.
 
 ## Iterations
 
-<One line per pass after the first: date, what changed, why.>
+- 2026-12-19: iteration 2 (layout A), after the probe. Claude's call (review delegated).

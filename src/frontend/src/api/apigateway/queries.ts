@@ -121,6 +121,23 @@ export function useDeleteApiIntegration(instance: string, apiId: string) {
   })
 }
 
+/** Whether the function lets the API invoke it. */
+export function useInvokeAllowed(instance: string, functionArn: string, apiId: string) {
+  return useQuery({
+    queryKey: [...apiGatewayKeys.api(instance, apiId), "invoke-allowed", functionArn],
+    queryFn: () => apiGateway.invokeAllowed(instance, functionArn, apiId),
+  })
+}
+
+/** Lets the API invoke the function; all of the API refetches. */
+export function useAllowInvoke(instance: string, apiId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (functionArn: string) => apiGateway.allowInvoke(instance, functionArn, apiId),
+    onSettled: () => qc.invalidateQueries({ queryKey: apiGatewayKeys.api(instance, apiId) }),
+  })
+}
+
 /** Every stage of an API. */
 export function useApiStages(instance: string, apiId: string) {
   return useQuery({

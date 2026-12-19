@@ -1,6 +1,7 @@
 // API Gateway: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console works with.
 
+import { allowsApi } from "@/features/apigateway/invoke-permission"
 import { EngineError, sdkCall } from "../client"
 import type { ApiGatewayV2, Lambda } from "../sdk"
 import {
@@ -183,6 +184,29 @@ async function allowApiToInvoke(instance: string, functionArn: string, apiId: st
 }
 
 export const apiGateway = {
+  /**
+   * Whether a function's resource policy lets this API invoke it (Lambda's
+   * GetPolicy); a function with no policy at all doesn't.
+   */
+  invokeAllowed: async (instance: string, functionArn: string, apiId: string): Promise<boolean> => {
+    try {
+      const output = await sdkCall<Lambda.GetPolicyRequest, Lambda.GetPolicyResponse>(
+        instance,
+        "lambda",
+        "GetPolicy",
+        { FunctionName: functionArn },
+      )
+      return allowsApi(output.Policy ?? "", functionArn, apiId)
+    } catch (err) {
+      if (isApiGatewayError(err, "ResourceNotFoundException")) return false
+      throw err
+    }
+  },
+
+  /** Adds the statement that lets this API invoke the function. */
+  allowInvoke: (instance: string, functionArn: string, apiId: string) =>
+    allowApiToInvoke(instance, functionArn, apiId),
+
   /** Every API, sorted by name. */
   listApis: async (instance: string): Promise<ApiGatewayApi[]> => {
     const items = await listApiGatewayPages((token) =>

@@ -1552,6 +1552,11 @@ await integrationDialog.getByRole("combobox", { name: "Function" }).click()
 await window.getByRole("option", { name: "smoke-fn" }).click()
 await integrationDialog.getByRole("button", { name: "Add integration" }).click()
 await window.getByText("Added an integration").waitFor()
+// The function's policy lets this API invoke it (the integration added the statement).
+await window
+  .getByRole("table", { name: "Integrations" })
+  .getByText("Allowed", { exact: true })
+  .waitFor()
 await window.getByRole("button", { name: "Add route" }).click()
 await window.getByRole("dialog").getByLabel("Path").fill("/hello")
 await window.getByRole("dialog").getByRole("button", { name: "Save route" }).click()
