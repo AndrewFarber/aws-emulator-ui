@@ -1,7 +1,13 @@
 // SES: TanStack Query hooks for its console, and their query keys.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { type SesEmail, type SesIdentityDetails, type SesSuppressionReason, ses } from "./client"
+import {
+  type SesEmail,
+  type SesIdentityDetails,
+  type SesSuppressionReason,
+  type SesTemplate,
+  ses,
+} from "./client"
 
 const sesKeys = {
   identities: (instance: string) => ["ses", instance, "identities"] as const,
@@ -112,4 +118,77 @@ export function useDeleteSesSuppressedDestination(instance: string) {
     mutationFn: (email: string) => ses.deleteSuppressedDestination(instance, email),
     onSettled: () => qc.invalidateQueries({ queryKey: sesKeys.suppressed(instance) }),
   })
+}
+
+/** Changes to SES's templates and configuration sets refresh every SES view of the instance. */
+function useSesMutation<T, R>(instance: string, mutationFn: (variables: T) => Promise<R>) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn,
+    onSettled: () => qc.invalidateQueries({ queryKey: ["ses", instance] }),
+  })
+}
+
+export function useSesTemplates(instance: string) {
+  return useQuery({
+    queryKey: ["ses", instance, "templates"],
+    queryFn: () => ses.listTemplates(instance),
+  })
+}
+
+export function useSesTemplate(instance: string, name: string | undefined) {
+  return useQuery({
+    queryKey: ["ses", instance, "template", name ?? ""],
+    queryFn: () => ses.getTemplate(instance, name ?? ""),
+    enabled: name !== undefined,
+  })
+}
+
+export function useSaveSesTemplate(instance: string) {
+  return useSesMutation(
+    instance,
+    ({ template, exists }: { template: SesTemplate; exists: boolean }) =>
+      ses.saveTemplate(instance, template, exists),
+  )
+}
+
+export function useDeleteSesTemplate(instance: string) {
+  return useSesMutation(instance, (name: string) => ses.deleteTemplate(instance, name))
+}
+
+/** Renders a template with data; changes nothing. */
+export function useRenderSesTemplate(instance: string) {
+  return useMutation({
+    mutationFn: ({ name, data }: { name: string; data: string }) =>
+      ses.renderTemplate(instance, name, data),
+  })
+}
+
+export function useSesConfigurationSets(instance: string) {
+  return useQuery({
+    queryKey: ["ses", instance, "configuration-sets"],
+    queryFn: () => ses.listConfigurationSets(instance),
+  })
+}
+
+export function useCreateSesConfigurationSet(instance: string) {
+  return useSesMutation(instance, (name: string) => ses.createConfigurationSet(instance, name))
+}
+
+export function useDeleteSesConfigurationSet(instance: string) {
+  return useSesMutation(instance, (name: string) => ses.deleteConfigurationSet(instance, name))
+}
+
+export function useSetSesConfigurationSetSending(instance: string) {
+  return useSesMutation(instance, ({ name, enabled }: { name: string; enabled: boolean }) =>
+    ses.setConfigurationSetSending(instance, name, enabled),
+  )
+}
+
+export function useAddSesSnsDestination(instance: string, set: string) {
+  return useSesMutation(
+    instance,
+    (destination: { name: string; topicArn: string; eventTypes: string[] }) =>
+      ses.addSnsDestination(instance, set, destination),
+  )
 }

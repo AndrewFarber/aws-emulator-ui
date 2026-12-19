@@ -54,9 +54,11 @@ import { SecretPage } from "@/features/secretsmanager/secret-page"
 import { SecretsPage } from "@/features/secretsmanager/secrets-page"
 import { enabledServices } from "@/features/services/enabled-services"
 import { ServicesPage } from "@/features/services/services-page"
+import { ConfigurationSetsPage } from "@/features/ses/configuration-sets-page"
 import { IdentitiesPage } from "@/features/ses/identities-page"
 import { EmailIdentityPage } from "@/features/ses/identity-page"
 import { SentPage } from "@/features/ses/sent-page"
+import { TemplatesPage } from "@/features/ses/templates-page"
 import { SubscriptionsPage } from "@/features/sns/subscriptions-page"
 import { TopicPage } from "@/features/sns/topic-page"
 import { TopicsPage } from "@/features/sns/topics-page"
@@ -404,6 +406,18 @@ const sesSentRoute = createRoute({
   component: SentPage,
 })
 
+const sesTemplatesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/ses/templates",
+  component: TemplatesPage,
+})
+
+const sesConfigurationSetsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/ses/configuration-sets",
+  component: ConfigurationSetsPage,
+})
+
 const ecrRepositoriesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/ecr",
@@ -653,6 +667,8 @@ const routeTree = rootRoute.addChildren([
   sesIdentitiesRoute,
   sesIdentityRoute,
   sesSentRoute,
+  sesTemplatesRoute,
+  sesConfigurationSetsRoute,
   ecrRepositoriesRoute,
   ecrRepositoryRoute,
   cloudTrailEventsRoute,

@@ -1,6 +1,6 @@
 # SES console (`sesv2`)
 
-Status: plan
+Status: done (iteration 2)
 Release: 1.0.1296 · Category: Business Applications · Custom console: Identities
 (`/ses/identities`: list, create, delete), an identity's page (`/ses/identities/$identity`:
 verification, DKIM records with "Add the records to Route 53", policies, send a test email) and
@@ -343,7 +343,23 @@ Ideas ranked for a person running the emulator locally:
 
 ### Probe
 
-Not run yet: this session couldn't download the release (2026-12-18). Run it before the plan.
+Run 2026-12-19 on 1.0.1296 (the script below). Results:
+
+- **Account:** sandbox on a fresh instance (200 a day, 1 a second); production access granted
+  at once; an unverified sender refused (`MessageRejected`); account-wide sending off refuses
+  sends (`SendingPausedException`).
+- **Identities:** an address verifies by itself after a few seconds; a domain verifies once its
+  DKIM CNAMEs are in a Route 53 zone. Identity settings and tags read back.
+- **Sending:** Simple works; Raw with the sender only in the MIME header is not implemented.
+  `GetMessageInsights` and `BatchGetMetricData` answer "enable Virtual Deliverability Manager":
+  the console can't read back what was sent.
+- **Templates work:** create, get, list, update, TestRenderEmailTemplate (a missing variable is a
+  `BadRequestException`), send with one, bulk send (one result per entry).
+- **Configuration sets:** create, event destinations (read back whole), options; a paused set
+  refuses sends. An SNS event destination delivered nothing to the subscribed queue in this
+  run, so events can't be watched yet.
+- **Suppression list** put, get, list, delete; the simulator's bounce address landed on it.
+  Contact lists and topics round-trip.
 
 What the probe should look for, from the model and AWS's docs:
 
@@ -616,34 +632,67 @@ rm -rf "$tmp"
 
 ## Plan
 
-Waiting on Andrew's sign-off of the research.
-
 ### Operations
 
-<The operations the console calls, by tier, each with the page that calls it. Out of scope,
-each with why.>
+- **Core:** ListEmailIdentities, GetEmailIdentity, CreateEmailIdentity, DeleteEmailIdentity,
+  SendEmail, GetAccount (as now).
+- **Common:** ListEmailTemplates, GetEmailTemplate, CreateEmailTemplate, UpdateEmailTemplate,
+  DeleteEmailTemplate, TestRenderEmailTemplate (Templates); ListConfigurationSets,
+  GetConfigurationSet, GetConfigurationSetEventDestinations, CreateConfigurationSet,
+  DeleteConfigurationSet, PutConfigurationSetSendingOptions,
+  CreateConfigurationSetEventDestination (Configuration sets); SendEmail with CC, BCC, a set and
+  a template.
+- **Left out:** a list of sent messages (GetMessageInsights needs VDM here; the probe), watching
+  events through a destination (none arrived), Raw sends (not implemented as tried), contact
+  lists, dedicated IPs, metrics. All stay in the generic console.
 
 ### Workflows
 
-<Each as: the person wants to <goal>: <steps> (<operations>), on <page>.>
+- Send a test from an identity: Simple or a template with data, to, CC, BCC, a configuration
+  set, the mailbox simulator's outcomes in one click; send again.
+- Write a template: subject, text, HTML with `{{variables}}`; render it with sample data made from
+  its variables; see the rendered message as source (the app doesn't run its HTML).
+- Configuration sets: pause or resume one (sends through it are refused), see where its events
+  go (an SNS topic links to its page), add an SNS destination, create and delete.
 
 ### Layouts
 
-<2 to 5 options. Each: its pages and routes, the left panel's page labels, an ASCII sketch of
-the main page, which workflows it serves well and badly, the existing console it resembles,
-and its rough size. Mark the recommended one.>
+A. **Two more sibling pages (recommended).** `/ses/templates` (Templates) and
+   `/ses/configuration-sets` (Configuration sets) beside Identities and Sending; the send dialog
+   grows. Resembles the current pages.
+
+B. **Tabs on Sending** (Account, Suppression, Templates, Configuration sets). One page for
+   everything not tied to an identity, but long, and templates want room to edit and render.
 
 ### Decision
 
-<The layout chosen, any changes asked for, and the date. New terms or rules the ontology
-needed, and whether they were approved. The `@aws-sdk/client-*` package, and whether adding
-it was approved.>
+Layout A, Claude's call (delegated by Andrew, 2026-12-19). A template's HTML is shown as source,
+never rendered, which keeps the app's CSP question closed. No new term; `@aws-sdk/client-sesv2`
+was already a dev dependency.
 
 ## Build
 
-<Files added and changed, the smoke test's step, the checks run and their results, and what's
-left for the next iteration.>
+Built 2026-12-19, layout A.
+
+- `features/ses/ses-data.ts`: the mailbox simulator's addresses, address lists, template data
+  checks, a template's variables and sample data, a rendered message's headers and body.
+- `api/ses`: SendEmail with CC, BCC, a configuration set and a template; templates (list, get,
+  create or update, delete, render); configuration sets with their sending switch and event
+  destinations (SNS, EventBridge, CloudWatch, Firehose, Pinpoint), pause, create, delete, add an
+  SNS destination.
+- `templates-page.tsx`: a template list, one template's parts and variables, Render with data,
+  Create and Edit. `configuration-sets-page.tsx`: each set with a sending switch and its
+  destinations (an SNS topic links to its page), Add SNS destination, create, delete.
+  `send-email-dialog.tsx`: Simple or Template, CC, BCC, configuration set, simulator buttons, the
+  message kept to send again.
+- Tests: `test/ses-data.test.ts`. Smoke: create and render a template, pause a set, send Simple
+  then from the template, and see 2 of 200.
+
+Left for the next iteration:
+
+- Editing an identity's settings (MAIL FROM, default set, feedback); several suppressed
+  addresses at once; contact lists.
 
 ## Iterations
 
-<One line per pass after the first: date, what changed, why.>
+- 2026-12-19: iteration 2 (layout A), after the probe. Claude's call (review delegated).

@@ -35,6 +35,8 @@ export interface ServicePage {
   path:
     | "/ses/identities"
     | "/ses/sent"
+    | "/ses/templates"
+    | "/ses/configuration-sets"
     | "/ecr"
     | "/cloudtrail/events"
     | "/cloudtrail/trails"
@@ -200,6 +202,8 @@ export const serviceViews: ServiceView[] = [
     pages: [
       { label: "Identities", path: "/ses/identities" },
       { label: "Sending", path: "/ses/sent" },
+      { label: "Templates", path: "/ses/templates" },
+      { label: "Configuration sets", path: "/ses/configuration-sets" },
     ],
   },
   {

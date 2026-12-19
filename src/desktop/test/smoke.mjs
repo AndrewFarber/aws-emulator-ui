@@ -198,7 +198,7 @@ const usedServices = [
     id: "sesv2",
     label: "SES",
     category: "Business Applications",
-    pages: ["Identities", "Sending"],
+    pages: ["Identities", "Sending", "Templates", "Configuration sets"],
   },
   { id: "ecr", label: "ECR", category: "Containers", pages: ["Repositories"] },
   {
@@ -1330,9 +1330,30 @@ await window
   .waitFor()
 await shot("20-cognito-generic-console")
 
-console.log("SES: leave the sandbox, verify an address, send from it, see the count")
+console.log(
+  "SES: a template rendered, a paused configuration set, an address verified, two sends counted",
+)
 await mainNav.getByRole("button", { name: "SES", exact: true }).click()
 await window.getByRole("heading", { name: "Email identities" }).waitFor()
+await mainNav.getByRole("button", { name: "Templates", exact: true }).click()
+await window.getByRole("button", { name: "Create template" }).click()
+await window.getByRole("dialog").getByLabel("Name").fill("smoke-welcome")
+await window.getByRole("dialog").getByLabel("Subject").fill("Hi {{name}}")
+await window.getByRole("dialog").getByLabel("Text").fill("Hello {{name}}")
+await window.getByRole("dialog").getByRole("button", { name: "Save" }).click()
+await window.getByRole("button", { name: "smoke-welcome", exact: true }).click()
+await window.getByRole("button", { name: "Render" }).click()
+await window
+  .getByRole("region", { name: "Rendered message" })
+  .getByText(/Hi sample name/)
+  .waitFor()
+await shot("23-ses-template")
+await mainNav.getByRole("button", { name: "Configuration sets", exact: true }).click()
+await window.getByRole("button", { name: "Create configuration set" }).click()
+await window.getByRole("dialog").getByLabel("Name").fill("smoke-set")
+await window.getByRole("dialog").getByRole("button", { name: "Create", exact: true }).click()
+await window.getByRole("switch", { name: "Sending through smoke-set" }).click()
+await window.getByText("smoke-set is paused").waitFor()
 await mainNav.getByRole("button", { name: "Sending", exact: true }).click()
 await window.getByRole("heading", { name: "Sending", exact: true }).waitFor()
 await window.getByRole("button", { name: "Request production access" }).click()
@@ -1351,9 +1372,16 @@ await sendDialog.getByLabel("Text body").fill("hello from the smoke test")
 await sendDialog.getByRole("button", { name: "Send", exact: true }).click()
 await window.getByText(/^Sent message /).waitFor()
 await shot("23-ses")
+// Again, from the template, with its data.
+await sendDialog.getByRole("tab", { name: "Template" }).click()
+await sendDialog.getByRole("combobox", { name: "Template" }).click()
+await window.getByRole("option", { name: "smoke-welcome" }).click()
+await sendDialog.getByLabel("Template data").fill('{"name": "Ana"}')
+await sendDialog.getByRole("button", { name: "Send again" }).click()
+await window.getByText("Sent a test email").first().waitFor()
 await window.keyboard.press("Escape")
 await mainNav.getByRole("button", { name: "Sending", exact: true }).click()
-await window.getByText("1 of 200").waitFor()
+await window.getByText("2 of 200").waitFor()
 
 console.log(
   "ECR: create a repository, push a test image, tag it, read its manifest, settings, lifecycle",

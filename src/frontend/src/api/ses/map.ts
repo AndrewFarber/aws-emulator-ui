@@ -6,6 +6,7 @@ import type { Jsonified, SESv2 } from "../sdk"
 import type {
   SesAccount,
   SesDkimRecord,
+  SesEventDestination,
   SesIdentity,
   SesIdentityDetails,
   SesIdentityType,
@@ -106,5 +107,36 @@ export function toSuppressedDestination(
     email: d.EmailAddress ?? "",
     reason: d.Reason ?? "",
     updated: d.LastUpdateTime ?? "",
+  }
+}
+
+/** One event destination, with where it sends. */
+export function toSesEventDestination(d: Jsonified<SESv2.EventDestination>): SesEventDestination {
+  let kind: SesEventDestination["kind"] = "Unknown"
+  let target = ""
+  if (d.SnsDestination?.TopicArn) {
+    kind = "SNS"
+    target = d.SnsDestination.TopicArn
+  } else if (d.EventBridgeDestination?.EventBusArn) {
+    kind = "EventBridge"
+    target = d.EventBridgeDestination.EventBusArn
+  } else if (d.CloudWatchDestination) {
+    kind = "CloudWatch"
+    target = (d.CloudWatchDestination.DimensionConfigurations ?? [])
+      .map((c) => c.DimensionName ?? "")
+      .join(", ")
+  } else if (d.KinesisFirehoseDestination?.DeliveryStreamArn) {
+    kind = "Firehose"
+    target = d.KinesisFirehoseDestination.DeliveryStreamArn
+  } else if (d.PinpointDestination?.ApplicationArn) {
+    kind = "Pinpoint"
+    target = d.PinpointDestination.ApplicationArn
+  }
+  return {
+    name: d.Name ?? "",
+    enabled: d.Enabled ?? false,
+    eventTypes: d.MatchingEventTypes ?? [],
+    target,
+    kind,
   }
 }

@@ -8,6 +8,7 @@ import {
   toAccount,
   toIdentity,
   toIdentityDetails,
+  toSesEventDestination,
   toSuppressedDestination,
   zoneForDomain,
 } from "./map"
@@ -50,9 +51,33 @@ export type SesIdentityDetails = {
 export type SesEmail = {
   from: string
   to: string[]
-  subject: string
-  text: string
-  html?: string
+  cc?: string[]
+  bcc?: string[]
+  configurationSet?: string
+  /** A Simple message, or a template with its data (JSON). */
+  content:
+    | { kind: "simple"; subject: string; text: string; html?: string }
+    | { kind: "template"; template: string; data: string }
+}
+
+/** An email template: its name and parts, each of which may use {{variables}}. */
+export type SesTemplate = { name: string; subject: string; text: string; html: string }
+
+/** A configuration set: whether it sends, and where its events go. */
+export type SesConfigurationSet = {
+  name: string
+  sendingEnabled: boolean
+  destinations: SesEventDestination[]
+}
+
+/** One of a configuration set's event destinations. */
+export type SesEventDestination = {
+  name: string
+  enabled: boolean
+  eventTypes: string[]
+  /** Where events go: an SNS topic's ARN, an EventBridge bus's, a log group, … */
+  target: string
+  kind: "SNS" | "EventBridge" | "CloudWatch" | "Firehose" | "Pinpoint" | "Unknown"
 }
 
 /** The account's sending limits and switches. */
@@ -158,20 +183,192 @@ export const ses = {
       "SendEmail",
       {
         FromEmailAddress: email.from,
-        Destination: { ToAddresses: email.to },
-        Content: {
-          Simple: {
-            Subject: { Data: email.subject },
-            Body: {
-              Text: { Data: email.text },
-              ...(email.html ? { Html: { Data: email.html } } : {}),
-            },
-          },
+        Destination: {
+          ToAddresses: email.to,
+          ...(email.cc?.length ? { CcAddresses: email.cc } : {}),
+          ...(email.bcc?.length ? { BccAddresses: email.bcc } : {}),
         },
+        ...(email.configurationSet ? { ConfigurationSetName: email.configurationSet } : {}),
+        Content:
+          email.content.kind === "template"
+            ? {
+                Template: {
+                  TemplateName: email.content.template,
+                  TemplateData: email.content.data,
+                },
+              }
+            : {
+                Simple: {
+                  Subject: { Data: email.content.subject },
+                  Body: {
+                    Text: { Data: email.content.text },
+                    ...(email.content.html ? { Html: { Data: email.content.html } } : {}),
+                  },
+                },
+              },
       },
     )
     return output.MessageId ?? ""
   },
+
+  /** Every email template's name, sorted. */
+  listTemplates: async (instance: string): Promise<string[]> => {
+    const names: string[] = []
+    let token: string | undefined
+    do {
+      const output = await sdkCall<
+        SESv2.ListEmailTemplatesRequest,
+        SESv2.ListEmailTemplatesResponse
+      >(instance, "sesv2", "ListEmailTemplates", {
+        PageSize: 100,
+        ...(token ? { NextToken: token } : {}),
+      })
+      for (const t of output.TemplatesMetadata ?? []) if (t.TemplateName) names.push(t.TemplateName)
+      token = output.NextToken ?? undefined
+    } while (token)
+    return names.sort((a, b) => a.localeCompare(b))
+  },
+
+  getTemplate: async (instance: string, name: string): Promise<SesTemplate> => {
+    const output = await sdkCall<SESv2.GetEmailTemplateRequest, SESv2.GetEmailTemplateResponse>(
+      instance,
+      "sesv2",
+      "GetEmailTemplate",
+      { TemplateName: name },
+    )
+    return {
+      name: output.TemplateName ?? name,
+      subject: output.TemplateContent?.Subject ?? "",
+      text: output.TemplateContent?.Text ?? "",
+      html: output.TemplateContent?.Html ?? "",
+    }
+  },
+
+  /** Creates a template, or replaces the parts of the one with this name. */
+  saveTemplate: async (instance: string, template: SesTemplate, exists: boolean) => {
+    const content = {
+      Subject: template.subject,
+      Text: template.text,
+      ...(template.html ? { Html: template.html } : {}),
+    }
+    if (exists) {
+      await sdkCall<SESv2.UpdateEmailTemplateRequest, object>(
+        instance,
+        "sesv2",
+        "UpdateEmailTemplate",
+        {
+          TemplateName: template.name,
+          TemplateContent: content,
+        },
+      )
+    } else {
+      await sdkCall<SESv2.CreateEmailTemplateRequest, object>(
+        instance,
+        "sesv2",
+        "CreateEmailTemplate",
+        {
+          TemplateName: template.name,
+          TemplateContent: content,
+        },
+      )
+    }
+  },
+
+  deleteTemplate: (instance: string, name: string) =>
+    sdkCall<SESv2.DeleteEmailTemplateRequest, object>(instance, "sesv2", "DeleteEmailTemplate", {
+      TemplateName: name,
+    }),
+
+  /** A template rendered with data, as the MIME message SES would send. */
+  renderTemplate: async (instance: string, name: string, data: string): Promise<string> => {
+    const output = await sdkCall<
+      SESv2.TestRenderEmailTemplateRequest,
+      SESv2.TestRenderEmailTemplateResponse
+    >(instance, "sesv2", "TestRenderEmailTemplate", { TemplateName: name, TemplateData: data })
+    return output.RenderedTemplate ?? ""
+  },
+
+  /** Every configuration set, with its sending switch and event destinations. */
+  listConfigurationSets: async (instance: string): Promise<SesConfigurationSet[]> => {
+    const names: string[] = []
+    let token: string | undefined
+    do {
+      const output = await sdkCall<
+        SESv2.ListConfigurationSetsRequest,
+        SESv2.ListConfigurationSetsResponse
+      >(instance, "sesv2", "ListConfigurationSets", { ...(token ? { NextToken: token } : {}) })
+      names.push(...(output.ConfigurationSets ?? []))
+      token = output.NextToken ?? undefined
+    } while (token)
+    const sets = await Promise.all(
+      names.map(async (name) => {
+        const set = await sdkCall<
+          SESv2.GetConfigurationSetRequest,
+          SESv2.GetConfigurationSetResponse
+        >(instance, "sesv2", "GetConfigurationSet", { ConfigurationSetName: name })
+        const destinations = await sdkCall<
+          SESv2.GetConfigurationSetEventDestinationsRequest,
+          SESv2.GetConfigurationSetEventDestinationsResponse
+        >(instance, "sesv2", "GetConfigurationSetEventDestinations", { ConfigurationSetName: name })
+        return {
+          name,
+          sendingEnabled: set.SendingOptions?.SendingEnabled ?? true,
+          destinations: (destinations.EventDestinations ?? []).map(toSesEventDestination),
+        }
+      }),
+    )
+    return sets.sort((a, b) => a.name.localeCompare(b.name))
+  },
+
+  createConfigurationSet: (instance: string, name: string) =>
+    sdkCall<SESv2.CreateConfigurationSetRequest, object>(
+      instance,
+      "sesv2",
+      "CreateConfigurationSet",
+      {
+        ConfigurationSetName: name,
+      },
+    ),
+
+  deleteConfigurationSet: (instance: string, name: string) =>
+    sdkCall<SESv2.DeleteConfigurationSetRequest, object>(
+      instance,
+      "sesv2",
+      "DeleteConfigurationSet",
+      {
+        ConfigurationSetName: name,
+      },
+    ),
+
+  /** Pauses or resumes sending through a configuration set. */
+  setConfigurationSetSending: (instance: string, name: string, enabled: boolean) =>
+    sdkCall<SESv2.PutConfigurationSetSendingOptionsRequest, object>(
+      instance,
+      "sesv2",
+      "PutConfigurationSetSendingOptions",
+      { ConfigurationSetName: name, SendingEnabled: enabled },
+    ),
+
+  /** Adds an event destination that publishes the chosen events to an SNS topic. */
+  addSnsDestination: (
+    instance: string,
+    set: string,
+    destination: { name: string; topicArn: string; eventTypes: string[] },
+  ) =>
+    sdkCall<SESv2.CreateConfigurationSetEventDestinationRequest, object>(
+      instance,
+      "sesv2",
+      "CreateConfigurationSetEventDestination",
+      {
+        ConfigurationSetName: set,
+        EventDestinationName: destination.name,
+        EventDestination: {
+          Enabled: true,
+          MatchingEventTypes: destination.eventTypes as SESv2.EventType[],
+          SnsDestination: { TopicArn: destination.topicArn },
+        },
+      },
+    ),
 
   /** The account's sending limits and switches. */
   getAccount: async (instance: string): Promise<SesAccount> => {
