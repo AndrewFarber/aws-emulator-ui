@@ -20,6 +20,7 @@ import { ConnectCard } from "./connect-card"
 import { DeleteDatabaseButton } from "./delete-database-button"
 import { Events } from "./events"
 import { DbStatusBadge, endpointLabel, engineLabel } from "./labels"
+import { Logs } from "./logs"
 import { ModifyDatabaseDialog } from "./modify-database-dialog"
 import { Snapshots } from "./snapshots"
 
@@ -98,14 +99,18 @@ function DatabaseView({
         <TabsList aria-label="Database views">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="snapshots">Snapshots</TabsTrigger>
+          <TabsTrigger value="logs">Logs</TabsTrigger>
           <TabsTrigger value="events">Events</TabsTrigger>
         </TabsList>
         <TabsContent value="overview" className="flex flex-col gap-6 pt-3">
-          <ConnectCard db={db} />
+          <ConnectCard instance={instance} db={db} />
           <Details db={db} />
         </TabsContent>
         <TabsContent value="snapshots" className="pt-3">
           <Snapshots instance={instance} db={db} onRestored={onOpen} />
+        </TabsContent>
+        <TabsContent value="logs" className="pt-3">
+          <Logs instance={instance} identifier={db.identifier} />
         </TabsContent>
         <TabsContent value="events" className="pt-3">
           <Events instance={instance} identifier={db.identifier} />

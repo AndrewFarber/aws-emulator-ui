@@ -1,6 +1,6 @@
 # RDS console (`rds`)
 
-Status: plan
+Status: done (iteration 2)
 Release: 1.0.1296 · Category: Database · Custom console: Databases (`/rds/databases`): every DB
 instance as a table, created from a dialog (PostgreSQL, MySQL or MariaDB) and deleted per row;
 one DB instance on its own page (`/rds/databases/$db`) with Overview (how to connect, details),
@@ -348,7 +348,22 @@ Ideas ranked for a person running the emulator locally:
 
 ### Probe
 
-Not run yet: this session couldn't download the release (2026-12-18). Run it before the plan.
+Run 2026-12-19 on 1.0.1296 (the script below). Results:
+
+- **DB instances** are created as AWS describes them: `creating`, then `available` within a
+  second; the endpoint is `127.0.0.1` on a port of its own; a managed password is an
+  `rds!db-…` secret holding `{"username","password"}`. Subnet groups, parameter groups
+  (`Source=user` lists only changed parameters), tags, deferred and immediate modifications,
+  stop, start and reboot behave as AWS.
+- **Snapshots:** create, copy and restore work; a final snapshot outlives its DB instance;
+  deletion protection refuses a delete (`InvalidParameterCombination`).
+- **Events** over a day and over 14 days; status changes are recorded.
+- **Logs:** DescribeDBLogFiles lists `error/postgresql.log`; DownloadDBLogFilePortion returns
+  its lines (the DB instance's lifecycle).
+- **Aurora:** a cluster with writer and reader endpoints and members; the **Data API answers**
+  ExecuteStatement for a cluster with its secret, and refuses a plain DB instance.
+- psql isn't in the dev shell, so SQL through the endpoint wasn't run here; the existing console
+  already documents the emulator's wire protocol.
 
 What it should look for, from the model and AWS's docs:
 
@@ -665,34 +680,49 @@ rm -rf "$tmp"
 
 ## Plan
 
-Waiting on Andrew's sign-off of the research.
-
 ### Operations
 
-<The operations the console calls, by tier, each with the page that calls it. Out of scope,
-each with why.>
+- **Core:** as now (DescribeDBInstances, CreateDBInstance, ModifyDBInstance, DeleteDBInstance,
+  snapshots, DescribeEvents), plus GetSecretValue for the managed password, on request.
+- **Common:** DescribeDBLogFiles and DownloadDBLogFilePortion (a Logs tab).
+- **Left out:** DB clusters and the Data API (a cluster page of their own: next iteration),
+  running SQL against a DB instance (needs a wire-protocol client package, to be asked for), the
+  CDK secret found through its stack.
 
 ### Workflows
 
-<Each as: the person wants to <goal>: <steps> (<operations>), on <page>.>
+- Connect from a terminal or an app: copy the client command, the URI or an environment block
+  (`PG*`, `MYSQL_*`, `DATABASE_URL`), with the managed password filled in on request.
+- Read what a DB instance logged, and follow it.
 
 ### Layouts
 
-<2 to 5 options. Each: its pages and routes, the left panel's page labels, an ASCII sketch of
-the main page, which workflows it serves well and badly, the existing console it resembles,
-and its rough size. Mark the recommended one.>
+A. **The database page's tabs, extended (recommended).** The connect card grows copy buttons,
+   the password and the environment block; a Logs tab between Snapshots and Events.
+
+B. **A Connect page of its own** per database. One more route for what fits in the card.
 
 ### Decision
 
-<The layout chosen, any changes asked for, and the date. New terms or rules the ontology
-needed, and whether they were approved. The `@aws-sdk/client-*` package, and whether adding
-it was approved.>
+Layout A, Claude's call (delegated by Andrew, 2026-12-19). No new term; `@aws-sdk/client-rds`
+was already a dev dependency. The password is read only when the person asks, kept in the
+card's state only, and forgotten by Hide.
 
 ## Build
 
-<Files added and changed, the smoke test's step, the checks run and their results, and what's
-left for the next iteration.>
+Built 2026-12-19, layout A.
+
+- `features/rds/connect.ts`: the URI with the password filled in (encoded, quotes too, so the
+  shell line holds), the environment block, the password from a managed secret.
+- `connect-card.tsx`: copy on each block; Fill in the password and Hide the password.
+  `logs.tsx`: log files, the last 400 lines of one, Follow. `api/rds`: DescribeDBLogFiles,
+  DownloadDBLogFilePortion (following markers), their hooks.
+- Tests: `test/rds-connect.test.ts`. Smoke: the password filled in, then a log file read.
+
+Left for the next iteration: DB clusters with their endpoints and the Data API's query editor;
+SQL against a DB instance (a client package, asked first); the CDK secret through its stack;
+events over 14 days.
 
 ## Iterations
 
-<One line per pass after the first: date, what changed, why.>
+- 2026-12-19: iteration 2 (layout A), after the probe. Claude's call (review delegated).

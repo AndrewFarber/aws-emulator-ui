@@ -1684,7 +1684,9 @@ await window
   .waitFor()
 await shot("29-kvs-store")
 
-console.log("RDS: create a PostgreSQL database with a managed password, see how to connect")
+console.log(
+  "RDS: a PostgreSQL database with a managed password; connect with it filled in; its logs",
+)
 await mainNav.getByRole("button", { name: "RDS", exact: true }).click()
 await window.getByRole("heading", { name: "RDS databases" }).waitFor()
 await window.getByRole("button", { name: "Create database" }).click()
@@ -1695,7 +1697,22 @@ await window.getByRole("button", { name: "smoke-db", exact: true }).click()
 await window.getByRole("heading", { name: "smoke-db", exact: true }).waitFor()
 await window.getByText(/^psql "host=127\.0\.0\.1 port=\d+ user=postgres/).waitFor()
 await window.getByRole("button", { name: "Open the master password secret" }).waitFor()
+// The password, read from its secret, fills in the URI and the environment.
+await window.getByRole("button", { name: "Fill in the password" }).click()
+await window.getByRole("button", { name: "Hide the password" }).waitFor()
+await window.getByText(/^export PGPASSWORD='/m).waitFor()
+assert.doesNotMatch(
+  await window.getByRole("region", { name: "Connection URI" }).innerText(),
+  /<password>/,
+)
 await shot("32-rds")
+await window.getByRole("button", { name: "Hide the password" }).click()
+await window.getByRole("tab", { name: "Logs" }).click()
+await window.getByRole("list", { name: "Log files" }).getByRole("button").first().waitFor()
+await window
+  .getByText(/created with engine postgres/)
+  .first()
+  .waitFor()
 
 console.log(
   "VPC: create a VPC with a subnet, an internet gateway and a default route; a security group rule",

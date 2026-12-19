@@ -1,49 +1,90 @@
 import { useNavigate } from "@tanstack/react-router"
-import { KeyRoundIcon } from "lucide-react"
+import { EyeIcon, EyeOffIcon, KeyRoundIcon } from "lucide-react"
+import { useState } from "react"
 
-import { type DbInstance, dbClientCommand, dbConnectionUri } from "@/api/rds/client"
+import { type DbInstance, dbClientCommand } from "@/api/rds/client"
+import { secretsManager } from "@/api/secretsmanager/client"
+import { CopyButton } from "@/components/copy-button"
 import { Button } from "@/components/ui/button"
+import { toast } from "@/components/ui/toast"
+import { errorMessage } from "@/lib/format"
+import { envLines, passwordFromSecret, uriWithPassword } from "./connect"
 
 /**
- * How to reach a DB instance: a psql (or mysql) command line and a connection
- * URI for its endpoint, and where its password is. The emulator serves each
- * DB instance's engine wire on a local port, so these work from this machine.
+ * How to reach a DB instance, ready to paste: the client command, the
+ * connection URI and an environment block, each with copy. When RDS manages
+ * the password, Reveal reads it from its secret and fills it in; it lives in
+ * this card's state only, and Hide forgets it. The emulator serves each DB
+ * instance's engine wire on a local port, so these work from this machine.
  */
-export function ConnectCard({ db }: { db: DbInstance }) {
+export function ConnectCard({ instance, db }: { instance: string; db: DbInstance }) {
   const navigate = useNavigate()
+  const [password, setPassword] = useState<string>()
+  const [revealing, setRevealing] = useState(false)
   const isPostgres = db.engine === "postgres"
   const clientName = isPostgres ? "psql" : "mysql"
 
+  async function reveal() {
+    if (!db.masterSecretArn) return
+    setRevealing(true)
+    try {
+      const value = await secretsManager.getValue(instance, db.masterSecretArn)
+      const found = passwordFromSecret(value.text)
+      if (found === undefined) throw new Error("The secret holds no password field")
+      setPassword(found)
+    } catch (err) {
+      toast.error("Couldn't read the password", { description: errorMessage(err) })
+    } finally {
+      setRevealing(false)
+    }
+  }
+
+  const blocks = db.endpointHost
+    ? [
+        { id: "connect-command", title: `${clientName} command`, text: dbClientCommand(db) },
+        { id: "connect-uri", title: "Connection URI", text: uriWithPassword(db, password) },
+        { id: "connect-env", title: "Environment", text: envLines(db, password) },
+      ]
+    : []
+
   return (
     <section aria-labelledby="connect-title" className="flex flex-col gap-3">
-      <h2 id="connect-title" className="font-heading font-medium">
-        Connect
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="connect-title" className="font-heading font-medium">
+          Connect
+        </h2>
+        {db.masterSecretArn &&
+          (password === undefined ? (
+            <Button variant="outline" size="sm" disabled={revealing} onClick={() => void reveal()}>
+              <EyeIcon data-icon="inline-start" />
+              {revealing ? "Reading…" : "Fill in the password"}
+            </Button>
+          ) : (
+            <Button variant="outline" size="sm" onClick={() => setPassword(undefined)}>
+              <EyeOffIcon data-icon="inline-start" />
+              Hide the password
+            </Button>
+          ))}
+      </div>
       <div className="flex flex-col gap-3 rounded-lg border p-3">
-        {db.endpointHost ? (
-          <>
-            <section aria-labelledby="connect-command" className="flex flex-col gap-1">
-              <h3 id="connect-command" className="text-sm font-medium">
-                {clientName} command
-              </h3>
-              <pre className="overflow-auto rounded-md bg-muted/40 p-2 font-mono text-xs">
-                {dbClientCommand(db)}
-              </pre>
-            </section>
-            <section aria-labelledby="connect-uri" className="flex flex-col gap-1">
-              <h3 id="connect-uri" className="text-sm font-medium">
-                Connection URI
-              </h3>
-              <pre className="overflow-auto rounded-md bg-muted/40 p-2 font-mono text-xs">
-                {dbConnectionUri(db)}
-              </pre>
-            </section>
-          </>
-        ) : (
+        {blocks.length === 0 && (
           <p className="text-sm text-muted-foreground">
             The endpoint appears once RDS has created the database.
           </p>
         )}
+        {blocks.map((block) => (
+          <section key={block.id} aria-labelledby={block.id} className="flex flex-col gap-1">
+            <div className="flex items-center gap-1">
+              <h3 id={block.id} className="text-sm font-medium">
+                {block.title}
+              </h3>
+              <CopyButton text={block.text} what={block.title.toLowerCase()} />
+            </div>
+            <pre className="overflow-auto rounded-md bg-muted/40 p-2 font-mono text-xs">
+              {block.text}
+            </pre>
+          </section>
+        ))}
         {db.masterSecretArn ? (
           <div className="flex flex-col items-start gap-2 text-sm">
             <p className="min-w-0 break-all">

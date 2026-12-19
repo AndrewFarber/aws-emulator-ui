@@ -18,6 +18,10 @@ const rdsKeys = {
     ["rds", instance, "database", identifier] as const,
   snapshots: (instance: string, identifier: string) =>
     ["rds", instance, "database", identifier, "snapshots"] as const,
+  logFiles: (instance: string, identifier: string) =>
+    ["rds", instance, "database", identifier, "log-files"] as const,
+  logFile: (instance: string, identifier: string, name: string) =>
+    ["rds", instance, "database", identifier, "log-file", name] as const,
   events: (instance: string, identifier: string) =>
     ["rds", instance, "database", identifier, "events"] as const,
   engineVersions: (instance: string, engine: RdsEngine) =>
@@ -70,6 +74,29 @@ export function useDbEvents(instance: string, identifier: string) {
     queryKey: rdsKeys.events(instance, identifier),
     queryFn: () => rds.listEvents(instance, identifier),
     refetchInterval: 5_000,
+  })
+}
+
+/** A DB instance's log files. */
+export function useDbLogFiles(instance: string, identifier: string) {
+  return useQuery({
+    queryKey: rdsKeys.logFiles(instance, identifier),
+    queryFn: () => rds.listLogFiles(instance, identifier),
+  })
+}
+
+/** A log file's text; followed, it is read again every few seconds. */
+export function useDbLogFile(
+  instance: string,
+  identifier: string,
+  name: string | undefined,
+  follow: boolean,
+) {
+  return useQuery({
+    queryKey: rdsKeys.logFile(instance, identifier, name ?? ""),
+    queryFn: () => rds.readLogFile(instance, identifier, name ?? ""),
+    enabled: name !== undefined,
+    refetchInterval: follow ? 3_000 : false,
   })
 }
 

@@ -57,6 +57,14 @@ export type DbInstance = {
   pendingChanges: string[]
 }
 
+/** One of a DB instance's log files. */
+export type DbLogFile = {
+  name: string
+  size: number
+  /** When it was last written, in milliseconds since the epoch. */
+  lastWritten?: number
+}
+
 /** The master password: generated and kept in Secrets Manager, or one typed in. */
 export type DbMasterPassword = { managed: true } | { managed: false; password: string }
 
@@ -316,6 +324,46 @@ export const rds = {
     ),
 
   /** The events of one DB instance over the last day, newest first. */
+  /** A DB instance's log files, the last written first. */
+  listLogFiles: async (instance: string, identifier: string): Promise<DbLogFile[]> => {
+    const files: DbLogFile[] = []
+    let marker: string | undefined
+    do {
+      const output = await sdkCall<RDS.DescribeDBLogFilesMessage, RDS.DescribeDBLogFilesResponse>(
+        instance,
+        rdsService,
+        "DescribeDBLogFiles",
+        { DBInstanceIdentifier: identifier, ...(marker ? { Marker: marker } : {}) },
+      )
+      for (const f of output.DescribeDBLogFiles ?? []) {
+        files.push({ name: f.LogFileName ?? "", size: f.Size ?? 0, lastWritten: f.LastWritten })
+      }
+      marker = output.Marker ?? undefined
+    } while (marker)
+    return files.sort((a, b) => (b.lastWritten ?? 0) - (a.lastWritten ?? 0))
+  },
+
+  /** A log file's text, every portion of it (DownloadDBLogFilePortion, following its markers). */
+  readLogFile: async (instance: string, identifier: string, name: string): Promise<string> => {
+    let text = ""
+    let marker: string | undefined
+    let pending = true
+    while (pending) {
+      const output = await sdkCall<
+        RDS.DownloadDBLogFilePortionMessage,
+        RDS.DownloadDBLogFilePortionDetails
+      >(instance, rdsService, "DownloadDBLogFilePortion", {
+        DBInstanceIdentifier: identifier,
+        LogFileName: name,
+        ...(marker ? { Marker: marker } : {}),
+      })
+      text += output.LogFileData ?? ""
+      pending = output.AdditionalDataPending === true && output.Marker !== marker
+      marker = output.Marker ?? undefined
+    }
+    return text
+  },
+
   listEvents: async (instance: string, identifier: string): Promise<DbEvent[]> => {
     const events: DbEvent[] = []
     let marker: string | undefined
