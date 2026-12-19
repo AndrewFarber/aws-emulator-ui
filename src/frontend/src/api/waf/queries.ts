@@ -66,6 +66,27 @@ export function usePutWafRule(instance: string, ref: WafWebAclRef) {
   )
 }
 
+export function useSetWafRuleAction(instance: string, ref: WafWebAclRef) {
+  return useWafMutation(instance, ({ name, action }: { name: string; action: string }) =>
+    waf.setRuleAction(instance, ref, name, action),
+  )
+}
+
+export function useMoveWafRule(instance: string, ref: WafWebAclRef) {
+  return useWafMutation(instance, ({ name, delta }: { name: string; delta: -1 | 1 }) =>
+    waf.moveRule(instance, ref, name, delta),
+  )
+}
+
+/** The whole web ACL as JSON, read when asked for. */
+export function useWafWebAclJson(instance: string, ref: WafWebAclRef, enabled: boolean) {
+  return useQuery({
+    queryKey: ["waf", instance, "json", ref.id],
+    queryFn: () => waf.webAclJson(instance, ref),
+    enabled,
+  })
+}
+
 export function useDeleteWafRule(instance: string, ref: WafWebAclRef) {
   return useWafMutation(instance, (name: string) => waf.deleteRule(instance, ref, name))
 }

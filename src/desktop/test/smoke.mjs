@@ -1533,7 +1533,7 @@ await window
 await shot("26-acm-export")
 await window.keyboard.press("Escape")
 
-console.log("WAF: create an IP set and a web ACL with a rule blocking it")
+console.log("WAF: an IP set with this machine added, a web ACL rule blocking it, switched to Count")
 await mainNav.getByRole("button", { name: "WAF", exact: true }).click()
 await window.getByRole("heading", { name: "Web ACLs", exact: true }).waitFor()
 await mainNav.getByRole("button", { name: "IP sets", exact: true }).click()
@@ -1543,6 +1543,8 @@ await window.getByRole("dialog").getByLabel("Name", { exact: true }).fill("smoke
 await window.getByRole("dialog").getByLabel("Addresses").fill("192.0.2.0/24")
 await window.getByRole("dialog").getByRole("button", { name: "Create", exact: true }).click()
 await window.getByRole("button", { name: "Edit addresses of IP set smoke-ips" }).waitFor()
+await window.getByRole("button", { name: "Add this machine (127.0.0.1/32)" }).click()
+await window.getByText("Added 127.0.0.1/32 to smoke-ips").waitFor()
 await mainNav.getByRole("button", { name: "Web ACLs", exact: true }).click()
 await window.getByRole("button", { name: "Create web ACL" }).click()
 await window.getByRole("dialog").getByLabel("Name", { exact: true }).fill("smoke-acl")
@@ -1559,7 +1561,20 @@ await window
   .getByRole("table", { name: "Rules" })
   .getByRole("cell", { name: "block-smoke-ips", exact: true })
   .waitFor()
+// Count instead of Block, and the whole web ACL as JSON.
+await window.getByRole("combobox", { name: "Action of rule block-smoke-ips" }).click()
+await window.getByRole("option", { name: "Count", exact: true }).click()
+await window.getByText("Rule block-smoke-ips: Count").waitFor()
+await window.getByRole("button", { name: "JSON", exact: true }).click()
+await window
+  .getByRole("region", { name: "Web ACL JSON" })
+  .getByText(/"Count": \{\}/)
+  .waitFor()
 await shot("31-waf")
+await window
+  .getByRole("region", { name: "Web ACL JSON" })
+  .getByRole("button", { name: "Close" })
+  .click()
 
 console.log(
   "CloudFront: create a distribution in front of smoke-bucket, see it deployed, invalidate /*",

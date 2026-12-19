@@ -1,6 +1,6 @@
 # WAF console (`wafv2`)
 
-Status: plan
+Status: done (iteration 2)
 Release: 1.0.1296 · Category: Security, Identity, & Compliance · Custom console: Web ACLs
 (`/waf/acls`: name, ID, description, capacity used, per scope; create, delete) and a web ACL's
 page (`/waf/acls/$acl`: details, rules with add, edit and delete, associations, sampled
@@ -311,7 +311,20 @@ Ideas ranked for a person running the emulator locally:
 
 ### Probe
 
-Not run yet: this session couldn't download the release (2026-12-18). Run it before the plan.
+Run 2026-12-19 on 1.0.1296 (the script below). Results:
+
+- **IP sets, regex pattern sets, rule groups, web ACLs** create, list, get and update with lock
+  tokens; a stale token fails with `WAFOptimisticLockException`; bad CIDRs, duplicate priorities
+  and unknown ARNs are refused; deleting a set or group a web ACL uses fails with
+  `WAFAssociatedItemException`. Managed rule groups list with AWS's names and capacities;
+  CheckCapacity and a web ACL's capacity add up.
+- **Enforcement is real:** with `127.0.0.1/32` in a blocked IP set and the web ACL on a Cognito
+  user pool, a sign-in failed with `ForbiddenException` ("Request not allowed due to WAF
+  block"); with the rule set to Count, the sign-in went through.
+- **Sampled requests** came back empty for the blocked sign-in; a COUNT sample appeared after the
+  switch. **Logging** to an `aws-waf-logs-*` group wrote one JSON event per decided request.
+- Tags, associations (GetWebACLForResource, ListResourcesForWebACL), rate-based managed keys and
+  the CloudFront scope behave as AWS documents.
 
 What the probe should look for, from the model and AWS's docs:
 
@@ -575,34 +588,55 @@ check "everything gone; a web ACL deleted while logging is on, or associated, is
 
 ## Plan
 
-Waiting on Andrew's sign-off of the research.
-
 ### Operations
 
-<The operations the console calls, by tier, each with the page that calls it. Out of scope,
-each with why.>
+- **Core:** ListWebACLs, GetWebACL, CreateWebACL, UpdateWebACL, DeleteWebACL (as now);
+  ListIPSets, CreateIPSet, UpdateIPSet, DeleteIPSet.
+- **Common:** UpdateWebACL to switch one rule's action or override, and to move a rule;
+  GetWebACL's JSON; UpdateIPSet with one address added or removed.
+- **Left out:** rule groups and regex pattern sets as pages, CheckCapacity before save, pickers
+  for associations, Cognito's and CloudFront's "protected by" (next iteration); logging's
+  latest events (the CloudWatch Logs console reads the group).
 
 ### Workflows
 
-<Each as: the person wants to <goal>: <steps> (<operations>), on <page>.>
+- Test a rule without locking yourself out: switch it to Count on its row (a group rule's
+  override to Count), trigger, read the samples, switch back.
+- Reorder rules: move one earlier or later; the console renumbers every priority.
+- Read the web ACL as a stack would write it: its JSON, to copy.
+- Block this machine: add 127.0.0.1/32 (or ::1/128) to an IP set in one click; remove one
+  address from a set.
 
 ### Layouts
 
-<2 to 5 options. Each: its pages and routes, the left panel's page labels, an ASCII sketch of
-the main page, which workflows it serves well and badly, the existing console it resembles,
-and its rough size. Mark the recommended one.>
+A. **Keep the pages, extended in place (recommended).** The rules table gains an action switch
+   and move buttons, a JSON panel beside Add rule; IP sets gain per-address remove and "Add this
+   machine".
+
+B. **A rule page** for each rule with its own Count switch. More routes for what is one select.
 
 ### Decision
 
-<The layout chosen, any changes asked for, and the date. New terms or rules the ontology
-needed, and whether they were approved. The `@aws-sdk/client-*` package, and whether adding
-it was approved.>
+Layout A, Claude's call (delegated by Andrew, 2026-12-19). No new term;
+`@aws-sdk/client-wafv2` was already a dev dependency.
 
 ## Build
 
-<Files added and changed, the smoke test's step, the checks run and their results, and what's
-left for the next iteration.>
+Built 2026-12-19, layout A.
+
+- `features/waf/rule-order.ts`: a rule's action switch (Allow, Block, Count; or a group rule's
+  override, Count or the group's own) and moving a rule with every priority renumbered.
+- `api/waf`: UpdateWebACL to set one rule's action and to move a rule; the web ACL's JSON.
+- `rules-section.tsx`: the action switch on each row, Run earlier and Run later buttons, a JSON
+  panel with copy. `ip-sets-page.tsx`: remove one address, Add this machine.
+- Tests: `test/waf-rule-order.test.ts`. Smoke: add this machine to the IP set, switch the rule to
+  Count, read the JSON.
+
+Left for the next iteration:
+
+- Rule groups and regex pattern sets as pages; association pickers; "protected by" on Cognito
+  and CloudFront; the log group's latest events.
 
 ## Iterations
 
-<One line per pass after the first: date, what changed, why.>
+- 2026-12-19: iteration 2 (layout A), after the probe. Claude's call (review delegated).

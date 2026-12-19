@@ -1,7 +1,23 @@
-import type { WafWebAcl } from "@/api/waf/client"
-import { useDeleteWafRule } from "@/api/waf/queries"
+import { ArrowDownIcon, ArrowUpIcon, BracesIcon } from "lucide-react"
+import { useState } from "react"
+
+import type { WafRule, WafWebAcl } from "@/api/waf/client"
+import {
+  useDeleteWafRule,
+  useMoveWafRule,
+  useSetWafRuleAction,
+  useWafWebAclJson,
+} from "@/api/waf/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { Badge } from "@/components/ui/badge"
+import { CopyButton } from "@/components/copy-button"
+import { Button } from "@/components/ui/button"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import {
   Table,
   TableBody,
@@ -10,9 +26,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { toast } from "@/components/ui/toast"
 import { wafErrorMessage } from "./errors"
 import { RuleDialog } from "./rule-dialog"
-import { actionLabel, describeStatement } from "./rules"
+import { switchActions, switchValue } from "./rule-order"
+import { describeStatement } from "./rules"
 
 /** A web ACL's rules in the order they run, with add, edit and delete. */
 export function RulesSection({ instance, acl }: { instance: string; acl: WafWebAcl }) {
@@ -39,8 +57,15 @@ export function RulesSection({ instance, acl }: { instance: string; acl: WafWebA
             action: {acl.defaultAction}.
           </p>
         </div>
-        <RuleDialog instance={instance} acl={acl} />
+        <div className="flex gap-2">
+          <WebAclJson instance={instance} acl={acl} />
+          <RuleDialog instance={instance} acl={acl} />
+        </div>
       </div>
+      <p className="text-xs text-muted-foreground">
+        Set a rule to Count to see what it would match without acting on it: WAF records it and
+        moves on.
+      </p>
       {acl.rules.length === 0 ? (
         <p className="rounded-lg border p-4 text-sm text-muted-foreground">
           No rules yet, so the default action decides every request.
@@ -59,12 +84,23 @@ export function RulesSection({ instance, acl }: { instance: string; acl: WafWebA
             </TableRow>
           </TableHeader>
           <TableBody>
-            {acl.rules.map((rule) => (
+            {acl.rules.map((rule, index) => (
               <TableRow key={rule.name}>
-                <TableCell className="text-right tabular-nums">{rule.priority}</TableCell>
+                <TableCell className="text-right tabular-nums">
+                  <span className="inline-flex items-center gap-1">
+                    {rule.priority}
+                    <MoveButtons
+                      instance={instance}
+                      acl={acl}
+                      rule={rule}
+                      first={index === 0}
+                      last={index === acl.rules.length - 1}
+                    />
+                  </span>
+                </TableCell>
                 <TableCell>{rule.name}</TableCell>
                 <TableCell>
-                  <Badge variant="outline">{actionLabel(rule.raw)}</Badge>
+                  <ActionSwitch instance={instance} acl={acl} rule={rule} />
                 </TableCell>
                 <TableCell className="whitespace-normal break-words">
                   {describeStatement(rule.raw.Statement)}
@@ -85,5 +121,130 @@ export function RulesSection({ instance, acl }: { instance: string; acl: WafWebA
         </Table>
       )}
     </section>
+  )
+}
+
+/** A rule's action (or a group rule's override), changed when picked. */
+function ActionSwitch({
+  instance,
+  acl,
+  rule,
+}: {
+  instance: string
+  acl: WafWebAcl
+  rule: WafRule
+}) {
+  const set = useSetWafRuleAction(instance, acl)
+  async function onChange(next: string | null) {
+    if (!next || next === switchValue(rule.raw)) return
+    try {
+      await set.mutateAsync({ name: rule.name, action: next })
+    } catch (err) {
+      toast.error(`Couldn't change rule ${rule.name}`, { description: wafErrorMessage(err) })
+      return
+    }
+    toast.success(`Rule ${rule.name}: ${next}`)
+  }
+  return (
+    <Select
+      value={switchValue(rule.raw)}
+      onValueChange={(next) => void onChange(next as string | null)}
+    >
+      <SelectTrigger
+        aria-label={`Action of rule ${rule.name}`}
+        size="sm"
+        className="w-40"
+        disabled={set.isPending}
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {switchActions(rule.raw).map((action) => (
+          <SelectItem key={action} value={action} label={action}>
+            {action}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
+
+/** Moves a rule one place earlier or later; the console renumbers the priorities. */
+function MoveButtons({
+  instance,
+  acl,
+  rule,
+  first,
+  last,
+}: {
+  instance: string
+  acl: WafWebAcl
+  rule: WafRule
+  first: boolean
+  last: boolean
+}) {
+  const move = useMoveWafRule(instance, acl)
+  async function onMove(delta: -1 | 1) {
+    try {
+      await move.mutateAsync({ name: rule.name, delta })
+    } catch (err) {
+      toast.error(`Couldn't move rule ${rule.name}`, { description: wafErrorMessage(err) })
+    }
+  }
+  return (
+    <>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={`Run rule ${rule.name} earlier`}
+        disabled={first || move.isPending}
+        onClick={() => void onMove(-1)}
+      >
+        <ArrowUpIcon />
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={`Run rule ${rule.name} later`}
+        disabled={last || move.isPending}
+        onClick={() => void onMove(1)}
+      >
+        <ArrowDownIcon />
+      </Button>
+    </>
+  )
+}
+
+/** The whole web ACL as WAF returns it, to read and copy: the closest thing to a stack's code. */
+function WebAclJson({ instance, acl }: { instance: string; acl: WafWebAcl }) {
+  const [open, setOpen] = useState(false)
+  const json = useWafWebAclJson(instance, acl, open)
+  return (
+    <>
+      <Button variant="outline" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <BracesIcon data-icon="inline-start" />
+        {open ? "Hide JSON" : "JSON"}
+      </Button>
+      {open && (
+        <section
+          aria-label="Web ACL JSON"
+          className="fixed inset-x-4 bottom-4 z-40 max-h-[50vh] overflow-auto rounded-lg border bg-background p-3 shadow-lg md:left-auto md:w-[36rem]"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-medium">{acl.name} as JSON</span>
+            <span className="flex items-center gap-1">
+              {json.data && <CopyButton text={json.data} what="web ACL's JSON" />}
+              <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
+                Close
+              </Button>
+            </span>
+          </div>
+          {json.isError && (
+            <p className="text-sm text-destructive">{wafErrorMessage(json.error)}</p>
+          )}
+          <pre className="font-mono text-xs">{json.data ?? "…"}</pre>
+        </section>
+      )}
+    </>
   )
 }

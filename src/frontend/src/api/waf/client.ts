@@ -1,6 +1,7 @@
 // WAF: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console works with.
 
+import { moved, withAction } from "@/features/waf/rule-order"
 import { sdkCall } from "../client"
 import type { Jsonified, WAFV2 } from "../sdk"
 import {
@@ -300,6 +301,22 @@ export const waf = {
       const others = rules.filter((r) => r.Name !== replacing)
       return [...others, rule]
     }),
+
+  /** Changes one rule's action (or a group rule's override), leaving the rest as it is. */
+  setRuleAction: (instance: string, ref: WafWebAclRef, name: string, action: string) =>
+    wafUpdateRules(instance, ref, (rules) =>
+      rules.map((r) => (r.Name === name ? withAction(r, action) : r)),
+    ),
+
+  /** Moves a rule one place earlier (-1) or later (+1), renumbering every priority. */
+  moveRule: (instance: string, ref: WafWebAclRef, name: string, delta: -1 | 1) =>
+    wafUpdateRules(instance, ref, (rules) => moved(rules, name, delta)),
+
+  /** The whole web ACL as WAF returns it, formatted, without its lock token. */
+  webAclJson: async (instance: string, ref: WafWebAclRef): Promise<string> => {
+    const current = await wafGetWebAclJson(instance, ref)
+    return JSON.stringify(wafWithoutNulls(current.WebACL), null, 2)
+  },
 
   /** Removes the rule of that name from a web ACL. */
   deleteRule: (instance: string, ref: WafWebAclRef, name: string) =>

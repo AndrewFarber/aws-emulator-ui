@@ -2,11 +2,12 @@ import { NetworkIcon } from "lucide-react"
 import { useState } from "react"
 
 import type { WafIpSet, WafScope } from "@/api/waf/client"
-import { useDeleteWafIpSet, useWafIpSets } from "@/api/waf/queries"
+import { useDeleteWafIpSet, useSetWafIpSetAddresses, useWafIpSets } from "@/api/waf/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -17,6 +18,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
 import { wafErrorMessage } from "./errors"
 import { CreateIpSetDialog, EditIpSetDialog } from "./ip-set-dialogs"
@@ -106,8 +108,22 @@ function IpSetTable({ instance, scope }: { instance: string; scope: WafScope }) 
 
 function IpSetRow({ instance, ipSet }: { instance: string; ipSet: WafIpSet }) {
   const remove = useDeleteWafIpSet(instance)
+  const setAddresses = useSetWafIpSetAddresses(instance)
   const shown = ipSet.addresses.slice(0, shownAddresses)
   const more = ipSet.addresses.length - shown.length
+  // The address requests from this machine come from, as WAF sees them on the instance.
+  const local = ipSet.version === "IPV4" ? "127.0.0.1/32" : "::1/128"
+
+  /** Saves the set with one address more or less; WAF takes the whole list. */
+  async function change(addresses: string[], done: string) {
+    try {
+      await setAddresses.mutateAsync({ ipSet, addresses })
+    } catch (err) {
+      toast.error(`Couldn't change IP set ${ipSet.name}`, { description: wafErrorMessage(err) })
+      return
+    }
+    toast.success(done)
+  }
 
   /** Deletes the IP set; a lost lock is put in words the toast can show. */
   async function deleteIpSet() {
@@ -125,9 +141,40 @@ function IpSetRow({ instance, ipSet }: { instance: string; ipSet: WafIpSet }) {
         <span className="block font-mono text-xs text-muted-foreground">{ipSet.id}</span>
       </TableCell>
       <TableCell>{ipSet.version === "IPV4" ? "IPv4" : "IPv6"}</TableCell>
-      <TableCell className="font-mono text-xs whitespace-pre-line">
-        {shown.length > 0 ? shown.join("\n") : "—"}
+      <TableCell className="font-mono text-xs">
+        {shown.length === 0 && "—"}
+        {shown.map((address) => (
+          <span key={address} className="flex items-center gap-1">
+            {address}
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              aria-label={`Remove ${address} from ${ipSet.name}`}
+              disabled={setAddresses.isPending}
+              onClick={() =>
+                void change(
+                  ipSet.addresses.filter((a) => a !== address),
+                  `Removed ${address} from ${ipSet.name}`,
+                )
+              }
+            >
+              ×
+            </Button>
+          </span>
+        ))}
         {more > 0 && <span className="block font-sans text-muted-foreground">and {more} more</span>}
+        {!ipSet.addresses.includes(local) && (
+          <Button
+            variant="link"
+            className="h-auto px-0 font-sans text-xs"
+            disabled={setAddresses.isPending}
+            onClick={() =>
+              void change([...ipSet.addresses, local], `Added ${local} to ${ipSet.name}`)
+            }
+          >
+            Add this machine ({local})
+          </Button>
+        )}
       </TableCell>
       <TableCell className="max-w-64 truncate text-muted-foreground">
         {ipSet.description || "—"}
