@@ -293,9 +293,7 @@ Ideas ranked for a person running the emulator locally:
 - Basic and advanced event selectors, insight selectors and tags round-trip. The event history
   keeps recording after StopLogging, as AWS.
 
-Not run yet: this session couldn't download the release (2026-12-18). Run it before the plan.
-
-What it should look for, from the model and AWS's docs:
+What the probe was written to look for, from the model and AWS's docs:
 
 - Which services the event history records (AWS: every service's management events), and
   whether failed calls appear with `errorCode` and `errorMessage`.

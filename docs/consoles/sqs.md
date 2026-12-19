@@ -302,9 +302,7 @@ Ideas ranked for a person running the emulator locally:
 - Differs from AWS: a deleted queue's name can be used again at once (AWS waits 60 s); the
   delete dialog now says so.
 
-Not run yet: this session couldn't download the release (2026-12-18). Run it before the plan.
-
-What the probe should look for, from the model and AWS's docs:
+What the probe was written to look for, from the model and AWS's docs:
 
 - The queue URL's host: does it follow the instance's endpoint? The console addresses every
   call by URL, and the engine sends to the instance as is.

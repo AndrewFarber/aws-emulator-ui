@@ -328,9 +328,7 @@ Ideas ranked for a person running the emulator locally:
   read or reused by name until restored; a forced delete frees the name at once (a new suffix).
 - A CloudFormation secret with `GenerateSecretString` gets its JSON with the generated password.
 
-Not run yet: this session couldn't download the release (2026-12-18). Run it before the plan.
-
-What it should look for, from the model and AWS's docs:
+What the probe was written to look for, from the model and AWS's docs:
 
 - `CreateSecret`: an ARN ending in a hyphen and six random characters; `ResourceExistsException`
   for a name in use; both a string and a binary value refused; a secret with no value (no

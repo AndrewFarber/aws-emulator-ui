@@ -287,9 +287,7 @@ Ideas ranked for a person running the emulator locally:
 
 Nothing in the console depended on a different answer, so it stays as built.
 
-Not run yet: this session couldn't download the release (2026-12-18). Run it before the plan.
-
-What it should look for, from the model and AWS's docs:
+What the probe was written to look for, from the model and AWS's docs:
 
 - `PutParameter`: version 1 and tier Standard on create; `ParameterAlreadyExists` without
   `Overwrite`; reserved prefixes (`aws`, `ssm`) refused; `Tags` with `Overwrite` refused;

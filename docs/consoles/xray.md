@@ -315,9 +315,7 @@ Ideas ranked for a person running the emulator locally:
 - Encryption with a KMS key stays `UPDATING` (it never settled); the console doesn't poll it.
 - OTLP on `/v1/traces` answers 501 `NotImplemented`: the open question is closed, no OTLP sender.
 
-Not run yet: this session couldn't download the release (2026-12-18). Run it before the plan.
-
-What the probe should look for, from the model and AWS's docs:
+What the probe was written to look for, from the model and AWS's docs:
 
 - **Defaults:** `GetTraceSegmentDestination` is `XRay`, `ACTIVE`; `GetEncryptionConfig` is
   `NONE`, `ACTIVE`; `GetSamplingRules` returns a `Default` rule (priority 10000; reservoir and
