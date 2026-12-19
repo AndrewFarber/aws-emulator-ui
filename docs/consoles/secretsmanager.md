@@ -1,6 +1,6 @@
 # Secrets Manager console (`secretsmanager`)
 
-Status: build
+Status: done (iteration 2)
 Release: 1.0.1296 · Category: Security, Identity, & Compliance · Custom console: Secrets
 (`/secretsmanager`): every secret, those scheduled for deletion included, as a table; one secret
 on its own page (`/secretsmanager/$secret`) with its details and tags, its value on Reveal, and
@@ -311,6 +311,22 @@ Ideas ranked for a person running the emulator locally:
 9. The resource policy, read-only (AWS's Overview tab).
 
 ### Probe
+
+**Run 2026-12-19 on 1.0.1296** (the script below, and a short check of a tagged secret's list entry):
+
+- List entries carry `Tags` (checked on a tagged secret), `SecretVersionsToStages`, `CreatedDate`;
+  `OwningService` and `RotationEnabled` are absent on a secret nobody rotates, so the console's
+  columns show "—" for them, as built.
+- `AWSPREVIOUS` follows a new value; a third value leaves the first version with no stages
+  (listed only with `IncludeDeprecated`). Moving `AWSCURRENT` back (Make current) needs
+  `RemoveFromVersionId` and moves `AWSPREVIOUS`, as AWS.
+- RotateSecret with no function fails with `InvalidRequestException`; with a missing Lambda,
+  `AccessDeniedException`: no `AWSPENDING` version appears and `RotationEnabled` stays off.
+- A resource policy validates, puts, reads and deletes; GetResourcePolicy after delete answers no
+  `ResourcePolicy`. A customer key is reported as given (`alias/…`); absent for the default key.
+- Deletion: the window must be 7 to 30 days; a scheduled secret hides from the list, can't be
+  read or reused by name until restored; a forced delete frees the name at once (a new suffix).
+- A CloudFormation secret with `GenerateSecretString` gets its JSON with the generated password.
 
 Not run yet: this session couldn't download the release (2026-12-18). Run it before the plan.
 
@@ -973,4 +989,4 @@ Left for the next iteration:
 
 ## Iterations
 
-<One line per pass after the first: date, what changed, why.>
+- 2026-12-19: ran the probe; every open question came back as the console assumed; PairsEditor comes from components/. Claude's call (review delegated).

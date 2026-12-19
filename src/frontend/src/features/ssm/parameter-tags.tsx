@@ -2,14 +2,14 @@ import { useState } from "react"
 
 import type { ParameterTag } from "@/api/ssm/client"
 import { useParameterTags, useSaveParameterTags } from "@/api/ssm/queries"
+// S3's editor for keys and values; a follow-up moves it to components/ for both.
+import { pairsProblem } from "@/components/pairs"
+import { PairsEditor } from "@/components/pairs-editor"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { FieldError } from "@/components/ui/field"
 import { Skeleton } from "@/components/ui/skeleton"
 import { toast } from "@/components/ui/toast"
-// S3's editor for keys and values; a follow-up moves it to components/ for both.
-import { pairsProblem } from "@/features/s3/objects"
-import { PairsEditor } from "@/features/s3/pairs-editor"
 import { errorMessage } from "@/lib/format"
 
 /**

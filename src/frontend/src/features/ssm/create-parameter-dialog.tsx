@@ -3,6 +3,9 @@ import { useState } from "react"
 
 import { type ParameterSummary, type ParameterType, parameterTypes } from "@/api/ssm/client"
 import { useCreateParameter, useDecryptedValue } from "@/api/ssm/queries"
+// S3's editor for keys and values; a follow-up moves it to components/ for both.
+import { type Pair, pairsProblem } from "@/components/pairs"
+import { PairsEditor } from "@/components/pairs-editor"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
@@ -26,9 +29,6 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
-// S3's editor for keys and values; a follow-up moves it to components/ for both.
-import { type Pair, pairsProblem } from "@/features/s3/objects"
-import { PairsEditor } from "@/features/s3/pairs-editor"
 import { errorMessage } from "@/lib/format"
 import { KmsKeySelect } from "./kms-key-select"
 import { rootPath } from "./paths"

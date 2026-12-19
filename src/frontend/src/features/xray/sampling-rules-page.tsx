@@ -33,7 +33,7 @@ export function SamplingRulesPage() {
     <section className="flex flex-col gap-4" aria-labelledby="rules-title">
       <PageBreadcrumb
         crumbs={[
-          { label: "X-Ray", onOpen: () => navigate({ to: "/xray" }) },
+          { label: "X-Ray", onOpen: () => navigate({ to: "/xray/traces" }) },
           { label: "Sampling rules" },
         ]}
       />

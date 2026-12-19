@@ -4,6 +4,8 @@ import type { ObjectRef } from "@/api/s3/client"
 import { useCopyObject, useObjectDetails } from "@/api/s3/queries"
 import { CopyButton } from "@/components/copy-button"
 import { useInstanceChoice } from "@/components/instance-provider"
+import { type Pair, pairsProblem, pairsRecord } from "@/components/pairs"
+import { PairsEditor } from "@/components/pairs-editor"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { FieldError } from "@/components/ui/field"
@@ -11,8 +13,7 @@ import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { toast } from "@/components/ui/toast"
 import { errorMessage, formatDate, formatFileSize } from "@/lib/format"
-import { objectUrl, type Pair, pairsProblem, pairsRecord, s3Uri } from "./objects"
-import { PairsEditor } from "./pairs-editor"
+import { objectUrl, s3Uri } from "./objects"
 
 /** An object's details (HeadObject), its addresses to copy, and its metadata to edit. */
 export function ObjectDetails({ instance, object }: { instance: string; object: ObjectRef }) {

@@ -96,12 +96,12 @@ const clock = new Intl.DateTimeFormat(undefined, { timeStyle: "medium" })
 export function TracesPage() {
   const instance = useHealthyInstance()
   const navigate = useNavigate()
-  const search = useSearch({ from: "/xray" })
+  const search = useSearch({ from: "/xray/traces" })
   const [paused, setPaused] = useState(false)
-  const openTrace = (trace: string) => navigate({ to: "/xray/$trace", params: { trace } })
+  const openTrace = (trace: string) => navigate({ to: "/xray/traces/$trace", params: { trace } })
   /** Changes part of the page's search, keeping the rest. */
   const setSearch = (change: TracesSearch) =>
-    navigate({ to: "/xray", search: { ...search, ...change } })
+    navigate({ to: "/xray/traces", search: { ...search, ...change } })
 
   return (
     <section className="flex flex-col gap-4" aria-labelledby="traces-title">

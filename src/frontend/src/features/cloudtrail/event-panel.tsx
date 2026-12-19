@@ -220,7 +220,8 @@ function Resources({ event }: { event: CloudTrailEvent }) {
     <div className="flex flex-col gap-3">
       {event.resources.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          The event's Resources list is empty: CloudTrail names nothing it referenced.
+          The event&apos;s Resources list is empty: this instance fills it for no event. Links
+          below, if any, come from its request parameters.
         </p>
       ) : (
         <ul className="flex flex-col gap-1 font-mono text-xs">

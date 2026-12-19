@@ -32,7 +32,10 @@ export function GroupsPage() {
   return (
     <section className="flex flex-col gap-4" aria-labelledby="groups-title">
       <PageBreadcrumb
-        crumbs={[{ label: "X-Ray", onOpen: () => navigate({ to: "/xray" }) }, { label: "Groups" }]}
+        crumbs={[
+          { label: "X-Ray", onOpen: () => navigate({ to: "/xray/traces" }) },
+          { label: "Groups" },
+        ]}
       />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 id="groups-title" className="font-heading text-lg font-medium">
@@ -112,7 +115,8 @@ function GroupRow({ instance, group }: { instance: string; group: XRayGroup }) {
   const remove = useDeleteXRayGroup(instance)
   const isDefault = isDefaultGroup(group)
   // The Default group matches every trace, so its traces are all of them.
-  const viewTraces = () => navigate({ to: "/xray", search: isDefault ? {} : { group: group.name } })
+  const viewTraces = () =>
+    navigate({ to: "/xray/traces", search: isDefault ? {} : { group: group.name } })
 
   return (
     <TableRow>

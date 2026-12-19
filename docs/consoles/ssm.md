@@ -1,6 +1,6 @@
 # Parameter Store console (`ssm`)
 
-Status: build
+Status: done (iteration 2)
 Release: 1.0.1296 · Category: Management & Governance · Custom console: Parameters (`/ssm`),
 headed Parameter Store: browsed by path (`?path=`), with values in the list and a search over
 every name; one parameter in a side panel (`?name=`) with its value (SecureString hidden until
@@ -269,6 +269,23 @@ Ideas ranked for a person running the emulator locally:
    pattern, tags (AWS).
 
 ### Probe
+
+**Run 2026-12-19 on 1.0.1296** (the script below, and a short check of `/` paths):
+
+- An overwrite without `Description` keeps it; an overwrite may change the type (String to
+  SecureString); `Tags` with `Overwrite` is refused (`ValidationException`), as AWS.
+- `GetParametersByPath` on `/` lists the names without a leading slash at one level, and every
+  name recursively; `/app/` reads as `/app`. `MaxResults` 11 is refused.
+- `name:version` and `name:label` both read; labels move between versions (moving `stable` to
+  version 2 removes it from version 1); invalid labels come back in `InvalidLabels`.
+- `KeyId` is reported as given (`alias/probe`), and decryption works with that key.
+- Tags round-trip through `AddTagsToResource`, `ListTagsForResource`,
+  `RemoveTagsFromResource`. `/aws/reference/secretsmanager/<name>` answers the secret's value as
+  a SecureString with a `SourceResult`. Public parameters under `/aws/service` aren't there.
+- The 100-version limit, `AllowedPattern`, reserved prefixes and `ParameterVersionNotFound`
+  behave as AWS. A deleted name can be created again at once, its history starting at 1.
+
+Nothing in the console depended on a different answer, so it stays as built.
 
 Not run yet: this session couldn't download the release (2026-12-18). Run it before the plan.
 
@@ -782,4 +799,4 @@ Left for the next iteration:
 
 ## Iterations
 
-<One line per pass after the first: date, what changed, why.>
+- 2026-12-19: ran the probe; every open question came back as the console assumed, so no change. Claude's call (review delegated).

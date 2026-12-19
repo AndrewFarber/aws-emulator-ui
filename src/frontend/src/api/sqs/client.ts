@@ -287,27 +287,8 @@ export const sqs = {
         MessageSystemAttributeNames: ["All"],
       },
     )
-    const messages = (output.Messages ?? []).map(receivedMessage)
-    // AWS Emulator 1.0.1046 ignores a VisibilityTimeout of 0 on ReceiveMessage
-    // and hides the messages for the queue's default anyway, so make them
-    // visible again explicitly. On SQS itself this changes nothing. The probe
-    // in docs/consoles/sqs.md checks whether 1.0.1296 still needs it.
-    if (receiving.visibilitySeconds === 0 && messages.length > 0) {
-      await sdkCall<SQS.ChangeMessageVisibilityBatchRequest, object>(
-        instance,
-        "sqs",
-        "ChangeMessageVisibilityBatch",
-        {
-          QueueUrl: url,
-          Entries: messages.map((m, i) => ({
-            Id: String(i),
-            ReceiptHandle: m.receiptHandle,
-            VisibilityTimeout: 0,
-          })),
-        },
-      )
-    }
-    return messages
+    // A visibility timeout of 0 leaves them visible (engine test: calls.test.ts).
+    return (output.Messages ?? []).map(receivedMessage)
   },
 
   deleteMessage: (instance: string, url: string, receiptHandle: string) =>

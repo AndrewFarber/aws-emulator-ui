@@ -8,6 +8,8 @@ import {
   type SettingsForm,
   settingsProblems,
 } from "@/api/sqs/settings"
+import { pairsProblem } from "@/components/pairs"
+import { PairsEditor } from "@/components/pairs-editor"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -22,8 +24,6 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { toast } from "@/components/ui/toast"
-import { pairsProblem } from "@/features/s3/objects"
-import { PairsEditor } from "@/features/s3/pairs-editor"
 import { errorMessage } from "@/lib/format"
 import { SettingsFields } from "./settings-fields"
 

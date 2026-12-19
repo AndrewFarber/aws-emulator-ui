@@ -22,7 +22,7 @@ export function SegmentPanel({ span }: { span: Span }) {
 
   /** Opens Traces filtered by one of this segment's annotations. */
   function filterBy(key: string, value: string | number | boolean) {
-    navigate({ to: "/xray", search: { filter: annotationClause(key, value) } })
+    navigate({ to: "/xray/traces", search: { filter: annotationClause(key, value) } })
   }
 
   return (

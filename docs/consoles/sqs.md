@@ -1,6 +1,6 @@
 # SQS console (`sqs`)
 
-Status: build
+Status: done (iteration 2)
 Release: 1.0.1296 · Category: Application Integration · Custom console: Queues (`/sqs`: name,
 URL, create, delete) and a queue's page (`/sqs/$queue`: counts, send, purge, show or receive up
 to 10 messages, delete one)
@@ -283,6 +283,24 @@ Ideas ranked for a person running the emulator locally:
    (AWS, Azure).
 
 ### Probe
+
+**Run 2026-12-19 on 1.0.1296** (`with-emulator.sh 9491`, the script below):
+
+- A receive with `VisibilityTimeout` 0 leaves the messages visible (5 received, 5 still available,
+  0 in flight), so Show messages no longer sends `ChangeMessageVisibilityBatch` after it;
+  `src/engine/test/calls.test.ts` checks it against the real emulator. One receive returned all
+  5 messages; a second returned them again with `ApproximateReceiveCount` 2.
+- Queue URLs use the instance's endpoint. Defaults: `MaximumMessageSize` 1048576,
+  `SqsManagedSseEnabled` true; timestamps in epoch seconds (attributes) and milliseconds
+  (messages).
+- `RedrivePolicy` reads back as JSON text with `maxReceiveCount` a number; the message moved to
+  the dead-letter queue after its second receive, with `DeadLetterQueueSourceArn` set.
+- Message move tasks work: RUNNING then COMPLETED, back to the source by default; a custom
+  destination and a velocity are kept; cancel reports CANCELLING; a source that isn't a
+  dead-letter queue fails with `InvalidParameterValue`.
+- FIFO deduplication (by ID and by content), ordering, and the FIFO errors match AWS.
+- Differs from AWS: a deleted queue's name can be used again at once (AWS waits 60 s); the
+  delete dialog now says so.
 
 Not run yet: this session couldn't download the release (2026-12-18). Run it before the plan.
 
@@ -857,4 +875,4 @@ Left for the next iteration:
 
 ## Iterations
 
-<One line per pass after the first: date, what changed, why.>
+- 2026-12-19: iteration 2: ran the probe; Show messages drops its visibility workaround (1.0.1296 honours 0), and the delete dialog says the name is free at once. Claude's call (review delegated).

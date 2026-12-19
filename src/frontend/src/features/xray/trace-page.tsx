@@ -25,13 +25,16 @@ import { Timeline } from "./timeline"
 /** One trace: its segments as a timeline, one segment's details, and its service map. */
 export function TracePage() {
   const instance = useHealthyInstance()
-  const { trace } = useParams({ from: "/xray/$trace" })
+  const { trace } = useParams({ from: "/xray/traces/$trace" })
   const navigate = useNavigate()
 
   return (
     <section className="flex flex-col gap-4" aria-labelledby="trace-title">
       <PageBreadcrumb
-        crumbs={[{ label: "X-Ray", onOpen: () => navigate({ to: "/xray" }) }, { label: trace }]}
+        crumbs={[
+          { label: "X-Ray", onOpen: () => navigate({ to: "/xray/traces" }) },
+          { label: trace },
+        ]}
       />
       <h1 id="trace-title" className="font-heading font-mono text-lg font-medium break-all">
         {trace}

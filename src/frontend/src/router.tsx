@@ -260,13 +260,13 @@ const logGroupRoute = createRoute({
 
 const tracesRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "/xray",
+  path: "/xray/traces",
   // The filter expression applied, the group, and when the list starts (?since=).
   validateSearch: (search: Record<string, unknown>): TracesSearch => tracesSearch(search),
   component: TracesPage,
 })
 
-// Static paths, so they win over /xray/$trace (a trace ID always starts "1-").
+// Groups and sampling rules sit beside traces, so each is current on its own in the left panel.
 const xrayGroupsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/xray/groups",
@@ -281,7 +281,7 @@ const samplingRulesRoute = createRoute({
 
 const traceRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "/xray/$trace",
+  path: "/xray/traces/$trace",
   component: TracePage,
 })
 

@@ -3,6 +3,8 @@ import { useState } from "react"
 
 import type { Pair, XRaySamplingRule } from "@/api/xray/client"
 import { useCreateSamplingRule, useUpdateSamplingRule, useXRayTags } from "@/api/xray/queries"
+// Follow-up: share S3's pairs editor from components/ rather than importing it from S3.
+import { PairsEditor } from "@/components/pairs-editor"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
@@ -18,8 +20,6 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { toast } from "@/components/ui/toast"
-// Follow-up: share S3's pairs editor from components/ rather than importing it from S3.
-import { PairsEditor } from "@/features/s3/pairs-editor"
 import { errorMessage } from "@/lib/format"
 import { tagChanges, tagsProblem } from "./groups"
 import {

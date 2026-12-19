@@ -1,6 +1,6 @@
 # CloudTrail console (`cloudtrail`)
 
-Status: build
+Status: done (iteration 2)
 Release: 1.0.1296 · Category: Management & Governance · Custom console: Event history
 (`/cloudtrail/events`, LookupEvents by any of the eight attributes and a time range, following
 new events, each event in a panel beside the list) and Trails (`/cloudtrail/trails`, and a page
@@ -275,6 +275,23 @@ Ideas ranked for a person running the emulator locally:
    locally, copy is enough.
 
 ### Probe
+
+**Run 2026-12-19 on 1.0.1296** (the script below):
+
+- Every service called was recorded (CloudTrail, DynamoDB, EC2, EventBridge, IAM, KMS, S3, SQS,
+  STS…), reads and writes, with full records: `userIdentity`, `requestParameters`,
+  `responseElements`, `tlsDetails`, `readOnly`, `eventCategory`. Failed calls carry
+  `errorCode` and `errorMessage`.
+- `Resources` is empty on every event, so lookups by `ResourceName` and `ResourceType` find
+  nothing: the event history no longer offers them (the catalog's LookupEvents still does), and
+  the Referenced tab says its links come from the request parameters.
+- Log files reach S3 within seconds (AWS: about 5 minutes), at AWS's key layout, gzip of
+  `{"Records": [...]}`; no digest files. `InsufficientS3BucketPolicyException` and
+  `S3BucketDoesNotExistException` as AWS.
+- CloudWatch Logs delivery checks the role (`InvalidCloudWatchLogsRoleArnException`); with no
+  role, nothing was delivered.
+- Basic and advanced event selectors, insight selectors and tags round-trip. The event history
+  keeps recording after StopLogging, as AWS.
 
 Not run yet: this session couldn't download the release (2026-12-18). Run it before the plan.
 
@@ -885,4 +902,4 @@ Left for the next iteration:
 
 ## Iterations
 
-<One line per pass after the first: date, what changed, why.>
+- 2026-12-19: ran the probe; dropped the resource name and type lookups (this release fills no Resources). Claude's call (review delegated).

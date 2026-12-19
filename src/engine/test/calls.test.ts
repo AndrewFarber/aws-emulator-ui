@@ -385,6 +385,33 @@ describe("calls to a real emulator", { skip: skipWithoutEmulator }, () => {
     assert.deepEqual((await call("sqs", "ListQueues", {})).QueueUrls ?? [], [])
   })
 
+  // The SQS console's Show messages receives with a visibility timeout of 0, and
+  // counts on the messages staying visible (1.0.1046 hid them for the queue's default).
+  test("SQS: a receive with VisibilityTimeout 0 leaves the messages visible", async () => {
+    const created = await call("sqs", "CreateQueue", {
+      QueueName: "peek",
+      Attributes: { VisibilityTimeout: "30" },
+    })
+    const QueueUrl = created.QueueUrl as string
+    await call("sqs", "SendMessage", { QueueUrl, MessageBody: "one" })
+    await call("sqs", "SendMessage", { QueueUrl, MessageBody: "two" })
+    const peeked = await call("sqs", "ReceiveMessage", {
+      QueueUrl,
+      MaxNumberOfMessages: 10,
+      VisibilityTimeout: 0,
+    })
+    assert.equal((peeked.Messages as unknown[]).length, 2)
+    const attributes = (
+      await call("sqs", "GetQueueAttributes", {
+        QueueUrl,
+        AttributeNames: ["ApproximateNumberOfMessages", "ApproximateNumberOfMessagesNotVisible"],
+      })
+    ).Attributes as Record<string, string>
+    assert.equal(attributes.ApproximateNumberOfMessages, "2")
+    assert.equal(attributes.ApproximateNumberOfMessagesNotVisible, "0")
+    await call("sqs", "DeleteQueue", { QueueUrl })
+  })
+
   test("streaming operations, unknown operations and services are refused", async () => {
     await rejectsWith(call("s3", "GetObject", { Bucket: "demo", Key: "x" }), "invalid")
     await rejectsWith(call("s3", "NoSuchOperation"), "notFound")

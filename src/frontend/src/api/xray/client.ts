@@ -1,6 +1,7 @@
 // X-Ray: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console works with.
 
+import type { Pair } from "@/components/pairs"
 import { sdkCall } from "../client"
 import type { Jsonified, XRay } from "../sdk"
 import {
@@ -93,8 +94,8 @@ export type XRayGroup = {
   notifications: boolean
 }
 
-/** A key and its value: a tag, or a sampling rule's attribute. */
-export type Pair = { key: string; value: string }
+/** A key and its value: one tag (components/pairs.ts). */
+export type { Pair }
 
 /** What a new group or a group's edit holds. */
 export type GroupInput = {

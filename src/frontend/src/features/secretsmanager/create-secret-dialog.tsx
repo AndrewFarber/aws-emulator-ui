@@ -2,6 +2,9 @@ import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
 import { useCreateSecret } from "@/api/secretsmanager/queries"
+// Shared with S3's object tags; a follow-up can move them to components/.
+import { pairsProblem, type Pair as TagPair } from "@/components/pairs"
+import { PairsEditor } from "@/components/pairs-editor"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -15,9 +18,6 @@ import {
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { toast } from "@/components/ui/toast"
-// Shared with S3's object tags; a follow-up can move them to components/.
-import { pairsProblem, type Pair as TagPair } from "@/features/s3/objects"
-import { PairsEditor } from "@/features/s3/pairs-editor"
 import { errorMessage } from "@/lib/format"
 import { KmsKeyField } from "./kms-key-field"
 import { SecretValueField } from "./secret-value-field"

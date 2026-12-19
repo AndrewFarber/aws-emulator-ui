@@ -3,6 +3,8 @@ import { useState } from "react"
 
 import type { RejectedSegment } from "@/api/xray/client"
 import { usePutTraceDocuments, usePutTraceSegments } from "@/api/xray/queries"
+// Follow-up: share S3's pairs editor from components/ rather than importing it from S3.
+import { PairsEditor } from "@/components/pairs-editor"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -25,8 +27,6 @@ import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
-// Follow-up: share S3's pairs editor from components/ rather than importing it from S3.
-import { PairsEditor } from "@/features/s3/pairs-editor"
 import { errorMessage } from "@/lib/format"
 import {
   acceptedTraceIds,

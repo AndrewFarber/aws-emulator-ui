@@ -8,6 +8,8 @@ import {
   useUpdateXRayGroup,
   useXRayTags,
 } from "@/api/xray/queries"
+// Follow-up: share S3's pairs editor from components/ rather than importing it from S3.
+import { PairsEditor } from "@/components/pairs-editor"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
@@ -25,8 +27,6 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
-// Follow-up: share S3's pairs editor from components/ rather than importing it from S3.
-import { PairsEditor } from "@/features/s3/pairs-editor"
 import { errorMessage } from "@/lib/format"
 import { cloneName, groupNameProblem, isDefaultGroup, tagChanges, tagsProblem } from "./groups"
 

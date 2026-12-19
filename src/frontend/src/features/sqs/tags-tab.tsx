@@ -2,13 +2,13 @@ import { useState } from "react"
 
 import { useQueueTags, useSaveTags } from "@/api/sqs/queries"
 import { type Pair, tagPairs } from "@/api/sqs/settings"
+import { pairsProblem } from "@/components/pairs"
+import { PairsEditor } from "@/components/pairs-editor"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { FieldError } from "@/components/ui/field"
 import { Skeleton } from "@/components/ui/skeleton"
 import { toast } from "@/components/ui/toast"
-import { pairsProblem } from "@/features/s3/objects"
-import { PairsEditor } from "@/features/s3/pairs-editor"
 import { errorMessage } from "@/lib/format"
 
 /** A queue's tags, edited in place: saving tags what's new or changed and untags the rest. */

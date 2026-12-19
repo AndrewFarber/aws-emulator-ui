@@ -1,9 +1,9 @@
 # X-Ray console (`xray`)
 
-Status: build
-Release: 1.0.1296 · Category: Developer Tools · Custom console: Traces (`/xray`: the segment
+Status: done (iteration 3)
+Release: 1.0.1296 · Category: Developer Tools · Custom console: Traces (`/xray/traces`: the segment
 destination, editable; recent traces filtered by a group, a filter expression and a time range,
-with services in the range; "Send a test trace"), a trace (`/xray/$trace`: its timeline, the
+with services in the range; "Send a test trace"), a trace (`/xray/traces/$trace`: its timeline, the
 selected segment's panel by kind, and its service map), Groups (`/xray/groups`) and Sampling
 rules (`/xray/sampling-rules`)
 
@@ -297,6 +297,23 @@ Ideas ranked for a person running the emulator locally:
 9. Compare two traces (Jaeger); rare locally.
 
 ### Probe
+
+**Run 2026-12-19 on 1.0.1296** (the script below):
+
+- Summaries carry `Users`, `Annotations`, `ServiceIds` and `IsPartial` (true for an in-progress
+  segment, false once completed). Every filter expression tried was evaluated: `fault`,
+  `throttle`, `ok`, `http.status`, `responsetime`, `service()`, `edge()`, `annotation[]`,
+  `user`, `http.url CONTAINS`, `service() { fault }` and `rootcause.fault.service`; an invalid
+  one fails with `InvalidRequestException`. Ranges over 24 hours are refused. Summaries page.
+- GetTraceGraph has edges (checkout to payments) and an `AWS::DynamoDB::Table` node; time-series
+  statistics are filled (counts, faults, throttles, a histogram). GetServiceGraph lists services
+  (by group too), so layout B's Trace map page is possible: left for the next iteration.
+- Groups and sampling rules round-trip; the Default group and the Default rule can't be deleted;
+  sampling targets and statistic summaries move.
+- Switching the destination to CloudWatch Logs fails with `AccessDeniedException` until the logs
+  resource policy lets X-Ray write `aws/spans`: the page shows that error as the call returns it.
+- Encryption with a KMS key stays `UPDATING` (it never settled); the console doesn't poll it.
+- OTLP on `/v1/traces` answers 501 `NotImplemented`: the open question is closed, no OTLP sender.
 
 Not run yet: this session couldn't download the release (2026-12-18). Run it before the plan.
 
@@ -962,3 +979,4 @@ Left for the next iteration:
 - 2026-12-18: iteration 2 (build, layout A): groups and sampling rules as pages, the segment
   panel by kind, click to filter, trace ID lookup, richer and pasted test traces, the
   destination editable, and the services in a range; built before the probe.
+- 2026-12-19: iteration 3: ran the probe; Traces moved to /xray/traces (and a trace to /xray/traces/$trace) so Groups and Sampling rules are current on their own; PairsEditor comes from components/. Claude's call (review delegated).

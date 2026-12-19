@@ -58,15 +58,18 @@ const ranges = [
 
 type Range = (typeof ranges)[number]["value"]
 
-/** The attributes events can be looked up by, with an example value for each. */
+/**
+ * The attributes events can be looked up by, with an example value for each.
+ * Not ResourceName or ResourceType: 1.0.1296 fills no event's Resources, so
+ * they find nothing (the probe in docs/consoles/cloudtrail.md); the catalog's
+ * LookupEvents still takes them.
+ */
 const attributes: { key: CloudTrailLookupKey; label: string; example: string }[] = [
   { key: "EventName", label: "Event name", example: "CreateQueue" },
   { key: "EventSource", label: "Event source", example: "sqs.amazonaws.com" },
   { key: "Username", label: "Username", example: "emulator" },
   { key: "AccessKeyId", label: "Access key ID", example: "AKIA…" },
   { key: "EventId", label: "Event ID", example: "0f6e6a3c-…" },
-  { key: "ResourceName", label: "Resource name", example: "my-queue" },
-  { key: "ResourceType", label: "Resource type", example: "AWS::SQS::Queue" },
   { key: "ReadOnly", label: "Read only", example: "true or false" },
 ]
 

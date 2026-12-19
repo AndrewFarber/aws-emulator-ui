@@ -2,6 +2,7 @@
 // CreateQueue and SetQueueAttributes take from them. Plain functions, no React,
 // so `just test-web` tests them under plain Node.
 
+import type { Pair } from "@/components/pairs"
 import type { SQS } from "../sdk"
 import type { QueueSettings } from "./client"
 
@@ -268,8 +269,8 @@ export function changedAttributes(
   return attributes
 }
 
-/** A key and its value: one of a queue's tags. */
-export type Pair = { key: string; value: string }
+/** A key and its value: one tag (components/pairs.ts). */
+export type { Pair }
 
 /** A queue's tags as pairs, sorted by key, for the tags form. */
 export function tagPairs(tags: Record<string, string>): Pair[] {

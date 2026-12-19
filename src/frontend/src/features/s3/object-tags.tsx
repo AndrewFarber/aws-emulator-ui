@@ -2,14 +2,14 @@ import { useState } from "react"
 
 import type { ObjectRef, Tag } from "@/api/s3/client"
 import { useObjectTags, usePutTags } from "@/api/s3/queries"
+import { pairsProblem } from "@/components/pairs"
+import { PairsEditor } from "@/components/pairs-editor"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { FieldError } from "@/components/ui/field"
 import { Skeleton } from "@/components/ui/skeleton"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
-import { pairsProblem } from "./objects"
-import { PairsEditor } from "./pairs-editor"
 
 /** An object's tags, edited in place: saving replaces the whole tag set. */
 export function ObjectTags({ instance, object }: { instance: string; object: ObjectRef }) {

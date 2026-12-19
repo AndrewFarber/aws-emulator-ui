@@ -9,8 +9,6 @@ import {
   copySource,
   keyProblem,
   objectUrl,
-  pairsProblem,
-  pairsRecord,
   previewOf,
   s3Uri,
   versionRows,
@@ -125,23 +123,5 @@ describe("versions and batches", () => {
       batches(keys).map((b) => b.length),
       [1000, 1000, 1],
     )
-  })
-})
-
-describe("tags and metadata", () => {
-  test("every key is named, once", () => {
-    assert.equal(pairsProblem([{ key: "a", value: "1" }]), undefined)
-    assert.equal(pairsProblem([{ key: " ", value: "1" }]), "Every key needs a name.")
-    assert.equal(
-      pairsProblem([
-        { key: "a", value: "1" },
-        { key: "a ", value: "2" },
-      ]),
-      "Keys must differ.",
-    )
-  })
-
-  test("pairs become a record with trimmed keys", () => {
-    assert.deepEqual(pairsRecord([{ key: " owner ", value: "me" }]), { owner: "me" })
   })
 })

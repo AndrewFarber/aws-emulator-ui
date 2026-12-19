@@ -2,9 +2,9 @@ import { MinusIcon, PlusIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import type { Pair } from "./objects"
+import type { Pair } from "./pairs"
 
-/** Keys and values to edit: an object's tags or its user metadata. what names one: "tag". */
+/** Keys and values to edit: tags, metadata, attributes. what names one: "tag". */
 export function PairsEditor({
   pairs,
   onChange,

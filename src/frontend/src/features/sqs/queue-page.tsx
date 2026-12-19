@@ -219,7 +219,7 @@ function DeleteQueueButton({
     <ConfirmButton
       trigger={<Button variant="destructive" />}
       title={`Delete queue ${queue}?`}
-      description="Its messages are deleted with it. SQS doesn't let a queue of the same name be created again for 60 seconds."
+      description="Its messages are deleted with it. AWS doesn't let a queue of the same name be created again for 60 seconds; this instance does at once."
       confirmLabel="Delete"
       agentConfirm={`Permanently deletes queue ${queue} and its messages`}
       done={`Deleted queue ${queue}`}
