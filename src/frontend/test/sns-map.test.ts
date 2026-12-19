@@ -33,6 +33,11 @@ test("a topic's details come from its attributes", () => {
     ContentBasedDeduplication: "true",
     SubscriptionsConfirmed: "2",
     SubscriptionsPending: "1",
+    TracingConfig: "Active",
+    KmsMasterKeyId: "alias/aws/sns",
+    Policy: '{"Version":"2012-10-17"}',
+    EffectiveDeliveryPolicy: '{"http":{}}',
+    Owner: "000000000000",
   })
   assert.deepEqual(details, {
     arn: topicArn,
@@ -41,6 +46,11 @@ test("a topic's details come from its attributes", () => {
     contentBasedDeduplication: true,
     confirmed: 2,
     pending: 1,
+    tracing: "Active",
+    kmsKeyId: "alias/aws/sns",
+    policy: '{"Version":"2012-10-17"}',
+    deliveryPolicy: '{"http":{}}',
+    owner: "000000000000",
   })
 })
 
@@ -52,10 +62,15 @@ test("a standard topic missing attributes has defaults", () => {
     contentBasedDeduplication: false,
     confirmed: 0,
     pending: 0,
+    tracing: "PassThrough",
+    kmsKeyId: undefined,
+    policy: "",
+    deliveryPolicy: undefined,
+    owner: "",
   })
 })
 
-test("a subscription keeps its ARN, protocol and endpoint", () => {
+test("a subscription keeps its ARN, protocol, endpoint and topic", () => {
   const listed: Jsonified<SNS.Subscription> = {
     SubscriptionArn: `${topicArn}:6b0e71bd-7e97-4d97-80ce-4a0994e55286`,
     Owner: "000000000000",
@@ -67,8 +82,9 @@ test("a subscription keeps its ARN, protocol and endpoint", () => {
     arn: `${topicArn}:6b0e71bd-7e97-4d97-80ce-4a0994e55286`,
     protocol: "sqs",
     endpoint: queueArn,
+    topicArn,
   })
-  assert.deepEqual(subscription({}), { arn: "", protocol: "", endpoint: "" })
+  assert.deepEqual(subscription({}), { arn: "", protocol: "", endpoint: "", topicArn: "" })
 })
 
 test("a queue without a policy gets one with the topic's statement", () => {

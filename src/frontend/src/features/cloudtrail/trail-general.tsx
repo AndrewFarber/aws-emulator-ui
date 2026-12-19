@@ -77,7 +77,7 @@ export function TrailGeneral({ instance, trail }: { instance: string; trail: Tra
           variant="link"
           className="h-auto px-0"
           onClick={() =>
-            navigate({ to: "/sns/$topic", params: { topic: trail.snsTopicName ?? "" } })
+            navigate({ to: "/sns/topics/$topic", params: { topic: trail.snsTopicName ?? "" } })
           }
         >
           {trail.snsTopicName}

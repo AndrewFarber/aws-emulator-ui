@@ -56,6 +56,7 @@ import { ServicesPage } from "@/features/services/services-page"
 import { IdentitiesPage } from "@/features/ses/identities-page"
 import { EmailIdentityPage } from "@/features/ses/identity-page"
 import { SentPage } from "@/features/ses/sent-page"
+import { SubscriptionsPage } from "@/features/sns/subscriptions-page"
 import { TopicPage } from "@/features/sns/topic-page"
 import { TopicsPage } from "@/features/sns/topics-page"
 import { QueuePage } from "@/features/sqs/queue-page"
@@ -171,14 +172,20 @@ const queueRoute = createRoute({
 
 const topicsRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "/sns",
+  path: "/sns/topics",
   component: TopicsPage,
 })
 
 const topicRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "/sns/$topic",
+  path: "/sns/topics/$topic",
   component: TopicPage,
+})
+
+const snsSubscriptionsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/sns/subscriptions",
+  component: SubscriptionsPage,
 })
 
 /** The Secrets page's search, and whether it hides secrets scheduled for deletion. */
@@ -607,6 +614,7 @@ const routeTree = rootRoute.addChildren([
   queueRoute,
   topicsRoute,
   topicRoute,
+  snsSubscriptionsRoute,
   secretsRoute,
   secretRoute,
   parametersRoute,

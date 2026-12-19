@@ -1,6 +1,6 @@
 # SNS console (`sns`)
 
-Status: plan
+Status: done (iteration 2)
 Release: 1.0.1296 · Category: Application Integration · Custom console: Topics (`/sns`: name,
 ARN, create, delete) and a topic's page (`/sns/$topic`: subscription counts, type and display
 name, subscriptions, subscribe, unsubscribe, publish)
@@ -341,7 +341,27 @@ Ideas ranked for a person running the emulator locally:
 
 ### Probe
 
-Not run yet: this session couldn't download the release (2026-12-18). Run it before the plan.
+Run 2026-12-19 on 1.0.1296 (the script below; its HTTP listener was Python, which the dev shell
+doesn't have, so it is Node now). Results:
+
+- **Delivery to SQS** works, with SNS's envelope (`Type`, `MessageId` as Publish returned,
+  `TopicArn`, `Subject`, `Message`, `Timestamp`, signature fields) or, with raw delivery, the bare
+  body and the attributes as SQS message attributes.
+- **Filter policies are applied**, on attributes (strings, numeric ranges) and on the body
+  (`FilterPolicyScope` `MessageBody`); an invalid policy is refused with `InvalidParameter`.
+- **A queue whose policy doesn't let the topic send gets nothing**, as on AWS: the Subscribe
+  dialog's "Let the topic send" is needed.
+- **The subscription's dead-letter queue works:** with the endpoint queue deleted, the message
+  reached the `RedrivePolicy` queue.
+- **HTTP subscriptions stay pending:** no confirmation request reached a local listener, so there
+  is no token to confirm with, and a pending subscription can't be unsubscribed
+  (`InvalidParameter`). Email subscriptions stay pending too; Lambda ones are confirmed at once.
+- **Removing settings** (a second check): an empty `FilterPolicy` removes the filter and its scope;
+  an empty `RedrivePolicy` is refused (`InvalidParameter: RedrivePolicy: missing required value`),
+  so a subscription's dead-letter queue can be changed, not removed.
+- Topic and subscription attributes, tags, permissions, PublishBatch, `MessageStructure` `json`,
+  FIFO (names, groups, deduplication, order, `SequenceNumber`) and the errors (`NotFound`,
+  `InvalidParameter`, `BatchEntryIdsNotDistinct`) behave as AWS documents.
 
 What the probe should look for, from the model and AWS's docs:
 
@@ -572,18 +592,22 @@ check "AWS moves the undeliverable message to the dead-letter queue (after retri
 
 step "HTTP subscription: confirmation message, token, ConfirmSubscription"
 port=$((20000 + RANDOM % 20000))
-cat >"$tmp/listen.py" <<PY
-import http.server, sys
-class H(http.server.BaseHTTPRequestHandler):
-    def do_POST(self):
-        body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
-        with open(sys.argv[2], "ab") as f:
-            f.write(self.headers.get("x-amz-sns-message-type", "-").encode() + b" " + body + b"\n")
-        self.send_response(200); self.end_headers()
-    def log_message(self, *args): pass
-http.server.HTTPServer(("127.0.0.1", int(sys.argv[1])), H).serve_forever()
-PY
-python3 -I "$tmp/listen.py" "$port" "$tmp/http.log" &
+# A listener that logs each POST as "<message type> <body>" (node: the dev shell has no Python).
+cat >"$tmp/listen.mjs" <<'JS'
+import { appendFileSync } from "node:fs"
+import { createServer } from "node:http"
+const [port, log] = process.argv.slice(2)
+createServer((req, res) => {
+  let body = ""
+  req.on("data", (chunk) => (body += chunk))
+  req.on("end", () => {
+    const type = req.headers["x-amz-sns-message-type"] ?? "-"
+    appendFileSync(log, `${type} ${body.replaceAll("\n", " ")}\n`)
+    res.end()
+  })
+}).listen(Number(port), "127.0.0.1")
+JS
+node "$tmp/listen.mjs" "$port" "$tmp/http.log" &
 listener=$!
 sleep 1
 sns subscribe --topic-arn "$t" --protocol http --notification-endpoint "http://127.0.0.1:$port/sns"
@@ -707,34 +731,107 @@ rm -rf "$tmp"
 
 ## Plan
 
-Waiting on Andrew's sign-off of the research.
-
 ### Operations
 
-<The operations the console calls, by tier, each with the page that calls it. Out of scope,
-each with why.>
+- **Core:** ListTopics, GetTopicAttributes, CreateTopic, DeleteTopic (Topics); Publish,
+  ListSubscriptionsByTopic, GetSubscriptionAttributes, Subscribe, Unsubscribe (a topic's page).
+- **Common:** SetSubscriptionAttributes (filter policy and scope, raw delivery, dead-letter
+  queue), SetTopicAttributes (display name, tracing, access policy), ListTagsForResource,
+  TagResource, UntagResource (a topic's page); ListSubscriptions (Subscriptions); SQS's
+  GetQueueAttributes and SetQueueAttributes (letting a topic send), Lambda's ListFunctions (the
+  Subscribe dialog).
+- **Left out:** ConfirmSubscription (no token reaches a local endpoint; the probe), PublishBatch
+  (Publish again is enough here), AddPermission and RemovePermission (the access policy's editor
+  covers them), platform applications, SMS sandbox, data protection policies (rare or
+  production-only). All stay in the generic console.
 
 ### Workflows
 
-<Each as: the person wants to <goal>: <steps> (<operations>), on <page>.>
+- Publish and see where it went: body (JSON checked and formatted), subject, typed attributes
+  (`String`, `Number`, `String.Array`, `Binary`), a message per protocol, FIFO group and
+  deduplication ID; then one line per subscription: delivered to a queue (a link), filtered out
+  by its filter policy, sent to another endpoint, or pending (Publish; the console checks each
+  filter policy against the message itself, as the release does). The form keeps the last
+  message while the app runs.
+- See and change a subscription: filter policy (formatted, with its scope), raw delivery and
+  dead-letter queue as columns; Edit sets them (GetSubscriptionAttributes,
+  SetSubscriptionAttributes).
+- Subscribe a queue (letting the topic send) or a Lambda function picked from the instance, or
+  any endpoint typed, with a filter policy and raw delivery from the start (Subscribe).
+- Read and change a topic's settings: display name, tracing, access policy; KMS key, delivery
+  policy and owner read-only; tags (SetTopicAttributes, tag operations).
+- Topics at a glance: type, display name, confirmed and pending counts, copy ARN.
+- What feeds a queue or function: every subscription across topics on one page.
+- Pending HTTP and email subscriptions say why they wait and that they can't be removed here.
 
 ### Layouts
 
-<2 to 5 options. Each: its pages and routes, the left panel's page labels, an ASCII sketch of
-the main page, which workflows it serves well and badly, the existing console it resembles,
-and its rough size. Mark the recommended one.>
+A. **Topics, a topic, and Subscriptions (recommended).** `/sns/topics` (Topics),
+   `/sns/topics/$topic`, `/sns/subscriptions` (Subscriptions). The topic's page keeps its
+   header actions (Publish, Subscribe) and gains Settings, Subscriptions with their settings, and
+   Tags. Topics moves from `/sns` so the two pages are siblings (a test enforces it). Resembles
+   the current console and SQS's queue page.
+
+```
+SNS / orders                                   [Publish] [Subscribe] [Delete]
+arn:aws:sns:us-east-1:000000000000:orders [copy]
+Settings: Standard · Display name Orders [Edit] · Tracing PassThrough · KMS key —
+Subscriptions
+  Protocol Endpoint      Filter policy         Raw  DLQ        Status
+  sqs      orders-queue  {"kind":["paid"]} ▸   on   orders-dlq Confirmed [Edit][Unsubscribe]
+Access policy ▸   Tags
+```
+
+```
+Publish → Published 1d2c…:
+  orders-queue (sqs)   delivered: open the queue
+  audit-fn (lambda)    filtered out: kind isn't "refund"
+  http://127.0.0.1…    pending: never delivered
+```
+
+B. **Topic tabs** (Subscriptions, Publish, Settings, Tags) like AWS's topic page. Publish as a
+   tab keeps the last message in view, but splits "publish, then see the subscriptions" across
+   two tabs.
+
+C. **A message lab:** one page with a topic picker, the form and the delivery list, beside the
+   topic pages. Fastest for repeated tests, but a second place to publish from.
 
 ### Decision
 
-<The layout chosen, any changes asked for, and the date. New terms or rules the ontology
-needed, and whether they were approved. The `@aws-sdk/client-*` package, and whether adding
-it was approved.>
+Layout A, Claude's call (delegated by Andrew, 2026-12-19). The filter policy check covers AWS's
+operators (exact, prefix, suffix, anything-but, numeric, exists, equals-ignore-case, `$or`,
+nested keys for the body); one it doesn't know shows "can't tell" rather than a guess. No new
+term; `@aws-sdk/client-sns` was already a dev dependency.
 
 ## Build
 
-<Files added and changed, the smoke test's step, the checks run and their results, and what's
-left for the next iteration.>
+Built 2026-12-19, layout A.
+
+- Routes: Topics moved to `/sns/topics` and a topic to `/sns/topics/$topic` (links from EventBridge,
+  SQS, CloudFormation and CloudTrail follow); Subscriptions at `/sns/subscriptions`.
+- `features/sns/filter-policy.ts`: a filter policy checked against a message (exact strings,
+  numbers, prefix, suffix, equals-ignore-case, anything-but, numeric ranges, exists, `$or`,
+  nested body keys, String.Array items); another operator is "can't tell".
+- `features/sns/message.ts`: typed attributes checked as SNS checks them, a message per protocol.
+  `subscription-settings.ts`: filter policies checked and formatted, the redrive policy.
+- `publish-dialog.tsx`: typed attributes, Format JSON, a message per protocol, the form kept for
+  Publish again, and "Where it went": one line per subscription (delivered to a queue with a
+  link, filtered out with the reason, sent, or pending).
+- `topic-page.tsx`: Settings (type, display name editable, tracing, KMS key, owner, counts, the
+  delivery policy), Subscriptions with filter policy, raw delivery and dead-letter queue, Edit
+  (`subscription-dialog.tsx`, sending only what changed), Lambda endpoints linking to their
+  function, Access policy (edit as JSON), Tags. `subscribe-dialog.tsx`: a Lambda function picker,
+  a filter policy and raw delivery from the start. `topics-page.tsx`: type, display name, counts,
+  copy ARN. `create-topic-dialog.tsx`: a display name.
+- Tests: `test/sns-filter-policy.test.ts`, `sns-message.test.ts`, `sns-subscription-settings.test.ts`,
+  `sns-map.test.ts`. Smoke: subscribe with a filter policy, publish a matching attribute, "delivered
+  to the queue", the Subscriptions page.
+
+Left for the next iteration:
+
+- Deleting several topics at once, and PublishBatch.
+- Topic KMS key and delivery policy editing (read-only today).
 
 ## Iterations
 
-<One line per pass after the first: date, what changed, why.>
+- 2026-12-19: iteration 2 (layout A), after the probe. Claude's call (review delegated).

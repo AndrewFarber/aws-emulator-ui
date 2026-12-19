@@ -123,7 +123,9 @@ function Subscriptions({ instance, arn }: { instance: string; arn: string }) {
                 <Button
                   variant="link"
                   className="h-auto px-0"
-                  onClick={() => navigate({ to: "/sns/$topic", params: { topic: s.topicName } })}
+                  onClick={() =>
+                    navigate({ to: "/sns/topics/$topic", params: { topic: s.topicName } })
+                  }
                 >
                   {s.topicName}
                 </Button>

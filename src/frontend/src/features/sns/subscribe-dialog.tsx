@@ -1,6 +1,6 @@
 import { BellPlusIcon } from "lucide-react"
 import { useState } from "react"
-
+import { useFunctions } from "@/api/lambda/queries"
 import { snsProtocols, type TopicDetails } from "@/api/sns/client"
 import { useSubscribe, useSubscribeQueue } from "@/api/sns/queries"
 import { useQueues } from "@/api/sqs/queries"
@@ -24,8 +24,10 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
+import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
+import { filterPolicyProblem, filterScopes } from "./subscription-settings"
 
 /** What each protocol's endpoint looks like, as a hint in the endpoint field. */
 const endpointHints: Record<string, string> = {
@@ -39,9 +41,13 @@ const endpointHints: Record<string, string> = {
   firehose: "arn:aws:firehose:us-east-1:000000000000:deliverystream/my-stream",
 }
 
+/** The protocols whose subscriptions can take the bare message. */
+const rawProtocols = ["sqs", "http", "https", "firehose"]
+
 /**
- * Subscribes an endpoint to a topic. An SQS queue is picked from the
- * instance's queues; any other protocol takes its endpoint as text.
+ * Subscribes an endpoint to a topic, optionally with a filter policy. An SQS
+ * queue or a Lambda function is picked from the instance; any other protocol
+ * takes its endpoint as text.
  */
 export function SubscribeDialog({ instance, topic }: { instance: string; topic: TopicDetails }) {
   const [open, setOpen] = useState(false)
@@ -50,6 +56,8 @@ export function SubscribeDialog({ instance, topic }: { instance: string; topic: 
   const [allowSend, setAllowSend] = useState(true)
   const [raw, setRaw] = useState(false)
   const [endpoint, setEndpoint] = useState("")
+  const [filterPolicy, setFilterPolicy] = useState("")
+  const [filterScope, setFilterScope] = useState("MessageAttributes")
   const subscribe = useSubscribe(instance, topic.arn)
   const subscribeQueue = useSubscribeQueue(instance, topic.arn)
   const pending = subscribe.isPending || subscribeQueue.isPending
@@ -63,21 +71,37 @@ export function SubscribeDialog({ instance, topic }: { instance: string; topic: 
       setAllowSend(true)
       setRaw(false)
       setEndpoint("")
+      setFilterPolicy("")
+      setFilterScope("MessageAttributes")
       subscribe.reset()
       subscribeQueue.reset()
     }
   }
 
   const isQueue = protocol === "sqs"
-  const ready = isQueue ? queueUrl !== "" : endpoint.trim() !== ""
+  const filterIssue = filterPolicyProblem(filterPolicy)
+  const ready = (isQueue ? queueUrl !== "" : endpoint.trim() !== "") && !filterIssue
+  const filter = filterPolicy.trim()
+    ? { filterPolicy: filterPolicy.trim(), filterPolicyScope: filterScope }
+    : {}
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     try {
       if (isQueue) {
-        await subscribeQueue.mutateAsync({ url: queueUrl, allowSend, rawMessageDelivery: raw })
+        await subscribeQueue.mutateAsync({
+          url: queueUrl,
+          allowSend,
+          rawMessageDelivery: raw,
+          ...filter,
+        })
       } else {
-        await subscribe.mutateAsync({ protocol, endpoint: endpoint.trim() })
+        await subscribe.mutateAsync({
+          protocol,
+          endpoint: endpoint.trim(),
+          rawMessageDelivery: rawProtocols.includes(protocol) && raw,
+          ...filter,
+        })
       }
     } catch {
       return // shown under the form
@@ -124,6 +148,8 @@ export function SubscribeDialog({ instance, topic }: { instance: string; topic: 
               raw={raw}
               onRaw={setRaw}
             />
+          ) : protocol === "lambda" ? (
+            <FunctionField instance={instance} arn={endpoint} onArn={setEndpoint} />
           ) : (
             <Field>
               <FieldLabel htmlFor="subscription-endpoint">Endpoint</FieldLabel>
@@ -137,10 +163,51 @@ export function SubscribeDialog({ instance, topic }: { instance: string; topic: 
                 onValueChange={(value) => setEndpoint(value)}
               />
               <FieldDescription>
-                Most protocols stay pending until the endpoint confirms the subscription.
+                HTTP, HTTPS and email subscriptions stay pending here: this instance sends no
+                confirmation request, so they never get messages.
               </FieldDescription>
             </Field>
           )}
+          {!isQueue && rawProtocols.includes(protocol) && (
+            <div className="flex items-start gap-3 text-sm">
+              <Switch aria-label="Raw message delivery" checked={raw} onCheckedChange={setRaw} />
+              <span>Raw message delivery: the bare message, without SNS&apos;s JSON</span>
+            </div>
+          )}
+          <Field data-invalid={filterIssue ? true : undefined}>
+            <FieldLabel htmlFor="subscription-filter">Filter policy (optional)</FieldLabel>
+            <Textarea
+              id="subscription-filter"
+              spellCheck={false}
+              className="min-h-16 font-mono text-xs"
+              placeholder='{"kind": ["paid"]}'
+              value={filterPolicy}
+              onChange={(e) => setFilterPolicy(e.target.value)}
+              aria-invalid={filterIssue ? true : undefined}
+            />
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-muted-foreground">Reads the message&apos;s</span>
+              <Select
+                value={filterScope}
+                onValueChange={(next) => setFilterScope(next ?? "MessageAttributes")}
+              >
+                <SelectTrigger aria-label="Filter policy scope" className="w-44">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {filterScopes.map((scope) => (
+                    <SelectItem key={scope.value} value={scope.value} label={scope.label}>
+                      {scope.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <FieldDescription>
+              {filterIssue ??
+                "Only messages it matches reach the endpoint. Leave empty for every message."}
+            </FieldDescription>
+          </Field>
           {error && <FieldError>{errorMessage(error)}</FieldError>}
           <DialogFooter>
             <Button type="submit" disabled={!ready || pending}>
@@ -150,6 +217,47 @@ export function SubscribeDialog({ instance, topic }: { instance: string; topic: 
         </form>
       </DialogContent>
     </Dialog>
+  )
+}
+
+/** Picks one of the instance's Lambda functions, by its ARN. */
+function FunctionField({
+  instance,
+  arn,
+  onArn,
+}: {
+  instance: string
+  arn: string
+  onArn: (arn: string) => void
+}) {
+  const functions = useFunctions(instance)
+  const all = functions.data ?? []
+  return (
+    <Field>
+      <FieldLabel>Function</FieldLabel>
+      <Select
+        value={arn || null}
+        placeholder="Pick a function"
+        onValueChange={(next) => onArn((next as string | null) ?? "")}
+      >
+        <SelectTrigger aria-label="Function" className="w-full" disabled={all.length === 0}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {all.map((fn) => (
+            <SelectItem key={fn.arn} value={fn.arn} label={fn.name}>
+              {fn.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <FieldDescription>
+        {functions.isSuccess && all.length === 0
+          ? `No functions in ${instance}; create one on the Lambda page.`
+          : "A Lambda subscription is confirmed at once."}
+      </FieldDescription>
+      {functions.isError && <FieldError>{errorMessage(functions.error)}</FieldError>}
+    </Field>
   )
 }
 

@@ -30,6 +30,7 @@ export function CreateTopicDialog({
 }) {
   const [open, setOpen] = useState(false)
   const [name, setName] = useState("")
+  const [displayName, setDisplayName] = useState("")
   const [fifo, setFifo] = useState(false)
   const [contentBasedDeduplication, setContentBasedDeduplication] = useState(true)
   const create = useCreateTopic(instance)
@@ -38,6 +39,7 @@ export function CreateTopicDialog({
     setOpen(next)
     if (!next) {
       setName("")
+      setDisplayName("")
       setFifo(false)
       setContentBasedDeduplication(true)
       create.reset()
@@ -51,7 +53,12 @@ export function CreateTopicDialog({
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     try {
-      await create.mutateAsync({ name: topic, fifo, contentBasedDeduplication })
+      await create.mutateAsync({
+        name: topic,
+        displayName: displayName.trim(),
+        fifo,
+        contentBasedDeduplication,
+      })
     } catch {
       return // shown under the field
     }
@@ -89,6 +96,15 @@ export function CreateTopicDialog({
               {fifo && ` Created as ${topic}.`}
             </FieldDescription>
             {create.isError && <FieldError>{errorMessage(create.error)}</FieldError>}
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="topic-display-name-new">Display name (optional)</FieldLabel>
+            <Input
+              id="topic-display-name-new"
+              autoComplete="off"
+              value={displayName}
+              onValueChange={(value) => setDisplayName(value)}
+            />
           </Field>
           <div className="flex items-center gap-3 text-sm">
             <Switch aria-label="FIFO topic" checked={fifo} onCheckedChange={setFifo} />

@@ -58,7 +58,8 @@ export interface ServicePage {
     | "/cognito"
     | "/s3"
     | "/sqs"
-    | "/sns"
+    | "/sns/topics"
+    | "/sns/subscriptions"
     | "/secretsmanager"
     | "/ssm"
     | "/kms"
@@ -106,7 +107,10 @@ export const serviceViews: ServiceView[] = [
     service: "sns",
     label: "SNS",
     icon: BellIcon,
-    pages: [{ label: "Topics", path: "/sns" }],
+    pages: [
+      { label: "Topics", path: "/sns/topics" },
+      { label: "Subscriptions", path: "/sns/subscriptions" },
+    ],
   },
   {
     service: "secretsmanager",

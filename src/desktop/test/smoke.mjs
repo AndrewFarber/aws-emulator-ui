@@ -127,7 +127,12 @@ assert.equal(scheme.colorScheme, scheme.dark ? "dark" : "light")
 const usedServices = [
   { id: "s3", label: "S3", category: "Storage", pages: ["Buckets"] },
   { id: "sqs", label: "SQS", category: "Application Integration", pages: ["Queues"] },
-  { id: "sns", label: "SNS", category: "Application Integration", pages: ["Topics"] },
+  {
+    id: "sns",
+    label: "SNS",
+    category: "Application Integration",
+    pages: ["Topics", "Subscriptions"],
+  },
   {
     id: "secretsmanager",
     label: "Secrets Manager",
@@ -747,7 +752,9 @@ await window.getByRole("alertdialog").getByRole("button", { name: "Delete" }).cl
 await consoleQueue.waitFor({ state: "detached" })
 await shot("8-sqs-generic-console")
 
-console.log("SNS: create a topic, subscribe the queue, publish, see it arrive in the queue")
+console.log(
+  "SNS: create a topic, subscribe the queue with a filter policy, publish, see where it went",
+)
 await mainNav.getByRole("button", { name: "SNS", exact: true }).click()
 await window.getByRole("heading", { name: "SNS topics" }).waitFor()
 await window.getByRole("button", { name: "Create topic" }).click()
@@ -757,14 +764,41 @@ await window.getByRole("heading", { name: "smoke-topic", exact: true }).waitFor(
 await window.getByRole("button", { name: "Subscribe", exact: true }).click()
 await window.getByRole("combobox", { name: "Queue" }).click()
 await window.getByRole("option", { name: "smoke-queue" }).click()
+await window.getByRole("dialog").getByLabel("Filter policy (optional)").fill('{"kind": ["paid"]}')
 await window.getByRole("dialog").getByRole("button", { name: "Subscribe", exact: true }).click()
-await window.getByRole("table", { name: "Subscriptions" }).getByText("sqs").waitFor()
+const snsSubscriptions = window.getByRole("table", { name: "Subscriptions" })
+await snsSubscriptions.getByText("sqs").waitFor()
+// The release may store the policy compacted, so match either spacing.
+await snsSubscriptions
+  .getByText(/"kind": ?\["paid"\]/)
+  .first()
+  .waitFor()
 await window.getByRole("button", { name: "Publish", exact: true }).click()
 await window.getByLabel("Message", { exact: true }).fill("hello through SNS")
+await window.getByRole("button", { name: "Add attribute" }).click()
+await window.getByLabel("Attribute 1 name").fill("kind")
+await window.getByLabel("Attribute 1 value").fill("paid")
 await window.getByRole("dialog").getByRole("button", { name: "Publish", exact: true }).click()
 await window.getByText("Published a message").waitFor()
-await window.keyboard.press("Escape")
+// The subscription's filter policy matches the attribute, so the queue got it.
+await window
+  .getByRole("status", { name: "Where it went" })
+  .getByText("delivered to the queue:")
+  .waitFor()
 await shot("10-sns")
+await window.keyboard.press("Escape")
+// Clear the filter again: later steps (a CloudWatch alarm) send without the attribute.
+await window.getByRole("button", { name: "Edit the subscription for smoke-queue" }).click()
+await window.getByRole("dialog").getByLabel("Filter policy", { exact: true }).fill("")
+await window.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click()
+await window.getByRole("dialog").waitFor({ state: "detached" })
+await snsSubscriptions.getByText("every message").waitFor()
+await mainNav.getByRole("button", { name: "Subscriptions", exact: true }).click()
+await window.getByRole("heading", { name: "SNS subscriptions" }).waitFor()
+await window
+  .getByRole("table", { name: "SNS subscriptions" })
+  .getByRole("button", { name: "smoke-queue", exact: true })
+  .waitFor()
 await mainNav.getByRole("button", { name: "SQS", exact: true }).click()
 await window.getByRole("button", { name: "smoke-queue", exact: true }).click()
 await window.getByRole("button", { name: "Show messages" }).click()

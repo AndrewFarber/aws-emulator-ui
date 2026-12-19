@@ -1,8 +1,9 @@
 import { useNavigate } from "@tanstack/react-router"
 import { MegaphoneIcon } from "lucide-react"
 
-import { useDeleteTopic, useTopics } from "@/api/sns/queries"
+import { useDeleteTopic, useTopics, useTopicsDetails } from "@/api/sns/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
+import { CopyButton } from "@/components/copy-button"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -24,7 +25,7 @@ import { CreateTopicDialog } from "./create-topic-dialog"
 export function TopicsPage() {
   const instance = useHealthyInstance()
   const navigate = useNavigate()
-  const openTopic = (topic: string) => navigate({ to: "/sns/$topic", params: { topic } })
+  const openTopic = (topic: string) => navigate({ to: "/sns/topics/$topic", params: { topic } })
 
   return (
     <section className="flex flex-col gap-4" aria-labelledby="topics-title">
@@ -44,6 +45,7 @@ export function TopicsPage() {
 function TopicTable({ instance, onOpen }: { instance: string; onOpen: (topic: string) => void }) {
   const topics = useTopics(instance)
   const deleteTopic = useDeleteTopic(instance)
+  const details = useTopicsDetails(instance, topics.data ?? [])
 
   if (topics.isPending) {
     return (
@@ -79,6 +81,9 @@ function TopicTable({ instance, onOpen }: { instance: string; onOpen: (topic: st
       <TableHeader>
         <TableRow>
           <TableHead>Name</TableHead>
+          <TableHead>Type</TableHead>
+          <TableHead>Display name</TableHead>
+          <TableHead>Subscriptions</TableHead>
           <TableHead>ARN</TableHead>
           <TableHead className="w-12">
             <span className="sr-only">Actions</span>
@@ -86,23 +91,38 @@ function TopicTable({ instance, onOpen }: { instance: string; onOpen: (topic: st
         </TableRow>
       </TableHeader>
       <TableBody>
-        {topics.data.map((t) => (
-          <TableRow key={t.arn}>
-            <TableCell>
-              <Button variant="link" className="h-auto px-0" onClick={() => onOpen(t.name)}>
-                {t.name}
-              </Button>
-            </TableCell>
-            <TableCell className="font-mono text-xs text-muted-foreground">{t.arn}</TableCell>
-            <TableCell>
-              <ConfirmDelete
-                what={`topic "${t.name}"`}
-                description="Its subscriptions are deleted with it."
-                onConfirm={() => deleteTopic.mutateAsync(t.arn)}
-              />
-            </TableCell>
-          </TableRow>
-        ))}
+        {topics.data.map((t, index) => {
+          const d = details[index]?.data
+          return (
+            <TableRow key={t.arn}>
+              <TableCell>
+                <Button variant="link" className="h-auto px-0" onClick={() => onOpen(t.name)}>
+                  {t.name}
+                </Button>
+              </TableCell>
+              <TableCell>{d ? (d.fifo ? "FIFO" : "Standard") : "—"}</TableCell>
+              <TableCell>{d?.displayName || "—"}</TableCell>
+              <TableCell className="tabular-nums">
+                {d
+                  ? `${d.confirmed} confirmed${d.pending > 0 ? `, ${d.pending} pending` : ""}`
+                  : "—"}
+              </TableCell>
+              <TableCell className="max-w-64 font-mono text-xs text-muted-foreground">
+                <span className="inline-flex max-w-full items-center gap-1">
+                  <span className="truncate">{t.arn}</span>
+                  <CopyButton text={t.arn} what={`ARN of ${t.name}`} />
+                </span>
+              </TableCell>
+              <TableCell>
+                <ConfirmDelete
+                  what={`topic "${t.name}"`}
+                  description="Its subscriptions are deleted with it."
+                  onConfirm={() => deleteTopic.mutateAsync(t.arn)}
+                />
+              </TableCell>
+            </TableRow>
+          )
+        })}
       </TableBody>
     </Table>
   )

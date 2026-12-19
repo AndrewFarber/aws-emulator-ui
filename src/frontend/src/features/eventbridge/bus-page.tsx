@@ -355,7 +355,7 @@ function TargetArn({ arn }: { arn: string }) {
         variant="link"
         className="h-auto px-0 font-mono text-xs"
         title={arn}
-        onClick={() => navigate({ to: "/sns/$topic", params: { topic: name } })}
+        onClick={() => navigate({ to: "/sns/topics/$topic", params: { topic: name } })}
       >
         {arn}
       </Button>

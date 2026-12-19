@@ -3,7 +3,7 @@
 
 import type { PolicyDocument } from "../client"
 import type { Jsonified, SNS } from "../sdk"
-import type { Subscription, Topic, TopicDetails } from "./client"
+import type { Subscription, SubscriptionSettings, Topic, TopicDetails } from "./client"
 
 /** A topic's (or a queue's) name is the last part of its ARN. */
 export function topicName(arn: string): string {
@@ -25,15 +25,41 @@ export function topicDetails(arn: string, attributes: Record<string, string>): T
     contentBasedDeduplication: attributes.ContentBasedDeduplication === "true",
     confirmed: Number(attributes.SubscriptionsConfirmed ?? 0),
     pending: Number(attributes.SubscriptionsPending ?? 0),
+    tracing: attributes.TracingConfig ?? "PassThrough",
+    kmsKeyId: attributes.KmsMasterKeyId || undefined,
+    policy: attributes.Policy ?? "",
+    deliveryPolicy: attributes.EffectiveDeliveryPolicy || attributes.DeliveryPolicy || undefined,
+    owner: attributes.Owner ?? "",
   }
 }
 
-/** One subscription of ListSubscriptionsByTopic. */
+/** A subscription's settings, from the attributes GetSubscriptionAttributes returns. */
+export function subscriptionSettings(attributes: Record<string, string>): SubscriptionSettings {
+  let deadLetterArn: string | undefined
+  try {
+    deadLetterArn = attributes.RedrivePolicy
+      ? (JSON.parse(attributes.RedrivePolicy) as { deadLetterTargetArn?: string })
+          .deadLetterTargetArn
+      : undefined
+  } catch {
+    deadLetterArn = undefined
+  }
+  return {
+    filterPolicy: attributes.FilterPolicy || undefined,
+    // SNS reads message attributes unless the scope says the body.
+    filterPolicyScope: attributes.FilterPolicyScope || "MessageAttributes",
+    rawMessageDelivery: attributes.RawMessageDelivery === "true",
+    deadLetterArn,
+  }
+}
+
+/** One subscription of ListSubscriptionsByTopic or ListSubscriptions. */
 export function subscription(s: Jsonified<SNS.Subscription>): Subscription {
   return {
     arn: s.SubscriptionArn ?? "",
     protocol: s.Protocol ?? "",
     endpoint: s.Endpoint ?? "",
+    topicArn: s.TopicArn ?? "",
   }
 }
 
