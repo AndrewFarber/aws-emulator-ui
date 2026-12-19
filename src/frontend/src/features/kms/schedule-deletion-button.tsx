@@ -11,8 +11,8 @@ const shortestWindow = 7
 const longestWindow = 30
 
 /**
- * Schedules a key's deletion after a waiting period (7 to 30 days, 30 by
- * default). Like ConfirmDelete, it asks first and leaves agents out.
+ * Schedules a key's deletion after a waiting period (7 to 30 days, 7 by
+ * default: locally the person wants keys gone). Like ConfirmDelete, it asks first and leaves agents out.
  */
 export function ScheduleDeletionButton({
   instance,
@@ -25,7 +25,7 @@ export function ScheduleDeletionButton({
   label: string
 }) {
   const id = useId()
-  const [days, setDays] = useState(String(longestWindow))
+  const [days, setDays] = useState(String(shortestWindow))
   const schedule = useScheduleKmsKeyDeletion(instance)
   const what = `key ${label}`
 

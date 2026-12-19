@@ -1,7 +1,8 @@
 // KMS: TanStack Query hooks for its console, and their query keys.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { type KeySpec, type KeyUsage, kms } from "./client"
+import type { Pair } from "@/components/pairs"
+import { kms } from "./client"
 
 const kmsKeys = {
   all: (instance: string) => ["kms", instance] as const,
@@ -48,7 +49,13 @@ function useKmsMutation<T, R>(instance: string, mutationFn: (variables: T) => Pr
 export function useCreateKmsKey(instance: string) {
   return useKmsMutation(
     instance,
-    async (key: { description?: string; spec: KeySpec; usage: KeyUsage; alias?: string }) => {
+    async (key: {
+      description?: string
+      spec: string
+      usage: string
+      tags: Pair[]
+      alias?: string
+    }) => {
       const id = await kms.createKey(instance, key)
       if (!key.alias) return { id }
       try {
@@ -131,4 +138,120 @@ export function useKmsVerifyMac(instance: string, key: string) {
     mutationFn: (check: { text: string; mac: string; algorithm: string }) =>
       kms.verifyMac(instance, key, check),
   })
+}
+
+/** Decrypts any symmetric ciphertext; KMS finds the key. Kept out of the cache. */
+export function useKmsDecryptAny(instance: string) {
+  return useMutation({
+    mutationFn: ({
+      ciphertext,
+      context,
+    }: {
+      ciphertext: string
+      context?: Record<string, string>
+    }) => kms.decryptAny(instance, ciphertext, context),
+    gcTime: 0,
+  })
+}
+
+/** Encrypts base64 plaintext with a chosen key. */
+export function useKmsEncryptBase64(instance: string) {
+  return useMutation({
+    mutationFn: ({
+      key,
+      plaintext,
+      context,
+    }: {
+      key: string
+      plaintext: string
+      context?: Record<string, string>
+    }) => kms.encryptBase64(instance, key, plaintext, context),
+    gcTime: 0,
+  })
+}
+
+/** A data key: kept out of the cache, as it holds a plaintext key. */
+export function useKmsGenerateDataKey(instance: string) {
+  return useMutation({
+    mutationFn: ({ key, context }: { key: string; context?: Record<string, string> }) =>
+      kms.generateDataKey(instance, key, context),
+    gcTime: 0,
+  })
+}
+
+export function useKmsGenerateRandom(instance: string) {
+  return useMutation({
+    mutationFn: (bytes: number) => kms.generateRandom(instance, bytes),
+    gcTime: 0,
+  })
+}
+
+export function useKmsPublicKey(instance: string, key: string) {
+  return useQuery({
+    queryKey: [...kmsKeys.key(instance, key), "public-key"],
+    queryFn: () => kms.publicKey(instance, key),
+  })
+}
+
+export function useKmsKeyRotation(instance: string, key: string) {
+  return useQuery({
+    queryKey: [...kmsKeys.key(instance, key), "rotation"],
+    queryFn: () => kms.rotation(instance, key),
+  })
+}
+
+export function useKmsKeyRotations(instance: string, key: string) {
+  return useQuery({
+    queryKey: [...kmsKeys.key(instance, key), "rotations"],
+    queryFn: () => kms.rotations(instance, key),
+  })
+}
+
+export function useKmsKeyLastUsage(instance: string, key: string) {
+  return useQuery({
+    queryKey: [...kmsKeys.key(instance, key), "last-usage"],
+    queryFn: () => kms.lastUsage(instance, key),
+  })
+}
+
+export function useKmsKeyPolicy(instance: string, key: string) {
+  return useQuery({
+    queryKey: [...kmsKeys.key(instance, key), "policy"],
+    queryFn: () => kms.policy(instance, key),
+  })
+}
+
+export function useKmsKeyTags(instance: string, key: string) {
+  return useQuery({
+    queryKey: [...kmsKeys.key(instance, key), "tags"],
+    queryFn: () => kms.tags(instance, key),
+  })
+}
+
+export function useSetKmsKeyRotation(instance: string, key: string) {
+  return useKmsMutation(instance, (change: { enabled: boolean; days?: number }) =>
+    change.enabled
+      ? kms.enableRotation(instance, key, change.days ?? 365)
+      : kms.disableRotation(instance, key),
+  )
+}
+
+export function useRotateKmsKeyNow(instance: string, key: string) {
+  return useKmsMutation(instance, () => kms.rotateNow(instance, key))
+}
+
+export function useUpdateKmsKeyDescription(instance: string, key: string) {
+  return useKmsMutation(instance, (description: string) =>
+    kms.updateDescription(instance, key, description),
+  )
+}
+
+export function usePutKmsKeyPolicy(instance: string, key: string) {
+  return useKmsMutation(instance, (policy: string) => kms.putPolicy(instance, key, policy))
+}
+
+export function useSaveKmsKeyTags(instance: string, key: string) {
+  return useKmsMutation(instance, ({ saved, next }: { saved: Pair[]; next: Pair[] }) =>
+    kms.saveTags(instance, key, saved, next),
+  )
 }

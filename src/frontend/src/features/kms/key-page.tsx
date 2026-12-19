@@ -9,6 +9,7 @@ import {
   useKmsKey,
   useKmsKeyAliases,
 } from "@/api/kms/queries"
+import { CopyButton } from "@/components/copy-button"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -19,19 +20,28 @@ import { toast } from "@/components/ui/toast"
 import { errorMessage, formatDate } from "@/lib/format"
 import { KeyAliases } from "./key-aliases"
 import { KeyStateBadge, usageLabel } from "./key-labels"
+import {
+  EditDescriptionDialog,
+  KeyPolicy,
+  KeyTags,
+  LastUsed,
+  PublicKey,
+  Rotation,
+} from "./key-sections"
+import { hasPublicKey } from "./kms-data"
 import { ScheduleDeletionButton } from "./schedule-deletion-button"
 import { TryKey } from "./try-key"
 
 /** One key: its details and aliases; enable, disable, schedule or cancel deletion; try it. */
 export function KeyPage() {
   const instance = useHealthyInstance()
-  const { key } = useParams({ from: "/kms/$key" })
+  const { key } = useParams({ from: "/kms/keys/$key" })
   const navigate = useNavigate()
 
   return (
     <section className="flex flex-col gap-4" aria-labelledby="key-title">
       <PageBreadcrumb
-        crumbs={[{ label: "KMS", onOpen: () => navigate({ to: "/kms" }) }, { label: key }]}
+        crumbs={[{ label: "KMS", onOpen: () => navigate({ to: "/kms/keys" }) }, { label: key }]}
       />
       {instance ? (
         <KeyView instance={instance} keyId={key} />
@@ -75,7 +85,10 @@ function KeyView({ instance, keyId }: { instance: string; keyId: string }) {
             <KeyStateBadge state={key.state} />
             {key.awsManaged && <Badge variant="outline">AWS managed</Badge>}
           </div>
-          <p className="truncate font-mono text-xs text-muted-foreground">{key.arn}</p>
+          <div className="flex min-w-0 items-center gap-1">
+            <p className="truncate font-mono text-xs text-muted-foreground">{key.arn}</p>
+            <CopyButton text={key.arn} what="key's ARN" />
+          </div>
         </div>
         {/* AWS manages its own keys; nothing here can change them. */}
         {!key.awsManaged && !pendingDeletion && (
@@ -86,8 +99,14 @@ function KeyView({ instance, keyId }: { instance: string; keyId: string }) {
         )}
       </div>
       {pendingDeletion && <PendingDeletion instance={instance} details={key} label={label} />}
-      <Details details={key} />
+      <Details instance={instance} details={key} />
+      <LastUsed instance={instance} details={key} />
       <KeyAliases instance={instance} keyId={key.id} awsManaged={key.awsManaged} />
+      {/* Only symmetric encryption keys rotate automatically or on demand. */}
+      {key.spec === "SYMMETRIC_DEFAULT" && !key.awsManaged && (
+        <Rotation instance={instance} details={key} />
+      )}
+      {hasPublicKey(key.spec) && <PublicKey instance={instance} details={key} />}
       {key.state === "Enabled" ? (
         <TryKey instance={instance} details={key} />
       ) : (
@@ -95,6 +114,8 @@ function KeyView({ instance, keyId }: { instance: string; keyId: string }) {
           Only an enabled key can be tried; this one is {key.state}.
         </p>
       )}
+      <KeyPolicy instance={instance} details={key} />
+      <KeyTags instance={instance} details={key} />
     </div>
   )
 }
@@ -193,15 +214,31 @@ function PendingDeletion({
   )
 }
 
-function Details({ details }: { details: KmsKeyDetails }) {
+function Details({ instance, details }: { instance: string; details: KmsKeyDetails }) {
   const algorithms = [
     ...details.encryptionAlgorithms,
     ...details.signingAlgorithms,
     ...details.macAlgorithms,
   ]
-  const rows = [
-    { label: "Key ID", value: details.id },
-    { label: "Description", value: details.description ?? "—" },
+  const rows: { label: string; value: React.ReactNode }[] = [
+    {
+      label: "Key ID",
+      value: (
+        <span className="inline-flex items-center gap-1">
+          <span className="font-mono text-xs">{details.id}</span>
+          <CopyButton text={details.id} what="key's ID" />
+        </span>
+      ),
+    },
+    {
+      label: "Description",
+      value: (
+        <span className="inline-flex items-center gap-1">
+          {details.description ?? "—"}
+          {!details.awsManaged && <EditDescriptionDialog instance={instance} details={details} />}
+        </span>
+      ),
+    },
     { label: "Key spec", value: details.spec },
     { label: "Usage", value: `${usageLabel(details.usage)} (${details.usage})` },
     { label: "State", value: details.state },

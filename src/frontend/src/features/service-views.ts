@@ -62,7 +62,8 @@ export interface ServicePage {
     | "/sns/subscriptions"
     | "/secretsmanager"
     | "/ssm"
-    | "/kms"
+    | "/kms/keys"
+    | "/kms/crypto"
     | "/eventbridge"
     | "/cloudwatchlogs"
     | "/xray/traces"
@@ -128,7 +129,10 @@ export const serviceViews: ServiceView[] = [
     service: "kms",
     label: "KMS",
     icon: LockIcon,
-    pages: [{ label: "Keys", path: "/kms" }],
+    pages: [
+      { label: "Keys", path: "/kms/keys" },
+      { label: "Encrypt and decrypt", path: "/kms/crypto" },
+    ],
   },
   {
     service: "eventbridge",

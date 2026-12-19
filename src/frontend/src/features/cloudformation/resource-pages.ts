@@ -23,7 +23,7 @@ export const resourcePages: Record<string, OpenResource> = {
     navigate({ to: "/sns/topics/$topic", params: { topic: lastPart(id, ":") } }),
   "AWS::S3::Bucket": (navigate, id) => navigate({ to: "/s3/$bucket", params: { bucket: id } }),
   "AWS::Lambda::Function": (navigate, id) => navigate({ to: "/lambda/$fn", params: { fn: id } }),
-  "AWS::KMS::Key": (navigate, id) => navigate({ to: "/kms/$key", params: { key: id } }),
+  "AWS::KMS::Key": (navigate, id) => navigate({ to: "/kms/keys/$key", params: { key: id } }),
   "AWS::Logs::LogGroup": (navigate, id) =>
     navigate({ to: "/cloudwatchlogs/$group", params: { group: id } }),
   "AWS::IAM::Role": (navigate, id) => navigate({ to: "/iam/roles/$role", params: { role: id } }),

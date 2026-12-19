@@ -140,7 +140,12 @@ const usedServices = [
     pages: ["Secrets"],
   },
   { id: "ssm", label: "SSM", category: "Management & Governance", pages: ["Parameters"] },
-  { id: "kms", label: "KMS", category: "Security, Identity, & Compliance", pages: ["Keys"] },
+  {
+    id: "kms",
+    label: "KMS",
+    category: "Security, Identity, & Compliance",
+    pages: ["Keys", "Encrypt and decrypt"],
+  },
   {
     id: "eventbridge",
     label: "EventBridge",
@@ -953,7 +958,7 @@ await deletePathDialog.getByRole("button", { name: "Delete", exact: true }).clic
 await window.getByText("Nothing under /smoke/").waitFor()
 await shot("12-ssm-reset")
 
-console.log("KMS: create a key, encrypt and decrypt with it")
+console.log("KMS: create a key, encrypt and decrypt with it; decrypt again without naming the key")
 await mainNav.getByRole("button", { name: "KMS", exact: true }).click()
 await window.getByRole("heading", { name: "KMS keys" }).waitFor()
 await window.getByRole("button", { name: "Create key" }).click()
@@ -969,7 +974,22 @@ await window
   .getByRole("tabpanel", { name: "Decrypt" })
   .getByText("round trip", { exact: true })
   .waitFor()
+// A symmetric key rotates; its section shows on the key's page.
+await window.getByRole("button", { name: "Rotate now" }).waitFor()
 await shot("13-kms")
+const smokeCiphertext = await window
+  .getByRole("tabpanel", { name: "Decrypt" })
+  .getByLabel("Ciphertext (base64)")
+  .inputValue()
+await mainNav.getByRole("button", { name: "Encrypt and decrypt", exact: true }).click()
+await window.getByRole("heading", { name: "Encrypt and decrypt" }).waitFor()
+await window.getByLabel("Ciphertext (base64)").fill(smokeCiphertext)
+await window.getByRole("button", { name: "Decrypt", exact: true }).click()
+// KMS found the key from the ciphertext itself.
+const decrypted = window.getByRole("region", { name: "Decrypted" })
+await decrypted.getByText("Made with key").waitFor()
+await decrypted.getByText("round trip", { exact: true }).waitFor()
+await shot("13-kms-crypto")
 
 console.log("EventBridge: a rule sends my.app events to the queue; put one, see it arrive")
 await mainNav.getByRole("button", { name: "EventBridge", exact: true }).click()

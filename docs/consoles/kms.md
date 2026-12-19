@@ -1,6 +1,6 @@
 # KMS console (`kms`)
 
-Status: plan
+Status: done (iteration 2)
 Release: 1.0.1296 · Category: Security, Identity, & Compliance · Custom console: Keys (`/kms`):
 every key with its aliases, spec, usage, state and creation date, and Create key; one key on its
 own page (`/kms/$key`) with its details and aliases, enable or disable, schedule or cancel
@@ -341,7 +341,32 @@ Ideas ranked for a person running the emulator locally:
 
 ### Probe
 
-Not run yet: this session couldn't download the release (2026-12-18). Run it before the plan.
+Run 2026-12-19 on 1.0.1296 (the script below). KMS behaves as AWS documents nearly everywhere:
+
+- **A fresh instance has no keys and no aliases**; AWS managed keys appear only when a service
+  first uses one. CreateKey's defaults, every spec with its allowed usages, and the
+  spec-and-usage refusals (`ValidationException`) match AWS; multi-Region keys start `mrk-`.
+- **Decrypt without KeyId finds the key** for symmetric ciphertext, and names it; an
+  asymmetric ciphertext needs KeyId. **Encryption context is enforced**: the same pairs in any
+  order decrypt, other or no pairs fail with `InvalidCiphertextException`. Encrypt refuses more
+  than 4,096 bytes; DryRun answers `DryRunOperationException`.
+- **Data keys:** GenerateDataKey (32 bytes for AES_256) whose blob decrypts,
+  WithoutPlaintext, pairs with a DER public key, GenerateRandom; ReEncrypt to a second key, and
+  Decrypt then names it.
+- **Real cryptography:** an RSA signature and a DIGEST signature verify in openssl against
+  GetPublicKey's DER; HMAC, ECDSA, Ed25519, ML-DSA and DeriveSharedSecret work. (Encapsulate isn't
+  in awscli 2.36.31.)
+- **States:** DisabledException on a disabled key; KMSInvalidStateException while pending
+  deletion (7 to 30 days; 6 refused); cancelling leaves it Disabled. UpdateAlias refuses a key
+  of another type or usage; `alias/aws/` is reserved.
+- **Rotation:** EnableKeyRotation with a period (90 to 2560 days) and NextRotationDate;
+  asymmetric keys refused; RotateKeyOnDemand changes `CurrentKeyMaterialId`, lists an
+  `ON_DEMAND` rotation, and old ciphertext still decrypts.
+- **GetKeyLastUsage** reports the last operation and time, and nothing for an unused key.
+- **Key policies are enforced:** a policy denying the account makes Encrypt fail with
+  `AccessDeniedException`; malformed JSON is refused. Tags and grants round-trip.
+- **CloudFormation:** a key with rotation and tags and an alias deploys; deleting the stack
+  leaves the key `PendingDeletion`.
 
 What the probe should look for, from the model and AWS's docs:
 
@@ -726,34 +751,92 @@ rm -rf "$tmp"
 
 ## Plan
 
-Waiting on Andrew's sign-off of the research.
-
 ### Operations
 
-<The operations the console calls, by tier, each with the page that calls it. Out of scope,
-each with why.>
+- **Core:** ListKeys, DescribeKey, ListAliases (Keys); CreateKey, CreateAlias, DeleteAlias,
+  EnableKey, DisableKey, ScheduleKeyDeletion, CancelKeyDeletion (a key's page); Encrypt, Decrypt
+  (a key's Try it, and Encrypt and decrypt).
+- **Common:** GetPublicKey, GetKeyRotationStatus, EnableKeyRotation, DisableKeyRotation,
+  RotateKeyOnDemand, ListKeyRotations, UpdateKeyDescription, ListResourceTags, TagResource,
+  UntagResource, GetKeyPolicy, PutKeyPolicy, GetKeyLastUsage (a key's page); GenerateDataKey,
+  GenerateRandom (Encrypt and decrypt); Sign, Verify, GenerateMac, VerifyMac (Try it, as now).
+- **Left out:** grants, imported key material, custom key stores, multi-Region replicas,
+  DeriveSharedSecret and ML-KEM (rare locally; the generic console has them), ReEncrypt (Decrypt
+  then Encrypt covers it), UpdateAlias (delete and add covers it).
 
 ### Workflows
 
-<Each as: the person wants to <goal>: <steps> (<operations>), on <page>.>
+- Decrypt anything: paste base64 ciphertext and optional context pairs; KMS finds the key; the
+  page shows the key (linked), the plaintext as text, formatted JSON or base64, with copy
+  (Decrypt, on Encrypt and decrypt).
+- Encrypt a value for a fixture: pick a key, text or base64, optional context, copy the
+  ciphertext (Encrypt).
+- Test envelope encryption: generate a data key, see plaintext and encrypted key, decrypt the
+  encrypted one; random bytes (GenerateDataKey, GenerateRandom).
+- Inspect a key: copy ID, ARN, aliases; rotation status, period, next date, materials; Rotate
+  now; enable or disable rotation with a period; description and tags editable; the key policy
+  as JSON with Edit; last used; an asymmetric key's public key as PEM (a key's page).
+- Trigger failures and reset: disable, enable, schedule deletion (7 days by default here),
+  cancel (as now).
+- Find keys: filter by alias, ID or description; hide keys pending deletion (Keys).
+- Create any spec, grouped by usage, with a description and tags.
 
 ### Layouts
 
-<2 to 5 options. Each: its pages and routes, the left panel's page labels, an ASCII sketch of
-the main page, which workflows it serves well and badly, the existing console it resembles,
-and its rough size. Mark the recommended one.>
+A. **Keys, a key, and Encrypt and decrypt (recommended).** `/kms/keys`, `/kms/keys/$key`,
+   `/kms/crypto`. The key's page gains Rotation, Public key, Tags, Key policy and Last used;
+   encryption context lives on Encrypt and decrypt. Resembles the current pages and S3's object
+   tools.
+
+```
+KMS / Encrypt and decrypt
+[Decrypt] [Encrypt] [Data key] [Random]
+  Ciphertext (base64) [....................................]
+  Encryption context  key [app]  value [orders]  [+]
+  [Decrypt]
+  Key: alias/orders (27ca5d17…) →    Plaintext: {"token": "abc"}  [copy] [base64]
+```
+
+B. **Tabs on the key's page** (General, Rotation, Policy, Tags, Try it), as AWS's key page, with
+   the global Decrypt as a dialog on Keys. Tidier per key, but hides rotation and policy behind
+   tabs that the CDK sets on most keys.
+
+C. **Keep today's two pages, add only sections.** Smallest change, but "decrypt a ciphertext
+   whose key I don't know" has no home.
 
 ### Decision
 
-<The layout chosen, any changes asked for, and the date. New terms or rules the ontology
-needed, and whether they were approved. The `@aws-sdk/client-*` package, and whether adding
-it was approved.>
+Layout A, Claude's call (delegated by Andrew, 2026-12-19). Deletion defaults to 7 days, the
+shortest, since locally the person wants keys gone. No new term; `@aws-sdk/client-kms` was
+already a dev dependency.
 
 ## Build
 
-<Files added and changed, the smoke test's step, the checks run and their results, and what's
-left for the next iteration.>
+Built 2026-12-19, layout A.
+
+- Routes: Keys at `/kms/keys`, a key at `/kms/keys/$key` (CloudFormation's link follows), Encrypt
+  and decrypt at `/kms/crypto`.
+- `features/kms/kms-data.ts`: the model's 20 key specs with the usages AWS allows, public keys as
+  PEM, base64 checks, rotation periods (90 to 2560 days), the key filter.
+- `crypto-page.tsx`: Decrypt any ciphertext (KMS finds the key; the key links to its page; the
+  plaintext as JSON, text and base64), Encrypt with a chosen key (text or base64), Data key
+  (plaintext and encrypted copy, then decrypt the copy to check), Random; each with an encryption
+  context and copy buttons, and hints for KMS's error codes.
+- `key-sections.tsx` on the key's page: Rotation (automatic on or off with a period, next date,
+  Rotate now, past rotations), Public key (PEM, copy), Last used, Key policy (JSON, Edit), Tags,
+  and the description editable. Copy buttons for the ARN, ID and aliases.
+- `create-key-dialog.tsx`: every spec with its usages, and tags. `keys-page.tsx`: a filter, a
+  description column, keys pending deletion hidden unless asked. Deletion defaults to 7 days.
+- Tests: `test/kms-data.test.ts`. Smoke: encrypt on the key's page, see Rotate now, then decrypt
+  the same ciphertext on Encrypt and decrypt without naming the key.
+
+Left for the next iteration:
+
+- Selecting several keys to disable or schedule deletion at once.
+- Links from Secrets Manager's and ECR's KMS key fields to the key's page, and a key picker in
+  their create dialogs.
+- Grants (read-only) and DIGEST signing in Try it.
 
 ## Iterations
 
-<One line per pass after the first: date, what changed, why.>
+- 2026-12-19: iteration 2 (layout A), after the probe. Claude's call (review delegated).

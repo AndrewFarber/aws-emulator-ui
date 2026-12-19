@@ -5,6 +5,8 @@ export const usageLabels: Record<string, string> = {
   ENCRYPT_DECRYPT: "Encrypt and decrypt",
   SIGN_VERIFY: "Sign and verify",
   GENERATE_VERIFY_MAC: "Generate and verify MACs",
+  KEY_AGREEMENT: "Key agreement",
+  ENCAPSULATE_DECAPSULATE: "Encapsulate and decapsulate",
 }
 
 /** A usage in words, or as AWS names it when it's one the UI doesn't know. */

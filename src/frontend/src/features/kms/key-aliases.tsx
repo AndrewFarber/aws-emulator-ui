@@ -3,6 +3,7 @@ import { useState } from "react"
 
 import { useCreateKmsAlias, useDeleteKmsAlias, useKmsKeyAliases } from "@/api/kms/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
+import { CopyButton } from "@/components/copy-button"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { FieldError } from "@/components/ui/field"
@@ -62,7 +63,12 @@ export function KeyAliases({
         <TableBody>
           {aliases.data.map((a) => (
             <TableRow key={a.arn}>
-              <TableCell className="font-mono text-xs">{a.name}</TableCell>
+              <TableCell className="font-mono text-xs">
+                <span className="inline-flex items-center gap-1">
+                  {a.name}
+                  <CopyButton text={a.name} what={`alias ${a.name}`} />
+                </span>
+              </TableCell>
               <TableCell className="font-mono text-xs text-muted-foreground break-all">
                 {a.arn}
               </TableCell>

@@ -38,6 +38,7 @@ import { RolesPage } from "@/features/iam/roles-page"
 import { UserPage } from "@/features/iam/user-page"
 import { UsersPage } from "@/features/iam/users-page"
 import { InstancesPage } from "@/features/instances/instances-page"
+import { CryptoPage } from "@/features/kms/crypto-page"
 import { KeyPage } from "@/features/kms/key-page"
 import { KeysPage } from "@/features/kms/keys-page"
 import { FunctionPage } from "@/features/lambda/function-page"
@@ -231,14 +232,20 @@ const parametersRoute = createRoute({
 
 const keysRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "/kms",
+  path: "/kms/keys",
   component: KeysPage,
 })
 
 const keyRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "/kms/$key",
+  path: "/kms/keys/$key",
   component: KeyPage,
+})
+
+const kmsCryptoRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/kms/crypto",
+  component: CryptoPage,
 })
 
 const busesRoute = createRoute({
@@ -620,6 +627,7 @@ const routeTree = rootRoute.addChildren([
   parametersRoute,
   keysRoute,
   keyRoute,
+  kmsCryptoRoute,
   busesRoute,
   busRoute,
   logGroupsRoute,

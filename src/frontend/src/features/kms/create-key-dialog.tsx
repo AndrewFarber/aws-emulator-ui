@@ -1,8 +1,9 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
-import { type KeySpec, type KeyUsage, keyUsagesBySpec } from "@/api/kms/client"
 import { useCreateKmsKey } from "@/api/kms/queries"
+import { type Pair, pairsProblem } from "@/components/pairs"
+import { PairsEditor } from "@/components/pairs-editor"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -25,19 +26,20 @@ import {
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
 import { usageLabel } from "./key-labels"
+import { keySpecs, usagesOf } from "./kms-data"
 
-/** The key specs offered, in order. */
-const keySpecs = Object.keys(keyUsagesBySpec) as KeySpec[]
-
-/** What each key spec is, beside its name in the select. */
-const specDescriptions: Record<KeySpec, string> = {
-  SYMMETRIC_DEFAULT: "AES-256, for encryption",
-  RSA_2048: "RSA key pair",
-  ECC_NIST_P256: "Elliptic-curve key pair",
-  HMAC_256: "HMAC key",
+/** What a key spec is, beside its name in the select. */
+function specDescription(spec: string): string {
+  if (spec === "SYMMETRIC_DEFAULT") return "AES-256, for encryption"
+  if (spec.startsWith("RSA_")) return "RSA key pair"
+  if (spec.startsWith("ECC_")) return "Elliptic-curve key pair"
+  if (spec === "SM2") return "SM2 key pair (China Regions)"
+  if (spec.startsWith("ML_DSA_")) return "ML-DSA, post-quantum signing"
+  if (spec.startsWith("ML_KEM_")) return "ML-KEM, post-quantum key encapsulation"
+  return "HMAC key"
 }
 
-const defaultSpec: KeySpec = "SYMMETRIC_DEFAULT"
+const defaultSpec = "SYMMETRIC_DEFAULT"
 
 /** Creates a key, with an optional alias, then opens it. */
 export function CreateKeyDialog({
@@ -49,9 +51,10 @@ export function CreateKeyDialog({
 }) {
   const [open, setOpen] = useState(false)
   const [description, setDescription] = useState("")
-  const [spec, setSpec] = useState<KeySpec>(defaultSpec)
-  const [usage, setUsage] = useState<KeyUsage>(keyUsagesBySpec[defaultSpec][0])
+  const [spec, setSpec] = useState(defaultSpec)
+  const [usage, setUsage] = useState(usagesOf(defaultSpec)[0] ?? "")
   const [alias, setAlias] = useState("")
+  const [tags, setTags] = useState<Pair[]>([])
   const create = useCreateKmsKey(instance)
 
   function onOpenChange(next: boolean) {
@@ -59,19 +62,21 @@ export function CreateKeyDialog({
     if (!next) {
       setDescription("")
       setSpec(defaultSpec)
-      setUsage(keyUsagesBySpec[defaultSpec][0])
+      setUsage(usagesOf(defaultSpec)[0] ?? "")
       setAlias("")
+      setTags([])
       create.reset()
     }
   }
 
   // Each spec allows only some usages; switching spec picks its first.
-  function onSpecChange(next: KeySpec) {
+  function onSpecChange(next: string) {
     setSpec(next)
-    setUsage(keyUsagesBySpec[next][0])
+    setUsage(usagesOf(next)[0] ?? "")
   }
 
-  const usages: readonly KeyUsage[] = keyUsagesBySpec[spec]
+  const usages = usagesOf(spec)
+  const tagsProblem = tags.length > 0 ? pairsProblem(tags) : undefined
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -81,6 +86,7 @@ export function CreateKeyDialog({
         description: description.trim() || undefined,
         spec,
         usage,
+        tags,
         alias: alias.trim() || undefined,
       })
     } catch {
@@ -124,16 +130,16 @@ export function CreateKeyDialog({
             <FieldLabel>Key spec</FieldLabel>
             <Select
               value={spec}
-              onValueChange={(next) => onSpecChange((next as KeySpec | null) ?? defaultSpec)}
+              onValueChange={(next) => onSpecChange((next as string | null) ?? defaultSpec)}
             >
               <SelectTrigger aria-label="Key spec" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {keySpecs.map((s) => (
+                {keySpecs.map(({ spec: s }) => (
                   <SelectItem key={s} value={s} label={s}>
                     {s}
-                    <span className="text-muted-foreground">{specDescriptions[s]}</span>
+                    <span className="text-muted-foreground">{specDescription(s)}</span>
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -144,7 +150,7 @@ export function CreateKeyDialog({
             <Select
               value={usage}
               disabled={usages.length === 1}
-              onValueChange={(next) => setUsage((next as KeyUsage | null) ?? usages[0])}
+              onValueChange={(next) => setUsage((next as string | null) ?? usages[0] ?? "")}
             >
               <SelectTrigger aria-label="Key usage" className="w-full">
                 <SelectValue />
@@ -178,9 +184,14 @@ export function CreateKeyDialog({
               A name for the key; alias/ is added if missing. Names starting alias/aws/ are AWS's.
             </FieldDescription>
           </Field>
+          <Field>
+            <FieldLabel>Tags (optional)</FieldLabel>
+            <PairsEditor pairs={tags} onChange={setTags} what="tag" />
+            {tagsProblem && <FieldError>{tagsProblem}</FieldError>}
+          </Field>
           {create.isError && <FieldError>{errorMessage(create.error)}</FieldError>}
           <DialogFooter>
-            <Button type="submit" disabled={create.isPending}>
+            <Button type="submit" disabled={tagsProblem !== undefined || create.isPending}>
               {create.isPending ? "Creating…" : "Create"}
             </Button>
           </DialogFooter>
