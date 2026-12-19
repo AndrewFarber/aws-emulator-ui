@@ -1,7 +1,8 @@
-import { useNavigate, useParams } from "@tanstack/react-router"
+import { Link, useNavigate, useParams } from "@tanstack/react-router"
 
 import type { Vpc } from "@/api/vpc/client"
 import { useSetVpcDnsHostnames, useVpc } from "@/api/vpc/queries"
+import { CopyButton } from "@/components/copy-button"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -14,6 +15,7 @@ import { errorMessage } from "@/lib/format"
 import { DeleteVpcButton } from "./delete-vpc-button"
 import { InternetGatewaysSection } from "./internet-gateways-section"
 import { onOff } from "./labels"
+import { MapSection } from "./map-section"
 import { NameDialog } from "./name-dialog"
 import { RouteTablesSection } from "./route-tables-section"
 import { SecurityGroupTable } from "./security-group-table"
@@ -71,13 +73,17 @@ function VpcView({ instance, vpcId }: { instance: string; vpcId: string }) {
         />
       </div>
       <Details instance={instance} vpc={v} />
-      <Tabs defaultValue="subnets">
+      <Tabs defaultValue="map">
         <TabsList aria-label="VPC views">
+          <TabsTrigger value="map">Map</TabsTrigger>
           <TabsTrigger value="subnets">Subnets</TabsTrigger>
           <TabsTrigger value="route-tables">Route tables</TabsTrigger>
           <TabsTrigger value="internet-gateways">Internet gateways</TabsTrigger>
           <TabsTrigger value="security-groups">Security groups</TabsTrigger>
         </TabsList>
+        <TabsContent value="map" className="pt-3">
+          <MapSection instance={instance} vpc={v} />
+        </TabsContent>
         <TabsContent value="subnets" className="pt-3">
           <SubnetsSection instance={instance} vpc={v} />
         </TabsContent>
@@ -115,8 +121,23 @@ function Details({ instance, vpc }: { instance: string; vpc: Vpc }) {
         <dt className="text-muted-foreground">VPC ID</dt>
         <dd className="flex items-center gap-2 font-mono text-xs">
           {vpc.id}
+          <CopyButton text={vpc.id} what="VPC ID" />
           {vpc.isDefault && <Badge variant="secondary">Default</Badge>}
         </dd>
+        {vpc.stack && (
+          <>
+            <dt className="text-muted-foreground">Stack</dt>
+            <dd>
+              <Link
+                to="/cloudformation/stacks/$stack"
+                params={{ stack: vpc.stack }}
+                className="underline-offset-4 hover:underline"
+              >
+                {vpc.stack}
+              </Link>
+            </dd>
+          </>
+        )}
         <dt className="text-muted-foreground">Name</dt>
         <dd className="flex items-center gap-1">
           <span>{vpc.name || "—"}</span>

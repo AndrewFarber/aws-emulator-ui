@@ -32,6 +32,12 @@ export function nameTag(tags: Ec2Tag[] | undefined): string {
   return tag?.Value ?? ""
 }
 
+/** The stack a resource came from: the tag CloudFormation puts on what it creates. */
+export function stackTag(tags: Ec2Tag[] | undefined): string | undefined {
+  const tag = (tags ?? []).find((t) => t.Key === "aws:cloudformation:stack-name")
+  return tag?.Value || undefined
+}
+
 /** A VPC with its DNS attributes; its CIDR blocks are the primary one, then the associated others. */
 export function toVpc(v: Ec2Vpc, dns: VpcDnsAttributes): Vpc {
   const vpcId = v.VpcId ?? ""
@@ -49,6 +55,7 @@ export function toVpc(v: Ec2Vpc, dns: VpcDnsAttributes): Vpc {
     state: v.State ?? "",
     dnsHostnames: dns.dnsHostnames,
     dnsSupport: dns.dnsSupport,
+    ...withStack(v.Tags),
   }
 }
 
@@ -61,7 +68,14 @@ export function toVpcSubnet(s: Ec2Subnet): VpcSubnet {
     availabilityZone: s.AvailabilityZone ?? "",
     availableIps: s.AvailableIpAddressCount ?? 0,
     mapPublicIp: s.MapPublicIpOnLaunch ?? false,
+    ...withStack(s.Tags),
   }
+}
+
+/** { stack } when the tags name one, else nothing, so plain resources keep their shape. */
+function withStack(tags: Ec2Tag[] | undefined): { stack?: string } {
+  const stack = stackTag(tags)
+  return stack ? { stack } : {}
 }
 
 /** Where a route sends traffic: the first of its next-hop members that is set. */

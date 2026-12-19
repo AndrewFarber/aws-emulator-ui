@@ -8,6 +8,7 @@ import {
   countRules,
   nameTag,
   routeNextHop,
+  stackTag,
   toVpc,
   toVpcInternetGateway,
   toVpcRoute,
@@ -270,4 +271,15 @@ test("a rule missing its members takes every port and has no peer", () => {
     peer: "—",
     description: "",
   })
+})
+
+test("the stack a VPC or subnet came from, from CloudFormation's tag", () => {
+  const tags = [
+    { Key: "Name", Value: "AppStack/Vpc/PublicSubnet1" },
+    { Key: "aws:cloudformation:stack-name", Value: "AppStack" },
+  ]
+  assert.equal(stackTag(tags), "AppStack")
+  assert.equal(stackTag([{ Key: "Name", Value: "plain" }]), undefined)
+  assert.equal(toVpcSubnet({ SubnetId: "subnet-1", Tags: tags }).stack, "AppStack")
+  assert.equal("stack" in toVpcSubnet({ SubnetId: "subnet-2" }), false)
 })

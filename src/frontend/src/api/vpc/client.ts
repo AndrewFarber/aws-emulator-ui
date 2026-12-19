@@ -27,6 +27,8 @@ export type Vpc = {
   state: string
   dnsHostnames: boolean
   dnsSupport: boolean
+  /** The CloudFormation stack that made it (its aws:cloudformation:stack-name tag). */
+  stack?: string
 }
 
 /** A subnet: a range of a VPC's addresses in one availability zone. */
@@ -38,6 +40,8 @@ export type VpcSubnet = {
   availableIps: number
   /** Whether network interfaces launched in it get a public IPv4 address. */
   mapPublicIp: boolean
+  /** The CloudFormation stack that made it (its aws:cloudformation:stack-name tag). */
+  stack?: string
 }
 
 /** One route: where traffic for a destination goes next. */

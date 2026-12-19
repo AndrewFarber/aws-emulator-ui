@@ -1,6 +1,6 @@
 # VPC console (`ec2`)
 
-Status: plan
+Status: done (iteration 2)
 Release: 1.0.1296 · Category: Compute · Custom console: VPCs (`/vpc/vpcs`), a VPC's page
 (`/vpc/vpcs/$vpc`: details, then tabs Subnets, Route tables, Internet gateways, Security
 groups), Security groups (`/vpc/security-groups`) and a security group's page
@@ -329,7 +329,22 @@ Ideas ranked for a person running the emulator locally:
 
 ### Probe
 
-Not run yet: this session couldn't download the release (2026-12-18). Run it before the plan.
+Run 2026-12-19 on 1.0.1296 (the script below). Results:
+
+- A fresh instance has a default VPC `172.31.0.0/16` with its subnets. A new VPC comes with a
+  main route table (local route), a `default` security group and a default network ACL; DNS
+  support on, hostnames off; secondary CIDR blocks associate.
+- Subnets as AWS: 251 free addresses in a /24, `InvalidSubnet.Conflict` and
+  `InvalidSubnet.Range`. Internet gateways attach; routes are `active` with their origins;
+  `RouteAlreadyExists` and an unknown gateway (`InvalidGatewayID.NotFound`, AWS:
+  `InvalidInternetGatewayID.NotFound`) are refused; ReplaceRoute and association changes work.
+- **A NAT gateway is `available` at once**; its Elastic IP and requester-managed interface are
+  there. A gateway endpoint for S3 adds a `pl-…` route to the `vpce-…` endpoint.
+- Security groups: one outbound allow-all rule; rules have IDs; `InvalidPermission.Duplicate`;
+  `DependencyViolation` deleting a referenced group; filtering by `ip-permission.group-id`.
+- Tags: `aws:` keys are reserved for callers, so only CloudFormation sets
+  `aws:cloudformation:stack-name`, which makes it a reliable "made by a stack" mark. Paging
+  with MaxResults works.
 
 What the probe should look for, from the model and AWS's docs:
 
@@ -546,34 +561,50 @@ check "AWS: DefaultVpcAlreadyExists while one exists"
 
 ## Plan
 
-Waiting on Andrew's sign-off of the research.
-
 ### Operations
 
-<The operations the console calls, by tier, each with the page that calls it. Out of scope,
-each with why.>
+- **Core:** as now (DescribeVpcs, DescribeSubnets, DescribeRouteTables,
+  DescribeInternetGateways, the security group calls), read together for the map.
+- **Left out:** NAT gateways, Elastic IPs and endpoints as their own lists, delete everything
+  in a VPC, a search across VPCs, rules edited in place, a VPC-and-subnets create form, the
+  default VPC recreated. Next iterations.
 
 ### Workflows
 
-<Each as: the person wants to <goal>: <steps> (<operations>), on <page>.>
+- See what a stack's network is and whether it's wired right: subnets by availability zone,
+  each public, private or isolated from its route table, with the table and its next hops, on
+  the VPC's Map tab.
+- Go from a VPC to the stack that made it, from its details.
+- Copy a VPC's or subnet's ID for a template or a call.
 
 ### Layouts
 
-<2 to 5 options. Each: its pages and routes, the left panel's page labels, an ASCII sketch of
-the main page, which workflows it serves well and badly, the existing console it resembles,
-and its rough size. Mark the recommended one.>
+A. **A Map tab first on the VPC page (recommended),** columns by availability zone, the other
+   tabs as now; Stack in the details.
+
+B. **A diagram** with lines from subnets to tables to gateways (AWS's resource map). Lines are
+   costly to lay out and read no better than the hops written on each subnet.
 
 ### Decision
 
-<The layout chosen, any changes asked for, and the date. New terms or rules the ontology
-needed, and whether they were approved. The `@aws-sdk/client-*` package, and whether adding
-it was approved.>
+Layout A, Claude's call (delegated by Andrew, 2026-12-19). No new term;
+`@aws-sdk/client-ec2` was already a dev dependency.
 
 ## Build
 
-<Files added and changed, the smoke test's step, the checks run and their results, and what's
-left for the next iteration.>
+Built 2026-12-19, layout A.
+
+- `features/vpc/network-map.ts`: the table that routes a subnet (its own, else the main one),
+  its kind from the IPv4 default route (internet gateway: public; anything else: private; none:
+  isolated), columns by zone. `map-section.tsx`: the Map tab.
+- `api/vpc`: `stackTag`, and `stack` on VPCs and subnets. `vpc-page.tsx`: Map first, Stack
+  linked to CloudFormation, the VPC ID copied.
+- Tests: `test/vpc-network-map.test.ts`, the stack tag in `test/vpc-map.test.ts`. Smoke: the map
+  empty at first, then the subnet public through the main table's route to the gateway.
+
+Left for the next iteration: NAT gateways, Elastic IPs and endpoints; delete everything in a VPC;
+a search across VPCs; rules edited in place with presets; the create-with-subnets form.
 
 ## Iterations
 
-<One line per pass after the first: date, what changed, why.>
+- 2026-12-19: iteration 2 (layout A), after the probe. Claude's call (review delegated).
