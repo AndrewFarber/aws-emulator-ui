@@ -66,6 +66,18 @@ export function useImportAcmCertificate(instance: string) {
   })
 }
 
+/**
+ * Exports a certificate with its private key, encrypted with the passphrase.
+ * gcTime 0, so the key never stays in the cache; the dialog resets it at once.
+ */
+export function useExportAcmCertificate(instance: string) {
+  return useMutation({
+    mutationFn: ({ arn, passphrase }: { arn: string; passphrase: string }) =>
+      acm.exportCertificate(instance, arn, passphrase),
+    gcTime: 0,
+  })
+}
+
 /** Deletes a certificate. Only the list is refetched: its own page would only fail. */
 export function useDeleteAcmCertificate(instance: string) {
   const qc = useQueryClient()
@@ -89,8 +101,13 @@ export function useRenewAcmCertificate(instance: string, id: string) {
 export function usePublishAcmValidationRecords(instance: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (certificate: AcmCertificateDetails) =>
-      acm.publishValidationRecords(instance, certificate),
+    mutationFn: ({
+      certificate,
+      createZones,
+    }: {
+      certificate: AcmCertificateDetails
+      createZones: boolean
+    }) => acm.publishValidationRecords(instance, certificate, createZones),
     onSettled: () => {
       qc.invalidateQueries({ queryKey: ["route53", instance] })
       qc.invalidateQueries({ queryKey: acmKeys.certificates(instance) })

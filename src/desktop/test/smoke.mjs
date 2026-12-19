@@ -1438,17 +1438,28 @@ await window
 await shot("27-apigateway")
 
 console.log(
-  "ACM: request a certificate in smoke.example.com, add its records to Route 53, see it issued",
+  "ACM: request an exportable certificate in smoke.example.com, add its records, export it",
 )
 await mainNav.getByRole("button", { name: "ACM", exact: true }).click()
 await window.getByRole("heading", { name: "Certificates", exact: true }).waitFor()
 await window.getByRole("button", { name: "Request certificate" }).click()
 await window.getByLabel("Domain name").fill("www.smoke.example.com")
+await window.getByRole("dialog").getByRole("switch", { name: "Allow export" }).click()
 await window.getByRole("dialog").getByRole("button", { name: "Request", exact: true }).click()
 await window.getByRole("heading", { name: "www.smoke.example.com", exact: true }).waitFor()
 await window.getByRole("button", { name: "Add the records to Route 53" }).click()
 await window.getByText("Issued", { exact: true }).first().waitFor()
 await shot("26-acm")
+// Export: the certificate and its key, encrypted with the passphrase.
+await window.getByRole("button", { name: "Export", exact: true }).click()
+await window.getByRole("dialog").getByLabel("Passphrase").fill("smoke-pass")
+await window.getByRole("dialog").getByRole("button", { name: "Export", exact: true }).click()
+await window
+  .getByRole("dialog")
+  .getByText(/BEGIN ENCRYPTED PRIVATE KEY/)
+  .waitFor()
+await shot("26-acm-export")
+await window.keyboard.press("Escape")
 
 console.log("WAF: create an IP set and a web ACL with a rule blocking it")
 await mainNav.getByRole("button", { name: "WAF", exact: true }).click()

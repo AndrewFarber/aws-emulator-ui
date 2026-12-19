@@ -22,6 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
@@ -30,6 +31,7 @@ import { errorMessage } from "@/lib/format"
 const algorithmDescriptions: Record<AcmKeyAlgorithm, string> = {
   RSA_2048: "RSA, 2048 bits; works everywhere",
   EC_prime256v1: "ECDSA P-256; smaller and faster",
+  EC_secp384r1: "ECDSA P-384; what the CDK offers beside P-256",
 }
 
 /** The names typed one per line, without blank lines or repeats. */
@@ -53,6 +55,7 @@ export function RequestCertificateDialog({
   const [domain, setDomain] = useState("")
   const [alternatives, setAlternatives] = useState("")
   const [keyAlgorithm, setKeyAlgorithm] = useState<AcmKeyAlgorithm>("RSA_2048")
+  const [exportable, setExportable] = useState(false)
   const request = useRequestAcmCertificate(instance)
 
   function onOpenChange(next: boolean) {
@@ -61,6 +64,7 @@ export function RequestCertificateDialog({
       setDomain("")
       setAlternatives("")
       setKeyAlgorithm("RSA_2048")
+      setExportable(false)
       request.reset()
     }
   }
@@ -75,6 +79,7 @@ export function RequestCertificateDialog({
         domain: name,
         alternativeNames: namesFromLines(alternatives).filter((n) => n !== name),
         keyAlgorithm,
+        exportable,
       })
     } catch {
       return // shown under the form
@@ -152,6 +157,16 @@ export function RequestCertificateDialog({
               </SelectContent>
             </Select>
           </Field>
+          <div className="flex items-start gap-3 text-sm">
+            <Switch
+              aria-label="Allow export"
+              checked={exportable}
+              onCheckedChange={setExportable}
+            />
+            <span>
+              Allow export: the certificate&apos;s private key can be exported once issued
+            </span>
+          </div>
           {request.isError && <FieldError>{errorMessage(request.error)}</FieldError>}
           <DialogFooter>
             <Button type="submit" disabled={name === "" || request.isPending}>

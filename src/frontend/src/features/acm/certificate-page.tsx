@@ -10,7 +10,9 @@ import {
   useRenewAcmCertificate,
 } from "@/api/acm/queries"
 import { EngineError } from "@/api/client"
+import { useHostedZones } from "@/api/route53/queries"
 import { ConfirmButton } from "@/components/confirm-button"
+import { CopyButton } from "@/components/copy-button"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -27,7 +29,10 @@ import {
 } from "@/components/ui/table"
 import { toast } from "@/components/ui/toast"
 import { errorMessage, formatDate } from "@/lib/format"
+import { inUseLink, zonesToCreate } from "./acm-data"
 import { CertificateTags } from "./certificate-tags"
+import { ExportCertificateDialog } from "./export-dialog"
+import { ImportCertificateDialog } from "./import-certificate-dialog"
 import { StatusBadge, typeLabel, yesNo } from "./labels"
 
 /** One certificate: its details, DNS validation, PEM text and tags. */
@@ -94,6 +99,16 @@ function CertificateView({
           <StatusBadge status={c.status} />
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {c.exportable && c.status === "ISSUED" && (
+            <ExportCertificateDialog instance={instance} certificate={c} />
+          )}
+          {c.type === "IMPORTED" && (
+            <ImportCertificateDialog
+              instance={instance}
+              reimportArn={c.arn}
+              onImported={() => {}}
+            />
+          )}
           {/* AWS renews public and imported certificates only on its own, or not at all. */}
           {c.type === "PRIVATE" && <RenewButton instance={instance} certificate={c} />}
           <ConfirmButton
@@ -174,15 +189,24 @@ function ValidationNote({
   certificate: AcmCertificateDetails
 }) {
   const publish = usePublishAcmValidationRecords(instance)
+  const zones = useHostedZones(instance)
+  const missing = zones.data
+    ? zonesToCreate(
+        dnsRecords(certificate).flatMap((v) =>
+          v.record ? [{ domain: v.domain, record: v.record }] : [],
+        ),
+        zones.data,
+      )
+    : []
 
   if (certificate.status !== "PENDING_VALIDATION" || dnsRecords(certificate).length === 0) {
     return null
   }
 
-  async function publishRecords() {
+  async function publishRecords(createZones: boolean) {
     try {
-      const zones = await publish.mutateAsync(certificate)
-      toast.success(`Added the validation records to hosted zone ${zones.join(", ")}`)
+      const used = await publish.mutateAsync({ certificate, createZones })
+      toast.success(`Added the validation records to hosted zone ${used.join(", ")}`)
     } catch {
       return // shown in the note
     }
@@ -205,10 +229,14 @@ function ValidationNote({
           size="sm"
           className="w-fit"
           disabled={publish.isPending}
-          onClick={publishRecords}
+          onClick={() => void publishRecords(missing.length > 0)}
         >
           <UploadIcon data-icon="inline-start" />
-          {publish.isPending ? "Adding…" : "Add the records to Route 53"}
+          {publish.isPending
+            ? "Adding…"
+            : missing.length > 0
+              ? `Create zone${missing.length > 1 ? "s" : ""} ${missing.join(", ")} and add the records`
+              : "Add the records to Route 53"}
         </Button>
         {publish.isError && <p className="text-destructive">{errorMessage(publish.error)}</p>}
       </AlertDescription>
@@ -223,12 +251,34 @@ function dateOrDash(iso: string | undefined): string {
 
 function Details({ certificate: c }: { certificate: AcmCertificateDetails }) {
   const rows = [
-    { label: "ARN", value: <span className="font-mono text-xs">{c.arn}</span> },
+    {
+      label: "ARN",
+      value: (
+        <span className="inline-flex items-center gap-1">
+          <span className="font-mono text-xs break-all">{c.arn}</span>
+          <CopyButton text={c.arn} what="certificate's ARN" />
+        </span>
+      ),
+    },
+    {
+      label: "ID",
+      value: (
+        <span className="inline-flex items-center gap-1">
+          <span className="font-mono text-xs">{c.id}</span>
+          <CopyButton text={c.id} what="certificate's ID" />
+        </span>
+      ),
+    },
     { label: "Status", value: <StatusBadge status={c.status} /> },
     { label: "Type", value: typeLabel(c.type) },
     { label: "Domain name", value: c.domain },
     { label: "Additional names", value: c.alternativeNames.join(", ") || "—" },
     { label: "Key algorithm", value: c.keyAlgorithm || "—" },
+    { label: "Subject", value: c.subject ?? "—" },
+    { label: "Signature algorithm", value: c.signatureAlgorithm ?? "—" },
+    { label: "Key usages", value: c.keyUsages.join(", ") || "—" },
+    { label: "Extended key usages", value: c.extendedKeyUsages.join(", ") || "—" },
+    { label: "Export", value: c.exportable ? "Allowed" : "Not allowed" },
     { label: "Issuer", value: c.issuer || "—" },
     { label: "Serial number", value: <span className="font-mono text-xs">{c.serial ?? "—"}</span> },
     { label: "Not before", value: dateOrDash(c.notBefore) },
@@ -256,7 +306,9 @@ function Details({ certificate: c }: { certificate: AcmCertificateDetails }) {
           ) : (
             <ul className="font-mono text-xs">
               {c.inUseBy.map((arn) => (
-                <li key={arn}>{arn}</li>
+                <li key={arn}>
+                  <InUseBy arn={arn} />
+                </li>
               ))}
             </ul>
           )}
@@ -264,6 +316,30 @@ function Details({ certificate: c }: { certificate: AcmCertificateDetails }) {
       </dl>
     </section>
   )
+}
+
+/** One user of the certificate: a link when the app has a page for it. */
+function InUseBy({ arn }: { arn: string }) {
+  const navigate = useNavigate()
+  const link = inUseLink(arn)
+  if (link.kind === "cloudfront") {
+    return (
+      <Button
+        variant="link"
+        className="h-auto px-0 font-mono text-xs"
+        title={arn}
+        onClick={() =>
+          navigate({
+            to: "/cloudfront/distributions/$distribution",
+            params: { distribution: link.distribution },
+          })
+        }
+      >
+        CloudFront distribution {link.distribution}
+      </Button>
+    )
+  }
+  return <span className="break-all">{arn}</span>
 }
 
 /** The CNAME record that proves control of each name the certificate covers. */
@@ -295,9 +371,23 @@ function ValidationRecords({ certificate }: { certificate: AcmCertificateDetails
           {validations.map((v) => (
             <TableRow key={v.domain}>
               <TableCell>{v.domain}</TableCell>
-              <TableCell className="font-mono text-xs">{v.record?.name}</TableCell>
+              <TableCell className="font-mono text-xs">
+                <span className="inline-flex items-center gap-1">
+                  {v.record?.name}
+                  {v.record && (
+                    <CopyButton text={v.record.name} what={`record name for ${v.domain}`} />
+                  )}
+                </span>
+              </TableCell>
               <TableCell>{v.record?.type}</TableCell>
-              <TableCell className="font-mono text-xs">{v.record?.value}</TableCell>
+              <TableCell className="font-mono text-xs">
+                <span className="inline-flex items-center gap-1">
+                  {v.record?.value}
+                  {v.record && (
+                    <CopyButton text={v.record.value} what={`record value for ${v.domain}`} />
+                  )}
+                </span>
+              </TableCell>
               <TableCell>
                 <StatusBadge status={v.status} />
               </TableCell>
@@ -328,12 +418,19 @@ function CertificatePem({
       {pem.isError && <PemError error={pem.error} />}
       {pem.isSuccess && (
         <>
+          <div className="flex items-center gap-1">
+            <h3 className="text-sm font-medium">Certificate (PEM)</h3>
+            <CopyButton text={pem.data.certificate} what="certificate (PEM)" />
+          </div>
           <pre className="overflow-x-auto rounded-md border bg-muted p-3 font-mono text-xs">
             {pem.data.certificate}
           </pre>
           {pem.data.chain && (
             <>
-              <h3 className="text-sm font-medium">Chain</h3>
+              <div className="flex items-center gap-1">
+                <h3 className="text-sm font-medium">Chain</h3>
+                <CopyButton text={pem.data.chain} what="chain (PEM)" />
+              </div>
               <pre className="overflow-x-auto rounded-md border bg-muted p-3 font-mono text-xs">
                 {pem.data.chain}
               </pre>
@@ -345,13 +442,12 @@ function CertificatePem({
   )
 }
 
-/** Why there's no PEM text: the emulator keeps none for the certificates it issues. */
+/** Why there's no PEM text: the instance answers RequestInProgressException until it has one. */
 function PemError({ error }: { error: Error }) {
   if (error instanceof EngineError && error.code === "RequestInProgressException") {
     return (
       <p className="text-sm text-muted-foreground">
-        The emulator keeps no certificate text for the certificates it issues, so there's none to
-        show. AWS returns the certificate and its chain once it's issued.
+        The certificate text isn't ready yet; it appears once the certificate is issued.
       </p>
     )
   }

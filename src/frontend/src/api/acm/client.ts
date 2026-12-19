@@ -1,6 +1,7 @@
 // ACM: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console works with.
 
+import { zonesToCreate } from "@/features/acm/acm-data"
 import { sdkCall } from "../client"
 import { type HostedZone, route53 } from "../route53/client"
 import type { ACM } from "../sdk"
@@ -14,7 +15,7 @@ import {
 } from "./map"
 
 /** The key algorithms the request form offers; RSA_2048 is ACM's default. */
-export const acmKeyAlgorithms = ["RSA_2048", "EC_prime256v1"] as const
+export const acmKeyAlgorithms = ["RSA_2048", "EC_prime256v1", "EC_secp384r1"] as const
 
 export type AcmKeyAlgorithm = (typeof acmKeyAlgorithms)[number]
 
@@ -29,6 +30,7 @@ export type AcmCertificate = {
   type: string
   inUse: boolean
   notAfter?: string
+  keyAlgorithm?: string
 }
 
 /** The DNS record that proves control of one domain name. */
@@ -59,6 +61,12 @@ export type AcmCertificateDetails = AcmCertificate & {
   renewalEligibility: string
   /** The ARNs of the AWS resources that use the certificate. */
   inUseBy: string[]
+  subject?: string
+  signatureAlgorithm?: string
+  keyUsages: string[]
+  extendedKeyUsages: string[]
+  /** Whether its private key can be exported (requested with Export ENABLED). */
+  exportable: boolean
   validations: AcmDomainValidation[]
 }
 
@@ -67,6 +75,8 @@ export type AcmNewCertificate = {
   domain: string
   alternativeNames: string[]
   keyAlgorithm: AcmKeyAlgorithm
+  /** Lets ExportCertificate return the private key later. */
+  exportable: boolean
 }
 
 /** What the import form sends, each part as PEM text. */
@@ -74,7 +84,12 @@ export type AcmImport = {
   certificate: string
   privateKey: string
   chain?: string
+  /** The imported certificate to replace, keeping its ARN. */
+  arn?: string
 }
+
+/** What ExportCertificate returns: the certificate, its chain and the encrypted private key. */
+export type AcmExport = { certificate: string; chain?: string; privateKey: string }
 
 /** A certificate's PEM text and its chain of trust. */
 export type AcmCertificatePem = { certificate: string; chain?: string }
@@ -175,6 +190,7 @@ export const acm = {
         DomainName: request.domain,
         ValidationMethod: "DNS",
         KeyAlgorithm: request.keyAlgorithm,
+        ...(request.exportable ? { Options: { Export: "ENABLED" } } : {}),
         ...(request.alternativeNames.length > 0
           ? { SubjectAlternativeNames: request.alternativeNames }
           : {}),
@@ -193,6 +209,7 @@ export const acm = {
         Certificate: acmPemBase64(pems.certificate),
         PrivateKey: acmPemBase64(pems.privateKey),
         ...(pems.chain ? { CertificateChain: acmPemBase64(pems.chain) } : {}),
+        ...(pems.arn ? { CertificateArn: pems.arn } : {}),
       },
     )
     return acmCertificateId(acmIssuedArn(output.CertificateArn, "the imported certificate"))
@@ -215,6 +232,28 @@ export const acm = {
     return {
       certificate: output.Certificate ?? "",
       chain: output.CertificateChain ?? undefined,
+    }
+  },
+
+  /**
+   * The certificate, its chain and its private key, the key encrypted with the
+   * passphrase; only for a certificate requested with export allowed.
+   */
+  exportCertificate: async (
+    instance: string,
+    arn: string,
+    passphrase: string,
+  ): Promise<AcmExport> => {
+    const output = await sdkCall<ACM.ExportCertificateRequest, ACM.ExportCertificateResponse>(
+      instance,
+      "acm",
+      "ExportCertificate",
+      { CertificateArn: arn, Passphrase: acmPemBase64(passphrase) },
+    )
+    return {
+      certificate: output.Certificate ?? "",
+      chain: output.CertificateChain ?? undefined,
+      privateKey: output.PrivateKey ?? "",
     }
   },
 
@@ -257,8 +296,21 @@ export const acm = {
   publishValidationRecords: async (
     instance: string,
     certificate: AcmCertificateDetails,
+    createZones = false,
   ): Promise<string[]> => {
-    const zones = await route53.listHostedZones(instance)
+    let zones = await route53.listHostedZones(instance)
+    if (createZones) {
+      const missing = zonesToCreate(
+        certificate.validations.flatMap((v) =>
+          v.record ? [{ domain: v.domain, record: v.record }] : [],
+        ),
+        zones,
+      )
+      for (const name of missing) {
+        await route53.createHostedZone(instance, { name, comment: "For ACM validation" })
+      }
+      if (missing.length > 0) zones = await route53.listHostedZones(instance)
+    }
     // A wildcard and its parent name share one record, so each is added once.
     const unique = acmValidationRecords(certificate.validations)
     // Every record finds its zone before any is added, so a missing zone adds nothing.

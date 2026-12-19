@@ -18,7 +18,7 @@ import type {
 type AcmSummaryJson = Jsonified<
   Pick<
     ACM.CertificateSummary,
-    "CertificateArn" | "DomainName" | "Status" | "Type" | "InUse" | "NotAfter"
+    "CertificateArn" | "DomainName" | "Status" | "Type" | "InUse" | "NotAfter" | "KeyAlgorithm"
   >
 >
 
@@ -38,6 +38,7 @@ export function acmCertificate(summary: AcmSummaryJson): AcmCertificate {
     type: summary.Type ?? "",
     inUse: summary.InUse ?? false,
     notAfter: summary.NotAfter ?? undefined,
+    keyAlgorithm: summary.KeyAlgorithm ?? undefined,
   }
 }
 
@@ -74,6 +75,11 @@ export function acmCertificateDetails(c: Jsonified<ACM.CertificateDetail>): AcmC
     failureReason: c.FailureReason || undefined,
     renewalEligibility: c.RenewalEligibility ?? "",
     inUseBy: c.InUseBy ?? [],
+    subject: c.Subject ?? undefined,
+    signatureAlgorithm: c.SignatureAlgorithm ?? undefined,
+    keyUsages: (c.KeyUsages ?? []).map((u) => u.Name ?? "").filter((n) => n !== ""),
+    extendedKeyUsages: (c.ExtendedKeyUsages ?? []).map((u) => u.Name ?? "").filter((n) => n !== ""),
+    exportable: c.Options?.Export === "ENABLED",
     validations: (c.DomainValidationOptions ?? []).map(acmDomainValidation),
   }
 }

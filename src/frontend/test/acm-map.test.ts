@@ -38,6 +38,7 @@ test("a list entry keeps its domain, status, type and expiry", () => {
     type: "AMAZON_ISSUED",
     inUse: true,
     notAfter: "2027-12-17T00:00:00.000Z",
+    keyAlgorithm: undefined,
   })
 })
 
@@ -50,6 +51,7 @@ test("a list entry missing its optional members maps to empty values", () => {
     type: "",
     inUse: false,
     notAfter: undefined,
+    keyAlgorithm: undefined,
   })
 })
 
@@ -99,6 +101,11 @@ test("a described certificate is in use when it names resources, with its valida
     failureReason: undefined,
     renewalEligibility: "INELIGIBLE",
     inUseBy: ["arn:aws:elasticloadbalancing:us-east-1:000000000000:loadbalancer/app/web/1"],
+    subject: undefined,
+    signatureAlgorithm: undefined,
+    keyUsages: [],
+    extendedKeyUsages: [],
+    exportable: false,
     validations: [
       {
         domain: "example.com",
@@ -157,4 +164,20 @@ test("a record's zone is the longest public zone that answers for it", () => {
   assert.equal(acmZoneForRecord(zones, "_a1b2.API.dev.example.com.")?.name, "dev.example.com.")
   assert.equal(acmZoneForRecord(zones, "_a1b2.example.com")?.name, "example.com.")
   assert.equal(acmZoneForRecord(zones, "_a1b2.example.org."), undefined)
+})
+
+test("a described certificate's subject, signature, usages and export option", () => {
+  const details = acmCertificateDetails({
+    CertificateArn: "arn:aws:acm:us-east-1:000000000000:certificate/abc",
+    Subject: "CN=www.example.com",
+    SignatureAlgorithm: "SHA256WITHECDSA",
+    KeyUsages: [{ Name: "DIGITAL_SIGNATURE" }, { Name: "KEY_ENCIPHERMENT" }],
+    ExtendedKeyUsages: [{ Name: "TLS_WEB_SERVER_AUTHENTICATION", OID: "1.3.6.1.5.5.7.3.1" }],
+    Options: { Export: "ENABLED" },
+  })
+  assert.equal(details.subject, "CN=www.example.com")
+  assert.equal(details.signatureAlgorithm, "SHA256WITHECDSA")
+  assert.deepEqual(details.keyUsages, ["DIGITAL_SIGNATURE", "KEY_ENCIPHERMENT"])
+  assert.deepEqual(details.extendedKeyUsages, ["TLS_WEB_SERVER_AUTHENTICATION"])
+  assert.equal(details.exportable, true)
 })

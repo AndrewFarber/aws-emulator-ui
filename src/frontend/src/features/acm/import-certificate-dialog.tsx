@@ -17,13 +17,19 @@ import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
 
-/** Imports a certificate made elsewhere, with its private key and optional chain, as PEM. */
+/**
+ * Imports a certificate made elsewhere, with its private key and optional
+ * chain, as PEM; or, given reimportArn, replaces that imported certificate,
+ * keeping its ARN (to test a new expiry).
+ */
 export function ImportCertificateDialog({
   instance,
   onImported,
+  reimportArn,
 }: {
   instance: string
   onImported: (id: string) => void
+  reimportArn?: string
 }) {
   const [open, setOpen] = useState(false)
   const [certificate, setCertificate] = useState("")
@@ -52,11 +58,12 @@ export function ImportCertificateDialog({
         certificate,
         privateKey,
         chain: chain.trim() || undefined,
+        arn: reimportArn,
       })
     } catch {
       return // shown under the form
     }
-    toast.success("Imported the certificate")
+    toast.success(reimportArn ? "Reimported the certificate" : "Imported the certificate")
     onOpenChange(false)
     onImported(id)
   }
@@ -65,12 +72,14 @@ export function ImportCertificateDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger render={<Button variant="outline" />}>
         <UploadIcon data-icon="inline-start" />
-        Import certificate
+        {reimportArn ? "Reimport" : "Import certificate"}
       </DialogTrigger>
       <DialogContent>
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
-            <DialogTitle>Import certificate</DialogTitle>
+            <DialogTitle>
+              {reimportArn ? "Reimport the certificate" : "Import certificate"}
+            </DialogTitle>
             <DialogDescription>
               Paste each part as PEM text. In {instance} only; nothing reaches real AWS.
             </DialogDescription>

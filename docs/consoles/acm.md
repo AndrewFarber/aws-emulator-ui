@@ -1,6 +1,6 @@
 # ACM console (`acm`)
 
-Status: plan
+Status: done (iteration 2)
 Release: 1.0.1296 · Category: Security, Identity, & Compliance · Custom console: Certificates
 (`/acm`: domain, status, type, in use, not after; request a DNS-validated certificate, import
 one, delete one) and a certificate's page (`/acm/$certificate`: details, DNS validation with
@@ -285,7 +285,30 @@ Ideas ranked for a person running the emulator locally:
 
 ### Probe
 
-Not run yet: this session couldn't download the release (2026-12-18). Run it before the plan.
+Run 2026-12-19 on 1.0.1296 (the script below). Results:
+
+- **DNS validation works end to end:** with a public hosted zone for the names, the records are
+  there at once; once the CNAMEs are in the zone the certificate is `ISSUED` in about 3 seconds.
+  The wildcard and its apex share one record. ListCertificates leaves EC certificates out unless
+  `keyTypes` asks for them, as AWS documents.
+- **Names with no zone:** under `example.com` the request goes `FAILED` with
+  `ADDITIONAL_VERIFICATION_REQUIRED`; elsewhere it stays `PENDING_VALIDATION`.
+- **Issued details** are full: subject, serial, `SHA256WITHECDSA`, key usages, extended key usages,
+  not before and after (13 months), issuer "Amazon".
+- **GetCertificate** returns the PEM and chain. **ExportCertificate** with a passphrase returns
+  an encrypted private key whose public half matches the certificate (openssl), and is refused
+  for a certificate requested without `Export`.
+- **ImportCertificate** works, and reimporting over the same ARN with a new expiry too; a
+  mismatched key is refused. RenewCertificate is refused for imported and public certificates.
+- **A private certificate from ACM PCA** couldn't be had: the probe's CA certificate import was
+  refused (`ImportCertificateAuthorityCertificate`), so the request stayed `FAILED`.
+- **Tags** go through AddTagsToCertificate and ListTagsForCertificate; the generic TagResource
+  pair refuses certificates. UpdateCertificateOptions, SearchCertificates and the account's
+  expiry events work.
+- **In use:** an API Gateway v2 custom domain on a certificate shows in `InUseBy`, and delete
+  fails with `ResourceInUseException`. RevokeCertificate needs an exportable certificate.
+- **CloudFormation** writes the validation CNAME itself (`DomainValidationOptions` with a zone),
+  and the certificate is `ISSUED`.
 
 What the probe should look for, from the model and AWS's docs:
 
@@ -587,34 +610,88 @@ rm -rf "$tmp"
 
 ## Plan
 
-Waiting on Andrew's sign-off of the research.
-
 ### Operations
 
-<The operations the console calls, by tier, each with the page that calls it. Out of scope,
-each with why.>
+- **Core:** ListCertificates (with every key type), DescribeCertificate, RequestCertificate,
+  DeleteCertificate (Certificates); GetCertificate, Route 53's ListHostedZones and
+  ChangeResourceRecordSets (a certificate's page, as now).
+- **Common:** ExportCertificate (a certificate's page), ImportCertificate (reimport over an
+  imported certificate), AddTagsToCertificate, RemoveTagsFromCertificate,
+  ListTagsForCertificate (as now), Route 53's CreateHostedZone (validation with no zone).
+- **Left out:** RenewCertificate for private certificates (PCA didn't issue in the probe),
+  RevokeCertificate, ResendValidationEmail, UpdateCertificateOptions, account configuration
+  (rare locally). They stay in the generic console.
 
 ### Workflows
 
-<Each as: the person wants to <goal>: <steps> (<operations>), on <page>.>
+- Copy what a stack or app needs: the ARN on every row and the page, the ID, each validation
+  record's name and value, the PEM and chain.
+- Get a requested certificate issued: "Add the records to Route 53"; when no public zone
+  answers a name, offer to create the zone for its parent domain first, then add them; link to
+  the zone. The page polls while `PENDING_VALIDATION` (as now).
+- Take the material out: request with "Allow export"; Export with a passphrase shows the
+  certificate, chain and encrypted key, each with copy, and the openssl line that decrypts the
+  key.
+- Test a new expiry: reimport over an imported certificate (same ARN).
+- Find and reset: filter by domain and status; pick several and delete; delete every failed or
+  timed-out request at once. Columns add key algorithm and expiry.
+- See where a certificate is used: In use by as links to the CloudFront distribution or API
+  Gateway domain on the instance.
+- Read what AWS shows: subject, serial, signature algorithm, key usages and extended key usages.
 
 ### Layouts
 
-<2 to 5 options. Each: its pages and routes, the left panel's page labels, an ASCII sketch of
-the main page, which workflows it serves well and badly, the existing console it resembles,
-and its rough size. Mark the recommended one.>
+A. **Keep the list and the certificate's page, extended (recommended).** `/acm` and
+   `/acm/$certificate` stay (one page in the left panel, so they are siblings already). The
+   list gains a filter, checkboxes and Delete failed; the page gains copy buttons, Export,
+   Reimport, the zone offer, links and the extra details.
+
+```
+ACM / www.example.com  ISSUED                       [Export] [Delete]
+arn:aws:acm:…:certificate/2e7b… [copy]
+Details: subject CN=www.example.com · ECDSA P-256 · SHA256WITHECDSA · not after 2028-01-18
+In use by: api.example.com (API Gateway) →
+Validation: _x1.example.com CNAME _y1.acm-validations.aws [copy][copy]  [Add the records to Route 53]
+Certificate (PEM) [copy] · Chain [copy]
+```
+
+B. **Tabs on the certificate's page** (Details, Validation, Material, Tags). Tidier, but
+   validation and the material are the two things people come for, and tabs hide one behind
+   the other.
 
 ### Decision
 
-<The layout chosen, any changes asked for, and the date. New terms or rules the ontology
-needed, and whether they were approved. The `@aws-sdk/client-*` package, and whether adding
-it was approved.>
+Layout A, Claude's call (delegated by Andrew, 2026-12-19). Generating a throwaway self-signed
+certificate (idea 7) needs X.509 code in the renderer or the engine, a new engine method or a
+dependency: left out, to ask Andrew first. No new term; `@aws-sdk/client-acm` was already a
+dev dependency.
 
 ## Build
 
-<Files added and changed, the smoke test's step, the checks run and their results, and what's
-left for the next iteration.>
+Built 2026-12-19, layout A.
+
+- `features/acm/acm-data.ts`: the list's filter, leftover requests (failed, timed out), what an
+  "in use by" ARN links to (a CloudFront distribution), and the hosted zones validation still
+  needs (one per validated domain with no public zone).
+- `api/acm/client.ts`: key algorithm in the list; subject, signature algorithm, key usages,
+  extended key usages and the export option in the details; EC_secp384r1 and "Allow export" on
+  request; ExportCertificate with a passphrase; reimport over an imported certificate; creating
+  the missing zones before adding validation records.
+- `certificate-page.tsx`: copy buttons (ARN, ID, each record's name and value, the PEM and chain),
+  the new details, In use by as links, "Create zone … and add the records" when a name has no
+  zone, Export (`export-dialog.tsx`: certificate, chain, encrypted key, the openssl line) and
+  Reimport (`import-certificate-dialog.tsx` with the ARN). The PEM note no longer says the
+  release keeps no text (the probe shows it does).
+- `certificates-page.tsx`: filter by domain and status, checkboxes and Delete selected, Delete
+  failed and timed out, the key algorithm column, copy ARN.
+- Tests: `test/acm-data.test.ts`, `test/acm-map.test.ts`. Smoke: request with Allow export, add
+  the records, issued, Export shows an encrypted key.
+
+Left for the next iteration:
+
+- A throwaway self-signed certificate to import (needs X.509 code: ask first).
+- Private certificates from ACM PCA, once the release issues them; API Gateway domains as links.
 
 ## Iterations
 
-<One line per pass after the first: date, what changed, why.>
+- 2026-12-19: iteration 2 (layout A), after the probe. Claude's call (review delegated).
