@@ -3,11 +3,11 @@
 // CA and its region), so the pasted shell calls this instance, not AWS.
 // Plain functions, no React, so `just test-web` tests them under plain Node.
 
-/** The keys of temporary credentials. */
+/** The keys of credentials: temporary ones have a session token, an IAM user's access key none. */
 export type CredentialKeys = {
   accessKeyId: string
   secretAccessKey: string
-  sessionToken: string
+  sessionToken?: string
 }
 
 /** Where the credentials are used: the instance's endpoint, its CA file and region. */
@@ -23,7 +23,7 @@ export function exportLines(keys: CredentialKeys, target: CredentialsTarget): st
   const lines = [
     `export AWS_ACCESS_KEY_ID=${keys.accessKeyId}`,
     `export AWS_SECRET_ACCESS_KEY=${keys.secretAccessKey}`,
-    `export AWS_SESSION_TOKEN=${keys.sessionToken}`,
+    ...(keys.sessionToken ? [`export AWS_SESSION_TOKEN=${keys.sessionToken}`] : []),
     `export AWS_ENDPOINT_URL=${target.endpoint}`,
     `export AWS_REGION=${target.region}`,
   ]
@@ -45,7 +45,7 @@ export function profileBlock(
     `[${profile}]`,
     `aws_access_key_id = ${keys.accessKeyId}`,
     `aws_secret_access_key = ${keys.secretAccessKey}`,
-    `aws_session_token = ${keys.sessionToken}`,
+    ...(keys.sessionToken ? [`aws_session_token = ${keys.sessionToken}`] : []),
   ]
   const config = [
     "# ~/.aws/config",

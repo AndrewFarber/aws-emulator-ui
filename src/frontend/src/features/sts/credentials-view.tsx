@@ -42,7 +42,7 @@ export function forgetSecrets(credentials: HeldCredentials): HeldCredentials {
 const defaultRegion = "us-east-1"
 
 /** Where pasted credentials should call: the chosen instance, with its CA. */
-function useCredentialsTarget(): CredentialsTarget | undefined {
+export function useCredentialsTarget(): CredentialsTarget | undefined {
   const { current } = useInstanceChoice()
   if (!current?.endpoint) return undefined
   return {

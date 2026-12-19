@@ -13,6 +13,7 @@ import { isServiceLinked } from "./arns"
 import { AttachedPolicies } from "./attached-policies"
 import { cleanups, DeleteWithCleanupButton } from "./delete-with-cleanup-button"
 import { DetailsList } from "./details-list"
+import { EffectivePermissions } from "./effective-permissions"
 import { InlinePolicies } from "./inline-policies"
 import { PolicySimulator } from "./policy-simulator"
 import { TrustPolicy } from "./trust-policy"
@@ -115,6 +116,7 @@ function RoleView({
         ]}
       />
       <TrustPolicy instance={instance} role={r.name} trustPolicy={r.trustPolicy} />
+      <EffectivePermissions instance={instance} principal={principal} />
       <AttachedPolicies instance={instance} principal={principal} />
       <InlinePolicies instance={instance} principal={principal} />
       <PolicySimulator instance={instance} principalArn={r.arn} />

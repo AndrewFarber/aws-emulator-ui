@@ -9,6 +9,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
+import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
 import {
@@ -20,6 +21,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { errorMessage, formatDate } from "@/lib/format"
+import { nameMatches } from "./arns"
 import { CreatePolicyDialog } from "./create-policy-dialog"
 import { cleanups, DeleteWithCleanupButton } from "./delete-with-cleanup-button"
 
@@ -28,6 +30,7 @@ export function PoliciesPage() {
   const instance = useHealthyInstance()
   const navigate = useNavigate()
   const [includeAwsManaged, setIncludeAwsManaged] = useState(false)
+  const [filter, setFilter] = useState("")
   const openPolicy = (policy: string) =>
     navigate({ to: "/iam/policies/$policy", params: { policy } })
 
@@ -47,12 +50,21 @@ export function PoliciesPage() {
           onCheckedChange={setIncludeAwsManaged}
         />
         <span>Include AWS managed policies</span>
+        <Input
+          aria-label="Filter policies"
+          type="search"
+          className="ml-auto max-w-xs"
+          placeholder="Filter by name"
+          value={filter}
+          onValueChange={(next) => setFilter(next)}
+        />
       </div>
       {/* With no healthy instance, the alert above the page says why. */}
       {instance && (
         <PolicyTable
           instance={instance}
           includeAwsManaged={includeAwsManaged}
+          filter={filter}
           onOpen={openPolicy}
         />
       )}
@@ -63,10 +75,12 @@ export function PoliciesPage() {
 function PolicyTable({
   instance,
   includeAwsManaged,
+  filter,
   onOpen,
 }: {
   instance: string
   includeAwsManaged: boolean
+  filter: string
   onOpen: (policy: string) => void
 }) {
   const policies = useIamPolicies(instance, includeAwsManaged)
@@ -101,6 +115,12 @@ function PolicyTable({
       </Empty>
     )
   }
+  const shown = policies.data.filter((p) => nameMatches(p.name, filter))
+  if (shown.length === 0) {
+    return (
+      <p className="text-sm text-muted-foreground">No policy&apos;s name contains “{filter}”.</p>
+    )
+  }
   return (
     <Table aria-label="Policies">
       <TableHeader>
@@ -115,7 +135,7 @@ function PolicyTable({
         </TableRow>
       </TableHeader>
       <TableBody>
-        {policies.data.map((p) => (
+        {shown.map((p) => (
           <TableRow key={p.arn}>
             <TableCell>
               <div className="flex flex-wrap items-center gap-2">

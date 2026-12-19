@@ -1,6 +1,7 @@
 // IAM: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console works with.
 
+import type { SourcedPolicy } from "@/features/iam/permissions"
 import { sdkCall } from "../client"
 import type { IAM, Jsonified } from "../sdk"
 import {
@@ -143,6 +144,19 @@ async function listPoliciesInScope(instance: string, scope: "Local" | "AWS") {
   )
   const policies = pages.flatMap((page) => page.Policies ?? [])
   return policies.map(toIamPolicy).sort((a, b) => a.name.localeCompare(b.name))
+}
+
+/** A managed policy's default version's document, as readable JSON. */
+async function managedPolicyDocument(instance: string, arn: string): Promise<string> {
+  const output = await sdkCall<IAM.GetPolicyRequest, IAM.GetPolicyResponse>(
+    instance,
+    "iam",
+    "GetPolicy",
+    { PolicyArn: arn },
+  )
+  const version = output.Policy?.DefaultVersionId
+  if (!version) throw new Error(`IAM returned no default version for ${arn}`)
+  return iam.getPolicyDocument(instance, arn, version)
 }
 
 /** The user GetUser returned; a missing one is an error. */
@@ -517,6 +531,59 @@ export const iam = {
       PolicyName: policy,
     })
     return readablePolicyDocument(output.PolicyDocument ?? "")
+  },
+
+  /**
+   * Every policy that applies to a user or role, with its document: its inline
+   * policies, its attached managed policies (their default versions), and for
+   * a user, each of its groups' inline and attached policies.
+   */
+  effectivePolicies: async (
+    instance: string,
+    principal: IamPrincipal,
+  ): Promise<SourcedPolicy[]> => {
+    const policies: SourcedPolicy[] = []
+    for (const name of await iam.listInlinePolicies(instance, principal)) {
+      const document = await iam.getInlinePolicy(instance, principal, name)
+      policies.push({ source: { kind: "inline", policy: name }, document })
+    }
+    for (const attached of await iam.listAttachedPolicies(instance, principal)) {
+      const document = await managedPolicyDocument(instance, attached.arn)
+      policies.push({
+        source: { kind: "managed", policy: attached.name, arn: attached.arn },
+        document,
+      })
+    }
+    if (principal.type !== "user") return policies
+    for (const group of await iam.listGroupsForUser(instance, principal.name)) {
+      const inlinePages = await readIamPages<
+        IAM.ListGroupPoliciesRequest,
+        IAM.ListGroupPoliciesResponse
+      >(instance, "ListGroupPolicies", { GroupName: group })
+      for (const name of inlinePages.flatMap((page) => page.PolicyNames ?? [])) {
+        const output = await sdkCall<IAM.GetGroupPolicyRequest, IAM.GetGroupPolicyResponse>(
+          instance,
+          "iam",
+          "GetGroupPolicy",
+          { GroupName: group, PolicyName: name },
+        )
+        const document = readablePolicyDocument(output.PolicyDocument ?? "")
+        policies.push({ source: { kind: "inline", policy: name, group }, document })
+      }
+      const attachedPages = await readIamPages<
+        IAM.ListAttachedGroupPoliciesRequest,
+        IAM.ListAttachedGroupPoliciesResponse
+      >(instance, "ListAttachedGroupPolicies", { GroupName: group })
+      for (const attached of attachedPages.flatMap((page) => page.AttachedPolicies ?? [])) {
+        const arn = attached.PolicyArn ?? ""
+        const document = await managedPolicyDocument(instance, arn)
+        policies.push({
+          source: { kind: "managed", policy: attached.PolicyName ?? arn, arn, group },
+          document,
+        })
+      }
+    }
+    return policies
   },
 
   /** Creates or replaces an inline policy. */

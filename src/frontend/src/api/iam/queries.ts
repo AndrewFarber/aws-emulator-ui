@@ -117,6 +117,14 @@ export function useAttachedPolicies(instance: string, principal: IamPrincipal) {
   })
 }
 
+/** Every policy that applies to a user or role, with its document. */
+export function useEffectivePolicies(instance: string, principal: IamPrincipal) {
+  return useQuery({
+    queryKey: [...iamKeys.all(instance), "effective", principal.type, principal.name],
+    queryFn: () => iam.effectivePolicies(instance, principal),
+  })
+}
+
 export function useInlinePolicies(instance: string, principal: IamPrincipal) {
   return useQuery({
     queryKey: iamKeys.inline(instance, principal),

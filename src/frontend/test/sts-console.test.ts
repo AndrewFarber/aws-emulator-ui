@@ -171,3 +171,11 @@ describe("credentials to paste", () => {
     assert.equal(profileName(""), "slipwork")
   })
 })
+
+test("an IAM user's access key: no session token line or entry", () => {
+  const keys = { accessKeyId: "AKIAEXAMPLE", secretAccessKey: "secret" }
+  const target = { endpoint: "https://127.0.0.1:4566", region: "us-east-1" }
+  assert.doesNotMatch(exportLines(keys, target), /AWS_SESSION_TOKEN/)
+  assert.doesNotMatch(profileBlock(keys, target, "app"), /aws_session_token/)
+  assert.match(exportLines(keys, target), /^export AWS_ACCESS_KEY_ID=AKIAEXAMPLE$/m)
+})

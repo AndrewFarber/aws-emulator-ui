@@ -1,5 +1,6 @@
 import { useNavigate } from "@tanstack/react-router"
 import { ShieldIcon } from "lucide-react"
+import { useState } from "react"
 
 import { useDeleteRole, useRoles } from "@/api/iam/queries"
 import { useHealthyInstance } from "@/components/instance-provider"
@@ -8,6 +9,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
+import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
@@ -18,7 +20,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { errorMessage, formatDate } from "@/lib/format"
-import { isServiceLinked } from "./arns"
+import { isServiceLinked, nameMatches } from "./arns"
 import { CreateRoleDialog } from "./create-role-dialog"
 import { cleanups, DeleteWithCleanupButton } from "./delete-with-cleanup-button"
 
@@ -27,6 +29,7 @@ export function RolesPage() {
   const instance = useHealthyInstance()
   const navigate = useNavigate()
   const openRole = (role: string) => navigate({ to: "/iam/roles/$role", params: { role } })
+  const [filter, setFilter] = useState("")
 
   return (
     <section className="flex flex-col gap-4" aria-labelledby="roles-title">
@@ -38,12 +41,28 @@ export function RolesPage() {
         {instance && <CreateRoleDialog instance={instance} onCreated={openRole} />}
       </div>
       {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <RoleTable instance={instance} onOpen={openRole} />}
+      <Input
+        aria-label="Filter roles"
+        type="search"
+        className="max-w-xs"
+        placeholder="Filter by name"
+        value={filter}
+        onValueChange={(next) => setFilter(next)}
+      />
+      {instance && <RoleTable instance={instance} filter={filter} onOpen={openRole} />}
     </section>
   )
 }
 
-function RoleTable({ instance, onOpen }: { instance: string; onOpen: (role: string) => void }) {
+function RoleTable({
+  instance,
+  filter,
+  onOpen,
+}: {
+  instance: string
+  filter: string
+  onOpen: (role: string) => void
+}) {
   const roles = useRoles(instance)
   const remove = useDeleteRole(instance)
 
@@ -76,6 +95,10 @@ function RoleTable({ instance, onOpen }: { instance: string; onOpen: (role: stri
       </Empty>
     )
   }
+  const shown = roles.data.filter((r) => nameMatches(r.name, filter))
+  if (shown.length === 0) {
+    return <p className="text-sm text-muted-foreground">No role&apos;s name contains “{filter}”.</p>
+  }
   return (
     <Table aria-label="Roles">
       <TableHeader>
@@ -90,7 +113,7 @@ function RoleTable({ instance, onOpen }: { instance: string; onOpen: (role: stri
         </TableRow>
       </TableHeader>
       <TableBody>
-        {roles.data.map((r) => (
+        {shown.map((r) => (
           <TableRow key={r.arn}>
             <TableCell>
               <div className="flex flex-wrap items-center gap-2">

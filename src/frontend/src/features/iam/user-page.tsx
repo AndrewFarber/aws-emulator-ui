@@ -11,6 +11,7 @@ import { AccessKeys } from "./access-keys"
 import { AttachedPolicies } from "./attached-policies"
 import { cleanups, DeleteWithCleanupButton } from "./delete-with-cleanup-button"
 import { DetailsList } from "./details-list"
+import { EffectivePermissions } from "./effective-permissions"
 import { InlinePolicies } from "./inline-policies"
 import { PolicySimulator } from "./policy-simulator"
 
@@ -99,6 +100,7 @@ function UserView({
       <AttachedPolicies instance={instance} principal={principal} />
       <InlinePolicies instance={instance} principal={principal} />
       <Groups instance={instance} user={u.name} />
+      <EffectivePermissions instance={instance} principal={principal} />
       <PolicySimulator instance={instance} principalArn={u.arn} />
     </div>
   )

@@ -1211,7 +1211,7 @@ assert.match(bind, /^api\.smoke\.example\.com\. 60 IN A 192\.0\.2\.2$/m)
 await shot("16-route53")
 
 console.log(
-  "IAM: create a policy, a user with an access key and the policy, simulate; create a role",
+  "IAM: a policy, a user with a key ready to paste and the policy, its effective permissions; a role",
 )
 await mainNav.getByRole("button", { name: "IAM", exact: true }).click()
 await window.getByRole("heading", { name: "IAM users" }).waitFor()
@@ -1228,6 +1228,10 @@ await window.getByRole("dialog").getByRole("button", { name: "Create", exact: tr
 await window.getByRole("heading", { name: "smoke-user", exact: true }).waitFor()
 await window.getByRole("button", { name: "Create access key" }).click()
 await window.getByRole("dialog", { name: "Access key created" }).waitFor()
+await window
+  .getByRole("dialog")
+  .getByRole("button", { name: "Copy the environment variables" })
+  .waitFor()
 await window.getByRole("button", { name: "Done" }).click()
 await window.getByRole("button", { name: /^Delete access key / }).waitFor()
 await window.getByRole("button", { name: "Attach policy" }).click()
@@ -1237,6 +1241,10 @@ await window
   .getByRole("button", { name: "smoke-policy", exact: true })
   .waitFor()
 await window.keyboard.press("Escape")
+// The starter policy's statement, with the policy it comes from.
+const effective = window.getByRole("table", { name: "Effective permissions" })
+await effective.getByRole("cell", { name: "s3:GetObject" }).waitFor()
+await effective.getByRole("link", { name: "smoke-policy" }).waitFor()
 await window.getByRole("button", { name: "Simulate" }).click()
 await window
   .getByRole("table", { name: "Simulation results" })

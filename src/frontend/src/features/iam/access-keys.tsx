@@ -9,6 +9,7 @@ import {
   useUpdateAccessKey,
 } from "@/api/iam/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
+import { CopyButton } from "@/components/copy-button"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -33,6 +34,8 @@ import {
 } from "@/components/ui/table"
 import { toast } from "@/components/ui/toast"
 import { errorMessage, formatDate } from "@/lib/format"
+import { exportLines, profileBlock, profileName } from "../sts/credentials"
+import { useCredentialsTarget } from "../sts/credentials-view"
 
 /** A user's access keys: create one (its secret shown once), turn one on or off, delete one. */
 export function AccessKeys({ instance, user }: { instance: string; user: string }) {
@@ -152,6 +155,7 @@ function StatusButton({
  */
 function CreateAccessKeyButton({ instance, user }: { instance: string; user: string }) {
   const create = useCreateAccessKey(instance, user)
+  const target = useCredentialsTarget()
   const [created, setCreated] = useState<NewAccessKey | undefined>(undefined)
 
   async function onCreate() {
@@ -208,6 +212,35 @@ function CreateAccessKeyButton({ instance, user }: { instance: string; user: str
                   onFocus={(e) => e.currentTarget.select()}
                 />
               </Field>
+              {target && (
+                <div className="flex flex-wrap items-center gap-3 text-sm">
+                  <span className="inline-flex items-center gap-1">
+                    Environment variables
+                    <CopyButton
+                      text={exportLines(
+                        { accessKeyId: created.id, secretAccessKey: created.secret },
+                        target,
+                      )}
+                      what="environment variables"
+                    />
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    Profile {profileName(user)}
+                    <CopyButton
+                      text={profileBlock(
+                        { accessKeyId: created.id, secretAccessKey: created.secret },
+                        target,
+                        profileName(user),
+                      )}
+                      what="profile"
+                    />
+                  </span>
+                </div>
+              )}
+              <p className="text-xs text-muted-foreground">
+                Both point at this instance (its endpoint and CA). The emulator enforces this
+                user&apos;s policies: with none, every call is refused.
+              </p>
             </div>
           )}
           <DialogFooter>

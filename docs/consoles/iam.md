@@ -1,6 +1,6 @@
 # IAM console (`iam`)
 
-Status: plan
+Status: done (iteration 2)
 Release: 1.0.1296 · Category: Security, Identity, & Compliance · Custom console: Users
 (`/iam/users`) and a user (`/iam/users/$user`), Roles (`/iam/roles`) and a role
 (`/iam/roles/$role`), Policies (`/iam/policies`) and a policy (`/iam/policies/$policy`)
@@ -333,7 +333,23 @@ Ideas ranked for a person running the emulator locally:
 
 ### Probe
 
-Not run yet: this session couldn't download the release (2026-12-18). Run it before the plan.
+Run 2026-12-19 on 1.0.1296 (the script below). Results:
+
+- **The emulator enforces identity policies.** A new user's key with no policy is refused
+  (`AccessDenied` on ListBuckets); attaching a policy allows the call; an Inactive key is
+  `InvalidClientTokenId`. GetAccessKeyLastUsed fills date, service and region at once.
+- **409 AWS managed policies** ship, AWSLambdaBasicExecutionRole among them, so the CDK's roles
+  attach as on AWS.
+- Validation as AWS: `MalformedPolicyDocument`, `EntityAlreadyExists` (names unique regardless
+  of case), five policy versions at most (`LimitExceeded`), the default version can't be deleted
+  (`DeleteConflict`), two access keys per user.
+- Groups: inline and attached policies; a user's simulation counts its groups' policies.
+- **SimulatePrincipalPolicy** gives allowed, explicitDeny and implicitDeny with the matched
+  statements (`SourcePolicyId` such as `group_<group>_<policy>`, and positions);
+  GetContextKeysForPrincipalPolicy lists `aws:RequestedRegion`; SimulateCustomPolicy works.
+- GetRole has MaxSessionDuration, Tags and RoleLastUsed; ListRoles leaves Tags out, as AWS.
+- Permissions boundaries, instance profiles, ListEntitiesForPolicy and
+  GetAccountAuthorizationDetails work; the credential report stays `ReportInProgress`.
 
 What the probe should look for, from the model and AWS's docs:
 
@@ -608,34 +624,56 @@ rm -rf "$tmp"
 
 ## Plan
 
-Waiting on Andrew's sign-off of the research.
-
 ### Operations
 
-<The operations the console calls, by tier, each with the page that calls it. Out of scope,
-each with why.>
+- **Core:** as now (users, roles, policies, versions, access keys, attach and inline, the
+  simulator).
+- **Common:** ListGroupPolicies, GetGroupPolicy, ListAttachedGroupPolicies and GetPolicy, read
+  to list a principal's effective permissions.
+- **Left out:** a Groups page (create, members, policies), tags and permissions boundaries,
+  OIDC providers, the credential report (never ready in this release), a policy built from
+  CloudTrail's history. Next iteration.
 
 ### Workflows
 
-<Each as: the person wants to <goal>: <steps> (<operations>), on <page>.>
+- See what a role or user may do: every statement from its inline and managed policies (and
+  a user's groups'), denies first, each naming its policy, on the role's or user's page.
+- Use a new access key at once: copy it as environment variables or as a profile pointed at
+  this instance (its endpoint and CA), from the dialog that shows the secret once.
+- Find a role or policy by name among the CDK's long names and AWS's 409 managed policies.
 
 ### Layouts
 
-<2 to 5 options. Each: its pages and routes, the left panel's page labels, an ASCII sketch of
-the main page, which workflows it serves well and badly, the existing console it resembles,
-and its rough size. Mark the recommended one.>
+A. **The existing pages, extended (recommended).** An Effective permissions section on the role
+   and user pages; the key dialog gains copy as environment variables and as a profile; Roles
+   and Policies gain a name filter.
+
+B. **An Access page per principal** (AWS's "Access Advisor" style tab set). More routes and
+   tabs for what one section shows.
 
 ### Decision
 
-<The layout chosen, any changes asked for, and the date. New terms or rules the ontology
-needed, and whether they were approved. The `@aws-sdk/client-*` package, and whether adding
-it was approved.>
+Layout A, Claude's call (delegated by Andrew, 2026-12-19). No new term; `@aws-sdk/client-iam`
+was already a dev dependency. The secret stays in the dialog's state only, as before; the copy
+buttons write it to the clipboard only when pressed.
 
 ## Build
 
-<Files added and changed, the smoke test's step, the checks run and their results, and what's
-left for the next iteration.>
+Built 2026-12-19, layout A.
+
+- `features/iam/permissions.ts`: statements flattened from documents (Action or NotAction,
+  Resource or NotResource, Condition), denies first, each with its source.
+  `effective-permissions.tsx` on the role and user pages; `iam.effectivePolicies` reads every
+  policy, a user's groups' included.
+- `access-keys.tsx`: the new key copied as environment variables or a profile, through STS's
+  `credentials.ts` (the session token now optional) and `useCredentialsTarget`.
+- `arns.ts`: `nameMatches`, the Roles and Policies filters.
+- Tests: `test/iam-permissions.test.ts`, a no-token case in `test/sts-console.test.ts`. Smoke:
+  the copy button in the key dialog; the starter policy's statement in Effective permissions.
+
+Left for the next iteration: a Groups page; the simulator's matched statements highlighted and
+context keys listed; tags, boundaries and descriptions; access key last used; OIDC providers.
 
 ## Iterations
 
-<One line per pass after the first: date, what changed, why.>
+- 2026-12-19: iteration 2 (layout A), after the probe. Claude's call (review delegated).
