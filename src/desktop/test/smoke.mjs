@@ -1087,7 +1087,7 @@ await receivedList
   .first()
   .waitFor()
 
-console.log("CloudWatch: put a datapoint, see the metric listed")
+console.log("CloudWatch: put a datapoint, see the metric listed, its alarm, the alarm counts")
 await mainNav.getByRole("button", { name: "CloudWatch", exact: true }).click()
 await mainNav.getByRole("button", { name: "Metrics", exact: true }).click()
 await window.getByRole("heading", { name: "CloudWatch metrics" }).waitFor()
@@ -1102,7 +1102,13 @@ await window
   .getByRole("button", { name: "Load" })
   .first()
   .waitFor()
+// Putting the datapoint charted its metric, which names the alarm watching it.
+await window.getByText("Alarms on this metric:").waitFor()
 await shot("19-cloudwatch-metrics")
+await window.getByRole("button", { name: /smoke-alarm/ }).click()
+await window.getByRole("heading", { name: "smoke-alarm", exact: true }).waitFor()
+await mainNav.getByRole("button", { name: "Alarms", exact: true }).click()
+await window.getByRole("button", { name: /^All \(1\)$/ }).waitFor()
 
 console.log("X-Ray: send a test trace, open it, see its timeline")
 await mainNav.getByRole("button", { name: "X-Ray", exact: true }).click()

@@ -1,8 +1,9 @@
+import { useNavigate } from "@tanstack/react-router"
 import { ChartLineIcon } from "lucide-react"
 import { useState } from "react"
 
 import { type Metric, metricKey } from "@/api/cloudwatch/client"
-import { useMetricData, useMetrics } from "@/api/cloudwatch/queries"
+import { useAlarms, useMetricData, useMetrics } from "@/api/cloudwatch/queries"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -26,6 +27,8 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { errorMessage } from "@/lib/format"
+import { AlarmStateBadge } from "./alarm-state-badge"
+import { alarmsOnMetric, metricMatches } from "./cloudwatch-data"
 import { dimensionsText, metricText, periods, statistics } from "./format"
 import { MetricChart } from "./metric-chart"
 import { PutMetricDataDialog } from "./put-metric-data-dialog"
@@ -163,11 +166,37 @@ function MetricPanel({
           end={data.data.end}
         />
       )}
+      <AlarmsOnMetric instance={instance} metric={metric} />
     </section>
   )
 }
 
-/** The metrics, filtered by namespace (through ListMetrics) and by name (here). */
+/** The alarms that watch the charted metric, each opening its page. */
+function AlarmsOnMetric({ instance, metric }: { instance: string; metric: Metric }) {
+  const alarms = useAlarms(instance)
+  const navigate = useNavigate()
+  const watching = alarmsOnMetric(alarms.data ?? [], metric)
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-sm">
+      <span className="text-muted-foreground">
+        {watching.length === 0 ? "No alarm watches this metric." : "Alarms on this metric:"}
+      </span>
+      {watching.map((a) => (
+        <Button
+          key={a.arn}
+          variant="outline"
+          size="sm"
+          onClick={() => navigate({ to: "/cloudwatch/alarms/$alarm", params: { alarm: a.name } })}
+        >
+          <AlarmStateBadge state={a.state} />
+          {a.name}
+        </Button>
+      ))}
+    </div>
+  )
+}
+
+/** The metrics, filtered by namespace (through ListMetrics), and by name or dimension (here). */
 function MetricList({
   instance,
   selected,
@@ -184,8 +213,8 @@ function MetricList({
   const metrics = useMetrics(instance, namespace === allNamespaces ? "" : namespace)
 
   const namespaces = [...new Set((everything.data ?? []).map((m) => m.namespace))].sort()
-  const filter = nameFilter.trim().toLowerCase()
-  const shown = (metrics.data ?? []).filter((m) => m.name.toLowerCase().includes(filter))
+  const filter = nameFilter.trim()
+  const shown = (metrics.data ?? []).filter((m) => metricMatches(m, filter))
   const selectedKey = selected ? metricKey(selected) : undefined
 
   return (
@@ -208,7 +237,7 @@ function MetricList({
         </Select>
         <Input
           aria-label="Metric name filter"
-          placeholder="Filter by metric name"
+          placeholder="Metric name or dimension value"
           autoComplete="off"
           spellCheck={false}
           className="max-w-64"

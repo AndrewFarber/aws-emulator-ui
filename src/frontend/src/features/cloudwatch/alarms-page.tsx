@@ -1,5 +1,6 @@
 import { useNavigate } from "@tanstack/react-router"
 import { BellIcon } from "lucide-react"
+import { useState } from "react"
 
 import { useAlarms, useDeleteAlarm } from "@/api/cloudwatch/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
@@ -8,6 +9,7 @@ import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
+import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
@@ -19,6 +21,7 @@ import {
 } from "@/components/ui/table"
 import { errorMessage } from "@/lib/format"
 import { AlarmStateBadge } from "./alarm-state-badge"
+import { alarmCounts, alarmsShown, type StateFilter } from "./cloudwatch-data"
 import { CreateAlarmDialog } from "./create-alarm-dialog"
 import { alarmMetricText, conditionText } from "./format"
 
@@ -44,9 +47,18 @@ export function AlarmsPage() {
   )
 }
 
+const stateFilters: { value: StateFilter; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "ALARM", label: "In alarm" },
+  { value: "INSUFFICIENT_DATA", label: "Insufficient data" },
+  { value: "OK", label: "OK" },
+]
+
 function AlarmTable({ instance, onOpen }: { instance: string; onOpen: (alarm: string) => void }) {
   const alarms = useAlarms(instance)
   const deleteAlarm = useDeleteAlarm(instance)
+  const [state, setState] = useState<StateFilter>("all")
+  const [nameFilter, setNameFilter] = useState("")
 
   if (alarms.isPending) {
     return (
@@ -80,46 +92,76 @@ function AlarmTable({ instance, onOpen }: { instance: string; onOpen: (alarm: st
       </Empty>
     )
   }
+  const counts = alarmCounts(alarms.data)
+  const shown = alarmsShown(alarms.data, state, nameFilter)
   return (
-    <Table aria-label="Alarms">
-      <TableHeader>
-        <TableRow>
-          <TableHead>Name</TableHead>
-          <TableHead>State</TableHead>
-          <TableHead>Metric</TableHead>
-          <TableHead>Condition</TableHead>
-          <TableHead>Actions</TableHead>
-          <TableHead className="w-12">
-            <span className="sr-only">Delete</span>
-          </TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {alarms.data.map((a) => (
-          <TableRow key={a.arn}>
-            <TableCell>
-              <Button variant="link" className="h-auto px-0" onClick={() => onOpen(a.name)}>
-                {a.name}
-              </Button>
-            </TableCell>
-            <TableCell>
-              <AlarmStateBadge state={a.state} />
-            </TableCell>
-            <TableCell className="text-xs">{alarmMetricText(a)}</TableCell>
-            <TableCell className="font-mono text-xs">{conditionText(a)}</TableCell>
-            <TableCell className="text-xs text-muted-foreground">
-              {a.actionsEnabled ? "Enabled" : "Disabled"}
-            </TableCell>
-            <TableCell>
-              <ConfirmDelete
-                what={`alarm "${a.name}"`}
-                description="Its history is deleted with it; the metric it watches stays."
-                onConfirm={() => deleteAlarm.mutateAsync(a.name)}
-              />
-            </TableCell>
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <fieldset className="flex flex-wrap gap-1" aria-label="Alarm state">
+          {stateFilters.map((f) => (
+            <Button
+              key={f.value}
+              size="sm"
+              variant={state === f.value ? "secondary" : "ghost"}
+              aria-pressed={state === f.value}
+              onClick={() => setState(f.value)}
+            >
+              {f.label} ({counts[f.value]})
+            </Button>
+          ))}
+        </fieldset>
+        <Input
+          aria-label="Filter alarms"
+          type="search"
+          className="ml-auto max-w-xs"
+          placeholder="Filter by name"
+          value={nameFilter}
+          onValueChange={(next) => setNameFilter(next)}
+        />
+      </div>
+      <Table aria-label="Alarms">
+        <TableHeader>
+          <TableRow>
+            <TableHead>Name</TableHead>
+            <TableHead>State</TableHead>
+            <TableHead>Metric</TableHead>
+            <TableHead>Condition</TableHead>
+            <TableHead>Actions</TableHead>
+            <TableHead className="w-12">
+              <span className="sr-only">Delete</span>
+            </TableHead>
           </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+        </TableHeader>
+        <TableBody>
+          {shown.map((a) => (
+            <TableRow key={a.arn}>
+              <TableCell>
+                <Button variant="link" className="h-auto px-0" onClick={() => onOpen(a.name)}>
+                  {a.name}
+                </Button>
+              </TableCell>
+              <TableCell>
+                <AlarmStateBadge state={a.state} />
+              </TableCell>
+              <TableCell className="text-xs">{alarmMetricText(a)}</TableCell>
+              <TableCell className="font-mono text-xs">{conditionText(a)}</TableCell>
+              <TableCell className="text-xs text-muted-foreground">
+                {a.actionsEnabled ? "Enabled" : "Disabled"}
+              </TableCell>
+              <TableCell>
+                <ConfirmDelete
+                  what={`alarm "${a.name}"`}
+                  description="Its history is deleted with it; the metric it watches stays."
+                  onConfirm={() => deleteAlarm.mutateAsync(a.name)}
+                />
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+      {shown.length === 0 && (
+        <p className="text-sm text-muted-foreground">No alarm matches this filter.</p>
+      )}
+    </div>
   )
 }

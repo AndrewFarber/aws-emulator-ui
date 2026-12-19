@@ -1,6 +1,6 @@
 # CloudWatch console (`cloudwatch`)
 
-Status: plan
+Status: done (iteration 2)
 Release: 1.0.1296 · Category: Management & Governance · Custom console: Alarms
 (`/cloudwatch/alarms`: name, state, metric, condition, actions on or off; create a metric alarm
 on one metric with one SNS topic, delete) and an alarm's page (`/cloudwatch/alarms/$alarm`: state
@@ -399,7 +399,19 @@ Ideas ranked for a person running the emulator locally:
 
 ### Probe
 
-Not run yet: this session couldn't download the release (2026-12-18). Run it before the plan.
+Run 2026-12-19 on 1.0.1296 (the script below). Results:
+
+- PutMetricData takes values, Values/Counts, statistic sets and high resolution; timestamps
+  too far back or ahead are refused (`InvalidParameterValue`). ListMetrics lists at once, with
+  filters.
+- GetMetricStatistics and GetMetricData work: percentiles, math with ReturnData, SEARCH (one
+  series per host). **The release publishes service metrics** (SQS's and SNS's after use) and
+  **extracts embedded metric format** from CloudWatch Logs.
+- A new alarm is INSUFFICIENT_DATA with actions enabled. **The release evaluates alarms**: it
+  left INSUFFICIENT_DATA within 30 s, though to OK on data meant to breach, so a test of an
+  alarm by its data isn't reliable yet; SetAlarmState is, and its actions notify.
+- DescribeAlarmHistory has configuration, state and action entries; composite alarms are
+  accepted, a malformed rule refused (`ValidationError`); dashboards put, list, get and delete.
 
 What the probe should look for, from the model and AWS's docs:
 
@@ -711,34 +723,50 @@ rm -rf "$tmp"
 
 ## Plan
 
-Waiting on Andrew's sign-off of the research.
-
 ### Operations
 
-<The operations the console calls, by tier, each with the page that calls it. Out of scope,
-each with why.>
+- **Core:** as now (DescribeAlarms, PutMetricAlarm, SetAlarmState, ListMetrics,
+  GetMetricData, PutMetricData). The alarms on a metric come from DescribeAlarms, already read.
+- **Left out:** putting breaching data to test an alarm (evaluation doesn't follow the data
+  reliably here), sparklines, several metrics and math on one chart, the alarm wizard in full,
+  dashboards. Next iterations.
 
 ### Workflows
 
-<Each as: the person wants to <goal>: <steps> (<operations>), on <page>.>
+- See which alarms fire: counts per state, a state filter and a name filter, alarms in ALARM
+  first, on Alarms.
+- Find a metric by a dimension's value (a queue's name, a function's name), on Metrics.
+- From a charted metric, open the alarms that watch it.
 
 ### Layouts
 
-<2 to 5 options. Each: its pages and routes, the left panel's page labels, an ASCII sketch of
-the main page, which workflows it serves well and badly, the existing console it resembles,
-and its rough size. Mark the recommended one.>
+A. **The two pages, extended (recommended).** Alarms gain the state buttons and the filter;
+   Metrics' filter reaches dimensions; the chart lists its alarms.
+
+B. **One overview page** with alarm counts and recent metrics (AWS's CloudWatch overview).
+   A third page for what the two pages show once filtered.
 
 ### Decision
 
-<The layout chosen, any changes asked for, and the date. New terms or rules the ontology
-needed, and whether they were approved. The `@aws-sdk/client-*` package, and whether adding
-it was approved.>
+Layout A, Claude's call (delegated by Andrew, 2026-12-19). No new term;
+`@aws-sdk/client-cloudwatch` was already a dev dependency.
 
 ## Build
 
-<Files added and changed, the smoke test's step, the checks run and their results, and what's
-left for the next iteration.>
+Built 2026-12-19, layout A.
+
+- `features/cloudwatch/cloudwatch-data.ts`: counts per state, the state and name filter, a
+  metric search over dimension names and values, the alarms on one metric (dimensions in any
+  order).
+- `alarms-page.tsx`: the state buttons with counts, the name filter. `metrics-page.tsx`: the
+  wider search; the chart's alarms, each opening its page.
+- Tests: `test/cloudwatch-data.test.ts`. Smoke: the charted metric names smoke-alarm, which
+  opens; the alarm list counts it.
+
+Left for the next iteration: testing an alarm with breaching data once evaluation follows it;
+sparklines and latest values; several metrics and math on a chart; create alarm from a chart;
+the alarm form in full; dashboards.
 
 ## Iterations
 
-<One line per pass after the first: date, what changed, why.>
+- 2026-12-19: iteration 2 (layout A), after the probe. Claude's call (review delegated).
