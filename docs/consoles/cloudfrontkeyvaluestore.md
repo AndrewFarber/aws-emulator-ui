@@ -1,6 +1,6 @@
 # KeyValueStore console (`cloudfrontkeyvaluestore`)
 
-Status: plan
+Status: done (iteration 2)
 Release: 1.0.1296 · Category: Networking & Content Delivery · Custom console: Key value stores
 (`/cloudfront/kvs`: list, create, delete) and a store's page (`/cloudfront/kvs/$store`: details,
 keys, add, edit, delete, bulk edit), in `features/cloudfront-functions/` beside CloudFront's
@@ -256,7 +256,80 @@ Ideas ranked for a person running the emulator locally:
 
 ### Probe
 
-Not run yet: this session couldn't download the release (2026-12-18). Run it before the plan.
+Run 2026-12-19 on 1.0.1296. The script below ran the control plane; its data-plane steps failed
+in the aws CLI, whose endpoint rules put the account in front of the host
+(`000000000000.127.0.0.1`), so they ran again through curl's own SigV4 (the second script).
+
+- **Control plane:** a new store is `READY` within a second; the `Status` filter works;
+  UpdateKeyValueStore changes the comment and refuses a stale ETag (`PreconditionFailed`).
+  DeleteKeyValueStore while a function uses it fails with `CannotDeleteEntityWhileInUse`;
+  after, `EntityNotFound`.
+- **ImportSource is not implemented:** CreateKeyValueStore with an S3 source answers
+  `NotImplemented` ("the source object …"). A console seeds a store with UpdateKeys instead.
+- **Data plane:** the ETag comes in a response header; every write needs it (`ValidationException`
+  without, `ConflictException` when stale). GetKey on a missing key: `ResourceNotFoundException`.
+  DeleteKey on a missing key succeeds and changes nothing; so does a delete of a missing key in
+  UpdateKeys.
+- **Size:** `TotalSizeInBytes` counts key plus value bytes (`key1`/`value1`: 10; AWS's example
+  says 11).
+- **No limits enforced:** a 513-byte key, a 1025-byte value and 51 puts in one UpdateKeys were all
+  accepted. A console has to check AWS's quotas itself, or code tested here fails on AWS.
+- **ListKeys:** sorted by key; 10 a page by default, `NextToken` to go on; `MaxResults` 51 answers
+  an empty page (not an error), so never ask for more than 50.
+- **TestFunction** reads the store (a missing key fails the function with "the key value store
+  holds no value for the key 'flags'"), and a changed key is read without republishing.
+
+The data-plane script, run the same way:
+
+```sh
+#!/usr/bin/env bash
+# The data plane of CloudFront KeyValueStore through curl's SigV4 (the aws CLI's
+# endpoint rules put the account in front of the instance's host). Run with
+# with-emulator.sh, like the main probe.
+set -uo pipefail
+key="$(aws configure get aws_access_key_id)"
+secret="$(aws configure get aws_secret_access_key)"
+step() { printf '\n== %s\n' "$*"; }
+kv() { # method path [body] [if-match]
+  local args=(-s --cacert "$EMULATOR_CA" --aws-sigv4 "aws:amz:us-east-1:cloudfront-keyvaluestore" \
+    --user "$key:$secret" -X "$1" -H 'content-type: application/json' -w ' HTTP %{http_code}\n')
+  [[ -n "${4:-}" ]] && args+=(-H "If-Match: $4")
+  [[ -n "${3:-}" ]] && args+=(--data "$3")
+  curl "${args[@]}" "$EMULATOR_ENDPOINT$2"
+}
+etag() { curl -s -o /dev/null -D - --cacert "$EMULATOR_CA" --aws-sigv4 "aws:amz:us-east-1:cloudfront-keyvaluestore" --user "$key:$secret" "$EMULATOR_ENDPOINT/key-value-stores/$enc" | tr -d "\r" | awk -F": " "tolower(\$1)==\"etag\"{print \$2}"; }
+arn="$(aws cloudfront create-key-value-store --name probe-data --output json | jq -r .KeyValueStore.ARN)"
+enc="$(jq -rn --arg a "$arn" '$a|@uri')"
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+  s="$(aws cloudfront describe-key-value-store --name probe-data --query KeyValueStore.Status --output text)"
+  [[ "$s" == READY ]] && break; sleep 1
+done
+echo "status $s"
+step "Describe (empty)"; kv GET "/key-value-stores/$enc"
+step "PutKey key1=value1 with the data ETag"; kv PUT "/key-value-stores/$enc/keys/key1" '{"Value":"value1"}' "$(etag)"
+step "PutKey with a stale ETag"; kv PUT "/key-value-stores/$enc/keys/key2" '{"Value":"x"}' "stale-etag"
+step "PutKey with no If-Match"; kv PUT "/key-value-stores/$enc/keys/key2" '{"Value":"x"}'
+step "GetKey key1, GetKey missing"; kv GET "/key-value-stores/$enc/keys/key1"; kv GET "/key-value-stores/$enc/keys/missing"
+step "513-byte key, 1025-byte value"
+k513="$(printf 'k%.0s' $(seq 513))"; v1025="$(printf 'v%.0s' $(seq 1025))"
+kv PUT "/key-value-stores/$enc/keys/$k513" '{"Value":"x"}' "$(etag)"
+kv PUT "/key-value-stores/$enc/keys/big" "{\"Value\":\"$v1025\"}" "$(etag)"
+step "UpdateKeys 50 puts, then 51"
+puts50="$(jq -cn '[range(50)|{Key:("p\(.)"),Value:"x"}]')"; puts51="$(jq -cn '[range(51)|{Key:("q\(.)"),Value:"x"}]')"
+kv POST "/key-value-stores/$enc/keys" "{\"Puts\":$puts50}" "$(etag)"
+kv POST "/key-value-stores/$enc/keys" "{\"Puts\":$puts51}" "$(etag)"
+step "UpdateKeys all-or-nothing: a put of 'atomic' and a delete of a missing key"
+kv POST "/key-value-stores/$enc/keys" '{"Puts":[{"Key":"atomic","Value":"1"}],"Deletes":[{"Key":"never"}]}' "$(etag)"
+kv GET "/key-value-stores/$enc/keys/atomic"
+step "ListKeys default, MaxResults 5 and the next page, MaxResults 51"
+kv GET "/key-value-stores/$enc/keys" | sed 's/ HTTP.*//' | jq -c '{n:(.Items|length),first:(.Items[0].Key),next:.NextToken}'
+p1="$(kv GET "/key-value-stores/$enc/keys?MaxResults=5" | sed 's/ HTTP.*//')"; echo "$p1" | jq -c '{keys:[.Items[].Key],next:.NextToken}'
+tok="$(echo "$p1" | jq -r '.NextToken // empty | @uri')"
+kv GET "/key-value-stores/$enc/keys?MaxResults=5&NextToken=$tok" | sed 's/ HTTP.*//' | jq -c '{keys:[.Items[].Key],next:.NextToken}'
+kv GET "/key-value-stores/$enc/keys?MaxResults=51" | sed 's/ HTTP.*//' | jq -c '{n:(.Items|length)}' 
+step "Describe after writes (ItemCount, TotalSizeInBytes)"; kv GET "/key-value-stores/$enc"
+step "DeleteKey key1, then a missing key"; kv DELETE "/key-value-stores/$enc/keys/key1" "" "$(etag)"; kv DELETE "/key-value-stores/$enc/keys/never" "" "$(etag)"
+```
 
 What the probe should look for, from the model and AWS's docs:
 
@@ -500,34 +573,92 @@ rm -rf "$tmp"
 
 ## Plan
 
-Waiting on Andrew's sign-off of the research.
-
 ### Operations
 
-<The operations the console calls, by tier, each with the page that calls it. Out of scope,
-each with why.>
+- **Core:** CloudFront's ListKeyValueStores, DescribeKeyValueStore, CreateKeyValueStore; the data
+  plane's DescribeKeyValueStore, ListKeys (50 a page), PutKey, DeleteKey. On the list and the
+  store's page.
+- **Common:** UpdateKeys (bulk edit, import, create with first keys, in changes of at most 50),
+  DeleteKeyValueStore, UpdateKeyValueStore (the comment), CloudFront's ListFunctions (which
+  functions read the store).
+- **Left out:** CreateKeyValueStore's `ImportSource` (not implemented; the probe), tags on create
+  and the `Status` filter (rare), GetKey (the list already has every value).
 
 ### Workflows
 
-<Each as: the person wants to <goal>: <steps> (<operations>), on <page>.>
+- See what a stack put in a store: open it, filter keys by text, read JSON values formatted,
+  copy a key, a value, the store's ID or ARN (ListKeys, DescribeKeyValueStore).
+- Change a key and watch a function: edit it, then open a function that reads the store (listed
+  on the store's page) and test it (PutKey; the Functions console's TestFunction).
+- Seed or replace data: Import pastes AWS's import format (`{"data":[{"key","value"}]}`) or
+  `key=value` lines, shows what it will put, optionally deletes every key not in it, and applies
+  it 50 keys a change (UpdateKeys). Export copies every key in AWS's format.
+- Create a store with first keys: the same paste in the create dialog; the console waits for
+  READY, then puts them.
+- Delete a store: the dialog names the functions still reading it, each a link; CloudFront
+  refuses until none does.
+- AWS's quotas checked in the forms, since the release doesn't: keys up to 512 bytes, values up
+  to 1 KB, the store's size against 5 MB.
 
 ### Layouts
 
-<2 to 5 options. Each: its pages and routes, the left panel's page labels, an ASCII sketch of
-the main page, which workflows it serves well and badly, the existing console it resembles,
-and its rough size. Mark the recommended one.>
+A. **Keep the list and the store's page, extended (recommended).** `/cloudfront/kvs` and
+   `/cloudfront/kvs/$store`. The store's page gains Associated functions, the size meter, a key
+   filter, copy buttons, formatted JSON, Import and Export, and Edit comment. Resembles
+   the current pages (a list and a detail page with dialogs, like ACM); about 8 files touched.
+
+```
+KeyValueStore / flags                                   [Edit comment] [Delete]
+flags  READY   arn:aws:cloudfront::…:key-value-store/…  [copy]
+Details: ID [copy] · Comment · Items 12 · Size 1.9 KB of 5 MB ▓░░░ · Created · Modified
+Associated functions: redirect-fn (cloudfront-js-2.0) →
+Keys  [filter…]                         [Export] [Import] [Add key]
+  Key        Value                              
+  beta       {"on": true}  ▸ formatted    [copy][copy][edit][delete]
+```
+
+B. **AWS's Edit mode:** the keys table turns editable as a whole, saved as one change. Closer to
+   AWS, but a change of more than 50 keys can't be one UpdateKeys, and every row in edit at
+   once is hard to read; Import covers bulk changes.
+
+C. **Under CloudFront's Functions:** a tab on the Functions page, as AWS places it. Fewer left-
+   panel entries, but the store's page is what people open from a stack, and the panel already
+   lists KeyValueStore on its own.
 
 ### Decision
 
-<The layout chosen, any changes asked for, and the date. New terms or rules the ontology
-needed, and whether they were approved. The `@aws-sdk/client-*` package, and whether adding
-it was approved.>
+Layout A, Claude's call (delegated by Andrew, 2026-12-19). The code stays in
+`features/cloudfront-functions/` beside the Functions pages it shares a client with; moving it is
+churn with no gain for the person. No new term; `@aws-sdk/client-cloudfront-keyvaluestore` was
+already a dev dependency.
 
 ## Build
 
-<Files added and changed, the smoke test's step, the checks run and their results, and what's
-left for the next iteration.>
+Built 2026-12-19, layout A.
+
+- `features/cloudfront-functions/kvs-data.ts`: AWS's quotas (512-byte keys, 1 KB values, 50 keys
+  a change, 5 MB a store), keys pasted in AWS's import format or as `key=value` lines (values keep
+  their spaces; duplicates and quotas are problems), export in AWS's format, "replace every key",
+  changes of at most 50 keys (deletes first), JSON formatting and the key filter.
+- `api/cloudfront-functions/client.ts`: ListKeys 50 a page; UpdateKeys split into changes of 50,
+  each at the store's current ETag; UpdateKeyValueStore for the comment; create with first keys
+  (waits for READY, then UpdateKeys).
+- `import-keys-dialog.tsx` (was `bulk-edit-dialog.tsx`): Import, with "replace every key" or keys
+  to delete, and how many changes it takes. `key-dialog.tsx`: bytes against the quotas.
+  `create-store-dialog.tsx`: optional first keys.
+- `key-value-store-page.tsx`: copy buttons (ARN, ID, each key and value), created time, a size
+  meter against 5 MB, Associated functions (from ListFunctions' configurations, each a link), a
+  key filter, JSON values formatted on request, Export (AWS's format to the clipboard), Edit
+  comment, and a delete dialog naming the functions still reading the store.
+- Tests: `test/kvs-data.test.ts`. Smoke: a store with a first key, a key added, the filter, Export
+  read back from the clipboard, and the function listed on the store's page.
+
+Left for the next iteration:
+
+- Item counts on the list (one data-plane call per store).
+- Export to a file, which needs a save dialog in the main process.
+- Disassociating a function from the store's page (today: on the function's page).
 
 ## Iterations
 
-<One line per pass after the first: date, what changed, why.>
+- 2026-12-19: iteration 2 (layout A), after the probe. Claude's call (review delegated).

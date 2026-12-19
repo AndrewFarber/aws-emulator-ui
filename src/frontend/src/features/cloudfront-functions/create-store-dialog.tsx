@@ -14,17 +14,23 @@ import {
 } from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
+import { parseKeys } from "./kvs-data"
 
 /** A store name CloudFront accepts: 1 to 64 letters, numbers, hyphens and underscores. */
 const namePattern = /^[a-zA-Z0-9_-]{1,64}$/
 
-/** Creates a key value store; the list shows it PROVISIONING until it's READY. */
+/**
+ * Creates a key value store, optionally with its first keys (pasted, since the
+ * release can't import from S3); the list shows it PROVISIONING until it's READY.
+ */
 export function CreateStoreDialog({ instance }: { instance: string }) {
   const [open, setOpen] = useState(false)
   const [name, setName] = useState("")
   const [comment, setComment] = useState("")
+  const [keysText, setKeysText] = useState("")
   const create = useCreateKeyValueStore(instance)
 
   function onOpenChange(next: boolean) {
@@ -33,17 +39,19 @@ export function CreateStoreDialog({ instance }: { instance: string }) {
     if (!next) {
       setName("")
       setComment("")
+      setKeysText("")
       create.reset()
     }
   }
 
   const nameValid = namePattern.test(name.trim())
+  const firstKeys = keysText.trim() === "" ? { keys: [] } : parseKeys(keysText)
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     const storeName = name.trim()
     try {
-      await create.mutateAsync({ name: storeName, comment: comment.trim() })
+      await create.mutateAsync({ name: storeName, comment: comment.trim(), keys: firstKeys.keys })
     } catch {
       return // shown under the form
     }
@@ -91,9 +99,32 @@ export function CreateStoreDialog({ instance }: { instance: string }) {
               onValueChange={(value) => setComment(value)}
             />
           </Field>
+          <Field data-invalid={firstKeys.problem ? true : undefined}>
+            <FieldLabel htmlFor="kvs-first-keys">First keys (optional)</FieldLabel>
+            <Textarea
+              id="kvs-first-keys"
+              spellCheck={false}
+              className="min-h-20 font-mono text-xs"
+              placeholder={
+                '{"data": [{"key": "greeting", "value": "hello"}]}\nor greeting=hello lines'
+              }
+              value={keysText}
+              onChange={(e) => setKeysText(e.target.value)}
+              aria-invalid={firstKeys.problem ? true : undefined}
+            />
+            <FieldDescription>
+              {firstKeys.problem ??
+                (firstKeys.keys.length > 0
+                  ? `${firstKeys.keys.length} keys, put once the store is READY.`
+                  : "AWS's import format, or one key=value per line.")}
+            </FieldDescription>
+          </Field>
           {create.isError && <FieldError>{errorMessage(create.error)}</FieldError>}
           <DialogFooter>
-            <Button type="submit" disabled={!nameValid || create.isPending}>
+            <Button
+              type="submit"
+              disabled={!nameValid || firstKeys.problem !== undefined || create.isPending}
+            >
               {create.isPending ? "Creating…" : "Create"}
             </Button>
           </DialogFooter>

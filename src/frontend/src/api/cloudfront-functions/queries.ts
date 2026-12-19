@@ -157,8 +157,14 @@ function useKvsMutation<T, R>(instance: string, mutationFn: (variables: T) => Pr
 }
 
 export function useCreateKeyValueStore(instance: string) {
-  return useKvsMutation(instance, (store: { name: string; comment: string }) =>
+  return useKvsMutation(instance, (store: { name: string; comment: string; keys: KvsKey[] }) =>
     keyValueStores.create(instance, store),
+  )
+}
+
+export function useUpdateKvsComment(instance: string, name: string) {
+  return useKvsMutation(instance, (comment: string) =>
+    keyValueStores.updateComment(instance, name, comment),
   )
 }
 

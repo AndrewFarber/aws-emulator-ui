@@ -1,6 +1,7 @@
 // CloudFront Functions and KeyValueStore: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console works with.
 
+import { changesOf } from "@/features/cloudfront-functions/kvs-data"
 import { base64ToText, hasCode, sdkCall, textToBase64 } from "../client"
 import type { CloudFront, CloudFrontKeyValueStore } from "../sdk"
 import {
@@ -107,6 +108,30 @@ const cfService = "cloudfront"
 
 /** The data plane: the keys inside a key value store. */
 const kvsService = "cloudfrontkeyvaluestore"
+
+/** ListKeys' largest page. */
+const kvsKeysPerPage = 50
+
+/** How long to wait for a new store to be READY before putting its first keys. */
+const kvsReadyTimeoutMs = 30_000
+
+/** Waits until a store is READY; fails when it fails or takes too long. */
+async function waitUntilReady(instance: string, name: string): Promise<void> {
+  const deadline = Date.now() + kvsReadyTimeoutMs
+  while (Date.now() < deadline) {
+    const described = await describeKvsStore(instance, name)
+    if (described.store.Status === "READY") return
+    if (described.store.Status !== "PROVISIONING") {
+      throw new Error(
+        `Key value store ${name} is ${described.store.Status}; its first keys weren't put`,
+      )
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1_000))
+  }
+  throw new Error(
+    `Key value store ${name} wasn't READY after 30 seconds; its first keys weren't put`,
+  )
+}
 
 /** A function's KeyValueStoreAssociations input: one store, or none. */
 function cfFunctionAssociations(storeArns: string[]) {
@@ -334,14 +359,34 @@ export const keyValueStores = {
     return toKvsStore(described.store)
   },
 
-  /** Creates a store; it is PROVISIONING until it's READY. */
-  create: (instance: string, store: { name: string; comment: string }) =>
-    sdkCall<CloudFront.CreateKeyValueStoreRequest, CloudFront.CreateKeyValueStoreResult>(
+  /**
+   * Creates a store; it is PROVISIONING until it's READY. With first keys, waits
+   * for READY, then puts them, since the release can't import from S3.
+   */
+  create: async (instance: string, store: { name: string; comment: string; keys: KvsKey[] }) => {
+    const output = await sdkCall<
+      CloudFront.CreateKeyValueStoreRequest,
+      CloudFront.CreateKeyValueStoreResult
+    >(instance, cfService, "CreateKeyValueStore", {
+      Name: store.name,
+      ...(store.comment ? { Comment: store.comment } : {}),
+    })
+    if (store.keys.length === 0) return
+    const arn = output.KeyValueStore?.ARN ?? ""
+    await waitUntilReady(instance, store.name)
+    await keyValueStores.updateKeys(instance, arn, store.keys, [])
+  },
+
+  /** Changes a store's comment, at its current control-plane version. */
+  updateComment: async (instance: string, name: string, comment: string) => {
+    const described = await describeKvsStore(instance, name)
+    await sdkCall<CloudFront.UpdateKeyValueStoreRequest, CloudFront.UpdateKeyValueStoreResult>(
       instance,
       cfService,
-      "CreateKeyValueStore",
-      { Name: store.name, ...(store.comment ? { Comment: store.comment } : {}) },
-    ),
+      "UpdateKeyValueStore",
+      { Name: name, Comment: comment, IfMatch: described.etag },
+    )
+  },
 
   /** Deletes a store at its current control-plane version. */
   delete: async (instance: string, name: string) => {
@@ -368,7 +413,12 @@ export const keyValueStores = {
       const output = await sdkCall<
         CloudFrontKeyValueStore.ListKeysRequest,
         CloudFrontKeyValueStore.ListKeysResponse
-      >(instance, kvsService, "ListKeys", { KvsARN: arn, ...(token ? { NextToken: token } : {}) })
+      >(instance, kvsService, "ListKeys", {
+        KvsARN: arn,
+        // The most a page may hold; the release answers an empty page above it.
+        MaxResults: kvsKeysPerPage,
+        ...(token ? { NextToken: token } : {}),
+      })
       for (const item of output.Items ?? []) keys.push(toKvsKey(item))
       token = output.NextToken ?? undefined
     } while (token)
@@ -395,17 +445,22 @@ export const keyValueStores = {
     >(instance, kvsService, "DeleteKey", { KvsARN: arn, IfMatch: etag, Key: key })
   },
 
-  /** Puts and deletes several keys in one change, at the store's current version. */
+  /**
+   * Puts and deletes keys in changes of at most 50 (AWS's quota), each at the
+   * store's current version. Each change is all or nothing; the whole isn't.
+   */
   updateKeys: async (instance: string, arn: string, puts: KvsKey[], deletes: string[]) => {
-    const etag = await kvsEtag(instance, arn)
-    await sdkCall<
-      CloudFrontKeyValueStore.UpdateKeysRequest,
-      CloudFrontKeyValueStore.UpdateKeysResponse
-    >(instance, kvsService, "UpdateKeys", {
-      KvsARN: arn,
-      IfMatch: etag,
-      Puts: puts.map((entry) => ({ Key: entry.key, Value: entry.value })),
-      Deletes: deletes.map((key) => ({ Key: key })),
-    })
+    for (const change of changesOf(puts, deletes)) {
+      const etag = await kvsEtag(instance, arn)
+      await sdkCall<
+        CloudFrontKeyValueStore.UpdateKeysRequest,
+        CloudFrontKeyValueStore.UpdateKeysResponse
+      >(instance, kvsService, "UpdateKeys", {
+        KvsARN: arn,
+        IfMatch: etag,
+        Puts: change.puts.map((entry) => ({ Key: entry.key, Value: entry.value })),
+        Deletes: change.deletes.map((key) => ({ Key: key })),
+      })
+    }
   },
 }

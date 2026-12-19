@@ -1443,11 +1443,14 @@ await window.getByRole("dialog").getByRole("button", { name: "Create", exact: tr
 await window.getByText("Created an invalidation for /*").waitFor()
 await shot("30-cloudfront")
 
-console.log("KeyValueStore: create a store and a key; a CloudFront Function reads it in a test")
+console.log(
+  "KeyValueStore: create a store with a first key, add a key, filter, export; a function reads it",
+)
 await mainNav.getByRole("button", { name: "KeyValueStore", exact: true }).click()
 await window.getByRole("heading", { name: "Key value stores", exact: true }).waitFor()
 await window.getByRole("button", { name: "Create key value store" }).click()
 await window.getByRole("dialog").getByLabel("Name", { exact: true }).fill("smoke-kvs")
+await window.getByRole("dialog").getByLabel("First keys (optional)").fill("color=blue")
 await window.getByRole("dialog").getByRole("button", { name: "Create", exact: true }).click()
 await window.getByText("READY", { exact: true }).first().waitFor()
 await window.getByRole("button", { name: "smoke-kvs", exact: true }).click()
@@ -1457,6 +1460,20 @@ await window.getByRole("dialog").getByLabel("Key", { exact: true }).fill("greeti
 await window.getByRole("dialog").getByLabel("Value", { exact: true }).fill("hello")
 await window.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click()
 await window.getByRole("button", { name: 'Edit key "greeting"' }).waitFor()
+// The first key arrived once the store was READY; the filter narrows to one.
+await window.getByRole("button", { name: 'Edit key "color"' }).waitFor()
+await window.getByLabel("Filter keys").fill("greet")
+await window.getByRole("button", { name: 'Edit key "color"' }).waitFor({ state: "detached" })
+await window.getByText("1 of 2 keys.").waitFor()
+await window.getByRole("button", { name: "Export" }).click()
+await window.getByText("Copied 2 keys in AWS's import format").waitFor()
+const exported = JSON.parse(await app.evaluate(({ clipboard }) => clipboard.readText()))
+assert.deepEqual(exported, {
+  data: [
+    { key: "color", value: "blue" },
+    { key: "greeting", value: "hello" },
+  ],
+})
 await mainNav.getByRole("button", { name: "CloudFront", exact: true }).click()
 await mainNav.getByRole("button", { name: "Functions", exact: true }).click()
 await window.getByRole("heading", { name: "CloudFront Functions" }).waitFor()
@@ -1474,6 +1491,14 @@ await window
   .first()
   .waitFor()
 await shot("29-cloudfront-function")
+// The store's page lists the function that reads it.
+await mainNav.getByRole("button", { name: "KeyValueStore", exact: true }).click()
+await window.getByRole("button", { name: "smoke-kvs", exact: true }).click()
+await window
+  .getByRole("region", { name: "Associated functions" })
+  .getByRole("button", { name: "smoke-cf-fn", exact: true })
+  .waitFor()
+await shot("29-kvs-store")
 
 console.log("RDS: create a PostgreSQL database with a managed password, see how to connect")
 await mainNav.getByRole("button", { name: "RDS", exact: true }).click()
