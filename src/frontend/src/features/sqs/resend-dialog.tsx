@@ -2,6 +2,7 @@ import { ArrowRightLeftIcon, RepeatIcon } from "lucide-react"
 import { useId, useState } from "react"
 
 import type { ReceivedMessage } from "@/api/sqs/client"
+import { fifoSuffix } from "@/api/sqs/map"
 import { useMoveMessage, useQueues, useSendMessage } from "@/api/sqs/queries"
 import type { OutgoingMessage } from "@/api/sqs/send"
 import { ConfirmButton } from "@/components/confirm-button"
@@ -26,9 +27,6 @@ import {
 } from "@/components/ui/select"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
-
-/** The suffix SQS requires on a FIFO queue's name. */
-const fifoSuffix = ".fifo"
 
 /**
  * Sends a received message's body and message attributes to a queue: this one

@@ -75,6 +75,7 @@ export function InlineCodeFields({
       <Field>
         <FieldLabel>Runtime</FieldLabel>
         <Select
+          items={inlineRuntimes.map((r) => ({ value: r.id, label: r.label }))}
           value={code.runtime}
           onValueChange={(next) => onRuntimeChange((next as string | null) ?? code.runtime)}
         >

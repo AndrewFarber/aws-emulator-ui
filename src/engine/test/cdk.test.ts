@@ -20,6 +20,7 @@ import { fileURLToPath } from "node:url"
 import { checkAssembly, coverageLookup } from "../src/cdk/check.ts"
 import { runDeployment } from "../src/cdk/deploy.ts"
 import {
+  type Blocker,
   fileWithin,
   markerFile,
   parseJson,
@@ -39,7 +40,15 @@ import { skipWithoutEmulator } from "./fixtures/real-emulator.ts"
 type Json = Record<string, unknown>
 
 function emptyReport(): StripReport {
-  return { stripped: [], kept: [], dropped: [], blockers: [] }
+  return { stripped: [], dropped: [] }
+}
+
+/** Strips one template; returns what it did, what blocks it, and whether it changed. */
+function strip(tpl: Json) {
+  const report = emptyReport()
+  const blockers: Blocker[] = []
+  const changed = stripTemplate(tpl, "t.json", report, blockers)
+  return { report, blockers, changed }
 }
 
 function write(path: string, content: string): void {
@@ -53,7 +62,7 @@ function newAssembly(dir: string): void {
   write(join(dir, "S.template.json"), `{"Resources": {"CR": {"Type": "Custom::X"}}}`)
 }
 
-/** Asserts that fn throws, and that a failed strip left no destination behind. */
+/** Asserts that a failed strip left no destination behind. */
 function assertNoOutput(dst: string): void {
   assert.equal(existsSync(dst), false, `undeployable output left behind at ${dst}`)
 }
@@ -66,8 +75,8 @@ describe("strip a template", () => {
       "Provider": {"Type": "AWS::CloudFormation::CustomResource"},
       "Fn": {"Type": "AWS::Lambda::Function"}
     }}`) as Json
-    const report = emptyReport()
-    assert.equal(stripTemplate(tpl, "t.json", new Set(), report), true)
+    const { report, changed } = strip(tpl)
+    assert.equal(changed, true)
     assert.deepEqual(Object.keys(tpl.Resources as Json).sort(), ["Bucket", "Fn"])
     assert.deepEqual(report.stripped, [
       { template: "t.json", logicalId: "AutoDel", type: "Custom::S3AutoDeleteObjects" },
@@ -77,20 +86,7 @@ describe("strip a template", () => {
 
   test("a template without custom resources is unchanged", () => {
     const tpl = parseJson(`{"Resources": {"Bucket": {"Type": "AWS::S3::Bucket"}}}`) as Json
-    assert.equal(stripTemplate(tpl, "t.json", new Set(), emptyReport()), false)
-  })
-
-  test("keeps and records the custom resources asked for", () => {
-    const tpl = parseJson(
-      `{"Resources": {"Seed": {"Type": "Custom::AWS"}, "Drop": {"Type": "Custom::AWS"}}}`,
-    ) as Json
-    const report = emptyReport()
-    stripTemplate(tpl, "t.json", new Set(["Seed"]), report)
-    assert.deepEqual(Object.keys(tpl.Resources as Json), ["Seed"])
-    assert.deepEqual(report.kept, [{ template: "t.json", logicalId: "Seed", type: "Custom::AWS" }])
-
-    const onlyKept = parseJson(`{"Resources": {"Seed": {"Type": "Custom::AWS"}}}`) as Json
-    assert.equal(stripTemplate(onlyKept, "t.json", new Set(["Seed"]), emptyReport()), false)
+    assert.equal(strip(tpl).changed, false)
   })
 
   test("cleans DependsOn, which alone doesn't block", () => {
@@ -100,13 +96,12 @@ describe("strip a template", () => {
       "B": {"Type": "AWS::SNS::Topic", "DependsOn": ["CR", "Keep"]},
       "C": {"Type": "AWS::SNS::Topic", "DependsOn": ["CR"]}
     }}`) as Json
-    const report = emptyReport()
-    stripTemplate(tpl, "t.json", new Set(), report)
+    const { blockers } = strip(tpl)
     const resources = tpl.Resources as Record<string, Json>
     assert.equal("DependsOn" in resources.A, false)
     assert.deepEqual(resources.B.DependsOn, ["Keep"])
     assert.equal("DependsOn" in resources.C, false)
-    assert.deepEqual(report.blockers, [])
+    assert.deepEqual(blockers, [])
   })
 
   test("drops Outputs reading a stripped resource, by Ref, GetAtt or Sub", () => {
@@ -120,20 +115,18 @@ describe("strip a template", () => {
         "Unrelated": {"Value": {"Ref": "B"}}
       }
     }`) as Json
-    const report = emptyReport()
-    stripTemplate(tpl, "t.json", new Set(), report)
+    const { report } = strip(tpl)
     assert.deepEqual(Object.keys(tpl.Outputs as Json), ["Unrelated"])
     assert.equal(report.dropped.length, 4)
   })
 
-  test("a resource reading a stripped value blocks; so does an exported Output", () => {
+  test("a stack resource reading a stripped value blocks; so does an exported Output", () => {
     const tpl = parseJson(`{"Resources": {
       "CR": {"Type": "Custom::X"},
       "Param": {"Type": "AWS::SSM::Parameter", "Properties": {"Value": {"Fn::GetAtt": ["CR", "Out"]}}}
     }, "Outputs": {"G": {"Value": {"Fn::GetAtt": ["CR", "G"]}, "Export": {"Name": "g"}}}}`) as Json
-    const report = emptyReport()
-    stripTemplate(tpl, "t.json", new Set(), report)
-    assert.deepEqual(report.blockers, [
+    const { report, blockers } = strip(tpl)
+    assert.deepEqual(blockers, [
       { template: "t.json", logicalId: "Param", uses: ["CR"] },
       {
         template: "t.json",
@@ -190,7 +183,7 @@ describe("strip an assembly", () => {
     )
   })
 
-  test("a blocked strip leaves no output", () => {
+  test("a blocked strip names what blocks it and leaves no output", () => {
     const src = join(tempDir(), "cdk.out")
     write(join(src, "manifest.json"), "{}")
     write(
@@ -198,7 +191,15 @@ describe("strip an assembly", () => {
       `{"Resources": {"CR": {"Type": "Custom::X"}, "P": {"Type": "AWS::SSM::Parameter", "Properties": {"Value": {"Ref": "CR"}}}}}`,
     )
     const dst = join(tempDir(), "out")
-    assert.throws(() => stripAssembly(src, dst), StripError)
+    assert.throws(
+      () => stripAssembly(src, dst),
+      (error: unknown) => {
+        assert.ok(error instanceof StripError)
+        assert.equal(error.kind, "conflict")
+        assert.match(error.message, /S\.template\.json P reads CR$/)
+        return true
+      },
+    )
     assertNoOutput(dst)
   })
 
@@ -215,7 +216,7 @@ describe("strip an assembly", () => {
     )
   }
 
-  test("a parent resource reading a dropped nested Output blocks, with or without the asset path", () => {
+  test("a parent stack resource reading a dropped nested Output blocks, with or without the asset path", () => {
     for (const metadata of [`{"aws:asset:path": "Nested.nested.template.json"}`, "{}"]) {
       const src = join(tempDir(), "cdk.out")
       nestedAssembly(
@@ -228,9 +229,7 @@ describe("strip an assembly", () => {
         () => stripAssembly(src, dst),
         (error: unknown) => {
           assert.ok(error instanceof StripError)
-          assert.deepEqual(error.report.blockers, [
-            { template: "Parent.template.json", logicalId: "Q", uses: ["N.Outputs.G"] },
-          ])
+          assert.match(error.message, /: Parent\.template\.json Q reads N\.Outputs\.G$/)
           return true
         },
       )
@@ -266,14 +265,10 @@ describe("strip an assembly", () => {
       () => stripAssembly(src, join(tempDir(), "out")),
       (error: unknown) => {
         assert.ok(error instanceof StripError)
-        assert.deepEqual(error.report.blockers, [
-          {
-            template: "Parent.template.json",
-            logicalId: "Outputs.Via",
-            uses: ["N.Outputs.G"],
-            reason: "exported: another stack may import it",
-          },
-        ])
+        assert.match(
+          error.message,
+          /: Parent\.template\.json Outputs\.Via reads N\.Outputs\.G \(exported: another stack may import it\)$/,
+        )
         return true
       },
     )
@@ -300,17 +295,6 @@ describe("strip an assembly", () => {
     write(join(src, "Z.template.json"), "not json")
     const dst = join(tempDir(), "out")
     assert.throws(() => stripAssembly(src, dst), /Z\.template\.json/)
-    assertNoOutput(dst)
-  })
-
-  test("keeping an ID that names no custom resource fails, naming it once", () => {
-    const src = join(tempDir(), "cdk.out")
-    newAssembly(src)
-    const dst = join(tempDir(), "out")
-    assert.throws(
-      () => stripAssembly(src, dst, ["CR", "Typo", "Typo"]),
-      /names no custom resource: Typo$/,
-    )
     assertNoOutput(dst)
   })
 
@@ -516,7 +500,7 @@ describe("deploy worker failures", () => {
     ca: "",
   }
 
-  /** Runs a deployment with a worker script holding source; resolves with its error. */
+  /** Runs a deployment with the worker; resolves with the error it fails with. */
   async function deployWith(worker: WatchdogCommand): Promise<EngineError> {
     try {
       await runDeployment({
@@ -605,7 +589,7 @@ describe("deploy onto a real emulator", { skip: skipWithoutEmulator }, () => {
       .join("\n")
   }
 
-  test("a stripped assembly deploys; the result still names the custom resource", async () => {
+  test("a stripped assembly deploys; checking the original still names its custom resource", async () => {
     const stripped = join(tempDir(), "stripped")
     const report = await engine.request("assembly.strip", {
       assembly: fixture,

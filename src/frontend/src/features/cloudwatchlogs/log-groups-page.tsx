@@ -23,7 +23,7 @@ import { errorMessage, formatFileSize } from "@/lib/format"
 import { CreateLogGroupDialog } from "./create-log-group-dialog"
 import { formatMillis, retentionLabel } from "./format"
 
-/** CloudWatch Logs: the log groups, filtered by how their names begin. */
+/** CloudWatch Logs: the log groups, filtered by what their names contain. */
 export function LogGroupsPage() {
   const instance = useHealthyInstance()
   const navigate = useNavigate()
@@ -51,8 +51,8 @@ function LogGroupTable({
   instance: string
   onOpen: (group: string) => void
 }) {
-  const [prefix, setPrefix] = useState("")
-  const trimmed = prefix.trim()
+  const [contains, setContains] = useState("")
+  const trimmed = contains.trim()
   const groups = useLogGroups(instance, trimmed)
   const deleteGroup = useDeleteLogGroup(instance)
 
@@ -78,9 +78,7 @@ function LogGroupTable({
           <EmptyMedia variant="icon">
             <ScrollTextIcon />
           </EmptyMedia>
-          <EmptyTitle>
-            {trimmed ? `No names begin with ${trimmed}` : "No log groups yet"}
-          </EmptyTitle>
+          <EmptyTitle>{trimmed ? `No names contain ${trimmed}` : "No log groups yet"}</EmptyTitle>
           <EmptyDescription>
             Create one here, or deploy a stack whose functions write logs.
           </EmptyDescription>
@@ -139,8 +137,8 @@ function LogGroupTable({
         placeholder="Name contains, e.g. /aws/lambda/ or orders"
         autoComplete="off"
         spellCheck={false}
-        value={prefix}
-        onValueChange={(value) => setPrefix(value)}
+        value={contains}
+        onValueChange={(value) => setContains(value)}
       />
       {body}
     </div>

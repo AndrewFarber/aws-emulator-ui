@@ -1,10 +1,13 @@
 # KMS console (`kms`)
 
 Status: done (iteration 2)
-Release: 1.0.1296 · Category: Security, Identity, & Compliance · Custom console: Keys (`/kms`):
-every key with its aliases, spec, usage, state and creation date, and Create key; one key on its
-own page (`/kms/$key`) with its details and aliases, enable or disable, schedule or cancel
-deletion, and "Try it" (encrypt and decrypt, sign and verify, or generate and verify a MAC)
+Release: 1.0.1296 · Category: Security, Identity, & Compliance · Custom console: Keys
+(`/kms/keys`): every key with its aliases, description, spec, usage, state and creation date, a
+filter, and Create key (every spec, tags); one key on its own page (`/kms/keys/$key`) with its
+details and aliases, enable or disable, schedule or cancel deletion, rotation, public key, last
+used, key policy, tags, and "Try it" (encrypt and decrypt, sign and verify, or generate and
+verify a MAC); and Encrypt and decrypt (`/kms/crypto`): decrypt any ciphertext, encrypt with a
+chosen key, data keys and random bytes, each with an encryption context
 
 ## Research
 
@@ -66,7 +69,7 @@ Resource types: `AWS::KMS::Key` and `AWS::KMS::Alias` are created; `AWS::KMS::Re
 created. The CDK's `Key` with `multiRegion` makes only the primary key, and a replica needs the
 L1 `CfnReplicaKey`, so a deployment rarely meets it.
 
-### Current console
+### Console before iteration 2
 
 Two pages, from `src/frontend/src/features/kms/` and `src/frontend/src/api/kms/`; the left
 panel lists one, Keys, under the label "KMS" (`LockIcon`).

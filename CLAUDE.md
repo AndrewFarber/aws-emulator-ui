@@ -55,10 +55,11 @@ ontology first.
 ## Layout
 
 - `src/engine/`: the engine, an npm package. It depends on the AWS SDK for JavaScript's core
-  (`@smithy/core`, `@aws-sdk/core`) and `@aws-cdk/toolkit-lib`, never on Electron, so it runs
+  (`@smithy/core`, `@aws-sdk/core`, `@smithy/node-http-handler`, `@smithy/signature-v4`) and
+  `@aws-cdk/toolkit-lib`, never on Electron, so it runs
   and tests under plain Node. The `@aws-sdk/client-*` packages are dev dependencies: only their
   types are used, by the UI (`src/sdk.ts`), and a test keeps it so.
-  - `src/protocol.ts`: every method, its params, result and flags (`mainOnly`, `destructive`),
+  - `src/protocol.ts`: every method, its params, result and flags (`mainOnly`),
     and the notifications; written once, here. `src/engine.ts` serves them; `src/errors.ts` gives
     every error a kind
   - `src/instances/`: the registry, the run folder (`~/.aws/emulator/<port>`), the emulator's
@@ -90,7 +91,11 @@ ontology first.
     instance and catalog hooks, shared query keys and helpers), `<service>/client.ts` and
     `<service>/queries.ts` (folders named as in `src/features/`) each service's typed calls and
     TanStack Query hooks, `assemblies.ts` the Deploy page's
-  - `src/features/<service>/`: one custom console per service, plus `instances/`, `catalog/`
+  - `src/features/<service>/`: one custom console per service, its folder named for the service
+    or its label, with these exceptions: `apigateway/` is API Gateway v2's (`apigatewayv2`),
+    `apigateway-rest/` is API Gateway's (`apigateway`), and `cloudfront-functions/` holds two
+    consoles' pages (CloudFront's Functions and CloudFront KeyValueStore's console). Plus
+    `instances/`, `catalog/`
     (coverage, and a call to any operation), `services/` (Choose services, and the enabled
     services: a per-person list of service IDs in the renderer's `localStorage`,
     `slipwork.enabledServices`) and `console/`: the generic console any service has
@@ -127,7 +132,8 @@ ontology first.
   then `e2e.ts` checks, strips, deploys, verifies and deletes it through the engine
 - `.github/workflows/`: CI (`build.yml`: one x86_64-linux job running `just check`, `nix build`,
   e2e, and the desktop smoke test; on failure it uploads the smoke screenshots and e2e logs)
-  and update bots; `.github/dependabot.yml` bumps the npm packages, the example's `uv.lock` and
+  and update bots (`update-lock.yml` moves `flake.lock`, then runs `scripts/catalog-if-missing.sh`,
+  which extracts a catalog only for a release that has none); `.github/dependabot.yml` bumps the npm packages, the example's `uv.lock` and
   the actions weekly, after a 14-day cooldown (never Electron; UI SDK together with `shadcn`)
 - `.config/`: ruff, typos, Biome and zizmor configs (not at repo root; `just` passes them).
   pyright's settings are in `examples/python-cdk/pyproject.toml`
@@ -169,6 +175,7 @@ just test-desktop       # the main process's security checks, without Electron
 just e2e                # end to end, MODE=strip (needs free port 9297; takes minutes)
 just e2e emulator       # keep custom resources; EXPECTED TO FAIL until the emulator catches up
 just build              # nix build .#slipwork-desktop .#aws-cdk
+just build-desktop      # build the UI and the app with its engine, without running it
 just desktop            # build the UI and the app with its engine, then run it (real ~/.aws/emulator)
 just ui-add tabs        # add shadcn components with the pinned CLI
 just catalog            # extract the dev shell's emulator release's catalog (needs network)
@@ -214,7 +221,7 @@ When reporting, list which checks ran and their results. Never claim a check you
 - **Electron is pinned twice, and both must match**: `src/desktop/package.json` pins the version
   nixpkgs ships (its types and the smoke test target it), and `nix/slipwork-desktop.nix` refuses to
   build when they differ. When `flake.lock` moves nixpkgs' `electron`, bump the npm pin with it.
-- **UI SDK is beta** and pinned exactly (`0.1.0-beta.24`, with `shadcn` 4.24.0). Bump them together,
+- **UI SDK is beta** and pinned exactly (`0.1.0-beta.24`, with `shadcn` 4.24.1). Bump them together,
   re-run `just ui-add` for changed components, and read `node_modules/@ui-sdk/react/docs/` (the docs
   for the installed version) rather than the website.
 - **The app drives a real emulator.** Only Electron's main process holds the engine; there is no
@@ -294,10 +301,9 @@ When reporting, list which checks ran and their results. Never claim a check you
   the destination is empty or holds the `.slipwork-stripped` marker, and never the source or a path
   inside or around it. Keep these checks intact and tested when changing it.
 - Strip must stay conservative: dropped Outputs are a warning, but these are hard errors
-  (`StripError`, resolved by keeping the custom resource): a resource still referencing a stripped
-  one (`Ref`, `Fn::GetAtt`, `Fn::Sub`), directly or through a dropped nested-stack Output; and a
-  dropped Output that is exported. A kept ID matching no custom resource is an error too. Any error
-  removes the destination. `asset.*` directories are never scanned for templates, and numbers stay
+  (`StripError`; such an assembly is deployed without stripping): a stack resource still referencing a
+  stripped one (`Ref`, `Fn::GetAtt`, `Fn::Sub`), directly or through a dropped nested-stack
+  Output; and a dropped Output that is exported. Any error removes the destination. `asset.*` directories are never scanned for templates, and numbers stay
   exactly as written.
 
 ## Conventions

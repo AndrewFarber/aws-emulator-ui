@@ -10,6 +10,7 @@ import {
   useKmsVerify,
   useKmsVerifyMac,
 } from "@/api/kms/queries"
+import { CopyButton } from "@/components/copy-button"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -360,12 +361,15 @@ function TextField({
   )
 }
 
-/** A call's result, selectable for copying. */
-function Output({ label, value }: { label: string; value: string }) {
+/** A call's result, selectable, with a copy button. Encrypt and decrypt shows them too. */
+export function Output({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-sm text-muted-foreground">{label}</span>
-      <pre className="max-h-48 overflow-auto rounded-md bg-muted/40 p-2 font-mono text-xs break-all whitespace-pre-wrap">
+      <div className="flex items-center gap-1">
+        <span className="text-sm text-muted-foreground">{label}</span>
+        <CopyButton text={value} what={label.toLowerCase()} />
+      </div>
+      <pre className="max-h-64 overflow-auto rounded-md bg-muted/40 p-2 font-mono text-xs break-all whitespace-pre-wrap">
         {value}
       </pre>
     </div>
@@ -386,10 +390,21 @@ function Validity({ valid, what }: { valid: boolean; what: string }) {
   )
 }
 
-/** The error the instance answered with, and what its code means when it says little. */
-function CallError({ title, error }: { title: string; error: unknown }) {
+/**
+ * The error the instance answered with, its code, and what the code means
+ * when it says little: by these hints, or those for trying a key.
+ */
+export function CallError({
+  title,
+  error,
+  hints = errorHints,
+}: {
+  title: string
+  error: unknown
+  hints?: Record<string, string>
+}) {
   const code = error instanceof EngineError ? error.code : undefined
-  const hint = code ? errorHints[code] : undefined
+  const hint = code ? hints[code] : undefined
   return (
     <Alert variant="destructive">
       <AlertTitle>{title}</AlertTitle>

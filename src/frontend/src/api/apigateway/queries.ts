@@ -46,7 +46,7 @@ export function useCreateApiGatewayApi(instance: string) {
   })
 }
 
-/** Deletes an API. Only the list is refetched: the deleted API's own views would only fail. */
+/** Deletes an API. Only the list is refetched: the deleted API's own queries would only fail. */
 export function useDeleteApiGatewayApi(instance: string) {
   const qc = useQueryClient()
   return useMutation({
@@ -122,7 +122,7 @@ export function useDeleteApiIntegration(instance: string, apiId: string) {
 }
 
 /** Whether the function lets the API invoke it. */
-export function useInvokeAllowed(instance: string, functionArn: string, apiId: string) {
+export function useInvokeAllowed(instance: string, apiId: string, functionArn: string) {
   return useQuery({
     queryKey: [...apiGatewayKeys.api(instance, apiId), "invoke-allowed", functionArn],
     queryFn: () => apiGateway.invokeAllowed(instance, functionArn, apiId),

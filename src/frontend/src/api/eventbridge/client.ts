@@ -32,8 +32,6 @@ export type Archive = {
   name: string
   state: string
   eventCount: number
-  retentionDays?: number
-  pattern?: string
 }
 
 /** A replay of an archive: its state while it runs, and when it ended. */
@@ -97,7 +95,10 @@ export const eventBridge = {
     return rules.sort((a, b) => a.name.localeCompare(b.name))
   },
 
-  /** Creates an enabled rule with an event pattern or, on the default bus only, a schedule. */
+  /**
+   * Creates or replaces a rule with an event pattern or, on the default bus
+   * only, a schedule; enabled unless told otherwise.
+   */
   putRule: (
     instance: string,
     bus: string,
@@ -145,15 +146,6 @@ export const eventBridge = {
     return output.Result ?? false
   },
 
-  /** Changes a bus's description. */
-  updateBusDescription: (instance: string, bus: string, description: string) =>
-    sdkCall<EventBridge.UpdateEventBusRequest, EventBridge.UpdateEventBusResponse>(
-      instance,
-      "eventbridge",
-      "UpdateEventBus",
-      { Name: bus, Description: description },
-    ),
-
   /** The archives of a bus's events. */
   listArchives: async (instance: string, busArn: string): Promise<Archive[]> => {
     const output = await sdkCall<EventBridge.ListArchivesRequest, EventBridge.ListArchivesResponse>(
@@ -166,11 +158,7 @@ export const eventBridge = {
   },
 
   /** Archives a bus's events, those a pattern matches or every one. */
-  createArchive: (
-    instance: string,
-    busArn: string,
-    archive: { name: string; pattern?: string; retentionDays?: number },
-  ) =>
+  createArchive: (instance: string, busArn: string, archive: { name: string; pattern?: string }) =>
     sdkCall<EventBridge.CreateArchiveRequest, EventBridge.CreateArchiveResponse>(
       instance,
       "eventbridge",
@@ -179,7 +167,6 @@ export const eventBridge = {
         ArchiveName: archive.name,
         EventSourceArn: busArn,
         ...(archive.pattern ? { EventPattern: archive.pattern } : {}),
-        ...(archive.retentionDays ? { RetentionDays: archive.retentionDays } : {}),
       },
     ),
 

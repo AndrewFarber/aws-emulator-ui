@@ -3,6 +3,7 @@
 // under plain Node.
 
 import type { Jsonified, Scheduler } from "../sdk"
+import type { ScheduleForm } from "./client"
 
 /** A schedule as GetSchedule describes it; times as ISO 8601. */
 export type Schedule = {
@@ -21,7 +22,6 @@ export type Schedule = {
   /** NONE or DELETE. */
   afterCompletion: string
   created?: string
-  modified?: string
   target: {
     arn: string
     roleArn: string
@@ -52,7 +52,6 @@ export function schedule(s: Jsonified<Scheduler.GetScheduleOutput>): Schedule {
     ...(flexible && { windowMinutes: s.FlexibleTimeWindow?.MaximumWindowInMinutes ?? 0 }),
     afterCompletion: s.ActionAfterCompletion ?? "NONE",
     ...(s.CreationDate !== undefined && { created: s.CreationDate }),
-    ...(s.LastModificationDate !== undefined && { modified: s.LastModificationDate }),
     target: {
       arn: t?.Arn ?? "",
       roleArn: t?.RoleArn ?? "",
@@ -96,6 +95,38 @@ export function stateUpdate(
     ...(s.ActionAfterCompletion !== undefined && {
       ActionAfterCompletion: s.ActionAfterCompletion,
     }),
+  }
+}
+
+/**
+ * The input UpdateSchedule takes to save the form: it replaces the whole
+ * schedule, so what the form doesn't edit (its window, start and end, key,
+ * retries, dead-letter queue) goes back as it was. A new target keeps the
+ * retry policy and dead-letter queue, not the old target's own parameters.
+ */
+export function scheduleUpdate(
+  s: Jsonified<Scheduler.GetScheduleOutput>,
+  f: ScheduleForm,
+): Jsonified<Scheduler.UpdateScheduleInput> {
+  const { Description: _description, ...kept } = stateUpdate(s, f.enabled ? "ENABLED" : "DISABLED")
+  const current = s.Target
+  const sameTarget = current?.Arn === f.targetArn
+  const target = sameTarget
+    ? { ...current, Arn: f.targetArn, RoleArn: f.roleArn }
+    : {
+        Arn: f.targetArn,
+        RoleArn: f.roleArn,
+        ...(current?.RetryPolicy && { RetryPolicy: current.RetryPolicy }),
+        ...(current?.DeadLetterConfig && { DeadLetterConfig: current.DeadLetterConfig }),
+      }
+  const { Input: _input, ...withoutInput } = target
+  return {
+    ...kept,
+    ScheduleExpression: f.expression.trim(),
+    ScheduleExpressionTimezone: f.timeZone,
+    ActionAfterCompletion: f.deleteAfterCompletion ? "DELETE" : "NONE",
+    ...(f.description && { Description: f.description }),
+    Target: f.input ? { ...withoutInput, Input: f.input } : withoutInput,
   }
 }
 

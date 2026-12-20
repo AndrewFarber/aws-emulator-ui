@@ -47,8 +47,6 @@ export type Service = {
   revision: string
   /** The primary deployment's rollout: IN_PROGRESS, COMPLETED or FAILED. */
   rollout?: string
-  /** Its newest events first; times as ISO 8601. */
-  events: { at?: string; message: string }[]
 }
 
 export function service(s: Jsonified<ECS.Service>): Service {
@@ -62,10 +60,6 @@ export function service(s: Jsonified<ECS.Service>): Service {
     pending: s.pendingCount ?? 0,
     revision: revisionLabel(s.taskDefinition ?? ""),
     ...(primary?.rolloutState && { rollout: primary.rolloutState }),
-    events: (s.events ?? []).map((e) => ({
-      ...(e.createdAt !== undefined && { at: e.createdAt }),
-      message: e.message ?? "",
-    })),
   }
 }
 

@@ -16,10 +16,9 @@ test("ListUsers filters: a prefix for names, a whole value for status and sub", 
   assert.equal(userFilter("email", "  "), undefined)
 })
 
-test("the issuer, as the instance serves it, and its well-known URLs", () => {
+test("the issuer, as the instance serves it, and its JWKS", () => {
   assert.deepEqual(issuerUrls("https://127.0.0.1:9297", "us-east-1_03f993280"), {
     issuer: "https://127.0.0.1:9297/us-east-1_03f993280",
     jwks: "https://127.0.0.1:9297/us-east-1_03f993280/.well-known/jwks.json",
-    openid: "https://127.0.0.1:9297/us-east-1_03f993280/.well-known/openid-configuration",
   })
 })

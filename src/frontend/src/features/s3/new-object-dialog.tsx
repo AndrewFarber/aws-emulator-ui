@@ -1,6 +1,6 @@
 import { FilePlusIcon, FolderPlusIcon } from "lucide-react"
 import { useState } from "react"
-
+import { contentTypeFor, keyProblem } from "@/api/s3/objects"
 import { usePutText } from "@/api/s3/queries"
 import { Button } from "@/components/ui/button"
 import {
@@ -17,7 +17,6 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
-import { contentTypeFor, keyProblem } from "./objects"
 
 /** Creates an object from typed text, under the current prefix: test data, a fixture. */
 export function NewObjectDialog(props: {

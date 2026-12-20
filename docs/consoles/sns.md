@@ -1,9 +1,11 @@
 # SNS console (`sns`)
 
 Status: done (iteration 2)
-Release: 1.0.1296 · Category: Application Integration · Custom console: Topics (`/sns`: name,
-ARN, create, delete) and a topic's page (`/sns/$topic`: subscription counts, type and display
-name, subscriptions, subscribe, unsubscribe, publish)
+Release: 1.0.1325 (researched and probed on 1.0.1296) · Category: Application Integration ·
+Custom console: Topics (`/sns/topics`: name, type, display name, subscription counts, ARN;
+create, delete), a topic's page (`/sns/topics/$topic`: settings, subscriptions with their filter
+policy, raw delivery and dead-letter queue, edit, subscribe, unsubscribe, publish and where it
+went, access policy, tags) and Subscriptions (`/sns/subscriptions`: every topic's subscriptions)
 
 ## Research
 
@@ -61,7 +63,7 @@ The nouns that matter for a console:
 Resource types: `AWS::SNS::Topic`, `AWS::SNS::Subscription`, `AWS::SNS::TopicPolicy` and
 `AWS::SNS::TopicInlinePolicy` are all created.
 
-### Current console
+### Console before iteration 2
 
 Two pages, from `src/frontend/src/features/sns/` and `src/frontend/src/api/sns/`:
 

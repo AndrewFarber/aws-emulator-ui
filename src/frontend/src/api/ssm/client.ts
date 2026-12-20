@@ -13,6 +13,9 @@ import {
   readParameter,
 } from "./map"
 
+/** AWS Systems Manager's service ID; Parameter Store is part of its API. */
+const ssmService = "ssm"
+
 /** The three types of an SSM parameter. */
 export const parameterTypes = ["String", "StringList", "SecureString"] as const
 
@@ -107,7 +110,7 @@ export const ssm = {
     do {
       const output = await sdkCall<SSM.DescribeParametersRequest, SSM.DescribeParametersResult>(
         instance,
-        "ssm",
+        ssmService,
         "DescribeParameters",
         {
           MaxResults: 50,
@@ -134,7 +137,7 @@ export const ssm = {
       batches(names).map((batch) =>
         sdkCall<SSM.GetParametersRequest, SSM.GetParametersResult>(
           instance,
-          "ssm",
+          ssmService,
           "GetParameters",
           { Names: batch, WithDecryption: false },
         ),
@@ -154,7 +157,7 @@ export const ssm = {
   ): Promise<ParameterDetails> => {
     const output = await sdkCall<SSM.GetParameterRequest, SSM.GetParameterResult>(
       instance,
-      "ssm",
+      ssmService,
       "GetParameter",
       { Name: name, WithDecryption: decrypt },
     )
@@ -168,7 +171,7 @@ export const ssm = {
     do {
       const output = await sdkCall<SSM.GetParameterHistoryRequest, SSM.GetParameterHistoryResult>(
         instance,
-        "ssm",
+        ssmService,
         "GetParameterHistory",
         { Name: name, MaxResults: 50, ...(token ? { NextToken: token } : {}) },
       )
@@ -195,7 +198,7 @@ export const ssm = {
     do {
       const output = await sdkCall<SSM.GetParametersByPathRequest, SSM.GetParametersByPathResult>(
         instance,
-        "ssm",
+        ssmService,
         "GetParametersByPath",
         {
           Path: path,
@@ -215,7 +218,7 @@ export const ssm = {
 
   /** Creates a parameter; SSM refuses a name that already exists. */
   createParameter: (instance: string, parameter: NewParameter) =>
-    sdkCall<SSM.PutParameterRequest, SSM.PutParameterResult>(instance, "ssm", "PutParameter", {
+    sdkCall<SSM.PutParameterRequest, SSM.PutParameterResult>(instance, ssmService, "PutParameter", {
       Name: parameter.name,
       Type: parameter.type,
       Value: parameter.value,
@@ -235,7 +238,7 @@ export const ssm = {
   overwriteParameter: async (instance: string, change: NewVersion): Promise<number> => {
     const output = await sdkCall<SSM.PutParameterRequest, SSM.PutParameterResult>(
       instance,
-      "ssm",
+      ssmService,
       "PutParameter",
       {
         Name: change.name,
@@ -269,7 +272,7 @@ export const ssm = {
   },
 
   deleteParameter: (instance: string, name: string) =>
-    sdkCall<SSM.DeleteParameterRequest, object>(instance, "ssm", "DeleteParameter", {
+    sdkCall<SSM.DeleteParameterRequest, object>(instance, ssmService, "DeleteParameter", {
       Name: name,
     }),
 
@@ -279,7 +282,7 @@ export const ssm = {
     for (const batch of batches(names)) {
       const output = await sdkCall<SSM.DeleteParametersRequest, SSM.DeleteParametersResult>(
         instance,
-        "ssm",
+        ssmService,
         "DeleteParameters",
         { Names: batch },
       )
@@ -301,7 +304,7 @@ export const ssm = {
   ): Promise<string[]> => {
     const output = await sdkCall<SSM.LabelParameterVersionRequest, SSM.LabelParameterVersionResult>(
       instance,
-      "ssm",
+      ssmService,
       "LabelParameterVersion",
       {
         Name: name,
@@ -316,7 +319,7 @@ export const ssm = {
   unlabelVersion: (instance: string, name: string, version: number, labels: string[]) =>
     sdkCall<SSM.UnlabelParameterVersionRequest, SSM.UnlabelParameterVersionResult>(
       instance,
-      "ssm",
+      ssmService,
       "UnlabelParameterVersion",
       { Name: name, ParameterVersion: version, Labels: labels },
     ),
@@ -325,7 +328,7 @@ export const ssm = {
   listTags: async (instance: string, name: string): Promise<ParameterTag[]> => {
     const output = await sdkCall<SSM.ListTagsForResourceRequest, SSM.ListTagsForResourceResult>(
       instance,
-      "ssm",
+      ssmService,
       "ListTagsForResource",
       { ResourceType: "Parameter", ResourceId: name },
     )
@@ -343,17 +346,22 @@ export const ssm = {
     if (remove.length > 0) {
       await sdkCall<SSM.RemoveTagsFromResourceRequest, object>(
         instance,
-        "ssm",
+        ssmService,
         "RemoveTagsFromResource",
         { ResourceType: "Parameter", ResourceId: name, TagKeys: remove },
       )
     }
     if (add.length > 0) {
-      await sdkCall<SSM.AddTagsToResourceRequest, object>(instance, "ssm", "AddTagsToResource", {
-        ResourceType: "Parameter",
-        ResourceId: name,
-        Tags: add.map((t) => ({ Key: t.key, Value: t.value })),
-      })
+      await sdkCall<SSM.AddTagsToResourceRequest, object>(
+        instance,
+        ssmService,
+        "AddTagsToResource",
+        {
+          ResourceType: "Parameter",
+          ResourceId: name,
+          Tags: add.map((t) => ({ Key: t.key, Value: t.value })),
+        },
+      )
     }
   },
 }

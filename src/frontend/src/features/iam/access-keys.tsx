@@ -35,7 +35,7 @@ import {
 import { toast } from "@/components/ui/toast"
 import { errorMessage, formatDate } from "@/lib/format"
 import { exportLines, profileBlock, profileName } from "../sts/credentials"
-import { useCredentialsTarget } from "../sts/credentials-view"
+import { useInstanceEndpoint } from "../sts/credentials-view"
 
 /** A user's access keys: create one (its secret shown once), turn one on or off, delete one. */
 export function AccessKeys({ instance, user }: { instance: string; user: string }) {
@@ -155,7 +155,7 @@ function StatusButton({
  */
 function CreateAccessKeyButton({ instance, user }: { instance: string; user: string }) {
   const create = useCreateAccessKey(instance, user)
-  const target = useCredentialsTarget()
+  const instanceEndpoint = useInstanceEndpoint()
   const [created, setCreated] = useState<NewAccessKey | undefined>(undefined)
 
   async function onCreate() {
@@ -212,14 +212,14 @@ function CreateAccessKeyButton({ instance, user }: { instance: string; user: str
                   onFocus={(e) => e.currentTarget.select()}
                 />
               </Field>
-              {target && (
+              {instanceEndpoint && (
                 <div className="flex flex-wrap items-center gap-3 text-sm">
                   <span className="inline-flex items-center gap-1">
                     Environment variables
                     <CopyButton
                       text={exportLines(
                         { accessKeyId: created.id, secretAccessKey: created.secret },
-                        target,
+                        instanceEndpoint,
                       )}
                       what="environment variables"
                     />
@@ -229,7 +229,7 @@ function CreateAccessKeyButton({ instance, user }: { instance: string; user: str
                     <CopyButton
                       text={profileBlock(
                         { accessKeyId: created.id, secretAccessKey: created.secret },
-                        target,
+                        instanceEndpoint,
                         profileName(user),
                       )}
                       what="profile"

@@ -7,47 +7,38 @@ import { existsSync, readdirSync } from "node:fs"
 import { join } from "node:path"
 import { after, before, describe, test } from "node:test"
 
-import { findBinary } from "../src/instances/binary.ts"
-import { Registry } from "../src/instances/registry.ts"
-import { freePort, tempDir, waitUntil, watchdog } from "./fixtures/helpers.ts"
+import {
+  type RealEmulator,
+  skipWithoutEmulator,
+  startRealEmulator,
+} from "./fixtures/real-emulator.ts"
 
-const bin = findBinary()
-
-describe("a real emulator", { skip: bin === undefined && "aws-emulator isn't on PATH" }, () => {
-  const home = tempDir()
-  const savedHome = process.env.HOME
-  let registry: Registry
-  let port: number
+describe("a real emulator", { skip: skipWithoutEmulator }, () => {
+  let emulator: RealEmulator
 
   before(async () => {
-    // The emulator writes its run folder under $HOME.
-    process.env.HOME = home
-    registry = new Registry({ watchdog, home })
-    port = await freePort()
+    emulator = await startRealEmulator()
   })
 
   after(async () => {
-    await registry.shutdown()
-    process.env.HOME = savedHome
+    await emulator.stop()
   })
 
   test("starts healthy, with its release and connection", async () => {
-    const instance = await registry.start(port)
+    const { instance } = emulator
     assert.match(instance.release ?? "", /^\d+\.\d+\.\d+$/)
-    await waitUntil(() => instance.process?.status().state === "running", 60_000)
-
     const status = await instance.status()
     assert.equal(status.healthy, true, status.error)
-    assert.equal(status.endpoint, `https://127.0.0.1:${port}`)
+    assert.equal(status.endpoint, `https://127.0.0.1:${instance.port}`)
     const connection = await instance.connection()
     assert.ok(connection.accessKeyId)
     assert.ok(connection.ca.includes("BEGIN CERTIFICATE"))
   })
 
   test("stops, and empties its run folder", async () => {
-    const instance = await registry.stop(String(port))
+    const instance = await emulator.registry.stop(emulator.instance.id)
     assert.equal(instance.process?.status().state, "stopped")
-    const dir = join(home, ".aws", "emulator", String(port))
+    const dir = join(emulator.home, ".aws", "emulator", instance.id)
     assert.ok(!existsSync(join(dir, "config")), `left: ${existsSync(dir) ? readdirSync(dir) : []}`)
   })
 })

@@ -61,6 +61,7 @@ export function SampledRequests({ instance, acl }: { instance: string; acl: WafW
         </div>
         <div className="flex items-center gap-2">
           <Select
+            items={sources.map((s) => ({ value: s.metricName, label: s.label }))}
             value={metricName}
             onValueChange={(next) => setChosen((next as string | null) ?? metricName)}
           >

@@ -50,7 +50,7 @@ Resource types: `AWS::WAFv2::WebACL`, `AWS::WAFv2::WebACLAssociation`, `AWS::WAF
 among the release's recognised resource types at all, so a stack's logging configuration is
 not created (the Deploy page lists it).
 
-### Current console
+### Console before iteration 2
 
 14 files in `features/waf/` and 3 in `api/waf/`, built before this skill existed (no notes
 until now). The smoke test creates an IP set, a web ACL and a rule blocking it (`31-waf`).

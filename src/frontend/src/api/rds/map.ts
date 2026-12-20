@@ -40,7 +40,6 @@ export function toDbInstance(d: Jsonified<RDS.DBInstance>): DbInstance {
     masterUsername: d.MasterUsername ?? "",
     databaseName: d.DBName ?? undefined,
     masterSecretArn: d.MasterUserSecret?.SecretArn ?? undefined,
-    masterSecretStatus: d.MasterUserSecret?.SecretStatus ?? undefined,
     vpcId: d.DBSubnetGroup?.VpcId ?? undefined,
     subnetGroup: d.DBSubnetGroup?.DBSubnetGroupName ?? undefined,
     securityGroups: (d.VpcSecurityGroups ?? []).map((g) => g.VpcSecurityGroupId ?? ""),
@@ -57,14 +56,10 @@ export function toDbInstance(d: Jsonified<RDS.DBInstance>): DbInstance {
 export function toDbSnapshot(s: Jsonified<RDS.DBSnapshot>): DbSnapshot {
   return {
     identifier: s.DBSnapshotIdentifier ?? "",
-    arn: s.DBSnapshotArn ?? "",
     type: s.SnapshotType ?? "",
     status: s.Status ?? "",
     created: s.SnapshotCreateTime ?? undefined,
-    engine: s.Engine ?? "",
-    engineVersion: s.EngineVersion ?? "",
     storageGb: s.AllocatedStorage ?? 0,
-    progress: s.PercentProgress ?? undefined,
   }
 }
 

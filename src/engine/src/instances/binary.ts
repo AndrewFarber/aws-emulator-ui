@@ -5,7 +5,8 @@ import { accessSync, constants } from "node:fs"
 import { delimiter, join } from "node:path"
 
 /** Finds aws-emulator on PATH; undefined when it isn't there. */
-export function findBinary(path: string = process.env.PATH ?? ""): string | undefined {
+export function findBinary(): string | undefined {
+  const path = process.env.PATH ?? ""
   const names = process.platform === "win32" ? ["aws-emulator.exe"] : ["aws-emulator"]
   for (const dir of path.split(delimiter)) {
     for (const name of names) {

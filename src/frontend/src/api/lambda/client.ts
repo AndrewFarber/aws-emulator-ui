@@ -42,7 +42,6 @@ export type LambdaFunction = {
   codeSize: number
   /** The CloudWatch Logs group the function writes to. */
   logGroup: string
-  version: string
 }
 
 /** A function with its code: the image it runs, for a container image function. */

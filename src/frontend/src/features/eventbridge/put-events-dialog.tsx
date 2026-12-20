@@ -1,9 +1,7 @@
-import { useQuery } from "@tanstack/react-query"
 import { SendIcon } from "lucide-react"
 import { useState } from "react"
-import type { PutEventsEntry } from "@/api/eventbridge/client"
-import { eventBridge, type Rule } from "@/api/eventbridge/client"
-import { usePutEvent, useRules, useRuleTargets } from "@/api/eventbridge/queries"
+import type { PutEventsEntry, Rule } from "@/api/eventbridge/client"
+import { usePutEvent, useRuleMatch, useRules, useRuleTargets } from "@/api/eventbridge/queries"
 import { useCallerIdentity } from "@/api/sts/queries"
 import { useInstanceChoice } from "@/components/instance-provider"
 import { Button } from "@/components/ui/button"
@@ -222,10 +220,7 @@ function RuleMatch({
   rule: Rule
   event: string
 }) {
-  const match = useQuery({
-    queryKey: ["eventbridge", instance, "match", rule.name, event],
-    queryFn: () => eventBridge.testEventPattern(instance, rule.eventPattern ?? "", event),
-  })
+  const match = useRuleMatch(instance, rule, event)
   const targets = useRuleTargets(instance, bus, rule.name)
   let outcome: string
   if (match.isError) outcome = `can't tell: ${errorMessage(match.error)}`

@@ -158,7 +158,7 @@ function VersionValue({
 }
 
 /**
- * Writes an older version's value (and type) as a new version. A
+ * Writes an older version's value, type, description and key as a new version. A
  * SecureString's is decrypted for the write and kept nowhere.
  */
 function RestoreButton({

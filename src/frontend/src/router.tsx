@@ -105,7 +105,7 @@ import { VpcsPage } from "@/features/vpc/vpcs-page"
 import { IpSetsPage } from "@/features/waf/ip-sets-page"
 import { WebAclPage } from "@/features/waf/web-acl-page"
 import { WebAclsPage } from "@/features/waf/web-acls-page"
-import { type TracesSearch, tracesSearch } from "@/features/xray/filters"
+import { tracesSearch } from "@/features/xray/filters"
 import { GroupsPage as XRayGroupsPage } from "@/features/xray/groups-page"
 import { SamplingRulesPage } from "@/features/xray/sampling-rules-page"
 import { TracePage } from "@/features/xray/trace-page"
@@ -185,8 +185,10 @@ export type SettingsSearch = { setting?: string }
 const settingsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/s3/$bucket/settings",
-  validateSearch: (search: Record<string, unknown>): SettingsSearch =>
-    typeof search.setting === "string" && search.setting !== "" ? { setting: search.setting } : {},
+  validateSearch: (search: Record<string, unknown>): SettingsSearch => {
+    const setting = text(search.setting)
+    return setting ? { setting } : {}
+  },
   component: SettingsPage,
 })
 
@@ -309,7 +311,7 @@ const tracesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/xray/traces",
   // The filter expression applied, the group, and when the list starts (?since=).
-  validateSearch: (search: Record<string, unknown>): TracesSearch => tracesSearch(search),
+  validateSearch: tracesSearch,
   component: TracesPage,
 })
 
@@ -402,8 +404,10 @@ const stsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/sts",
   // A role to pick at once (?role=<ARN>), when IAM's role page opens this one.
-  validateSearch: (search: Record<string, unknown>): { role?: string } =>
-    typeof search.role === "string" ? { role: search.role } : {},
+  validateSearch: (search: Record<string, unknown>): { role?: string } => {
+    const role = text(search.role)
+    return role ? { role } : {}
+  },
   component: IdentityPage,
 })
 
@@ -467,8 +471,10 @@ export type CloudTrailEventsSearch = { event?: string }
 const cloudTrailEventsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/cloudtrail/events",
-  validateSearch: (search: Record<string, unknown>): CloudTrailEventsSearch =>
-    typeof search.event === "string" && search.event !== "" ? { event: search.event } : {},
+  validateSearch: (search: Record<string, unknown>): CloudTrailEventsSearch => {
+    const event = text(search.event)
+    return event ? { event } : {}
+  },
   component: EventHistoryPage,
 })
 
@@ -803,10 +809,10 @@ export type ServiceSearch = { operation?: string }
 const serviceRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/catalog/$service",
-  validateSearch: (search: Record<string, unknown>): ServiceSearch =>
-    typeof search.operation === "string" && search.operation !== ""
-      ? { operation: search.operation }
-      : {},
+  validateSearch: (search: Record<string, unknown>): ServiceSearch => {
+    const operation = text(search.operation)
+    return operation ? { operation } : {}
+  },
   component: ServicePage,
 })
 

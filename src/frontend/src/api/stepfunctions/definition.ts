@@ -76,12 +76,3 @@ export function taskResources(definition: string): Map<string, string> {
   }
   return resources
 }
-
-/** A definition indented, for reading; as it came when it isn't JSON. */
-export function prettyDefinition(definition: string): string {
-  try {
-    return JSON.stringify(JSON.parse(definition), null, 2)
-  } catch {
-    return definition
-  }
-}

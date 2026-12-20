@@ -7,7 +7,7 @@ import type { FoundLogEventPage, LogEvent, LogEventPage, LogGroup, LogStream } f
 
 /** One event; FilterLogEvents' events have these members too. */
 export function toLogEvent(e: Jsonified<CloudWatchLogs.OutputLogEvent>): LogEvent {
-  return { timestamp: e.timestamp ?? 0, ingested: e.ingestionTime ?? 0, message: e.message ?? "" }
+  return { timestamp: e.timestamp ?? 0, message: e.message ?? "" }
 }
 
 /** One log group, as DescribeLogGroups lists it. */
@@ -27,7 +27,6 @@ export function toLogGroup(g: Jsonified<CloudWatchLogs.LogGroup>): LogGroup {
 export function toLogStream(s: Jsonified<CloudWatchLogs.LogStream>): LogStream {
   return {
     name: s.logStreamName ?? "",
-    created: s.creationTime ?? 0,
     lastEvent: s.lastEventTimestamp ?? undefined,
   }
 }

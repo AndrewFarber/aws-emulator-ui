@@ -11,7 +11,7 @@ export type CredentialKeys = {
 }
 
 /** Where the credentials are used: the instance's endpoint, its CA file and region. */
-export type CredentialsTarget = {
+export type InstanceEndpoint = {
   endpoint: string
   /** The instance's CA certificate (ca.pem in its run folder), if known. */
   caBundle?: string
@@ -19,15 +19,15 @@ export type CredentialsTarget = {
 }
 
 /** The credentials and the instance as shell export lines. */
-export function exportLines(keys: CredentialKeys, target: CredentialsTarget): string {
+export function exportLines(keys: CredentialKeys, instance: InstanceEndpoint): string {
   const lines = [
     `export AWS_ACCESS_KEY_ID=${keys.accessKeyId}`,
     `export AWS_SECRET_ACCESS_KEY=${keys.secretAccessKey}`,
     ...(keys.sessionToken ? [`export AWS_SESSION_TOKEN=${keys.sessionToken}`] : []),
-    `export AWS_ENDPOINT_URL=${target.endpoint}`,
-    `export AWS_REGION=${target.region}`,
+    `export AWS_ENDPOINT_URL=${instance.endpoint}`,
+    `export AWS_REGION=${instance.region}`,
   ]
-  if (target.caBundle) lines.push(`export AWS_CA_BUNDLE=${target.caBundle}`)
+  if (instance.caBundle) lines.push(`export AWS_CA_BUNDLE=${instance.caBundle}`)
   return `${lines.join("\n")}\n`
 }
 
@@ -37,7 +37,7 @@ export function exportLines(keys: CredentialKeys, target: CredentialsTarget): st
  */
 export function profileBlock(
   keys: CredentialKeys,
-  target: CredentialsTarget,
+  instance: InstanceEndpoint,
   profile: string,
 ): string {
   const credentials = [
@@ -50,10 +50,10 @@ export function profileBlock(
   const config = [
     "# ~/.aws/config",
     `[profile ${profile}]`,
-    `endpoint_url = ${target.endpoint}`,
-    `region = ${target.region}`,
+    `endpoint_url = ${instance.endpoint}`,
+    `region = ${instance.region}`,
   ]
-  if (target.caBundle) config.push(`ca_bundle = ${target.caBundle}`)
+  if (instance.caBundle) config.push(`ca_bundle = ${instance.caBundle}`)
   return `${credentials.join("\n")}\n\n${config.join("\n")}\n`
 }
 

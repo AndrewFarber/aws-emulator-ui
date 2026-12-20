@@ -15,5 +15,3 @@ if (import.meta.env.DEV) {
   // For trying it in the browser console: `agent.snapshot()`.
   Object.assign(window, { agent })
 }
-
-export { agent }

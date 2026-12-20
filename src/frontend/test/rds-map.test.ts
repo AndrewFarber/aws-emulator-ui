@@ -60,7 +60,6 @@ test("a DB instance keeps its endpoint, secret, network and settings", () => {
     masterUsername: "app user",
     databaseName: "orders",
     masterSecretArn: "arn:aws:secretsmanager:us-east-1:000000000000:secret:rds!db-1",
-    masterSecretStatus: "active",
     vpcId: "vpc-0a1b2c3d",
     subnetGroup: "default",
     securityGroups: ["sg-0123", ""],
@@ -89,7 +88,6 @@ test("a DB instance being created has no endpoint or other optional members yet"
     masterUsername: "",
     databaseName: undefined,
     masterSecretArn: undefined,
-    masterSecretStatus: undefined,
     vpcId: undefined,
     subnetGroup: undefined,
     securityGroups: [],
@@ -102,7 +100,7 @@ test("a DB instance being created has no endpoint or other optional members yet"
   })
 })
 
-test("a snapshot keeps its type, status, engine and progress", () => {
+test("a snapshot keeps its type, status, date and storage", () => {
   const snapshot: Jsonified<RDS.DBSnapshot> = {
     DBSnapshotIdentifier: "orders-before-upgrade",
     DBSnapshotArn: "arn:aws:rds:us-east-1:000000000000:snapshot:orders-before-upgrade",
@@ -116,25 +114,17 @@ test("a snapshot keeps its type, status, engine and progress", () => {
   }
   assert.deepEqual(toDbSnapshot(snapshot), {
     identifier: "orders-before-upgrade",
-    arn: "arn:aws:rds:us-east-1:000000000000:snapshot:orders-before-upgrade",
     type: "manual",
     status: "creating",
     created: "2026-12-02T00:00:00.000Z",
-    engine: "postgres",
-    engineVersion: "16.3",
     storageGb: 20,
-    progress: 40,
   })
   assert.deepEqual(toDbSnapshot({}), {
     identifier: "",
-    arn: "",
     type: "",
     status: "",
     created: undefined,
-    engine: "",
-    engineVersion: "",
     storageGb: 0,
-    progress: undefined,
   })
 })
 

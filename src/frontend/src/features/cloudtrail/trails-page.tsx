@@ -33,7 +33,7 @@ export function TrailsPage() {
 
   return (
     <section className="flex flex-col gap-4" aria-labelledby="trails-title">
-      <PageBreadcrumb crumbs={[{ label: "CloudTrail" }]} />
+      <PageBreadcrumb crumbs={[{ label: "CloudTrail" }, { label: "Trails" }]} />
       <div className="flex items-center justify-between gap-4">
         <h1 id="trails-title" className="font-heading text-lg font-medium">
           Trails

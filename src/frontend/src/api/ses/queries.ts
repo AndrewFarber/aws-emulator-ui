@@ -10,11 +10,15 @@ import {
 } from "./client"
 
 const sesKeys = {
+  all: (instance: string) => ["ses", instance] as const,
   identities: (instance: string) => ["ses", instance, "identities"] as const,
   identity: (instance: string, identity: string) =>
     ["ses", instance, "identities", identity] as const,
   account: (instance: string) => ["ses", instance, "account"] as const,
   suppressed: (instance: string) => ["ses", instance, "suppressed"] as const,
+  templates: (instance: string) => ["ses", instance, "templates"] as const,
+  template: (instance: string, name: string) => ["ses", instance, "template", name] as const,
+  configurationSets: (instance: string) => ["ses", instance, "configuration-sets"] as const,
 }
 
 /** Every email identity on an instance; polls while one is still being verified. */
@@ -66,7 +70,7 @@ export function usePublishDkimRecords(instance: string) {
   })
 }
 
-/** Sends a Simple email; resolves to its message ID. The send count changes, so the account refetches. */
+/** Sends an email, Simple or from a template; resolves to its message ID. The send count changes, so the account refetches. */
 export function useSendSesEmail(instance: string) {
   const qc = useQueryClient()
   return useMutation({
@@ -120,25 +124,25 @@ export function useDeleteSesSuppressedDestination(instance: string) {
   })
 }
 
-/** Changes to SES's templates and configuration sets refresh every SES view of the instance. */
+/** Changes to SES's templates and configuration sets refresh every SES query of the instance. */
 function useSesMutation<T, R>(instance: string, mutationFn: (variables: T) => Promise<R>) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn,
-    onSettled: () => qc.invalidateQueries({ queryKey: ["ses", instance] }),
+    onSettled: () => qc.invalidateQueries({ queryKey: sesKeys.all(instance) }),
   })
 }
 
 export function useSesTemplates(instance: string) {
   return useQuery({
-    queryKey: ["ses", instance, "templates"],
+    queryKey: sesKeys.templates(instance),
     queryFn: () => ses.listTemplates(instance),
   })
 }
 
 export function useSesTemplate(instance: string, name: string | undefined) {
   return useQuery({
-    queryKey: ["ses", instance, "template", name ?? ""],
+    queryKey: sesKeys.template(instance, name ?? ""),
     queryFn: () => ses.getTemplate(instance, name ?? ""),
     enabled: name !== undefined,
   })
@@ -166,7 +170,7 @@ export function useRenderSesTemplate(instance: string) {
 
 export function useSesConfigurationSets(instance: string) {
   return useQuery({
-    queryKey: ["ses", instance, "configuration-sets"],
+    queryKey: sesKeys.configurationSets(instance),
     queryFn: () => ses.listConfigurationSets(instance),
   })
 }

@@ -2,11 +2,7 @@
 // LookupEvents can't apply, following new events, and the consoles an event
 // leads to. Plain functions, no React, so `just test-web` tests them under plain Node.
 
-import type {
-  CloudTrailEvent,
-  CloudTrailLookupKey,
-  CloudTrailTimeRange,
-} from "@/api/cloudtrail/client"
+import type { CloudTrailEvent, CloudTrailLookupKey, CloudTrailTimeRange } from "./client"
 
 /** LookupEvents' StartTime and EndTime for a range, at now (milliseconds since the epoch). */
 export function lookupTimes(

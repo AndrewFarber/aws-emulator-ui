@@ -17,7 +17,6 @@ export type Stream = {
   /** Encrypted with KMS, and the key. */
   encrypted?: boolean
   keyId?: string
-  consumers?: number
 }
 
 /** A stream from DescribeStreamSummary, or from the fewer fields ListStreams gives. */
@@ -32,7 +31,6 @@ export function stream(s: Partial<Jsonified<Kinesis.StreamDescriptionSummary>>):
     ...(s.RetentionPeriodHours !== undefined && { retentionHours: s.RetentionPeriodHours }),
     ...(s.EncryptionType !== undefined && { encrypted: s.EncryptionType === "KMS" }),
     ...(s.KeyId && { keyId: s.KeyId }),
-    ...(s.ConsumerCount !== undefined && { consumers: s.ConsumerCount }),
   }
 }
 
@@ -42,14 +40,13 @@ export function streamChanging(s: Stream): boolean {
 }
 
 /** An enhanced fan-out consumer. */
-export type Consumer = { name: string; arn: string; status: string; created?: string }
+export type Consumer = { name: string; arn: string; status: string }
 
 export function consumer(c: Jsonified<Kinesis.Consumer>): Consumer {
   return {
     name: c.ConsumerName ?? "",
     arn: c.ConsumerARN ?? "",
     status: c.ConsumerStatus ?? "",
-    ...(c.ConsumerCreationTimestamp !== undefined && { created: c.ConsumerCreationTimestamp }),
   }
 }
 

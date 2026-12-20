@@ -16,9 +16,6 @@ import {
   xraySamplingRule,
 } from "./map"
 
-/** One annotation of a trace: a key and one of its values. */
-export type TraceAnnotation = { key: string; value: string | number | boolean }
-
 /** One trace in a list of traces. Times are ISO strings; durations are in seconds. */
 export type TraceSummary = {
   id: string
@@ -36,7 +33,6 @@ export type TraceSummary = {
   users: string[]
   /** The names of the services it passed through. */
   services: string[]
-  annotations: TraceAnnotation[]
 }
 
 /** One segment document of a trace, as X-Ray stores it: JSON text. */
@@ -118,8 +114,6 @@ export type XRaySamplingRule = {
   urlPath: string
   resourceArn: string
   attributes: Pair[]
-  /** When it last changed, as an ISO string. */
-  modified?: string
 }
 
 /** What one sampling rule matched and sampled recently. */

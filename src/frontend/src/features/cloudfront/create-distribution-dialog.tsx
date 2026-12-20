@@ -79,6 +79,7 @@ export function CreateDistributionDialog({
   const create = useCreateDistribution(instance)
 
   function onOpenChange(next: boolean) {
+    if (!next && create.isPending) return
     setOpen(next)
     if (!next) {
       setOriginType("s3")

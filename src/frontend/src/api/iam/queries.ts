@@ -25,6 +25,8 @@ const iamKeys = {
     ["iam", instance, "inline", principal.type, principal.name] as const,
   inlineDocument: (instance: string, principal: IamPrincipal, policy: string) =>
     ["iam", instance, "inlineDocument", principal.type, principal.name, policy] as const,
+  effective: (instance: string, principal: IamPrincipal) =>
+    ["iam", instance, "effective", principal.type, principal.name] as const,
 }
 
 /** The account the instance runs as; it doesn't change while it runs. */
@@ -120,7 +122,7 @@ export function useAttachedPolicies(instance: string, principal: IamPrincipal) {
 /** Every policy that applies to a user or role, with its document. */
 export function useEffectivePolicies(instance: string, principal: IamPrincipal) {
   return useQuery({
-    queryKey: [...iamKeys.all(instance), "effective", principal.type, principal.name],
+    queryKey: iamKeys.effective(instance, principal),
     queryFn: () => iam.effectivePolicies(instance, principal),
   })
 }
@@ -139,7 +141,7 @@ export function useInlinePolicyDocument(instance: string, principal: IamPrincipa
   })
 }
 
-/** Any change in IAM refreshes every IAM view of the instance. */
+/** Any change in IAM refreshes every IAM query of the instance. */
 function useIamMutation<T, R>(instance: string, mutationFn: (variables: T) => Promise<R>) {
   const qc = useQueryClient()
   return useMutation({

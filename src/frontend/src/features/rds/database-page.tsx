@@ -96,7 +96,7 @@ function DatabaseView({
         </div>
       </div>
       <Tabs defaultValue="overview">
-        <TabsList aria-label="Database views">
+        <TabsList aria-label="Database tabs">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="snapshots">Snapshots</TabsTrigger>
           <TabsTrigger value="logs">Logs</TabsTrigger>

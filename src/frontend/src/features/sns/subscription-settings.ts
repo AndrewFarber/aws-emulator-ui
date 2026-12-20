@@ -41,7 +41,7 @@ export function formattedPolicy(text: string): string {
   }
 }
 
-/** A subscription's RedrivePolicy sending to a queue; empty removes it. */
-export function redrivePolicy(deadLetterArn: string | undefined): string {
-  return deadLetterArn ? JSON.stringify({ deadLetterTargetArn: deadLetterArn }) : ""
+/** A subscription's RedrivePolicy sending to a dead-letter queue. */
+export function subscriptionRedrivePolicy(deadLetterArn: string): string {
+  return JSON.stringify({ deadLetterTargetArn: deadLetterArn })
 }

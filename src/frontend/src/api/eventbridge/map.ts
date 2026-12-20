@@ -59,7 +59,6 @@ export function toArchive(a: Jsonified<EventBridge.Archive>): Archive {
     name: a.ArchiveName ?? "",
     state: a.State ?? "",
     eventCount: a.EventCount ?? 0,
-    retentionDays: a.RetentionDays ?? undefined,
   }
 }
 

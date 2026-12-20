@@ -34,7 +34,7 @@ import {
 } from "@/components/ui/table"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
-import { isAwsManaged } from "./arns"
+import { isAwsManaged, nameMatches } from "./arns"
 
 /** How many matching policies the picker lists at once. */
 const pickerLimit = 25
@@ -163,10 +163,10 @@ function AttachPolicyDialog({
     onOpenChange(false)
   }
 
-  const needle = search.trim().toLowerCase()
+  const needle = search.trim()
   const candidates = (policies.data ?? [])
     .filter((p) => !attachedArns.includes(p.arn))
-    .filter((p) => p.name.toLowerCase().includes(needle))
+    .filter((p) => nameMatches(p.name, search))
   const shown = candidates.slice(0, pickerLimit)
 
   let list: React.ReactNode

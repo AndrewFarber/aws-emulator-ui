@@ -88,7 +88,7 @@ export function useUpdateTraceDestination(instance: string) {
   })
 }
 
-/** Sends segment documents; every X-Ray view of the instance refreshes after. */
+/** Sends segment documents; every X-Ray page of the instance refreshes after. */
 export function usePutTraceSegments(instance: string) {
   const qc = useQueryClient()
   return useMutation({

@@ -34,7 +34,7 @@ export function DeleteWithCleanupButton({
 }: {
   /** What is deleted, e.g. `user app`. */
   what: string
-  /** What IAM wants gone first, e.g. "its access keys, policies and group memberships". */
+  /** What IAM wants gone first, e.g. "access keys, policies or group memberships". */
   blockers: string
   /** The switch's label, e.g. "Remove its access keys, policies and group memberships first". */
   cleanupLabel: string

@@ -12,17 +12,16 @@ import { stripAssembly } from "./cdk/strip.ts"
 import { EngineError, toErrorData } from "./errors.ts"
 import type { WatchdogCommand } from "./instances/process.ts"
 import { type Instance, Registry } from "./instances/registry.ts"
-import {
-  type AssemblyCheck,
-  type DeployParams,
-  type DeployResult,
-  type Envelope,
-  type InstanceStatus,
-  type MethodName,
-  type Methods,
-  methodInfos,
-  type Notifications,
-  type Topic,
+import type {
+  AssemblyCheck,
+  DeployParams,
+  DeployResult,
+  Envelope,
+  InstanceStatus,
+  MethodName,
+  Methods,
+  Notifications,
+  Topic,
 } from "./protocol.ts"
 
 export interface EngineOptions {
@@ -102,7 +101,6 @@ export class Engine {
         version: this.options.version,
         canManage: this.registry.canManage(),
         catalogs: this.store.releases(),
-        methods: methodInfos(),
       }),
       subscribe: async (topic) => {
         this.subscribe(topic)
@@ -119,7 +117,6 @@ export class Engine {
         return Promise.all(this.registry.all().map((instance) => this.status(instance)))
       },
       "instances.start": async ({ port }) => this.status(await this.registry.start(port)),
-      "instances.attach": async ({ port }) => this.status(this.registry.attach(port)),
       "instances.stop": async ({ instance }) => this.status(await this.registry.stop(instance)),
       "instances.forget": async ({ instance }) => {
         this.registry.forget(instance)
@@ -156,13 +153,12 @@ export class Engine {
       "s3.presign": async (params) =>
         presign(await this.registry.get(params.instance).connection(), params),
       "assembly.check": async ({ instance, assembly }) => this.check(instance, assembly),
-      "assembly.strip": async ({ assembly, destination, keep }) =>
-        stripAssembly(assembly, destination, keep ?? []),
+      "assembly.strip": async ({ assembly, destination }) => stripAssembly(assembly, destination),
       "assembly.deploy": async (params) => this.deploy(params),
     }
   }
 
-  /** Every resource of an assembly, with whether the instance's release creates its type. */
+  /** Every stack resource of an assembly, with whether the instance's release creates its type. */
   private async check(instance: string, assembly: string): Promise<AssemblyCheck> {
     const catalog = this.catalogOf(instance)
     const { resourceTypes } = await this.store.resourceTypes(catalog)
@@ -254,7 +250,7 @@ export class Engine {
   private logsOf(instance: Instance) {
     if (!instance.logs) {
       throw new EngineError(
-        "invalid",
+        "conflict",
         `instance ${instance.id} is external: slipwork doesn't see its output`,
       )
     }

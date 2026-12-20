@@ -2,7 +2,7 @@
 
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query"
 import type { Pair } from "@/components/pairs"
-import { redrivePolicy } from "@/features/sns/subscription-settings"
+import { subscriptionRedrivePolicy } from "@/features/sns/subscription-settings"
 import { sqs } from "../sqs/client"
 import {
   type NewSubscription,
@@ -148,7 +148,7 @@ export function useEditSubscription(instance: string, subscriptionArn: string) {
       if (edit.deadLetterQueueUrl) {
         const { arn } = await sqs.details(instance, edit.deadLetterQueueUrl)
         if (arn !== current.deadLetterArn) {
-          changes.push({ name: "RedrivePolicy", value: redrivePolicy(arn) })
+          changes.push({ name: "RedrivePolicy", value: subscriptionRedrivePolicy(arn) })
         }
       }
       for (const change of changes) {

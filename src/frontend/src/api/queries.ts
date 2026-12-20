@@ -8,15 +8,10 @@ import type { InstanceStatus } from "./types"
 export const keys = {
   instances: ["instances"] as const,
   hello: ["hello"] as const,
-  services: (instance: string) => ["services", instance] as const,
   serviceList: (instance: string) => ["services", instance, "list"] as const,
   service: (instance: string, service: string) => ["services", instance, service] as const,
   shapes: (instance: string, service: string, ids: string[]) =>
     ["services", instance, service, "shapes", ...ids] as const,
-  buckets: (instance: string) => ["s3", instance, "buckets"] as const,
-  bucket: (instance: string, bucket: string) => ["s3", instance, "objects", bucket] as const,
-  objects: (instance: string, bucket: string, prefix: string) =>
-    ["s3", instance, "objects", bucket, prefix] as const,
 }
 
 /** Whether an instance's process is changing state, so status should poll fast. */
@@ -34,7 +29,7 @@ export function useInstances() {
   })
 }
 
-/** What the engine offers: its products, and whether each can be started here. */
+/** What the engine says about itself: its version, whether it can start instances here, … */
 export function useHello() {
   return useQuery({
     queryKey: keys.hello,

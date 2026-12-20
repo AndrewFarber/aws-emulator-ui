@@ -12,7 +12,7 @@ import {
   previewOf,
   s3Uri,
   versionRows,
-} from "../src/features/s3/objects.ts"
+} from "../src/api/s3/objects.ts"
 
 const base64 = (text: string) => Buffer.from(text).toString("base64")
 

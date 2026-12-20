@@ -110,7 +110,8 @@ function RetentionForm({ instance, stream }: { instance: string; stream: Stream 
         </Button>
       </div>
       <FieldDescription>
-        Now {retentionLabel(current)}; from 24 hours to 365 days (8,760 hours).
+        Now {retentionLabel(current)}; from {retentionLabel(retentionBounds.min)} to{" "}
+        {retentionLabel(retentionBounds.max)} ({retentionBounds.max.toLocaleString("en-US")} hours).
       </FieldDescription>
       {set.isError && <FieldError>{errorMessage(set.error)}</FieldError>}
     </form>

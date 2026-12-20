@@ -101,7 +101,7 @@ export interface ServicePage {
  * A service's custom console: its own pages, beyond the generic console and
  * the catalog's operations. While the service is enabled, the left panel lists
  * it under its category (from the engine's catalog) by this label and icon,
- * with these pages after Console and Operations.
+ * with Operations, then these pages.
  * To add one: build it under features/<service>/, add its routes in
  * router.tsx, then add it here.
  */

@@ -8,7 +8,7 @@ import type { EventBridge, IAM, Jsonified, Lambda, Scheduler, SFN, SNS, SQS } fr
 import { sns } from "../sns/client"
 import { sqs } from "../sqs/client"
 import { stepFunctions } from "../stepfunctions/client"
-import { type Schedule, schedule, stateUpdate } from "./map"
+import { type Schedule, schedule, scheduleUpdate, stateUpdate } from "./map"
 import { schedulerPrincipal, type TargetKind } from "./targets"
 
 /** One Scheduler call, its input and output typed by the SDK. */
@@ -23,7 +23,7 @@ function schedulerCall<Input, Output>(
 /** The role the console creates for schedules, when asked. */
 export const schedulerRoleName = "slipwork-scheduler"
 
-/** A resource a schedule can target: its kind, name and ARN. */
+/** A queue, function, topic, state machine or bus a schedule can target: its kind, name and ARN. */
 export type Candidate = { kind: TargetKind["kind"]; name: string; arn: string }
 
 /** What a new or edited schedule takes here. */
@@ -98,11 +98,13 @@ export const scheduler = {
     )
   },
 
+  /** Saves the form over a schedule, keeping what the form doesn't edit. */
   async update(instance: string, f: ScheduleForm): Promise<void> {
+    const current = await scheduler.raw(instance, f.group, f.name)
     await schedulerCall<Scheduler.UpdateScheduleInput, Scheduler.UpdateScheduleOutput>(
       instance,
       "UpdateSchedule",
-      scheduleInput(f),
+      scheduleUpdate(current, f),
     )
   },
 

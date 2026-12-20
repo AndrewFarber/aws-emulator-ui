@@ -199,6 +199,7 @@ function AssociateDialog({ instance, acl }: { instance: string; acl: WafWebAcl }
           <Field>
             <FieldLabel>Cognito user pool</FieldLabel>
             <Select
+              items={(pools.data ?? []).map((p) => ({ value: p.id, label: p.name }))}
               value={poolId || null}
               onValueChange={(next) => {
                 const id = (next as string | null) ?? ""
@@ -232,8 +233,8 @@ function AssociateDialog({ instance, acl }: { instance: string; acl: WafWebAcl }
             />
             <FieldDescription>
               An API Gateway REST API stage, Application Load Balancer, AppSync API, Cognito user
-              pool, App Runner service, Verified Access instance or Amplify app. HTTP APIs (API
-              Gateway v2) can't have a web ACL.
+              pool, App Runner service, Verified Access instance, Amplify app or Bedrock AgentCore
+              gateway. HTTP APIs (API Gateway v2) can't have a web ACL.
             </FieldDescription>
           </Field>
           {associate.isError && <FieldError>{wafErrorMessage(associate.error)}</FieldError>}

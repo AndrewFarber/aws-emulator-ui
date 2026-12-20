@@ -1,9 +1,9 @@
-// Which IAM roles Step Functions may assume, for a state machine's execution
-// role, and a definition to start from. Plain functions, no React, so `just
-// test-web` tests them under plain Node.
+// Which IAM roles an AWS service may assume (Step Functions for a state
+// machine's execution role, Scheduler for a schedule's), and a definition to
+// start from. Plain functions, no React, so `just test-web` tests them under
+// plain Node.
 
-/** The service principal a state machine's role must trust. */
-export const statesPrincipal = "states.amazonaws.com"
+import { statesPrincipal } from "../../api/stepfunctions/map.ts"
 
 type Statement = { Effect?: string; Principal?: unknown; Action?: unknown }
 

@@ -6,8 +6,8 @@
 /** A rule as WAF returns it. */
 type RuleJson = Record<string, unknown>
 
-/** The actions a plain rule can take. */
-const plainActions = ["Allow", "Block", "Count"]
+/** The actions a plain rule can take on a request it matches. */
+export const ruleActions = ["Allow", "Block", "Count"] as const
 
 function asObject(value: unknown): Record<string, unknown> {
   return typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {}
@@ -20,7 +20,7 @@ export function isGroupRule(rule: RuleJson): boolean {
 
 /** The actions a rule's switch offers: a group rule counts or keeps its rules' own actions. */
 export function switchActions(rule: RuleJson): string[] {
-  return isGroupRule(rule) ? ["Rule group's own", "Count"] : [...plainActions]
+  return isGroupRule(rule) ? ["Rule group's own", "Count"] : [...ruleActions]
 }
 
 /** The switch's value for a rule now. */

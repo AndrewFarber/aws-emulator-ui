@@ -15,7 +15,6 @@ export function toAssumableRole(role: Jsonified<IAM.Role>): AssumableRole {
   return {
     name: role.RoleName ?? "",
     arn: role.Arn ?? "",
-    path: role.Path ?? "",
     maxSessionSeconds: role.MaxSessionDuration,
     trustPolicy: readablePolicyDocument(role.AssumeRolePolicyDocument ?? ""),
   }
@@ -40,7 +39,6 @@ export function toTemporaryCredentials(
 export function toAssumedRole(output: Jsonified<STS.AssumeRoleResponse>): AssumedRole {
   return {
     arn: output.AssumedRoleUser?.Arn ?? "",
-    assumedRoleId: output.AssumedRoleUser?.AssumedRoleId ?? "",
     sourceIdentity: output.SourceIdentity,
     credentials: toTemporaryCredentials(output.Credentials),
   }

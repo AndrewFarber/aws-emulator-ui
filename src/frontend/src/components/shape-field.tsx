@@ -62,11 +62,7 @@ export function ShapeField(props: FieldProps) {
 
   switch (kind) {
     case "streaming":
-      return (
-        <p className="text-sm text-muted-foreground">
-          Streamed, so it can't be sent here. Use the S3 page to upload files.
-        </p>
-      )
+      return <p className="text-sm text-muted-foreground">Streamed, so a call can't send it.</p>
     case "structure":
       return <StructureField {...props} shape={shape} />
     case "union":

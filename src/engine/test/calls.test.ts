@@ -1,6 +1,6 @@
 // Calls against the real aws-emulator: the generic call over two wire
 // protocols, errors, 501s, unions, file transfers, the KeyValueStore client,
-// every S3 bucket setting the app edits, and a service with no custom console.
+// every S3 bucket setting the app edits, and DynamoDB from its catalogued model.
 
 import assert from "node:assert/strict"
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs"

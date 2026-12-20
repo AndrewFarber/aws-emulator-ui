@@ -30,6 +30,7 @@ export function WebAclDialog({
   const save = useSetDistributionWebAcl(instance, distribution.id)
 
   function onOpenChange(next: boolean) {
+    if (!next && save.isPending) return
     setOpen(next)
     // Start from the current value each time it opens.
     setWebAclId(distribution.webAclId)

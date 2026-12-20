@@ -9,8 +9,6 @@ export type PolicySource = {
   policy: string
   /** The group it comes through, for a user's group policies. */
   group?: string
-  /** A managed policy's ARN, to link to it. */
-  arn?: string
 }
 
 /** A policy's document and where it comes from. */

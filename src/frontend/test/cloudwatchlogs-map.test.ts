@@ -52,13 +52,12 @@ test("a stream with no events has no last event", () => {
   }
   assert.deepEqual(toLogStream(stream), {
     name: "2026/12/17/[$LATEST]abc",
-    created: 1765965600000,
     lastEvent: 1765965660000,
   })
-  assert.deepEqual(toLogStream({}), { name: "", created: 0, lastEvent: undefined })
+  assert.deepEqual(toLogStream({}), { name: "", lastEvent: undefined })
 })
 
-test("an event keeps its times and message", () => {
+test("an event keeps its time and message", () => {
   const event: Jsonified<CloudWatchLogs.OutputLogEvent> = {
     timestamp: 1765965600000,
     message: "START RequestId: 1",
@@ -66,7 +65,6 @@ test("an event keeps its times and message", () => {
   }
   assert.deepEqual(toLogEvent(event), {
     timestamp: 1765965600000,
-    ingested: 1765965600123,
     message: "START RequestId: 1",
   })
 })
@@ -78,7 +76,7 @@ test("a page of events carries its tokens either side", () => {
     nextBackwardToken: "b/0001",
   }
   assert.deepEqual(toLogEventPage(output), {
-    events: [{ timestamp: 1, ingested: 2, message: "hello" }],
+    events: [{ timestamp: 1, message: "hello" }],
     backwardToken: "b/0001",
     forwardToken: "f/0001",
   })
@@ -102,7 +100,6 @@ test("a search's events name their stream and ID", () => {
     events: [
       {
         timestamp: 1765965600000,
-        ingested: 1765965600050,
         message: "ERROR boom",
         id: "37291234567890",
         stream: "web-1",

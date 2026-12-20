@@ -7,8 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
-import { errorMessage, formatDate } from "@/lib/format"
-import { sizeLabel } from "../sqs/labels"
+import { errorMessage, formatDate, sizeLabel } from "@/lib/format"
 
 /** A DB instance's log files: pick one to read its end, and follow it as it grows. */
 export function Logs({ instance, identifier }: { instance: string; identifier: string }) {

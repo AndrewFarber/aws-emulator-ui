@@ -274,7 +274,7 @@ curl -sk -m 5 -H "Authorization: Bearer $tok" "$ep/api/v1/namespaces/default/pod
 - Connect: Overview's Connect panel: lines that point the AWS CLI at this instance's profile,
   write a kubeconfig of its own for the cluster (`--kubeconfig`, so `~/.kube/config` stays as
   it is) and run kubectl; copy.
-- Settings: Overview shows version and platform, endpoint, OIDC issuer, access mode, subnets,
+- Settings: the page's header shows version and platform; Overview shows endpoint, OIDC issuer, access mode, subnets,
   security group, service CIDR, with copy buttons.
 - Scale: Compute's node groups each with min, desired and max (checked together), Save makes
   an update; status, instance types, AMI, version (marked when behind the cluster's), health

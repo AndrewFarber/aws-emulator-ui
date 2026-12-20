@@ -40,10 +40,7 @@ export function toEcrImage(i: Jsonified<ECR.ImageDetail>): EcrImage {
 export function lifecyclePolicy(
   output: Jsonified<ECR.GetLifecyclePolicyResponse>,
 ): EcrLifecyclePolicy {
-  return {
-    text: output.lifecyclePolicyText ?? "",
-    lastEvaluated: output.lastEvaluatedAt ?? undefined,
-  }
+  return { text: output.lifecyclePolicyText ?? "" }
 }
 
 /** One image a lifecycle policy preview would act on. */
@@ -64,7 +61,6 @@ export function lifecyclePreview(
 ): EcrLifecyclePreview {
   return {
     status: output.status ?? "",
-    policyText: output.lifecyclePolicyText ?? "",
     expiringCount: output.summary?.expiringImageTotalCount ?? 0,
     results,
   }

@@ -2,6 +2,8 @@
 // versions as rows, and bulk deletes in S3's batches. Plain functions, no React,
 // so `just test-web` tests them under plain Node.
 
+import type { ObjectStart } from "../types"
+
 /** A key's segments, each percent-encoded once, as S3's paths and CopySource take them. */
 export function encodeKey(key: string): string {
   return key.split("/").map(encodeURIComponent).join("/")
@@ -21,14 +23,6 @@ export function s3Uri(bucket: string, key: string): string {
 /** The object's URL on the instance, path-style; it answers only signed requests. */
 export function objectUrl(endpoint: string, bucket: string, key: string): string {
   return `${endpoint.replace(/\/$/, "")}/${bucket}/${encodeKey(key)}`
-}
-
-/** The start of an object, as the engine reads it (`s3.read`). */
-export type ObjectStart = {
-  base64: string
-  size: number
-  truncated: boolean
-  contentType?: string
 }
 
 /** How an object's start is shown. */

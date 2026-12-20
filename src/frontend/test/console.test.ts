@@ -7,7 +7,7 @@ import type { Member, OperationDescription, ServiceDescription, Shape } from "..
 import { consoleGroups, groupDocs, singular } from "../src/features/console/groups.ts"
 import { inputFor, sameInput, tableOf } from "../src/features/console/items.ts"
 
-/** A service whose model binds no resources, with these operations. */
+/** A service with no model resources, only these operations. */
 function service(...names: string[]): ServiceDescription {
   return {
     catalog: "9.9.9",

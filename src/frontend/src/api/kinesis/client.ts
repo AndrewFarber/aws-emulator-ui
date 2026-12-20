@@ -1,6 +1,6 @@
 // Kinesis Data Streams: its calls through the engine, with the AWS SDK's own types.
 
-import type { Pair } from "../../components/pairs"
+import type { Pair } from "@/components/pairs"
 import { sdkCall } from "../client"
 import type { Jsonified, Kinesis, Lambda } from "../sdk"
 import {
@@ -21,9 +21,6 @@ function kinesisCall<Input, Output>(instance: string, operation: string, input: 
 /** How many records one GetRecords asks for. */
 const readLimit = 1000
 
-/** A shard's place in a read: where its next GetRecords starts, once it has one. */
-export type ShardCursor = { shardId: string; iterator?: string }
-
 /** What one read of a shard got: its records, and where the next read starts. */
 export type ShardRead = {
   records: StreamRecord[]
@@ -31,8 +28,6 @@ export type ShardRead = {
   next?: string
   /** A closed shard's children, to read on from. */
   children: string[]
-  /** How far behind the newest record this read is. */
-  millisBehind: number
 }
 
 export const kinesis = {
@@ -108,7 +103,6 @@ export const kinesis = {
           ...(s.AdjacentParentShardId && { adjacentParent: s.AdjacentParentShardId }),
           startingHashKey: s.HashKeyRange?.StartingHashKey ?? "0",
           endingHashKey: s.HashKeyRange?.EndingHashKey ?? "0",
-          startingSequence: s.SequenceNumberRange?.StartingSequenceNumber ?? "",
           ...(s.SequenceNumberRange?.EndingSequenceNumber && {
             endingSequence: s.SequenceNumberRange.EndingSequenceNumber,
           }),
@@ -179,7 +173,6 @@ export const kinesis = {
       })),
       ...(out.NextShardIterator && { next: out.NextShardIterator }),
       children: (out.ChildShards ?? []).map((c) => c.ShardId ?? "").filter((id) => id !== ""),
-      millisBehind: out.MillisBehindLatest ?? 0,
     }
   },
 
@@ -217,21 +210,40 @@ export const kinesis = {
     })
   },
 
+  /** Every enhanced fan-out consumer, all pages. */
   async consumers(instance: string, arn: string): Promise<Consumer[]> {
-    const out = await kinesisCall<
-      Kinesis.ListStreamConsumersInput,
-      Kinesis.ListStreamConsumersOutput
-    >(instance, "ListStreamConsumers", { StreamARN: arn })
-    return (out.Consumers ?? []).map(consumer)
+    const consumers: Consumer[] = []
+    let nextToken: string | undefined
+    do {
+      const out = await kinesisCall<
+        Kinesis.ListStreamConsumersInput,
+        Kinesis.ListStreamConsumersOutput
+      >(instance, "ListStreamConsumers", {
+        StreamARN: arn,
+        ...(nextToken ? { NextToken: nextToken } : {}),
+      })
+      consumers.push(...(out.Consumers ?? []).map(consumer))
+      nextToken = out.NextToken
+    } while (nextToken)
+    return consumers
   },
 
-  /** The Lambda functions reading the stream: event source mappings on its ARN. */
+  /** The Lambda functions reading the stream: event source mappings on its ARN, all pages. */
   async triggers(instance: string, arn: string): Promise<StreamTrigger[]> {
-    const out = await sdkCall<
-      Lambda.ListEventSourceMappingsRequest,
-      Lambda.ListEventSourceMappingsResponse
-    >(instance, "lambda", "ListEventSourceMappings", { EventSourceArn: arn })
-    return (out.EventSourceMappings ?? []).map(streamTrigger)
+    const triggers: StreamTrigger[] = []
+    let marker: string | undefined
+    do {
+      const out = await sdkCall<
+        Lambda.ListEventSourceMappingsRequest,
+        Lambda.ListEventSourceMappingsResponse
+      >(instance, "lambda", "ListEventSourceMappings", {
+        EventSourceArn: arn,
+        ...(marker ? { Marker: marker } : {}),
+      })
+      triggers.push(...(out.EventSourceMappings ?? []).map(streamTrigger))
+      marker = out.NextMarker ?? undefined
+    } while (marker)
+    return triggers
   },
 
   async tags(instance: string, name: string): Promise<Pair[]> {

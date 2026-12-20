@@ -1,17 +1,13 @@
 // ECR images and repositories as the console names, copies and reads them:
 // image references and pull commands, a manifest's parts, tag mutability in
-// words, and the images filter. Plain functions, no React, so `just test-web`
-// tests them under plain Node.
+// words, encryption in words, and the images filter. Plain functions, no
+// React, so `just test-web` tests them under plain Node.
 
-/** Every tag mutability ECR has: the two plain ones and their "with exclusion" forms. */
-export const tagMutabilities = [
-  "MUTABLE",
-  "IMMUTABLE",
-  "MUTABLE_WITH_EXCLUSION",
-  "IMMUTABLE_WITH_EXCLUSION",
-] as const
-
-export type TagMutability = (typeof tagMutabilities)[number]
+/** How a repository is encrypted, in words; a KMS repository naming no key uses ECR's own. */
+export function encryptionLabel(encryptionType: string, kmsKey: string | undefined): string {
+  if (encryptionType !== "KMS") return "AES-256 (ECR-managed keys)"
+  return kmsKey ? `KMS, key ${kmsKey}` : "KMS, ECR's AWS managed key"
+}
 
 /** A tag mutability in words, so the "with exclusion" forms aren't read as plain ones. */
 export function mutabilityLabel(mutability: string): string {

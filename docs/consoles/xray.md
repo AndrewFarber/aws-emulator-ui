@@ -42,7 +42,7 @@ No operation is not implemented, so no page is ruled out by coverage. "Implement
 nothing about behavior: insights, sampling statistics and the service map's statistics need
 X-Ray's own processing over time, and are the first things the probe must check.
 
-### Current console
+### Console before iteration 2
 
 This is iteration 2: X-Ray already has a custom console (`features/xray/`, `api/xray/`; the
 smoke test sends a test trace with a subsegment, opens it, and finds both on the timeline).
@@ -958,12 +958,12 @@ linted.
 
 Left for the next iteration:
 
-- The left panel marks Traces current on Groups and Sampling rules, since `/xray` is their
+- Done in iteration 3 (Traces moved to `/xray/traces`): the left panel marks Traces current on Groups and Sampling rules, since `/xray` is their
   parent path. Fix in `components/nav-paths.ts` (the longest matching page wins) or move Traces
   to `/xray/traces` as the plan first proposed.
-- Move `features/s3/pairs-editor.tsx` to `components/` and import it from there in both
+- Done in iteration 3: move `features/s3/pairs-editor.tsx` to `components/` and import it from there in both
   consoles.
-- The probe, then: whether `ServiceIds`, `Users`, `Annotations` and `IsPartial` are filled;
+- Done in iteration 3 (see Probe): the probe, then: whether `ServiceIds`, `Users`, `Annotations` and `IsPartial` are filled;
   which filter expressions the release evaluates; whether GetServiceGraph has edges and
   statistics (then layout B's Trace map page); whether sampling statistics move; whether the
   destination passes through PENDING and spans reach `aws/spans`.

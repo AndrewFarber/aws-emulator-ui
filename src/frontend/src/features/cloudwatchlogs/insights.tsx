@@ -1,7 +1,11 @@
 import { useId, useState } from "react"
 
-import { logs } from "@/api/cloudwatchlogs/client"
-import { useInsightsResults, useLogGroupFields } from "@/api/cloudwatchlogs/queries"
+import {
+  useInsightsResults,
+  useLogGroupFields,
+  useLogRecord,
+  useStartInsightsQuery,
+} from "@/api/cloudwatchlogs/queries"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
@@ -33,35 +37,20 @@ export function Insights({ instance, group }: { instance: string; group: string 
   const [query, setQuery] = useState(defaultQuery)
   const [range, setRange] = useState<string>(queryRanges[1].label)
   const [queryId, setQueryId] = useState<string>()
-  const [starting, setStarting] = useState(false)
-  const [startError, setStartError] = useState<unknown>()
-  const [record, setRecord] = useState<Record<string, string>>()
   const queryFieldId = useId()
 
   const fields = useLogGroupFields(instance, group)
   const results = useInsightsResults(instance, queryId)
+  const start = useStartInsightsQuery(instance, group)
+  const openRecord = useLogRecord(instance)
+  const record = openRecord.data
+  const failure = start.error ?? openRecord.error ?? results.error
 
-  async function run() {
+  function run() {
     const ms = queryRanges.find((r) => r.label === range)?.ms ?? queryRanges[1].ms
     const end = Date.now()
-    setStarting(true)
-    setStartError(undefined)
-    setRecord(undefined)
-    try {
-      setQueryId(await logs.startQuery(instance, [group], { start: end - ms, end }, query))
-    } catch (err) {
-      setStartError(err)
-    } finally {
-      setStarting(false)
-    }
-  }
-
-  async function openRecord(pointer: string) {
-    try {
-      setRecord(await logs.logRecord(instance, pointer))
-    } catch (err) {
-      setStartError(err)
-    }
+    openRecord.reset()
+    start.mutate({ range: { start: end - ms, end }, query }, { onSuccess: setQueryId })
   }
 
   const table = results.data ? queryTable(results.data.results) : undefined
@@ -111,8 +100,8 @@ export function Insights({ instance, group }: { instance: string; group: string 
             ))}
           </SelectContent>
         </Select>
-        <Button disabled={query.trim() === "" || starting} onClick={() => void run()}>
-          {starting ? "Starting…" : "Run query"}
+        <Button disabled={query.trim() === "" || start.isPending} onClick={run}>
+          {start.isPending ? "Starting…" : "Run query"}
         </Button>
         {status && (
           <span role="status" className="text-sm text-muted-foreground">
@@ -121,10 +110,10 @@ export function Insights({ instance, group }: { instance: string; group: string 
           </span>
         )}
       </div>
-      {(startError !== undefined || results.isError) && (
+      {failure && (
         <Alert variant="destructive">
           <AlertTitle>The query didn&apos;t run</AlertTitle>
-          <AlertDescription>{errorMessage(startError ?? results.error)}</AlertDescription>
+          <AlertDescription>{errorMessage(failure)}</AlertDescription>
         </Alert>
       )}
       {table && table.rows.length === 0 && status === "Complete" && (
@@ -159,7 +148,7 @@ export function Insights({ instance, group }: { instance: string; group: string 
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => void openRecord(table.pointers[i])}
+                      onClick={() => openRecord.mutate(table.pointers[i])}
                     >
                       Record
                     </Button>

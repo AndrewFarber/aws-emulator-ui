@@ -3,8 +3,8 @@ import type { ReactNode } from "react"
 import type { QueueState } from "@/api/sqs/client"
 import { CopyButton } from "@/components/copy-button"
 import { Button } from "@/components/ui/button"
-import { formatDate } from "@/lib/format"
-import { durationLabel, sizeLabel } from "./labels"
+import { formatDate, sizeLabel } from "@/lib/format"
+import { durationLabel } from "./labels"
 
 type Row = { label: string; value: ReactNode }
 

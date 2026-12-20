@@ -1,6 +1,6 @@
 import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
-import { EngineError, textToBase64 } from "@/api/client"
+import { textToBase64 } from "@/api/client"
 import type { Decrypted } from "@/api/kms/client"
 import {
   useKmsDecryptAny,
@@ -9,12 +9,10 @@ import {
   useKmsGenerateRandom,
   useKmsKeys,
 } from "@/api/kms/queries"
-import { CopyButton } from "@/components/copy-button"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { type Pair, pairsProblem, pairsRecord } from "@/components/pairs"
 import { PairsEditor } from "@/components/pairs-editor"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -30,6 +28,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { errorMessage } from "@/lib/format"
 import { isBase64 } from "./kms-data"
+import { CallError, Output } from "./try-key"
 
 /** What some of KMS's error codes mean here, where the message alone says little. */
 const errorHints: Record<string, string> = {
@@ -136,14 +135,16 @@ function DecryptAny({ instance }: { instance: string }) {
           {decrypt.isPending ? "Decrypting…" : "Decrypt"}
         </Button>
       </div>
-      {decrypt.data && <DecryptedView instance={instance} decrypted={decrypt.data} />}
-      {decrypt.isError && <CallError title="Couldn't decrypt" error={decrypt.error} />}
+      {decrypt.data && <DecryptedView decrypted={decrypt.data} />}
+      {decrypt.isError && (
+        <CallError hints={errorHints} title="Couldn't decrypt" error={decrypt.error} />
+      )}
     </form>
   )
 }
 
 /** The key that made the ciphertext (a link), and the plaintext in the forms it reads best. */
-function DecryptedView({ decrypted }: { instance: string; decrypted: Decrypted }) {
+function DecryptedView({ decrypted }: { decrypted: Decrypted }) {
   const navigate = useNavigate()
   const keyId = decrypted.keyId.slice(decrypted.keyId.lastIndexOf("/") + 1)
   const { text, base64 } = decrypted.plaintext
@@ -267,7 +268,9 @@ function EncryptWithKey({ instance }: { instance: string }) {
         </Button>
       </div>
       {encrypt.data && <Output label="Ciphertext (base64)" value={encrypt.data} />}
-      {encrypt.isError && <CallError title="Couldn't encrypt" error={encrypt.error} />}
+      {encrypt.isError && (
+        <CallError hints={errorHints} title="Couldn't encrypt" error={encrypt.error} />
+      )}
     </form>
   )
 }
@@ -321,11 +324,13 @@ function DataKey({ instance }: { instance: string }) {
             </Button>
             {matches && <span className="text-sm">It decrypts to the same key.</span>}
           </div>
-          {decrypt.isError && <CallError title="Couldn't decrypt" error={decrypt.error} />}
+          {decrypt.isError && (
+            <CallError hints={errorHints} title="Couldn't decrypt" error={decrypt.error} />
+          )}
         </section>
       )}
       {generate.isError && (
-        <CallError title="Couldn't generate a data key" error={generate.error} />
+        <CallError hints={errorHints} title="Couldn't generate a data key" error={generate.error} />
       )}
     </form>
   )
@@ -363,36 +368,9 @@ function Random({ instance }: { instance: string }) {
         </Button>
       </div>
       {random.data && <Output label="Random bytes (base64)" value={random.data} />}
-      {random.isError && <CallError title="Couldn't generate random bytes" error={random.error} />}
+      {random.isError && (
+        <CallError hints={errorHints} title="Couldn't generate random bytes" error={random.error} />
+      )}
     </form>
-  )
-}
-
-/** A result, selectable, with a copy button. */
-function Output({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex flex-col gap-1">
-      <div className="flex items-center gap-1">
-        <span className="text-sm text-muted-foreground">{label}</span>
-        <CopyButton text={value} what={label.toLowerCase()} />
-      </div>
-      <pre className="max-h-64 overflow-auto rounded-md bg-muted/40 p-2 font-mono text-xs break-all whitespace-pre-wrap">
-        {value}
-      </pre>
-    </div>
-  )
-}
-
-/** A failed call, with what its error code means here. */
-function CallError({ title, error }: { title: string; error: Error }) {
-  const hint = error instanceof EngineError && error.code ? errorHints[error.code] : undefined
-  return (
-    <Alert variant="destructive">
-      <AlertTitle>{title}</AlertTitle>
-      <AlertDescription>
-        {errorMessage(error)}
-        {hint && <p>{hint}</p>}
-      </AlertDescription>
-    </Alert>
   )
 }

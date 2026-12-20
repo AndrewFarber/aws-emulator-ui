@@ -1,24 +1,31 @@
 // S3: TanStack Query hooks for its console, and their query keys.
 
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { keys } from "../queries"
 import { type KeyVersion, type ObjectRef, s3, type Tag } from "./client"
+
+/** S3's query keys; everything shown from a bucket's objects sits under its bucket's key. */
+export const s3Keys = {
+  buckets: (instance: string) => ["s3", instance, "buckets"] as const,
+  bucket: (instance: string, bucket: string) => ["s3", instance, "objects", bucket] as const,
+  objects: (instance: string, bucket: string, prefix: string) =>
+    ["s3", instance, "objects", bucket, prefix] as const,
+}
 
 /** One object's queries, under its bucket's key, so a change to the bucket refreshes them. */
 function objectKey(instance: string, object: ObjectRef, part: string) {
-  return [...keys.bucket(instance, object.bucket), part, object.key, object.versionId ?? ""]
+  return [...s3Keys.bucket(instance, object.bucket), part, object.key, object.versionId ?? ""]
 }
 
 export function useBuckets(instance: string) {
   return useQuery({
-    queryKey: keys.buckets(instance),
+    queryKey: s3Keys.buckets(instance),
     queryFn: () => s3.listBuckets(instance),
   })
 }
 
 export function useObjects(instance: string, bucket: string, prefix: string) {
   return useInfiniteQuery({
-    queryKey: keys.objects(instance, bucket, prefix),
+    queryKey: s3Keys.objects(instance, bucket, prefix),
     queryFn: ({ pageParam }) => s3.listObjects(instance, bucket, prefix, pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextToken,
@@ -29,7 +36,7 @@ export function useCreateBucket(instance: string) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (bucket: string) => s3.createBucket(instance, bucket),
-    onSettled: () => qc.invalidateQueries({ queryKey: keys.buckets(instance) }),
+    onSettled: () => qc.invalidateQueries({ queryKey: s3Keys.buckets(instance) }),
   })
 }
 
@@ -37,7 +44,7 @@ export function useDeleteBucket(instance: string) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (bucket: string) => s3.deleteBucket(instance, bucket),
-    onSettled: () => qc.invalidateQueries({ queryKey: keys.buckets(instance) }),
+    onSettled: () => qc.invalidateQueries({ queryKey: s3Keys.buckets(instance) }),
   })
 }
 
@@ -46,7 +53,7 @@ export function useUpload(instance: string, bucket: string) {
   return useMutation({
     mutationFn: ({ key, file }: { key: string; file: File }) =>
       s3.upload(instance, bucket, key, file),
-    onSettled: () => qc.invalidateQueries({ queryKey: keys.bucket(instance, bucket) }),
+    onSettled: () => qc.invalidateQueries({ queryKey: s3Keys.bucket(instance, bucket) }),
   })
 }
 
@@ -54,7 +61,7 @@ export function useDeleteObject(instance: string, bucket: string) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (key: string) => s3.deleteObject(instance, bucket, key),
-    onSettled: () => qc.invalidateQueries({ queryKey: keys.bucket(instance, bucket) }),
+    onSettled: () => qc.invalidateQueries({ queryKey: s3Keys.bucket(instance, bucket) }),
   })
 }
 
@@ -82,7 +89,7 @@ export function useObjectTags(instance: string, object: ObjectRef) {
 /** Versions and delete markers under a prefix, by folder, page by page. */
 export function useVersions(instance: string, bucket: string, prefix: string, enabled: boolean) {
   return useInfiniteQuery({
-    queryKey: [...keys.bucket(instance, bucket), "versions", prefix],
+    queryKey: [...s3Keys.bucket(instance, bucket), "versions", prefix],
     queryFn: ({ pageParam }) => s3.versions(instance, bucket, prefix, pageParam),
     initialPageParam: undefined as Awaited<ReturnType<typeof s3.versions>>["next"],
     getNextPageParam: (last) => last.next,
@@ -99,7 +106,7 @@ function useBucketChange<T>(
   const qc = useQueryClient()
   return useMutation({
     mutationFn: change,
-    onSettled: () => qc.invalidateQueries({ queryKey: keys.bucket(instance, bucket) }),
+    onSettled: () => qc.invalidateQueries({ queryKey: s3Keys.bucket(instance, bucket) }),
   })
 }
 
@@ -144,8 +151,8 @@ export function useCopyObject(instance: string) {
       if (copy.move) await s3.deleteVersion(instance, { ...copy.from, versionId: undefined })
     },
     onSettled: (_data, _error, copy) => {
-      qc.invalidateQueries({ queryKey: keys.bucket(instance, copy.from.bucket) })
-      qc.invalidateQueries({ queryKey: keys.bucket(instance, copy.to.bucket) })
+      qc.invalidateQueries({ queryKey: s3Keys.bucket(instance, copy.from.bucket) })
+      qc.invalidateQueries({ queryKey: s3Keys.bucket(instance, copy.to.bucket) })
     },
   })
 }
@@ -157,22 +164,15 @@ export function useEmptyBucket(instance: string) {
     mutationFn: async (bucket: string) =>
       s3.deleteKeys(instance, bucket, await s3.allVersions(instance, bucket)),
     onSettled: (_count, _error, bucket) => {
-      qc.invalidateQueries({ queryKey: keys.bucket(instance, bucket) })
+      qc.invalidateQueries({ queryKey: s3Keys.bucket(instance, bucket) })
     },
   })
-}
-
-/** Deletes every object under a prefix (current versions: a versioned bucket keeps the rest). */
-export function useDeletePrefix(instance: string, bucket: string) {
-  return useBucketChange(instance, bucket, async (prefix: string) =>
-    s3.deleteKeys(instance, bucket, await s3.allKeys(instance, bucket, prefix)),
-  )
 }
 
 /** One key's versions and delete markers, newest first. */
 export function useObjectVersions(instance: string, bucket: string, key: string) {
   return useQuery({
-    queryKey: [...keys.bucket(instance, bucket), "object-versions", key],
+    queryKey: [...s3Keys.bucket(instance, bucket), "object-versions", key],
     queryFn: async () => {
       const page = await s3.versions(instance, bucket, key, undefined, false)
       // The prefix also matches longer keys ("a.json" and "a.json.bak").

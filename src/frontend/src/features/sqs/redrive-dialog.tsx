@@ -2,6 +2,7 @@ import { UndoIcon } from "lucide-react"
 import { useId, useState } from "react"
 
 import type { Queue, QueueState } from "@/api/sqs/client"
+import { fifoSuffix } from "@/api/sqs/map"
 import { useQueues, useStartRedrive } from "@/api/sqs/queries"
 import { Button } from "@/components/ui/button"
 import {
@@ -25,9 +26,6 @@ import {
 import { Switch } from "@/components/ui/switch"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
-
-/** The suffix SQS requires on a FIFO queue's name. */
-const fifoSuffix = ".fifo"
 
 /** The fastest a redrive may move messages, as SQS allows. */
 const maxVelocity = 500

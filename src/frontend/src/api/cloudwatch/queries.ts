@@ -87,7 +87,7 @@ export function useMetricData(
   })
 }
 
-/** Any change in CloudWatch refreshes every view of it for the instance. */
+/** Any change in CloudWatch refreshes every CloudWatch query of the instance. */
 function useCloudWatchMutation<T, R>(instance: string, mutationFn: (variables: T) => Promise<R>) {
   const qc = useQueryClient()
   return useMutation({
@@ -103,8 +103,8 @@ export function useCreateAlarm(instance: string) {
 }
 
 /**
- * Deletes an alarm. Only the list is refetched: the deleted alarm's own views
- * close, and refetching them would only fail.
+ * Deletes an alarm. Only the list is refetched: the deleted alarm's own page
+ * closes, and refetching its queries would only fail.
  */
 export function useDeleteAlarm(instance: string) {
   const qc = useQueryClient()
@@ -116,7 +116,7 @@ export function useDeleteAlarm(instance: string) {
 
 /**
  * Sets an alarm's state. Its actions can notify SNS topics and so reach
- * subscribed queues, so their views are refreshed too.
+ * subscribed queues, so their queries are refreshed too.
  */
 export function useSetAlarmState(instance: string, name: string) {
   const qc = useQueryClient()

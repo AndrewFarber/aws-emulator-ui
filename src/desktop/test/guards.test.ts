@@ -23,7 +23,7 @@ const devUrl = "http://localhost:5173"
 describe("isAppPage", () => {
   test("app:// pages under the app's own host are the app's", () => {
     assert.equal(isAppPage("app://slipwork/", undefined), true)
-    assert.equal(isAppPage("app://slipwork/s3/buckets", undefined), true)
+    assert.equal(isAppPage("app://slipwork/sqs/my-queue", undefined), true)
   })
 
   test("a host that only starts with the app's isn't the app's", () => {
@@ -35,7 +35,7 @@ describe("isAppPage", () => {
   test("web pages aren't the app's, and the dev server counts only when given", () => {
     assert.equal(isAppPage("https://example.com/", undefined), false)
     assert.equal(isAppPage("http://localhost:5173/", undefined), false)
-    assert.equal(isAppPage("http://localhost:5173/s3/buckets", devUrl), true)
+    assert.equal(isAppPage("http://localhost:5173/sqs/my-queue", devUrl), true)
     assert.equal(isAppPage("http://localhost:5174/", devUrl), false)
     assert.equal(isAppPage("not a url", devUrl), false)
   })
@@ -141,7 +141,7 @@ describe("files on disk", () => {
   })
 
   test("rendererFile answers a route, a path with no extension, with index.html", async () => {
-    assert.equal(await rendererFile(renderer, "/s3/buckets"), join(renderer, "index.html"))
+    assert.equal(await rendererFile(renderer, "/sqs/my-queue"), join(renderer, "index.html"))
   })
 
   test("rendererFile serves nothing for a missing file with an extension", async () => {

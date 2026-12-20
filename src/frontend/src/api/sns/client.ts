@@ -272,7 +272,7 @@ export const sns = {
     return subscriptionSettings(output.Attributes ?? {})
   },
 
-  /** Changes one of a subscription's settings; an empty FilterPolicy or RedrivePolicy removes it. */
+  /** Changes one of a subscription's settings; an empty FilterPolicy removes it. */
   setSubscriptionAttribute: (
     instance: string,
     subscriptionArn: string,

@@ -24,7 +24,7 @@ export function restApiSearch(search: Record<string, unknown>): RestApiSearch {
   return isRestApiTab(tab) && tab !== "resources" ? { tab } : {}
 }
 
-/** An OpenAPI document to start from: GET /hello, answered by a mock. */
+/** An OpenAPI document to start from: GET /hello/{name}, answered by a mock. */
 export const starterOpenApi = JSON.stringify(
   {
     openapi: "3.0.1",

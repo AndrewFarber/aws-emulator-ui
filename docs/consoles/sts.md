@@ -2,8 +2,8 @@
 
 Status: done (iteration 2)
 Release: 1.0.1296 · Category: Security, Identity, & Compliance · Custom console: Caller identity
-(`/sts`): the instance's own identity, then four tabs that call STS (Assume a role, Session token,
-Access key info, Decode a message)
+(`/sts`): the instance's own identity, three tabs that call STS (Assume a role, Session token,
+Lookups: access key info and decoding a message), then the sessions started while the app runs
 
 ## Research
 
@@ -43,7 +43,7 @@ Inputs a console would set, beyond what the current page sends (from the model):
 - `GetWebIdentityToken`: `Audience` and `SigningAlgorithm` required; returns a JWT and its
   expiry.
 
-### Current console
+### Console before iteration 2
 
 One page, Caller identity (`/sts`, files in `src/frontend/src/features/sts/` and
 `src/frontend/src/api/sts/`; the smoke test assumes `smoke-role` and copies its credentials):

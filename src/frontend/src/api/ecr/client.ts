@@ -15,12 +15,20 @@ import {
 /** Amazon ECR's service ID. */
 const ecrService = "ecr"
 
-/** Whether a tag can move to another image (MUTABLE) or never (IMMUTABLE). */
-export const ecrTagMutabilities = ["MUTABLE", "IMMUTABLE"] as const
+/**
+ * Whether a tag can move to another image (MUTABLE) or never (IMMUTABLE), and
+ * their "with exclusion" forms, where tags matching a filter behave the other way.
+ */
+export const ecrTagMutabilities = [
+  "MUTABLE",
+  "IMMUTABLE",
+  "MUTABLE_WITH_EXCLUSION",
+  "IMMUTABLE_WITH_EXCLUSION",
+] as const
 
 export type EcrTagMutability = (typeof ecrTagMutabilities)[number]
 
-/** How a repository's images are encrypted at rest: S3-managed keys, or a KMS key. */
+/** How a repository's images are encrypted at rest: ECR-managed keys, or a KMS key. */
 export const ecrEncryptionTypes = ["AES256", "KMS"] as const
 
 export type EcrEncryptionType = (typeof ecrEncryptionTypes)[number]
@@ -62,10 +70,9 @@ export type EcrImage = {
   scanStatus?: string
 }
 
-/** A repository's lifecycle policy, and when ECR last ran it. */
+/** A repository's lifecycle policy. */
 export type EcrLifecyclePolicy = {
   text: string
-  lastEvaluated?: string
 }
 
 /** One image a lifecycle policy preview would act on. */
@@ -80,7 +87,6 @@ export type EcrPreviewResult = {
 /** A lifecycle policy preview: IN_PROGRESS until ECR has evaluated it, then COMPLETE (or FAILED). */
 export type EcrLifecyclePreview = {
   status: string
-  policyText: string
   expiringCount: number
   results: EcrPreviewResult[]
 }

@@ -53,10 +53,9 @@ export function DeleteSecretButton({
     const problem = force ? undefined : recoveryWindowProblem(days)
     if (problem) throw new Error(problem)
     const deletion: SecretDeletion = force ? { force: true } : { recoveryDays: Number(days) }
-    const plan = deletionPlan(secrets, deletion)
     // One call each, one after another, so every failure has its own reason.
     const results: DeletionResult[] = []
-    for (const d of plan.deletions) {
+    for (const d of deletionPlan(secrets, deletion)) {
       try {
         await remove.mutateAsync(d)
         results.push({ name: d.name })

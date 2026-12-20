@@ -109,6 +109,7 @@ function ImageTagSelect({
     <Field>
       <FieldLabel>Image</FieldLabel>
       <Select
+        items={tags.map((tag, i) => ({ value: uris[i], label: tag }))}
         value={uris.includes(value) ? value : ""}
         disabled={uris.length === 0}
         onValueChange={(next) => onChange((next as string | null) ?? "")}

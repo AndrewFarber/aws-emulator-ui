@@ -72,6 +72,7 @@ export function PublishDialog({ instance, topic }: { instance: string; topic: To
   const needsDeduplication = topic.fifo && !topic.contentBasedDeduplication
 
   function onOpenChange(next: boolean) {
+    if (!next && publish.isPending) return
     setOpen(next)
     // The message stays, to publish again; only the last result goes.
     if (!next) {

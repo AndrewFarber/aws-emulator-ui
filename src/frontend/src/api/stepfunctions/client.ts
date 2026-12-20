@@ -1,6 +1,6 @@
 // Step Functions: its calls through the engine, with the AWS SDK's own types.
 
-import type { Pair } from "../../components/pairs"
+import type { Pair } from "@/components/pairs"
 import { sdkCall } from "../client"
 import type { IAM, Jsonified, SFN } from "../sdk"
 import type { HistoryEvent } from "./history"
@@ -14,6 +14,7 @@ import {
   type SyncResult,
   stateMachine,
   stateMachineSummary,
+  statesPrincipal,
   syncResult,
   type Validation,
   validation,
@@ -21,6 +22,9 @@ import {
 
 /** The most events an execution's page reads: AWS keeps up to 25,000. */
 const historyLimit = 5_000
+
+/** The most executions a state machine's list reads. */
+const executionsLimit = 5_000
 
 /** The role the console creates for state machines, when asked. */
 export const executionRoleName = "slipwork-step-functions"
@@ -99,7 +103,7 @@ export const stepFunctions = {
     )
   },
 
-  /** Every execution of a state machine, newest first, all pages. */
+  /** A state machine's executions, newest first, every page up to 5,000 of them. */
   async listExecutions(instance: string, arn: string): Promise<ExecutionSummary[]> {
     const executions: ExecutionSummary[] = []
     let nextToken: string | undefined
@@ -111,7 +115,7 @@ export const stepFunctions = {
       )
       executions.push(...(out.executions ?? []).map(executionSummary))
       nextToken = out.nextToken
-    } while (nextToken && executions.length < 5_000)
+    } while (nextToken && executions.length < executionsLimit)
     return executions
   },
 
@@ -247,7 +251,7 @@ export const stepFunctions = {
           Statement: [
             {
               Effect: "Allow",
-              Principal: { Service: "states.amazonaws.com" },
+              Principal: { Service: statesPrincipal },
               Action: "sts:AssumeRole",
             },
           ],

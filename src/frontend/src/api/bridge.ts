@@ -57,7 +57,7 @@ export interface SlipworkBridge {
    * checked, stripped or deployed (ontology rule 7).
    */
   chooseFolder(title: string): Promise<FolderChoice>
-  /** Every resource of a chosen assembly, with whether the instance's release creates it. */
+  /** Every stack resource of a chosen assembly, and whether the release creates its type. */
   checkAssembly(instance: string, assembly: string): Promise<Envelope<AssemblyCheck>>
   /** Strips a chosen assembly's custom resources into a chosen destination. */
   stripAssembly(assembly: string, destination: string): Promise<Envelope<StripReport>>

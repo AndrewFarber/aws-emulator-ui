@@ -1,6 +1,7 @@
 import { useState } from "react"
 
 import type { ObjectRef } from "@/api/s3/client"
+import { objectUrl, s3Uri } from "@/api/s3/objects"
 import { useCopyObject, useObjectDetails } from "@/api/s3/queries"
 import { CopyButton } from "@/components/copy-button"
 import { useInstanceChoice } from "@/components/instance-provider"
@@ -13,7 +14,6 @@ import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { toast } from "@/components/ui/toast"
 import { errorMessage, formatDate, formatFileSize } from "@/lib/format"
-import { objectUrl, s3Uri } from "./objects"
 
 /** An object's details (HeadObject), its addresses to copy, and its metadata to edit. */
 export function ObjectDetails({ instance, object }: { instance: string; object: ObjectRef }) {

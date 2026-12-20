@@ -7,7 +7,7 @@ import { subscriptionSettings } from "../src/api/sns/map.ts"
 import {
   filterPolicyProblem,
   formattedPolicy,
-  redrivePolicy,
+  subscriptionRedrivePolicy,
 } from "../src/features/sns/subscription-settings.ts"
 
 test("a filter policy is an object of lists, as SNS refuses otherwise", () => {
@@ -26,12 +26,11 @@ test("policies are formatted for reading", () => {
   assert.equal(formattedPolicy("not json"), "not json")
 })
 
-test("a dead-letter queue is a RedrivePolicy, and none removes it", () => {
+test("a dead-letter queue is a RedrivePolicy", () => {
   assert.equal(
-    redrivePolicy("arn:aws:sqs:us-east-1:000000000000:dlq"),
+    subscriptionRedrivePolicy("arn:aws:sqs:us-east-1:000000000000:dlq"),
     '{"deadLetterTargetArn":"arn:aws:sqs:us-east-1:000000000000:dlq"}',
   )
-  assert.equal(redrivePolicy(undefined), "")
 })
 
 test("a subscription's attributes become its settings", () => {

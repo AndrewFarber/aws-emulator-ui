@@ -47,7 +47,7 @@ export type SesIdentityDetails = {
   policies: Record<string, string>
 }
 
-/** A Simple (not raw, not templated) email to send. */
+/** An email to send: a Simple message or a template with its data (not raw). */
 export type SesEmail = {
   from: string
   to: string[]
@@ -175,7 +175,7 @@ export const ses = {
     return zone.name
   },
 
-  /** Sends a Simple email and resolves to the message ID SES assigned. */
+  /** Sends an email (Simple or from a template) and resolves to the message ID SES assigned. */
   sendEmail: async (instance: string, email: SesEmail): Promise<string> => {
     const output = await sdkCall<SESv2.SendEmailRequest, SESv2.SendEmailResponse>(
       instance,

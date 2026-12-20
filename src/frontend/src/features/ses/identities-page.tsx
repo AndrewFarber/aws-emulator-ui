@@ -30,7 +30,7 @@ export function IdentitiesPage() {
 
   return (
     <section className="flex flex-col gap-4" aria-labelledby="identities-title">
-      <PageBreadcrumb crumbs={[{ label: "SES" }]} />
+      <PageBreadcrumb crumbs={[{ label: "SES" }, { label: "Identities" }]} />
       <div className="flex items-center justify-between gap-4">
         <h1 id="identities-title" className="font-heading text-lg font-medium">
           Email identities

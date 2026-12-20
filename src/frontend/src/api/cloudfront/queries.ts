@@ -86,11 +86,20 @@ export function useSetDistributionEnabled(instance: string, id: string) {
   )
 }
 
-/** Replaces the functions a distribution's default cache behavior runs. */
+/**
+ * Replaces the functions a distribution's default cache behavior runs. The
+ * functions' status (ASSOCIATED or not) changes too, so their queries refetch.
+ */
 export function useSetDistributionFunctions(instance: string, id: string) {
-  return useDistributionMutation(instance, (functions: DistributionFunctionAssociation[]) =>
-    cloudFront.setDefaultBehaviorFunctions(instance, id, functions),
-  )
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (functions: DistributionFunctionAssociation[]) =>
+      cloudFront.setDefaultBehaviorFunctions(instance, id, functions),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: distributionKeys.all(instance) })
+      void qc.invalidateQueries({ queryKey: ["cloudfront", instance, "functions"] })
+    },
+  })
 }
 
 /** Sets or removes the web ACL that protects a distribution. */
@@ -110,7 +119,6 @@ export function useDistributionInvalidations(instance: string, id: string) {
   })
 }
 
-/** Creates an invalidation for the given paths. */
 /** The distributions and behaviors running a function. */
 export function useDistributionsUsingFunction(instance: string, functionArn: string) {
   return useQuery({
@@ -128,6 +136,7 @@ export function useDistributionConfigJson(instance: string, id: string, enabled:
   })
 }
 
+/** Creates an invalidation for the given paths. */
 export function useCreateDistributionInvalidation(instance: string, id: string) {
   const qc = useQueryClient()
   return useMutation({

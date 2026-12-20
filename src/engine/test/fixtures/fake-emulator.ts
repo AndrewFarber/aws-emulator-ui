@@ -45,14 +45,9 @@ process.on("SIGTERM", () => {
   if (process.env.FAKE_IGNORE_TERM === "true") {
     return
   }
-  setTimeout(
-    () => {
-      console.log("clean exit")
-      server?.close()
-      process.exit(0)
-    },
-    Number(process.env.FAKE_TERM_DELAY_MS ?? 0),
-  )
+  console.log("clean exit")
+  server?.close()
+  process.exit(0)
 })
 
 // Run until signalled.

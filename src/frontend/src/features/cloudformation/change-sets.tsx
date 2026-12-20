@@ -169,7 +169,7 @@ function ChangeSetDetail({
           <ConfirmButton
             trigger={<Button disabled={!executable} />}
             title={`Execute ${what}?`}
-            description="The stack updates to the change set's template. Resources marked for replacement are deleted and created again."
+            description="The stack updates to the change set's template. Stack resources marked for replacement are deleted and created again."
             confirmLabel="Execute"
             agentConfirm={`Updates stack "${stack}" with ${what}`}
             done={`Executing ${what}`}
@@ -194,7 +194,7 @@ function ChangeSetDetail({
       </div>
       {c.statusReason && <p className="text-sm text-muted-foreground">{c.statusReason}</p>}
       {c.changes.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No resource changes.</p>
+        <p className="text-sm text-muted-foreground">No stack resource changes.</p>
       ) : (
         <Table>
           <TableHeader>

@@ -1,5 +1,5 @@
 // A request to one REST API method, as the console builds it: the path with
-// its parameters filled in, a query string, headers, and the URL and curl
+// its parameters filled in, a query string, and the URL and curl
 // command for a stage. Plain functions, no React, so `just test-web` tests
 // them under plain Node.
 
@@ -34,17 +34,6 @@ export function queryString(text: string): string {
 export function pathWithQuery(path: string, query: string): string {
   const q = queryString(query)
   return q ? `${path}?${q}` : path
-}
-
-/** Headers typed one a line ("Name: value"), as a record; lines without a colon don't count. */
-export function parseHeaders(text: string): Record<string, string> {
-  const headers: Record<string, string> = {}
-  for (const line of text.split("\n")) {
-    const colon = line.indexOf(":")
-    if (colon <= 0) continue
-    headers[line.slice(0, colon).trim()] = line.slice(colon + 1).trim()
-  }
-  return headers
 }
 
 /** Where an instance serves a REST API's stage: /_aws/execute-api/<id>/<stage>. */

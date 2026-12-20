@@ -9,7 +9,7 @@ import {
   selectorFormOf,
   toEventSelectors,
   toRecordedEvents,
-} from "../src/features/cloudtrail/selectors.ts"
+} from "../src/api/cloudtrail/selectors.ts"
 
 test("basic selectors read as their calls, management events and data events", () => {
   const recorded = toRecordedEvents({

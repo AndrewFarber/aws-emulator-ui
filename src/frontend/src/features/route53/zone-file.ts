@@ -71,12 +71,15 @@ function absoluteName(name: string, zoneName: string): string {
   return `${name}.${zone}`
 }
 
+/** The TTL a pasted line without one gets, in seconds. */
+const defaultTtl = 300
+
 /**
  * BIND lines: "name [ttl] [IN] TYPE value", comments after ";", "$ORIGIN"
  * and "$TTL" lines skipped. Lines with the same name and type become one
  * record with several values, the first line's TTL.
  */
-export function parseZoneFile(text: string, zoneName: string, defaultTtl = 300): ParsedZone {
+export function parseZoneFile(text: string, zoneName: string): ParsedZone {
   const byKey = new Map<string, RecordInput>()
   for (const [index, raw] of text.split("\n").entries()) {
     const line = raw.replace(/;.*$/, "").trim()

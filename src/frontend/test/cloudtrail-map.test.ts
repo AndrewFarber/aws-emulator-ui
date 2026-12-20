@@ -208,7 +208,6 @@ test("a trail's details: every setting GetTrail returns", () => {
   assert.equal(details.logGroupArn, "arn:aws:logs:us-east-1:000000000000:log-group:trail:*")
   assert.equal(details.logsRoleArn, "arn:aws:iam::000000000000:role/trail-logs")
   assert.equal(details.kmsKeyId, "arn:aws:kms:us-east-1:000000000000:key/k1")
-  assert.equal(details.customEventSelectors, true)
   const bare = toTrailDetails({})
   assert.equal(bare.globalServiceEvents, false)
   assert.equal(bare.snsTopicName, undefined)

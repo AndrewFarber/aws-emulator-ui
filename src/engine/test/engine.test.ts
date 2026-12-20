@@ -28,14 +28,12 @@ function newEngine(notifications: InstanceLog[] = []): Engine {
 }
 
 describe("engine", () => {
-  test("hello lists the methods with their flags, whether it can start instances, and the catalogs", async () => {
+  test("hello says whether it can start instances, and lists the catalogs", async () => {
     const hello = await newEngine().request("engine.hello", {})
     assert.ok(hello.ok)
     assert.equal(hello.result.canManage, true)
     assert.deepEqual(hello.result.catalogs, new CatalogStore(catalogs).releases())
     assert.ok(hello.result.catalogs.length > 0)
-    const stop = hello.result.methods.find((m) => m.name === "instances.stop")
-    assert.equal(stop?.destructive, true)
   })
 
   test("instances start, list with their catalog, and stop", async () => {
@@ -151,6 +149,8 @@ describe("engine", () => {
       key: String(port),
     })
     assert.equal(subscribed.ok, false)
+    // The same kind as stopping or deploying onto one.
+    assert.equal(subscribed.ok === false && subscribed.error.kind, "conflict")
   })
 
   test("shutdown stops managed instances", async () => {

@@ -38,7 +38,7 @@ import {
   tagChanges,
   tagPairs,
 } from "../src/api/sqs/settings.ts"
-import { durationLabel, sizeLabel } from "../src/features/sqs/labels.ts"
+import { durationLabel } from "../src/features/sqs/labels.ts"
 import {
   countsPollLimit,
   deadLetterSources,
@@ -46,6 +46,7 @@ import {
   pollsCounts,
 } from "../src/features/sqs/queue-list.ts"
 import { queueSearch } from "../src/features/sqs/queue-tabs.ts"
+import { sizeLabel } from "../src/lib/format.ts"
 
 const queueArn = "arn:aws:sqs:us-east-1:000000000000:orders"
 const dlqArn = "arn:aws:sqs:us-east-1:000000000000:orders-dlq"
@@ -157,7 +158,6 @@ test("a received message reads its system attributes and types its message attri
     { name: "source", dataType: "String", value: "checkout" },
   ])
   assert.deepEqual(m.sendableAttributes, received.MessageAttributes)
-  assert.equal(m.messageAttributes.photo, "(Binary)", "the older mapping still holds")
 })
 
 test("a received message missing every optional member has no times and no receives", () => {

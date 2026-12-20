@@ -47,7 +47,7 @@ export function ItemDialog({
   table: Table
   editing: ItemEditing | undefined
   onClose: () => void
-  /** Opens another item in the editor: a copy, or the new item once saved. */
+  /** Opens another item in the editor: Duplicate's copy of the opened item. */
   onEdit: (next: ItemEditing) => void
 }) {
   return (

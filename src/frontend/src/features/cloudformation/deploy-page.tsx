@@ -1,4 +1,4 @@
-// Deploys a synthesized CDK app (an assembly, cdk.out) onto the instance:
+// Deploys an assembly (cdk.out, what a CDK app synthesizes) onto the instance:
 // choose its folder, see what the release doesn't create, strip its custom
 // resources if needed, deploy, and see what to check afterwards.
 
@@ -35,8 +35,8 @@ export function DeployPage() {
         Deploy a CDK app
       </h1>
       <p className="text-sm text-muted-foreground">
-        Choose a synthesized app (its cdk.out folder). Slipwork deploys it as it is, through the
-        CDK's own toolkit; it never synthesizes the app or runs its code.
+        Choose an assembly (the cdk.out folder a CDK app synthesizes). Slipwork deploys it as it is,
+        through the CDK's own toolkit; it never synthesizes the app or runs its code.
       </p>
       {/* With no healthy instance, the alert above the page says why. */}
       {instance && <Deploy instance={instance} />}
@@ -47,7 +47,7 @@ export function DeployPage() {
 function Deploy({ instance }: { instance: string }) {
   const [assembly, setAssembly] = useState<string>()
   const choose = async () => {
-    const choice = await assemblies.chooseFolder("Choose a synthesized CDK app (cdk.out)")
+    const choice = await assemblies.chooseFolder("Choose an assembly (cdk.out)")
     if (!choice.canceled) setAssembly(choice.path)
   }
   return (
@@ -105,7 +105,7 @@ function AssemblySteps({
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm">
-        {plural(check.data.resources.length, "resource")}; {custom.length} custom,{" "}
+        {plural(check.data.resources.length, "stack resource")}; {custom.length} custom,{" "}
         {notCreated.length} of a type this release doesn't create.
       </p>
       {notCreated.length > 0 && (
@@ -129,7 +129,7 @@ function AssemblySteps({
   )
 }
 
-/** "1 resource", "2 resources". */
+/** "1 stack resource", "2 stack resources". */
 function plural(count: number, noun: string): string {
   return `${count} ${noun}${count === 1 ? "" : "s"}`
 }
@@ -168,7 +168,9 @@ function StripButton({
 }) {
   const strip = useMutation({
     mutationFn: async () => {
-      const choice = await assemblies.chooseFolder("Choose an empty folder for the stripped app")
+      const choice = await assemblies.chooseFolder(
+        "Choose an empty folder for the stripped assembly",
+      )
       if (choice.canceled) return undefined
       await assemblies.strip(assembly, choice.path)
       return choice.path
@@ -219,7 +221,7 @@ function DeployButton({ instance, assembly }: { instance: string; assembly: stri
           <ConfirmButton
             trigger={<Button variant="destructive" disabled={deploy.isPending} />}
             title="Update the existing stacks?"
-            description="Stacks with these names already exist on the instance. Deploying changes them, which may replace or delete their resources."
+            description="Stacks with these names already exist on the instance. Deploying changes them, which may replace or delete their stack resources."
             confirmLabel="Update stacks"
             agentConfirm={`Updates existing stacks on ${instance}`}
             done="Deployed"
@@ -270,11 +272,11 @@ function DeployOutcome({ result }: { result: DeployResult }) {
         </div>
       ))}
       <Alert>
-        <AlertTitle>A successful deploy doesn't prove every resource exists</AlertTitle>
+        <AlertTitle>A successful deploy doesn't prove every stack resource exists</AlertTitle>
         <AlertDescription>
           {unsure.length > 0
             ? `Check these in their own services: ${unsure.map((r) => r.logicalId).join(", ")}.`
-            : "The emulator's CloudFormation has reported success while skipping resources; check the important ones in their own services."}
+            : "The emulator's CloudFormation has reported success while skipping stack resources; check the important ones in their own services."}
         </AlertDescription>
       </Alert>
     </div>

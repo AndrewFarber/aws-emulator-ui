@@ -3,18 +3,17 @@
 // lines told apart, and Logs Insights results as a table. Plain functions, no
 // React, so `just test-web` tests them under plain Node.
 
-/** An event found across a group's streams, as FilterLogEvents returns it. */
-export type GroupEvent = { id: string; stream: string; timestamp: number; message: string }
+import type { FoundLogEvent } from "../../api/cloudwatchlogs/client.ts"
 
 /**
  * Events added to those already shown, each once (by its ID), oldest first,
  * keeping at most limit (the newest).
  */
 export function mergeEvents(
-  shown: GroupEvent[],
-  incoming: GroupEvent[],
+  shown: FoundLogEvent[],
+  incoming: FoundLogEvent[],
   limit: number,
-): GroupEvent[] {
+): FoundLogEvent[] {
   const seen = new Set(shown.map((e) => e.id))
   const fresh = incoming.filter((e) => !seen.has(e.id))
   if (fresh.length === 0) return shown
@@ -48,16 +47,19 @@ export function queryTable(results: { field?: string; value?: string }[][]): Que
   const pointers: string[] = []
   for (const result of results) {
     const row: Record<string, string> = {}
+    // One pointer per row, "" for a row without @ptr (a stats query's), so they stay aligned.
+    let pointer = ""
     for (const cell of result) {
       if (!cell.field) continue
       if (cell.field === "@ptr") {
-        pointers.push(cell.value ?? "")
+        pointer = cell.value ?? ""
         continue
       }
       if (!columns.includes(cell.field)) columns.push(cell.field)
       row[cell.field] = cell.value ?? ""
     }
     rows.push(row)
+    pointers.push(pointer)
   }
   return { columns, rows, pointers }
 }

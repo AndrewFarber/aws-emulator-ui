@@ -1,7 +1,8 @@
 import { PencilIcon } from "lucide-react"
 import { useState } from "react"
 
-import { outline, prettyDefinition } from "@/api/stepfunctions/definition"
+import { outline } from "@/api/stepfunctions/definition"
+import { prettyJson } from "@/api/stepfunctions/history"
 import type { StateMachine } from "@/api/stepfunctions/map"
 import { useUpdateDefinition } from "@/api/stepfunctions/queries"
 import { CopyButton } from "@/components/copy-button"
@@ -24,7 +25,7 @@ import { DefinitionEditor } from "./definition-editor"
 /** A state machine's states as an outline (where each goes next), and its JSON. */
 export function DefinitionTab({ instance, machine }: { instance: string; machine: StateMachine }) {
   const states = outline(machine.definition)
-  const json = prettyDefinition(machine.definition)
+  const json = prettyJson(machine.definition)
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap gap-2">
@@ -62,12 +63,12 @@ export function DefinitionTab({ instance, machine }: { instance: string; machine
 
 function EditDefinitionDialog({ instance, machine }: { instance: string; machine: StateMachine }) {
   const [open, setOpen] = useState(false)
-  const [definition, setDefinition] = useState(() => prettyDefinition(machine.definition))
+  const [definition, setDefinition] = useState(() => prettyJson(machine.definition))
   const update = useUpdateDefinition(instance, machine.arn)
 
   function onOpenChange(next: boolean) {
     setOpen(next)
-    if (next) setDefinition(prettyDefinition(machine.definition))
+    if (next) setDefinition(prettyJson(machine.definition))
     else update.reset()
   }
 

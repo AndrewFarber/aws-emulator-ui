@@ -1,3 +1,4 @@
+import type { VersionRow } from "@/api/s3/objects"
 import { useCopyObject, useDeleteVersion, useObjectVersions } from "@/api/s3/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -14,7 +15,6 @@ import {
 } from "@/components/ui/table"
 import { toast } from "@/components/ui/toast"
 import { errorMessage, formatDate } from "@/lib/format"
-import type { VersionRow } from "./objects"
 
 /**
  * One key's versions and delete markers. A version opens in the panel, or is

@@ -25,11 +25,12 @@ export interface ProcessOptions {
   ready: () => Promise<void>
   /** How long a new emulator may take to answer. */
   readyTimeoutMs?: number
-  /** How long a stop waits for the emulator to exit before giving up. */
-  stopTimeoutMs?: number
   /** The log to write to: the port's earlier run's, so a log view keeps following it. */
   logs?: LogBuffer
 }
+
+/** How long a stop waits for the emulator to exit before giving up. */
+const stopTimeoutMs = 25_000
 
 /** The arguments every start passes. Flags win over the environment and the
  * emulator's config file, so loopback, auth and no telemetry hold whatever the
@@ -243,10 +244,9 @@ export class EmulatorProcess {
       this.logs.write("slipwork: stopping emulator\n")
       watchdog.stdin?.end()
     }
-    const timeoutMs = this.options.stopTimeoutMs ?? 25_000
     const finished = await Promise.race([
       this.exited?.then(() => true),
-      sleep(timeoutMs).then(() => false),
+      sleep(stopTimeoutMs).then(() => false),
     ])
     if (!finished) {
       // SIGKILL can't be ignored, so this shouldn't happen. Don't leave the

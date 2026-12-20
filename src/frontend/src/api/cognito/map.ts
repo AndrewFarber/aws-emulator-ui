@@ -54,7 +54,6 @@ export function toUserPoolDetails(
     arn: details.Arn,
     signInWith: usesEmail ? "email" : "username",
     passwordPolicy: policy ? toPasswordPolicy(policy) : undefined,
-    estimatedUsers: details.EstimatedNumberOfUsers,
   }
 }
 
@@ -69,7 +68,6 @@ export function toPoolUser(user: UserJson): PoolUser {
     status: user.UserStatus ?? "",
     enabled: user.Enabled ?? true,
     email: attributes.find((a) => a.name === "email")?.value,
-    created: user.UserCreateDate,
     attributes,
   }
 }
@@ -79,7 +77,6 @@ export function toPoolGroup(group: Jsonified<CognitoIdentityProvider.GroupType>)
   return {
     name: group.GroupName ?? "",
     description: group.Description,
-    precedence: group.Precedence,
     created: group.CreationDate,
   }
 }
@@ -126,7 +123,6 @@ export function toSignInOutcome(output: AuthOutput, username: string): SignInOut
         idToken: result.IdToken,
         accessToken: result.AccessToken,
         refreshToken: result.RefreshToken,
-        expiresIn: result.ExpiresIn,
       },
     }
   }

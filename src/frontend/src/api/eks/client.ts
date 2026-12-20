@@ -212,7 +212,7 @@ export const eks = {
       { addonName, kubernetesVersion },
     )
     const info = out.addons?.[0]
-    return info ? addonVersions(info, kubernetesVersion) : { name: addonName, versions: [] }
+    return info ? addonVersions(info, kubernetesVersion) : { versions: [] }
   },
 
   async accessEntries(instance: string, clusterName: string): Promise<AccessEntry[]> {

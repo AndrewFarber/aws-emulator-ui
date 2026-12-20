@@ -36,7 +36,7 @@ export function SentPage() {
   return (
     <section className="flex flex-col gap-6" aria-labelledby="sending-title">
       <div className="flex flex-col gap-4">
-        <PageBreadcrumb crumbs={[{ label: "SES" }]} />
+        <PageBreadcrumb crumbs={[{ label: "SES" }, { label: "Sending" }]} />
         <h1 id="sending-title" className="font-heading text-lg font-medium">
           Sending
         </h1>

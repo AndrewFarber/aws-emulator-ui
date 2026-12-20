@@ -5,6 +5,7 @@ import { useState } from "react"
 import { useHello, useServices } from "@/api/queries"
 import type { ServiceSummary } from "@/api/types"
 import { useHealthyInstance, useInstanceChoice } from "@/components/instance-provider"
+import { operationsRoute } from "@/components/nav-paths"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -112,7 +113,7 @@ function ServiceTable({ instance }: { instance: string }) {
                     variant="link"
                     className="h-auto px-0"
                     onClick={() =>
-                      navigate({ to: "/catalog/$service", params: { service: service.service } })
+                      navigate({ to: operationsRoute, params: { service: service.service } })
                     }
                   >
                     {service.name}

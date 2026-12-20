@@ -1,18 +1,11 @@
 // CloudTrail: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console works with.
 
-import { lookupTimes } from "@/features/cloudtrail/events"
-import {
-  base64ToBytes,
-  groupDays,
-  type LogFileDay,
-  logFileRecords,
-  logFileText,
-} from "@/features/cloudtrail/log-files"
-import { type RecordedEvents, toRecordedEvents } from "@/features/cloudtrail/selectors"
 import { hasCode, invoke, type PolicyDocument, type PolicyStatement, sdkCall } from "../client"
 import { type S3Object, s3 } from "../s3/client"
 import type { CloudTrail, Jsonified, S3 } from "../sdk"
+import { lookupTimes } from "./events"
+import { base64ToBytes, groupDays, type LogFileDay, logFileRecords, logFileText } from "./log-files"
 import {
   recordToEvent,
   toCloudTrailEvent,
@@ -23,6 +16,7 @@ import {
   toTrailTags,
   trailLogsFolder,
 } from "./map"
+import { type RecordedEvents, toRecordedEvents } from "./selectors"
 
 /** The attributes LookupEvents filters on; it takes at most one at a time. */
 export type CloudTrailLookupKey =
@@ -111,14 +105,11 @@ export type Trail = {
 /** Every setting of one trail, from GetTrail. */
 export type TrailDetails = Trail & {
   snsTopicName?: string
-  snsTopicArn?: string
   globalServiceEvents: boolean
   logFileValidation: boolean
   logGroupArn?: string
   logsRoleArn?: string
   kmsKeyId?: string
-  customEventSelectors: boolean
-  insightSelectors: boolean
   organization: boolean
 }
 

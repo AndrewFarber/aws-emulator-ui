@@ -14,6 +14,9 @@ import type {
   ReceivedMessage,
 } from "./client"
 
+/** The suffix SQS requires on a FIFO queue's name. */
+export const fifoSuffix = ".fifo"
+
 /** A queue's name is the last part of its URL. */
 export function queueName(url: string): string {
   return url.slice(url.lastIndexOf("/") + 1)
@@ -33,19 +36,13 @@ export function queueDetails(attributes: Record<string, string>): QueueDetails {
   }
 }
 
-/** One received message; a message attribute without a string value shows its data type. */
+/** One received message: its ID, body, receipt handle and system attributes. */
 export function message(m: Jsonified<SQS.Message>): Message {
   return {
     id: m.MessageId ?? "",
     body: m.Body ?? "",
     receiptHandle: m.ReceiptHandle ?? "",
     attributes: (m.Attributes ?? {}) as Record<string, string>,
-    messageAttributes: Object.fromEntries(
-      Object.entries(m.MessageAttributes ?? {}).map(([name, v]) => [
-        name,
-        v.StringValue ?? `(${v.DataType})`,
-      ]),
-    ),
   }
 }
 

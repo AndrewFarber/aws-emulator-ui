@@ -4,6 +4,7 @@ import assert from "node:assert/strict"
 import { describe, test } from "node:test"
 
 import {
+  encryptionLabel,
   exclusionFilters,
   imageRefs,
   imageShown,
@@ -33,6 +34,12 @@ describe("tag mutability", () => {
       { filterType: "WILDCARD", filter: "dev-*" },
     ])
   })
+})
+
+test("encryption in words: ECR's keys, a named KMS key, or ECR's AWS managed key", () => {
+  assert.equal(encryptionLabel("AES256", undefined), "AES-256 (ECR-managed keys)")
+  assert.equal(encryptionLabel("KMS", "alias/app"), "KMS, key alias/app")
+  assert.equal(encryptionLabel("KMS", undefined), "KMS, ECR's AWS managed key")
 })
 
 test("an image's references and pull commands, by tag and by digest", () => {

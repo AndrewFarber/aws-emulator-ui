@@ -61,7 +61,7 @@ function UserPoolView({ instance, pool }: { instance: string; pool: string }) {
       </h1>
       <Details pool={details.data} />
       <Tabs value={tab} onValueChange={(next) => setTab(String(next))}>
-        <TabsList aria-label="User pool views">
+        <TabsList aria-label="User pool tabs">
           <TabsTrigger value="users">Users</TabsTrigger>
           <TabsTrigger value="groups">Groups</TabsTrigger>
           <TabsTrigger value="clients">App clients</TabsTrigger>

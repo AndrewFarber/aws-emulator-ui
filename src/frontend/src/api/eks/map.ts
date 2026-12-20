@@ -62,7 +62,6 @@ export type Nodegroup = {
   name: string
   status: string
   version?: string
-  releaseVersion?: string
   min: number
   desired: number
   max: number
@@ -78,7 +77,6 @@ export function nodegroup(n: Jsonified<EKS.Nodegroup>): Nodegroup {
     name: n.nodegroupName ?? "",
     status: n.status ?? "",
     ...(n.version && { version: n.version }),
-    ...(n.releaseVersion && { releaseVersion: n.releaseVersion }),
     min: n.scalingConfig?.minSize ?? 0,
     desired: n.scalingConfig?.desiredSize ?? 0,
     max: n.scalingConfig?.maxSize ?? 0,
@@ -127,14 +125,13 @@ export function addon(a: Jsonified<EKS.Addon>): Addon {
 }
 
 /** An add-on's versions that run on a Kubernetes version, newest first, the default marked. */
-export type AddonVersions = { name: string; versions: { version: string; isDefault: boolean }[] }
+export type AddonVersions = { versions: { version: string; isDefault: boolean }[] }
 
 export function addonVersions(
   info: Jsonified<EKS.AddonInfo>,
   kubernetesVersion: string,
 ): AddonVersions {
   return {
-    name: info.addonName ?? "",
     versions: (info.addonVersions ?? [])
       .filter((v) => (v.compatibilities ?? []).some((c) => c.clusterVersion === kubernetesVersion))
       .map((v) => ({
@@ -146,12 +143,11 @@ export function addonVersions(
   }
 }
 
-export type Insight = { name: string; category?: string; status: string; reason?: string }
+export type Insight = { name: string; status: string; reason?: string }
 
 export function insight(i: Jsonified<EKS.InsightSummary>): Insight {
   return {
     name: i.name ?? "",
-    ...(i.category && { category: i.category }),
     status: i.insightStatus?.status ?? "UNKNOWN",
     ...(i.insightStatus?.reason && { reason: i.insightStatus.reason }),
   }

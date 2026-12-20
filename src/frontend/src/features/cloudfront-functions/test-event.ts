@@ -1,14 +1,11 @@
-/** The two events a CloudFront function can run on. */
-export const eventTypes = ["viewer-request", "viewer-response"] as const
-
-export type EventType = (typeof eventTypes)[number]
+import type { DistributionFunctionEvent } from "@/api/cloudfront/client"
 
 /** The HTTP methods the test form offers. */
 export const httpMethods = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"] as const
 
 /** What the test form holds, before it becomes a CloudFront event object. */
 export type TestEventForm = {
-  eventType: EventType
+  eventType: DistributionFunctionEvent
   method: string
   uri: string
   /** One "name: value" per line. */

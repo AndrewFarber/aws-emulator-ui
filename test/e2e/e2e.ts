@@ -4,11 +4,13 @@
 //
 //   node test/e2e/e2e.ts <strip|emulator> <port> <synthesized assembly> <work folder>
 //
-// The AWS CLI checks what the engine can't call (DynamoDB, Lambda invoke),
-// pointed at the instance through its run folder.
+// The AWS CLI checks some of it (DynamoDB's table and item, a Lambda invoke)
+// independently of the engine, pointed at the instance through its run folder.
+// Before it exits, it writes the emulator's log to <work folder>/emulator.log,
+// which CI uploads when a run fails.
 
 import { execFileSync } from "node:child_process"
-import { readFileSync } from "node:fs"
+import { readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 
@@ -228,7 +230,20 @@ try {
   console.log(`  FAIL  ${(error as Error).message}`)
   failed += 1
 } finally {
+  await saveEmulatorLog()
   await engine.shutdown()
+}
+
+/** Writes the managed instance's log (the engine keeps it in memory) into the work folder. */
+async function saveEmulatorLog(): Promise<void> {
+  // A managed instance's ID is its port.
+  const logs = await engine.request("instances.logs", { instance: port, after: -1 })
+  if (!logs.ok) {
+    console.log(`  (no emulator log: ${logs.error.message})`)
+    return
+  }
+  const text = logs.result.lines.map((line) => `${line.text}\n`).join("")
+  writeFileSync(join(work, "emulator.log"), text)
 }
 
 console.log(`== result: ${passed} passed, ${failed} failed`)

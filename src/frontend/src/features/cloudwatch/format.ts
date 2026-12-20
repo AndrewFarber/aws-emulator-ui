@@ -3,12 +3,12 @@ import type { Alarm, Dimension, Metric } from "@/api/cloudwatch/client"
 /** The statistics a metric alarm or a chart can aggregate datapoints by. */
 export const statistics = ["Average", "Sum", "Minimum", "Maximum", "SampleCount"] as const
 
-/** The comparisons a metric alarm can make against its threshold, with their symbols. */
+/** The comparisons a metric alarm can make against its threshold, with their symbols and words. */
 export const comparisons = [
-  { value: "GreaterThanThreshold", symbol: ">" },
-  { value: "GreaterThanOrEqualToThreshold", symbol: "≥" },
-  { value: "LessThanThreshold", symbol: "<" },
-  { value: "LessThanOrEqualToThreshold", symbol: "≤" },
+  { value: "GreaterThanThreshold", symbol: ">", label: "Greater than (>)" },
+  { value: "GreaterThanOrEqualToThreshold", symbol: "≥", label: "Greater than or equal to (≥)" },
+  { value: "LessThanThreshold", symbol: "<", label: "Less than (<)" },
+  { value: "LessThanOrEqualToThreshold", symbol: "≤", label: "Less than or equal to (≤)" },
 ] as const
 
 /** How an alarm treats a period with no datapoints. */

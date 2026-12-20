@@ -229,7 +229,11 @@ function QualifierSelect({
   return (
     <Field className="w-48">
       <FieldLabel>Invoke</FieldLabel>
-      <Select value={value} onValueChange={(next) => onChange((next as string | null) ?? latest)}>
+      <Select
+        items={options}
+        value={value}
+        onValueChange={(next) => onChange((next as string | null) ?? latest)}
+      >
         <SelectTrigger aria-label="Version or alias to invoke" className="w-full">
           <SelectValue />
         </SelectTrigger>

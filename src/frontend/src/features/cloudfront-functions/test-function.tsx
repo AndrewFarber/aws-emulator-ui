@@ -1,6 +1,7 @@
 import { PlayIcon } from "lucide-react"
 import { useId, useState } from "react"
 import { EngineError } from "@/api/client"
+import { type DistributionFunctionEvent, distributionFunctionEvents } from "@/api/cloudfront/client"
 import type { CfFunctionDetails, CfFunctionStage } from "@/api/cloudfront-functions/client"
 import { useTestCfFunction } from "@/api/cloudfront-functions/queries"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -18,14 +19,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { errorMessage } from "@/lib/format"
-import {
-  buildTestEvent,
-  type EventType,
-  eventTypes,
-  httpMethods,
-  initialTestEventForm,
-  type TestEventForm,
-} from "./test-event"
+import { buildTestEvent, httpMethods, initialTestEventForm, type TestEventForm } from "./test-event"
 
 /** How the event is written: with the form, or as raw JSON. */
 type EventInput = "form" | "json"
@@ -152,14 +146,17 @@ function EventFormFields({
         <Select
           value={form.eventType}
           onValueChange={(next) =>
-            onChange({ ...form, eventType: (next as EventType | null) ?? form.eventType })
+            onChange({
+              ...form,
+              eventType: (next as DistributionFunctionEvent | null) ?? form.eventType,
+            })
           }
         >
           <SelectTrigger aria-label="Event type" className="w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {eventTypes.map((t) => (
+            {distributionFunctionEvents.map((t) => (
               <SelectItem key={t} value={t} label={t}>
                 {t}
               </SelectItem>

@@ -69,9 +69,6 @@ test("a service reads its counts, revision and primary deployment's rollout", ()
   })
   assert.equal(s.revision, "web:2")
   assert.equal(s.rollout, "IN_PROGRESS")
-  assert.deepEqual(s.events, [
-    { at: "2026-12-19T18:00:00Z", message: "has reached a steady state." },
-  ])
 })
 
 test("an awslogs container writes a task's logs to prefix/container/task ID", () => {

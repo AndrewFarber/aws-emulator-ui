@@ -43,7 +43,11 @@ export function KmsKeySelect({
   // A key named some other way (a copied parameter's ARN) stays pickable as it is.
   if (!options.some((o) => o.value === value)) options.push({ value, label: value })
   return (
-    <Select value={value} onValueChange={(next) => onChange((next as string | null) ?? defaultKey)}>
+    <Select
+      items={options}
+      value={value}
+      onValueChange={(next) => onChange((next as string | null) ?? defaultKey)}
+    >
       <SelectTrigger aria-label="KMS key" className="w-full">
         <SelectValue />
       </SelectTrigger>

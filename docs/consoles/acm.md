@@ -2,10 +2,11 @@
 
 Status: done (iteration 2)
 Release: 1.0.1296 · Category: Security, Identity, & Compliance · Custom console: Certificates
-(`/acm`: domain, status, type, in use, not after; request a DNS-validated certificate, import
-one, delete one) and a certificate's page (`/acm/$certificate`: details, DNS validation with
-"Add the records to Route 53", PEM text once issued, tags, renew for private certificates,
-delete)
+(`/acm`: domain, status, type, key algorithm, in use, not after; filter by domain and status;
+request a DNS-validated certificate, import one, delete one, several, or every failed or
+timed-out request) and a certificate's page (`/acm/$certificate`: details with In use by links,
+DNS validation with "Add the records to Route 53" (creating missing zones), PEM text once
+issued, Export, Reimport, tags, renew for private certificates, delete)
 
 ## Research
 
@@ -60,7 +61,7 @@ Resource types: `AWS::CertificateManager::Certificate`, `AcmeEndpoint` and
 `AcmeExternalAccountBinding` are created; `AWS::CertificateManager::Account` (expiry events) is
 not created.
 
-### Current console
+### Console before iteration 2
 
 Two pages, both from the first ACM pass (no notes were kept then):
 
@@ -617,10 +618,11 @@ rm -rf "$tmp"
   ChangeResourceRecordSets (a certificate's page, as now).
 - **Common:** ExportCertificate (a certificate's page), ImportCertificate (reimport over an
   imported certificate), AddTagsToCertificate, RemoveTagsFromCertificate,
-  ListTagsForCertificate (as now), Route 53's CreateHostedZone (validation with no zone).
-- **Left out:** RenewCertificate for private certificates (PCA didn't issue in the probe),
-  RevokeCertificate, ResendValidationEmail, UpdateCertificateOptions, account configuration
-  (rare locally). They stay in the generic console.
+  ListTagsForCertificate (as now), Route 53's CreateHostedZone (validation with no zone),
+  RenewCertificate (Renew on a private certificate's page, kept from the first pass, though
+  PCA didn't issue in the probe).
+- **Left out:** RevokeCertificate, ResendValidationEmail, UpdateCertificateOptions, account
+  configuration (rare locally). They stay in the generic console.
 
 ### Workflows
 

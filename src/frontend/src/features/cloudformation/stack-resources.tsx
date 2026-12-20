@@ -59,8 +59,8 @@ export function StackResources({
     return (
       <Empty className="border">
         <EmptyHeader>
-          <EmptyTitle>No resources</EmptyTitle>
-          <EmptyDescription>The stack manages no resources (yet).</EmptyDescription>
+          <EmptyTitle>No stack resources</EmptyTitle>
+          <EmptyDescription>The stack manages no stack resources (yet).</EmptyDescription>
         </EmptyHeader>
       </Empty>
     )
@@ -69,7 +69,7 @@ export function StackResources({
   return (
     <div className="flex flex-col gap-3">
       <Input
-        aria-label="Filter resources"
+        aria-label="Filter stack resources"
         type="search"
         className="max-w-xs"
         placeholder="Logical ID, construct path, type…"

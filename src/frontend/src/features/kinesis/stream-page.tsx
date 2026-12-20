@@ -18,20 +18,23 @@ import { ConsumersTab } from "./consumers-tab"
 import { DataViewer } from "./data-viewer"
 import { PutRecordsDialog } from "./put-records-dialog"
 import { ShardsTab } from "./shards-tab"
-import { isStreamTab, type StreamTab, streamTabs } from "./stream-tabs"
+import { defaultStreamTab, isStreamTab, type StreamTab, streamTabs } from "./stream-tabs"
 
 /** One stream: its mode and shards above tabs for its records, shards, consumers and settings. */
 export function StreamPage() {
   const instance = useHealthyInstance()
   const { stream } = useParams({ from: "/kinesis/streams/$stream" })
-  const tab = useSearch({ from: "/kinesis/streams/$stream", select: (s) => s.tab ?? "data" })
+  const tab = useSearch({
+    from: "/kinesis/streams/$stream",
+    select: (s) => s.tab ?? defaultStreamTab,
+  })
   const navigate = useNavigate()
   const openList = () => navigate({ to: "/kinesis/streams" })
   const show = (next: StreamTab) =>
     navigate({
       to: "/kinesis/streams/$stream",
       params: { stream },
-      search: next === "data" ? {} : { tab: next },
+      search: next === defaultStreamTab ? {} : { tab: next },
       replace: true,
     })
 

@@ -98,8 +98,8 @@ function ApiView({
         <Alert>
           <AlertTitle>Only HTTP APIs are edited here</AlertTitle>
           <AlertDescription>
-            A {api.protocol} API's routes and integrations work differently. Change them from the
-            catalog's apigatewayv2 page.
+            A {api.protocol} API's routes and integrations work differently. Change them in the
+            generic console: Operations, then Open the generic console.
           </AlertDescription>
         </Alert>
       )}

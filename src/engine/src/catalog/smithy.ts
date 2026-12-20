@@ -62,7 +62,6 @@ export type OperationModel = Omit<OperationDescription, "implemented">
 export interface ServiceModel {
   id: ServiceID
   name: string
-  protocol: string
   apiVersion: string
   docs?: string
   operations: OperationModel[]
@@ -91,7 +90,6 @@ const trait = {
   awsService: "aws.api#service",
 } as const
 
-const protocolNamespace = "aws.protocols#"
 const preludeNamespace = "smithy.api#"
 const unitShape = "smithy.api#Unit"
 
@@ -170,7 +168,6 @@ class Loader {
     return {
       id: sdkId.replaceAll(" ", "").toLowerCase(),
       name: text(traits[trait.title]) || sdkId,
-      protocol: protocol(traits),
       apiVersion: shape.version ?? "",
       docs: plainText(text(traits[trait.documentation])) || undefined,
       operations,
@@ -385,15 +382,6 @@ class Loader {
       return member
     })
   }
-}
-
-/** The aws.protocols# traits a service carries, by name: "restXml", "awsJson1_0". */
-function protocol(traits: Traits): string {
-  return Object.keys(traits)
-    .filter((id) => id.startsWith(protocolNamespace))
-    .map((id) => id.slice(protocolNamespace.length))
-    .sort()
-    .join(",")
 }
 
 /** A prelude shape, such as smithy.api#String; undefined for anything else. */

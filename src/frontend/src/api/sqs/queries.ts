@@ -95,11 +95,10 @@ export function useDeadLetterSources(instance: string, url: string) {
 }
 
 /** A dead-letter queue's recent redrives, newest first; polled while the latest runs. */
-export function useMoveTasks(instance: string, arn: string, enabled: boolean) {
+export function useMoveTasks(instance: string, arn: string) {
   return useQuery({
     queryKey: sqsKeys.moveTasks(instance, arn),
     queryFn: () => sqs.moveTasks(instance, arn),
-    enabled,
     refetchInterval: (q) => (moveTaskIsActive(q.state.data?.[0]) ? moveTaskPollMs : false),
   })
 }
@@ -122,7 +121,7 @@ export function useQueueSubscriptions(instance: string, arn: string) {
   })
 }
 
-/** Any change to a queue refreshes every queue view of the instance. */
+/** Any change to a queue refreshes every SQS query of the instance. */
 function useSqsMutation<T, R>(instance: string, mutationFn: (variables: T) => Promise<R>) {
   const qc = useQueryClient()
   return useMutation({

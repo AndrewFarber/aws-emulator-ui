@@ -53,7 +53,7 @@ function FunctionPermission({
   apiId: string
   functionArn: string
 }) {
-  const allowed = useInvokeAllowed(instance, functionArn, apiId)
+  const allowed = useInvokeAllowed(instance, apiId, functionArn)
   const allow = useAllowInvoke(instance, apiId)
   const name = functionNameOf(functionArn)
 

@@ -48,8 +48,6 @@ export interface FakeOptions {
   exitAfterMs?: number
   /** Don't bind the port, like an emulator that failed to start. */
   noListen?: boolean
-  /** How long the fake takes to exit after SIGTERM. */
-  termDelayMs?: number
   /** Ignore SIGTERM, so only SIGKILL stops it. */
   ignoreTerm?: boolean
   /** Start a helper in its own session that keeps stdout open. */
@@ -63,7 +61,6 @@ export function fakeEmulator(options: FakeOptions = {}): string {
     `FAKE_EXIT_CODE=${options.exitCode ?? 0}`,
     `FAKE_EXIT_AFTER_MS=${options.exitAfterMs ?? 0}`,
     `FAKE_NO_LISTEN=${options.noListen ?? false}`,
-    `FAKE_TERM_DELAY_MS=${options.termDelayMs ?? 0}`,
     `FAKE_IGNORE_TERM=${options.ignoreTerm ?? false}`,
     `FAKE_HOLD_STDOUT=${options.holdStdout ?? false}`,
   ].join(" ")

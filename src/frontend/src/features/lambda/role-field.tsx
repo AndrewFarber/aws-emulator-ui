@@ -55,7 +55,11 @@ export function RoleField({
     <Field>
       <FieldLabel>Execution role</FieldLabel>
       {ordered.length > 0 && (
-        <Select value={value} onValueChange={(next) => onChange((next as string | null) ?? "")}>
+        <Select
+          items={ordered.map((r) => ({ value: r.arn, label: r.name }))}
+          value={value}
+          onValueChange={(next) => onChange((next as string | null) ?? "")}
+        >
           <SelectTrigger aria-label="Execution role" className="w-full">
             <SelectValue placeholder="Pick a role" />
           </SelectTrigger>

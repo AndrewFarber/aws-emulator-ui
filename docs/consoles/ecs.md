@@ -383,7 +383,7 @@ Built 2026-12-19, layout A.
 
 - `src/engine`: `@aws-sdk/client-ecs` 3.1184.0 as a dev dependency (types only), the `ECS`
   namespace in `src/sdk.ts`.
-- `api/ecs/map.ts`: clusters, services (the primary deployment's rollout, events), tasks
+- `api/ecs/map.ts`: clusters, services (the primary deployment's rollout), tasks
   (stop code, reason, each container's exit code and reason, private IP), task definitions
   (containers, environment, ports, awslogs target); a task's awslogs stream
   (`prefix/container/task ID`); a revision's JSON keeping only what RegisterTaskDefinition

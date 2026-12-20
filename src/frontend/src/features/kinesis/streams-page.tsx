@@ -90,42 +90,48 @@ function StreamList({ instance, onOpen }: { instance: string; onOpen: (name: str
         value={filter}
         onValueChange={(value) => setFilter(value)}
       />
-      <Table aria-label="Streams">
-        <TableHeader>
-          <TableRow>
-            <TableHead>Name</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead>Capacity mode</TableHead>
-            <TableHead>Created</TableHead>
-            <TableHead className="w-12">
-              <span className="sr-only">Actions</span>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {shown.map((s) => (
-            <TableRow key={s.arn}>
-              <TableCell>
-                <Button variant="link" className="h-auto px-0" onClick={() => onOpen(s.name)}>
-                  {s.name}
-                </Button>
-              </TableCell>
-              <TableCell>
-                <Badge variant={s.status === "ACTIVE" ? "secondary" : "outline"}>{s.status}</Badge>
-              </TableCell>
-              <TableCell>{s.onDemand ? "On demand" : "Provisioned"}</TableCell>
-              <TableCell className="text-sm">{s.created ? formatDate(s.created) : "—"}</TableCell>
-              <TableCell>
-                <ConfirmDelete
-                  what={`stream "${s.name}"`}
-                  description="Its records and its enhanced fan-out consumers go with it."
-                  onConfirm={() => remove.mutateAsync(s.name)}
-                />
-              </TableCell>
+      {shown.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No stream&apos;s name contains “{filter}”.</p>
+      ) : (
+        <Table aria-label="Streams">
+          <TableHeader>
+            <TableRow>
+              <TableHead>Name</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Capacity mode</TableHead>
+              <TableHead>Created</TableHead>
+              <TableHead className="w-12">
+                <span className="sr-only">Actions</span>
+              </TableHead>
             </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+          </TableHeader>
+          <TableBody>
+            {shown.map((s) => (
+              <TableRow key={s.arn}>
+                <TableCell>
+                  <Button variant="link" className="h-auto px-0" onClick={() => onOpen(s.name)}>
+                    {s.name}
+                  </Button>
+                </TableCell>
+                <TableCell>
+                  <Badge variant={s.status === "ACTIVE" ? "secondary" : "outline"}>
+                    {s.status}
+                  </Badge>
+                </TableCell>
+                <TableCell>{s.onDemand ? "On demand" : "Provisioned"}</TableCell>
+                <TableCell className="text-sm">{s.created ? formatDate(s.created) : "—"}</TableCell>
+                <TableCell>
+                  <ConfirmDelete
+                    what={`stream "${s.name}"`}
+                    description="Its records and its enhanced fan-out consumers go with it."
+                    onConfirm={() => remove.mutateAsync(s.name)}
+                  />
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      )}
     </div>
   )
 }

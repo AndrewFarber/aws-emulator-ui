@@ -68,7 +68,6 @@ export function toVpcSubnet(s: Ec2Subnet): VpcSubnet {
     availabilityZone: s.AvailabilityZone ?? "",
     availableIps: s.AvailableIpAddressCount ?? 0,
     mapPublicIp: s.MapPublicIpOnLaunch ?? false,
-    ...withStack(s.Tags),
   }
 }
 
@@ -129,7 +128,6 @@ export function toVpcInternetGateway(g: Ec2InternetGateway): VpcInternetGateway 
   return {
     id: g.InternetGatewayId ?? "",
     name: nameTag(g.Tags),
-    attachedVpcs: (g.Attachments ?? []).map((a) => a.VpcId ?? ""),
   }
 }
 

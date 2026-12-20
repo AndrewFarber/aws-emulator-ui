@@ -4,9 +4,9 @@ Run [AWS Emulator](https://github.com/aws/aws-emulator) locally, see what each s
 any operation, and deploy your [CDK](https://github.com/aws/aws-cdk) apps onto it.
 
 Slipwork is a desktop app (Electron). It starts and stops emulator instances and shows their logs;
-gives each of 26 services a console (S3, SQS, SNS, Lambda, IAM, CloudFormation, …), plus a generic
+gives each of 34 services a console (S3, SQS, SNS, Lambda, IAM, CloudFormation, …), plus a generic
 console for any service, built from its model; shows what the emulator's release implements; calls
-any operation with a form built from its input; and deploys a synthesized CDK app.
+any operation with a form built from its input; and deploys a CDK app's assembly (its `cdk.out`).
 
 > [!NOTE]
 > Early days: the app's UI is built on a beta UI SDK.
@@ -65,18 +65,18 @@ downloads files.
 ## Deploy a CDK app
 
 Synthesize your app with the CDK CLI (Slipwork never runs your app's code), then open
-CloudFormation's **Deploy** page and choose its `cdk.out` folder. The page:
+CloudFormation's **Deploy** page and choose its assembly, the `cdk.out` folder. The page:
 
-- lists the resources whose type the release doesn't create, and the custom resources, which the
-  emulator can't run yet: its CloudFormation either times out on them or skips them while
+- lists the stack resources whose type the release doesn't create, and the custom resources, which
+  the emulator can't run yet: its CloudFormation either times out on them or skips them while
   reporting success;
-- strips the custom resources into a new folder you choose, leaving yours as it is. Resources'
-  `DependsOn` on them are removed, and stack Outputs that read them are dropped. It refuses if
-  another resource still uses one's value, or if a dropped Output is exported;
+- strips the custom resources into a new folder you choose, leaving your assembly as it is. Stack
+  resources' `DependsOn` on them are removed, and stack Outputs that read them are dropped. It
+  refuses if another stack resource still uses one's value, or if a dropped Output is exported;
 - deploys through the CDK's own toolkit: it bootstraps the instance if needed, publishes the
   assets and creates the stacks, asking first before it updates stacks that already exist.
 
-A successful deploy doesn't prove every resource exists: the result names what to check in its own
+A successful deploy doesn't prove every stack resource exists: the result names what to check in its own
 service. The Lambda functions behind stripped custom resources still deploy; nothing invokes them,
 so whatever they would have done (seed data, copy files to S3, …) is up to you.
 

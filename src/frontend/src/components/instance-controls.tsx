@@ -137,7 +137,7 @@ export function StopInstanceButton({ instance }: { instance: InstanceStatus }) {
     <ConfirmButton
       trigger={<Button variant="outline" size="sm" />}
       title={`Stop ${instance.id}?`}
-      description="It keeps its resources in memory: buckets, objects and everything else in it are lost."
+      description="It keeps its state in memory: its buckets, objects and everything else in it are lost."
       confirmLabel="Stop"
       agentConfirm="Stops the instance and loses all its state"
       done={`Stopped ${instance.id}`}

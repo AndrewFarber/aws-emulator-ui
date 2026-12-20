@@ -14,7 +14,8 @@ import {
 } from "../src/api/apigateway/map.ts"
 import type { ApiGatewayV2, Jsonified } from "../src/api/sdk.ts"
 
-const endpoint = "https://a1b2c3d4e5.execute-api.localhost:4566"
+// Each API has an endpoint of its own on this machine (docs/consoles/apigatewayv2.md, Probe).
+const endpoint = "https://127.0.0.1:43120"
 
 test("an API keeps its endpoint and CORS settings", () => {
   const api: Jsonified<ApiGatewayV2.Api> = {
@@ -75,7 +76,7 @@ test("a route with no integration, or a Target of another kind, has none", () =>
   assert.equal(toRoute({ RouteKey: "ANY /", Target: "elsewhere/i1" }).integrationId, undefined)
 })
 
-test("an integration keeps its type, URI, method and payload format", () => {
+test("an integration keeps its type, URI and payload format", () => {
   const integration: Jsonified<ApiGatewayV2.Integration> = {
     IntegrationId: "i1",
     IntegrationType: "AWS_PROXY",
@@ -87,19 +88,17 @@ test("an integration keeps its type, URI, method and payload format", () => {
     id: "i1",
     type: "AWS_PROXY",
     uri: "arn:aws:lambda:us-east-1:000000000000:function:hello",
-    method: "POST",
     payloadFormat: "2.0",
   })
   assert.deepEqual(toIntegration({}), {
     id: "",
     type: "",
     uri: "",
-    method: "",
     payloadFormat: "",
   })
 })
 
-test("a stage keeps its deployment and status", () => {
+test("a stage keeps its deployment and when it changed", () => {
   const stage: Jsonified<ApiGatewayV2.Stage> = {
     StageName: "$default",
     AutoDeploy: true,
@@ -112,14 +111,12 @@ test("a stage keeps its deployment and status", () => {
     autoDeploy: true,
     deploymentId: "d1",
     lastUpdated: "2026-12-01T10:05:00.000Z",
-    statusMessage: "Successfully deployed stage with deployment ID 'd1'",
   })
   assert.deepEqual(toStage({ StageName: "prod" }), {
     name: "prod",
     autoDeploy: false,
     deploymentId: undefined,
     lastUpdated: "",
-    statusMessage: "",
   })
 })
 

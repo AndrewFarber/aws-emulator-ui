@@ -13,7 +13,7 @@ import {
   groupDays,
   logFileRecords,
   logFileText,
-} from "../src/features/cloudtrail/log-files.ts"
+} from "../src/api/cloudtrail/log-files.ts"
 
 const east = "audit/AWSLogs/000000000000/CloudTrail/us-east-1/"
 const west = "audit/AWSLogs/000000000000/CloudTrail/us-west-2/"

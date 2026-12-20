@@ -32,7 +32,7 @@ function toTags(tags: Jsonified<SecretsManager.Tag>[]): SecretTag[] {
   return tags.map((t) => ({ key: t.Key ?? "", value: t.Value ?? "" }))
 }
 
-/** The list's view of a secret, from ListSecrets or DescribeSecret. */
+/** A secret as the list shows it, from ListSecrets or DescribeSecret. */
 export function toSecret(entry: SecretListEntry): Secret {
   return {
     name: entry.Name ?? "",

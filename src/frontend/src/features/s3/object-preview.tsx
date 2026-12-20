@@ -1,9 +1,9 @@
 import type { ObjectRef } from "@/api/s3/client"
+import { previewOf } from "@/api/s3/objects"
 import { useObjectStart } from "@/api/s3/queries"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Skeleton } from "@/components/ui/skeleton"
 import { errorMessage, formatFileSize } from "@/lib/format"
-import { previewOf } from "./objects"
 
 /** An object's start, shown as an image, formatted JSON, text or hex: read, never saved. */
 export function ObjectPreview({ instance, object }: { instance: string; object: ObjectRef }) {

@@ -3,9 +3,10 @@
 // never the one it reads (ontology rule 7).
 //
 // It is conservative. A stack Output that reads a stripped resource is dropped
-// (a warning); but a resource that still reads one (Ref, Fn::GetAtt, Fn::Sub),
-// directly or through a dropped nested-stack Output, blocks the strip, and so
-// does a dropped Output that is exported. Any error removes the destination.
+// (a warning); but a stack resource that still reads one (Ref, Fn::GetAtt,
+// Fn::Sub), directly or through a dropped nested-stack Output, blocks the
+// strip, and so does a dropped Output that is exported. Any error removes the
+// destination.
 
 import {
   chmodSync,
@@ -28,7 +29,7 @@ import {
 import { dirname, isAbsolute, join, normalize, relative, resolve, sep } from "node:path"
 
 import { EngineError } from "../errors.ts"
-import type { Blocker, StrippedResource, StripReport } from "../protocol.ts"
+import type { StripReport } from "../protocol.ts"
 
 /** Every custom resource: the CDK writes Custom::<Name>, or the generic type. */
 const customType = /^(Custom::.+|AWS::CloudFormation::CustomResource)$/
@@ -45,27 +46,39 @@ const exportedReason = "exported: another stack may import it"
  */
 export const markerFile = ".slipwork-stripped"
 
-/** A strip that can't go ahead; its report says why. */
+/** A strip that can't go ahead; its message names what blocks it. */
 export class StripError extends EngineError {
-  readonly report: StripReport
-
-  constructor(message: string, report: StripReport) {
+  constructor(message: string) {
     super("conflict", message)
-    this.report = report
   }
+}
+
+/** A stack resource or Output that still needs a stripped custom resource's value. */
+export interface Blocker {
+  template: string
+  /** A stack resource's logical ID, or "Outputs.<id>" for an Output. */
+  logicalId: string
+  /** The stripped resources it reads, or "<NestedStack>.Outputs.<id>" for a dropped nested Output. */
+  uses: string[]
+  /** Why an Output blocks instead of being dropped; absent for stack resources. */
+  reason?: string
 }
 
 type Json = unknown
 type JsonObject = Record<string, Json>
 
+/** Whether a type is a custom resource's. */
+export function isCustomType(type: string): boolean {
+  return customType.test(type)
+}
+
 function emptyReport(): StripReport {
-  return { stripped: [], kept: [], dropped: [], blockers: [] }
+  return { stripped: [], dropped: [] }
 }
 
 /**
  * Copies the assembly at src to dst, then removes every custom resource from
- * every template in dst, nested stacks included, except those whose logical
- * ID is in keep; every ID in keep must name a custom resource.
+ * every template in dst, nested stacks included.
  *
  * dst must not be src, inside src or around it. If dst exists it must be an
  * empty folder, or one an earlier strip wrote (it holds markerFile); it is
@@ -75,7 +88,7 @@ function emptyReport(): StripReport {
  * The functions, roles and layers behind the custom resources stay: they
  * deploy fine, and nothing invokes them.
  */
-export function stripAssembly(src: string, dst: string, keep: string[] = []): StripReport {
+export function stripAssembly(src: string, dst: string): StripReport {
   if (!isFile(join(src, "manifest.json"))) {
     throw new EngineError("invalid", `${src} is not a cloud assembly (no manifest.json)`)
   }
@@ -83,19 +96,19 @@ export function stripAssembly(src: string, dst: string, keep: string[] = []): St
   rmSync(dst, { recursive: true, force: true })
   // dst is ours from here on.
   try {
-    return stripInto(src, dst, keep)
+    return stripInto(src, dst)
   } catch (error) {
     rmSync(dst, { recursive: true, force: true })
     throw error
   }
 }
 
-function stripInto(src: string, dst: string, keep: string[]): StripReport {
+function stripInto(src: string, dst: string): StripReport {
   copyTree(src, dst)
   writeFileSync(join(dst, markerFile), "")
 
   const report = emptyReport()
-  const keepSet = new Set(keep)
+  const blockers: Blocker[] = []
   const docs: TemplateDoc[] = []
   for (const path of findTemplates(dst)) {
     const rel = relative(dst, path)
@@ -106,21 +119,13 @@ function stripInto(src: string, dst: string, keep: string[]): StripReport {
       throw new EngineError("invalid", `${rel}: parse template: ${(error as Error).message}`)
     }
     const mode = statSync(path).mode & 0o777
-    const changed = stripTemplate(tpl, rel, keepSet, report)
+    const changed = stripTemplate(tpl, rel, report, blockers)
     docs.push({ path, rel, tpl, mode, changed })
   }
-  checkNestedOutputs(docs, report)
-
-  const problems: string[] = []
-  const unknown = unknownKeeps(keep, report.kept)
-  if (unknown.length > 0) {
-    problems.push(`keep names no custom resource: ${unknown.join(", ")}`)
-  }
-  if (report.blockers.length > 0) {
-    problems.push("resources depend on stripped custom resources")
-  }
-  if (problems.length > 0) {
-    throw new StripError(problems.join("; "), report)
+  checkNestedOutputs(docs, report, blockers)
+  if (blockers.length > 0) {
+    const named = blockers.map(describeBlocker).join("; ")
+    throw new StripError(`stack resources depend on stripped custom resources: ${named}`)
   }
   for (const doc of docs.filter((d) => d.changed)) {
     writeTemplate(doc.path, doc.tpl, doc.mode)
@@ -185,29 +190,25 @@ function writeTemplate(path: string, tpl: JsonObject, mode: number): void {
 
 /**
  * Removes custom resources from one parsed template in place, recording what
- * it did. Returns whether the template changed. It sees this template only;
- * stripAssembly also follows dropped Outputs of nested stacks into parents.
+ * it did in report and what blocks it in blockers. Returns whether the
+ * template changed. It sees this template only; stripAssembly also follows
+ * dropped Outputs of nested stacks into parents.
  */
 export function stripTemplate(
   tpl: JsonObject,
   rel: string,
-  keep: Set<string>,
   report: StripReport,
+  blockers: Blocker[],
 ): boolean {
   const resources = asObject(tpl.Resources)
   const stripped = new Set<string>()
   for (const id of Object.keys(resources).sort()) {
     const type = asObject(resources[id]).Type
-    if (typeof type !== "string" || !customType.test(type)) {
-      continue
-    }
-    const resource = { template: rel, logicalId: id, type }
-    if (keep.has(id)) {
-      report.kept.push(resource)
+    if (typeof type !== "string" || !isCustomType(type)) {
       continue
     }
     stripped.add(id)
-    report.stripped.push(resource)
+    report.stripped.push({ template: rel, logicalId: id, type })
   }
   if (stripped.size === 0) {
     return false
@@ -221,7 +222,7 @@ export function stripTemplate(
     const { DependsOn: _dependsOn, ...body } = resource
     const uses = references(body, stripped)
     if (uses.length > 0) {
-      report.blockers.push({ template: rel, logicalId: id, uses })
+      blockers.push({ template: rel, logicalId: id, uses })
     }
   }
   const outputs = asObject(tpl.Outputs)
@@ -231,7 +232,7 @@ export function stripTemplate(
       continue
     }
     if (exported(outputs[id])) {
-      report.blockers.push({
+      blockers.push({
         template: rel,
         logicalId: `Outputs.${id}`,
         uses,
@@ -245,7 +246,7 @@ export function stripTemplate(
   return true
 }
 
-/** Drops stripped resources from a resource's DependsOn, and DependsOn itself when it empties. */
+/** Drops stripped resources from a stack resource's DependsOn, and DependsOn itself when it empties. */
 function removeDependsOn(resource: JsonObject, stripped: Set<string>): void {
   const dependsOn = resource.DependsOn
   if (typeof dependsOn === "string" && stripped.has(dependsOn)) {
@@ -266,11 +267,11 @@ function exported(output: Json): boolean {
 
 /**
  * Follows dropped Outputs of nested stacks into the templates that deploy
- * them. A resource reading one (Fn::GetAtt [Stack, Outputs.X]) blocks; an
- * Output reading one is dropped too, which may affect its own parent, so this
- * repeats until nothing changes.
+ * them. A stack resource reading one (Fn::GetAtt [Stack, Outputs.X]) blocks;
+ * an Output reading one is dropped too, which may affect its own parent, so
+ * this repeats until nothing changes.
  */
-function checkNestedOutputs(docs: TemplateDoc[], report: StripReport): void {
+function checkNestedOutputs(docs: TemplateDoc[], report: StripReport, blockers: Blocker[]): void {
   const dropped = new Map<string, Set<string>>()
   const addDropped = (rel: string, id: string) => {
     dropped.set(rel, new Set([...(dropped.get(rel) ?? []), id]))
@@ -292,7 +293,7 @@ function checkNestedOutputs(docs: TemplateDoc[], report: StripReport): void {
         const key = `${doc.rel}\u0000${blocker.logicalId}`
         if (!blocked.has(key)) {
           blocked.add(key)
-          report.blockers.push(blocker)
+          blockers.push(blocker)
         }
       }
       for (const id of Object.keys(resources).sort()) {
@@ -417,10 +418,10 @@ function walkRefs(node: Json, visit: (id: string, attr: string) => void): void {
   }
 }
 
-/** The IDs in keep that match no kept custom resource, sorted and once each. */
-function unknownKeeps(keep: string[], kept: StrippedResource[]): string[] {
-  const matched = new Set(kept.map((resource) => resource.logicalId))
-  return [...new Set(keep.filter((id) => !matched.has(id)))].sort()
+/** One blocker, as a strip's error names it: "S.template.json P reads CR". */
+function describeBlocker(blocker: Blocker): string {
+  const why = blocker.reason ? ` (${blocker.reason})` : ""
+  return `${blocker.template} ${blocker.logicalId} reads ${blocker.uses.join(", ")}${why}`
 }
 
 /**

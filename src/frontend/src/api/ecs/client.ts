@@ -34,12 +34,12 @@ export type TaskRun = {
   count: number
   subnet: string
   publicIp: boolean
-  /** Overrides each container's command, when given. */
+  /** Overrides one container's command (Run task gives its first container's), when given. */
   command?: { container: string; args: string[] }
 }
 
 /** A subnet to run awsvpc tasks in. */
-export type Subnet = { id: string; vpc: string; cidr: string; zone: string }
+export type Subnet = { id: string; cidr: string; zone: string }
 
 /** A revision: what the console shows, and its JSON to edit into the next one. */
 export type Revision = { definition: TaskDefinition; json: string }
@@ -272,7 +272,6 @@ export const ecs = {
     )
     return (out.Subnets ?? []).map((s) => ({
       id: s.SubnetId ?? "",
-      vpc: s.VpcId ?? "",
       cidr: s.CidrBlock ?? "",
       zone: s.AvailabilityZone ?? "",
     }))

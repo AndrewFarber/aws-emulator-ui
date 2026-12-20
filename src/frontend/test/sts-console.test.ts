@@ -135,7 +135,7 @@ describe("lifetimes", () => {
 
 describe("credentials to paste", () => {
   const keys = { accessKeyId: "EMULKEY", secretAccessKey: "secret", sessionToken: "token" }
-  const target = {
+  const instance = {
     endpoint: "https://127.0.0.1:9297",
     caBundle: "/home/me/.aws/emulator/9297/ca.pem",
     region: "us-east-1",
@@ -143,7 +143,7 @@ describe("credentials to paste", () => {
 
   test("export lines point the shell at the instance", () => {
     assert.equal(
-      exportLines(keys, target),
+      exportLines(keys, instance),
       [
         "export AWS_ACCESS_KEY_ID=EMULKEY",
         "export AWS_SECRET_ACCESS_KEY=secret",
@@ -154,11 +154,11 @@ describe("credentials to paste", () => {
         "",
       ].join("\n"),
     )
-    assert.doesNotMatch(exportLines(keys, { ...target, caBundle: undefined }), /AWS_CA_BUNDLE/)
+    assert.doesNotMatch(exportLines(keys, { ...instance, caBundle: undefined }), /AWS_CA_BUNDLE/)
   })
 
   test("a profile has the keys for credentials and the instance for config", () => {
-    const block = profileBlock(keys, target, "slipwork")
+    const block = profileBlock(keys, instance, "slipwork")
     assert.match(block, /^\[slipwork\]\naws_access_key_id = EMULKEY\n/m)
     assert.match(block, /^aws_session_token = token$/m)
     assert.match(block, /^\[profile slipwork\]\nendpoint_url = https:\/\/127\.0\.0\.1:9297\n/m)
@@ -174,8 +174,8 @@ describe("credentials to paste", () => {
 
 test("an IAM user's access key: no session token line or entry", () => {
   const keys = { accessKeyId: "AKIAEXAMPLE", secretAccessKey: "secret" }
-  const target = { endpoint: "https://127.0.0.1:4566", region: "us-east-1" }
-  assert.doesNotMatch(exportLines(keys, target), /AWS_SESSION_TOKEN/)
-  assert.doesNotMatch(profileBlock(keys, target, "app"), /aws_session_token/)
-  assert.match(exportLines(keys, target), /^export AWS_ACCESS_KEY_ID=AKIAEXAMPLE$/m)
+  const instance = { endpoint: "https://127.0.0.1:4566", region: "us-east-1" }
+  assert.doesNotMatch(exportLines(keys, instance), /AWS_SESSION_TOKEN/)
+  assert.doesNotMatch(profileBlock(keys, instance, "app"), /aws_session_token/)
+  assert.match(exportLines(keys, instance), /^export AWS_ACCESS_KEY_ID=AKIAEXAMPLE$/m)
 })

@@ -70,8 +70,8 @@ function DatabaseTable({ instance, onOpen }: { instance: string; onOpen: (db: st
           </EmptyMedia>
           <EmptyTitle>No databases yet</EmptyTitle>
           <EmptyDescription>
-            Create a PostgreSQL database here, or deploy a stack that has one. The emulator serves
-            each one on a local port you can connect to with psql.
+            Create a PostgreSQL, MySQL or MariaDB database here, or deploy a stack that has one. The
+            emulator serves each one on a local port you can connect to with psql or mysql.
           </EmptyDescription>
         </EmptyHeader>
       </Empty>

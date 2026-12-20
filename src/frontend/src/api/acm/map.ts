@@ -70,7 +70,6 @@ export function acmCertificateDetails(c: Jsonified<ACM.CertificateDetail>): AcmC
     serial: c.Serial ?? undefined,
     notBefore: c.NotBefore ?? undefined,
     created: c.CreatedAt ?? undefined,
-    issued: c.IssuedAt ?? undefined,
     imported: c.ImportedAt ?? undefined,
     failureReason: c.FailureReason || undefined,
     renewalEligibility: c.RenewalEligibility ?? "",

@@ -3,8 +3,10 @@
 Status: done (iteration 2)
 Release: 1.0.1296 · Category: Application Integration · Custom console: Event buses
 (`/eventbridge`: name, description, ARN, create, delete) and a bus's page (`/eventbridge/$bus`:
-its rules with state, pattern or schedule and target count; enable, disable, delete; a rule's
-targets inline, add and remove; create a rule; put one event)
+its rules with state, pattern or schedule and target count; enable, disable, delete; an opened
+rule's pattern, edited in place and tested against a sample event, and its targets with what
+they send and their delivery, add and remove; create a rule; put one event and see which rules
+it matched and where it went; the bus's archives, create, delete and replay)
 
 ## Research
 
@@ -57,7 +59,7 @@ catalog also ships `cloudwatchevents` (EventBridge's old name and model, mostly 
 implemented) and `eventbridgev2` (26 operations: buses, event sources, subscribers, raw
 events). This console stays with `eventbridge`; linking to Scheduler is a plan question.
 
-### Current console
+### Console before iteration 2
 
 Two pages, from `src/frontend/src/features/eventbridge/` and `src/frontend/src/api/eventbridge/`,
 with a smoke step (create a rule on the default bus, add a queue target, put an event, see it
@@ -773,7 +775,8 @@ Built 2026-12-19, layout A.
 - `api/eventbridge`: TestEventPattern; targets with their input, transformer, retry policy,
   dead-letter queue and message group; archives (list, create, delete), StartReplay and
   DescribeReplay (polled while STARTING or RUNNING); PutRule keeps a rule's state when its
-  pattern changes; UpdateEventBus for the description (no page uses it yet).
+  pattern changes. (An UpdateEventBus call for the description was added here, unused, and
+  later removed.)
 - `put-events-dialog.tsx`: the form is kept to put again, and "Where it went" lists each rule
   with a pattern: matched and sent to its targets, didn't match, matched but disabled or without
   targets. The aws.* templates aren't offered there: PutEvents refuses aws.* sources.

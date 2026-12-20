@@ -52,7 +52,7 @@ Resource types: `AWS::SSM::Parameter` is created, and so are `Association`, `Doc
 `PatchBaseline`, `ResourcePolicy` and `ServiceSetting`; `AWS::SSM::ResourceDataSync` is not
 created.
 
-### Current console
+### Console before iteration 1
 
 One page, Parameters (`/ssm`), labelled "SSM" in the left panel with the heading "SSM
 parameters" (CLAUDE.md calls it Parameter Store in the app; the label and heading don't yet).
@@ -517,8 +517,10 @@ ssm describe-parameters --query 'Parameters[].Name'
 
 ## Plan
 
-The probe hasn't run (see Probe), so every step below that rests on how the emulator behaves
-names the probe check it waits on. Nothing in the plan needs those answers to pick a layout.
+The plan was written before the probe ran, so every step below that rests on how the emulator
+behaves names the probe check it waited on. The probe has since run (2026-12-19, see Probe)
+and answered each as the plan assumed. Nothing in the plan needed those answers to pick a
+layout.
 
 ### Operations
 
@@ -766,9 +768,8 @@ Files changed:
 - `test/ssm-map.test.ts`: the summary's and version's new members, values, read and tags
 - Removed `edit-value-dialog.tsx` (replaced by `edit-parameter-dialog.tsx`)
 
-Shared files, written out for the session that commits (not applied here): the route's
-`?path=` (`router.tsx`), and the smoke step (`src/desktop/test/smoke.mjs`); `service-views.ts`
-needs no change. The smoke step pastes `/smoke/greeting` and a JSON `/smoke/config` at the root,
+Shared files, applied by the session that committed: the route's `?path=` (`router.tsx`), and
+the smoke step (`src/desktop/test/smoke.mjs`); `service-views.ts` needed no change. The smoke step pastes `/smoke/greeting` and a JSON `/smoke/config` at the root,
 opens `smoke/`, sees the JSON formatted, edits the greeting, restores version 1 as version 3,
 labels it `stable` (`12-ssm`), reads the path (`12-ssm-read-path`), then deletes everything
 under `/smoke/` by typing it (`12-ssm-reset`).
@@ -779,7 +780,8 @@ on Andrew's machine: just verify, just smoke-desktop 9483 and its screenshots, j
 the probe in the Research section. Formatting wasn't run either: `just fmt` may rewrap a few
 lines.
 
-Waiting on the probe (each shows its error as SSM returns it, so nothing breaks silently):
+Waiting on the probe (each shows its error as SSM returns it, so nothing breaks silently);
+the probe has since answered every one as assumed (see Iterations):
 
 - whether an overwrite without `Description` keeps it (Edit sends the description it shows,
   so only clearing it depends on this), and a type change with `Overwrite`
@@ -790,8 +792,8 @@ Waiting on the probe (each shows its error as SSM returns it, so nothing breaks 
 
 Left for the next iteration:
 
-- Share S3's `PairsEditor` and `pairsProblem` (imported from `features/s3/` here) from
-  `components/`
+- ~~Share S3's `PairsEditor` and `pairsProblem` from `components/`~~ (done: both now live
+  in `components/pairs-editor.tsx` and `components/pairs.ts`)
 - Tier, policies and data type in the create form (shown in the details only)
 - C's parameter page, if the panel proves too small for a long history
 

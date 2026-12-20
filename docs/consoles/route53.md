@@ -1,10 +1,12 @@
 # Route 53 console (`route53`)
 
 Status: done (iteration 2)
-Release: 1.0.1296 · Category: Networking & Content Delivery · Custom console: Hosted zones
-(`/route53`: name, visibility, record count, comment; create a public zone, delete one) and a
-hosted zone's page (`/route53/$zone`: details and name servers, records with add, edit and
-delete for plain records of nine types, and a DNS lookup through `TestDNSAnswer`)
+Release: 1.0.1325 (researched and probed on 1.0.1296) · Category: Networking & Content Delivery ·
+Custom console: Hosted zones (`/route53`: name, visibility, record count, comment; create a
+public zone, delete one) and a hosted zone's page (`/route53/$zone`: details and name servers
+with copy buttons; records with a filter, add, edit and delete for plain records of nine types,
+delete several or empty the zone, a test per row, import and export as BIND lines; and a DNS
+lookup through `TestDNSAnswer`)
 
 ## Research
 
@@ -60,7 +62,7 @@ Resource types: `AWS::Route53::HostedZone`, `AWS::Route53::RecordSet`,
 `AWS::Route53::KeySigningKey` is not created. `AWS::Route53::DNSSEC` isn't among the
 release's resource types at all.
 
-### Current console
+### Console before iteration 2
 
 Two pages, from `src/frontend/src/features/route53/` and `src/frontend/src/api/route53/`
 (the left panel's one page is "Hosted zones"):
@@ -104,7 +106,8 @@ What's missing or awkward, against the use cases below:
 - **Watching changes:** no change status and no change history, so the person can't see which
   call (their code, a stack, ACM) wrote a record, or when.
 - **Private zones:** the create dialog's reason is out of date: the VPC console now creates
-  VPCs on the instance, so a private zone with a VPC picker is possible.
+  VPCs on the instance, so a private zone with a VPC picker is possible. (The dialog's text was
+  corrected after iteration 2: it now points to the generic console for a private zone.)
 - **Small things:** no copy buttons for the zone ID (CDK's `fromHostedZoneAttributes` and
   environment variables want it), the name servers or a record's name; no comment edit; no
   tags; no health checks at all; the lookup sits at the bottom of a long page, away from the

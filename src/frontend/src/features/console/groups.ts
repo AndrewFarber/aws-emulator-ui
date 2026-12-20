@@ -1,5 +1,5 @@
 // A generic console's groups: the things a service manages, found in its model
-// alone (ontology rule 6). The model's resources come first, with their
+// alone (ontology rule 6). Its model resources come first, with their
 // lifecycle operations; the remaining operations are grouped by the noun after
 // their verb, as AWS names them: ListBuckets, CreateBucket and DeleteBucket
 // make a group "Bucket".

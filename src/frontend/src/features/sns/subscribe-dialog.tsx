@@ -64,6 +64,7 @@ export function SubscribeDialog({ instance, topic }: { instance: string; topic: 
   const error = subscribe.error ?? subscribeQueue.error
 
   function onOpenChange(next: boolean) {
+    if (!next && pending) return
     setOpen(next)
     if (!next) {
       setProtocol("sqs")

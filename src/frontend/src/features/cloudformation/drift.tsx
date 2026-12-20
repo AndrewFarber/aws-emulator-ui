@@ -28,8 +28,8 @@ function DriftBadge({ status }: { status: string }) {
 }
 
 /**
- * Whether a stack's resources still match its template: detect drift, then
- * see each checked resource's differences.
+ * Whether a stack's stack resources still match its template: detect drift,
+ * then see each checked stack resource's differences.
  */
 export function StackDrift({
   instance,
@@ -81,7 +81,7 @@ export function StackDrift({
       )}
       {drifts.data?.length === 0 && (
         <p className="text-sm text-muted-foreground">
-          No drift results yet. Detect drift to compare each resource with the template.
+          No drift results yet. Detect drift to compare each stack resource with the template.
         </p>
       )}
       {drifts.data && drifts.data.length > 0 && (

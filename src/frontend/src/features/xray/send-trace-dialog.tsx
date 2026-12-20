@@ -3,7 +3,6 @@ import { useState } from "react"
 
 import type { RejectedSegment } from "@/api/xray/client"
 import { usePutTraceDocuments, usePutTraceSegments } from "@/api/xray/queries"
-// Follow-up: share S3's pairs editor from components/ rather than importing it from S3.
 import { PairsEditor } from "@/components/pairs-editor"
 import { Button } from "@/components/ui/button"
 import {

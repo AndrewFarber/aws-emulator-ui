@@ -1,5 +1,7 @@
-// Drives the built desktop app through what the old web UI did, against a
-// fresh instance it starts itself, then quits and checks the instance stopped.
+// Drives the built desktop app end to end against a fresh instance it starts
+// itself: Choose services, every custom console's main workflow, the catalog,
+// calls, the generic consoles and Deploy. Then it quits and checks the instance
+// stopped, and kills a second run's Electron and checks its instance stopped too.
 //
 // Environment:
 //   ELECTRON_PATH          the Electron binary (nixpkgs' electron)
@@ -63,7 +65,7 @@ async function launchApp() {
 
 /**
  * How the instance dropdown names an instance that answers: its ID (its port)
- * and release, with no state after them ("9481 · 1.0.1296"; "9481 · 1.0.1296
+ * and release, with no state after them ("9481 · 1.0.1325"; "9481 · 1.0.1325
  * assumed" when its own release has no catalog).
  */
 function answering(instancePort) {
@@ -606,9 +608,9 @@ await window.getByRole("heading", { name: "athena console" }).waitFor()
 assert.equal(await catalogEntry.getAttribute("aria-current"), "page")
 await catalogEntry.click()
 
-console.log("tag the bucket through a form built from the schema")
+console.log("tag the bucket through a form built from the operation's input")
 await s3Row.getByRole("button", { name: "Amazon Simple Storage Service" }).click()
-// S3 has its own UI, so the panel shows its operations under S3, not Catalog.
+// S3 has a custom console, so the panel shows its operations under S3, not Catalog.
 const operationsEntry = mainNav.getByRole("button", { name: "Operations", exact: true })
 await operationsEntry.waitFor()
 assert.equal(await operationsEntry.getAttribute("aria-current"), "page")
@@ -775,7 +777,7 @@ await mainNav
   .getByRole("button", { name: "Operations", exact: true })
   .click()
 await window.getByRole("button", { name: "Open the generic console" }).click()
-await window.getByRole("heading", { name: "sqs console" }).waitFor()
+await window.getByRole("heading", { name: "SQS console" }).waitFor()
 await window
   .getByRole("navigation", { name: "Things" })
   .getByRole("button", { name: "Queue", exact: true })
@@ -1381,7 +1383,7 @@ await mainNav
   .getByRole("button", { name: "Operations", exact: true })
   .click()
 await window.getByRole("button", { name: "Open the generic console" }).click()
-await window.getByRole("heading", { name: "cognitoidentityprovider console" }).waitFor()
+await window.getByRole("heading", { name: "Cognito console" }).waitFor()
 const things = window.getByRole("navigation", { name: "Things" })
 await things.getByRole("button", { name: "UserPool", exact: true }).click()
 // ListUserPools requires MaxResults; ListUserPoolClients requires UserPoolId.
@@ -2295,13 +2297,13 @@ assert.equal(await window.getByText(/likely cause/).count(), 0)
 await window.getByRole("tab", { name: "Outputs" }).click()
 await window.getByRole("cell", { name: "QueueUrl", exact: true }).waitFor()
 await window.getByRole("button", { name: "Copy the value of QueueUrl" }).waitFor()
-await shot("34-cloudformation")
+await shot("48-cloudformation")
 await window.getByRole("tab", { name: "Resources" }).click()
 // A filter by type hides the queue; cleared, it is back.
-await window.getByLabel("Filter resources").fill("AWS::SNS")
+await window.getByLabel("Filter stack resources").fill("AWS::SNS")
 await window.getByRole("cell", { name: "AWS::SNS::Topic" }).waitFor()
 assert.equal(await window.getByRole("button", { name: /smoke-stack-Queue-/ }).count(), 0)
-await window.getByLabel("Filter resources").fill("")
+await window.getByLabel("Filter stack resources").fill("")
 await window.getByRole("button", { name: /smoke-stack-Queue-/ }).click()
 await window.getByRole("heading", { name: /^smoke-stack-Queue-/ }).waitFor()
 
@@ -2330,21 +2332,21 @@ await window
   .waitFor()
 await window.getByRole("button", { name: "Strip custom resources" }).click()
 await window.getByText(strippedFolder).waitFor()
-await window.getByText(/1 resource; 0 custom/).waitFor()
+await window.getByText(/1 stack resource; 0 custom/).waitFor()
 await window.getByRole("main").getByRole("button", { name: "Deploy", exact: true }).click()
 await window
-  .getByText("A successful deploy doesn't prove every resource exists")
+  .getByText("A successful deploy doesn't prove every stack resource exists")
   .waitFor({ timeout: 180_000 })
 await window
   .getByText(/^https:\/\/127\.0\.0\.1:\d+\/000000000000\/SlipworkTestStack-Queue-/)
   .waitFor()
-await shot("36-deploy")
+await shot("42-deploy")
 await window.getByRole("main").getByRole("button", { name: "Deploy", exact: true }).click()
 await window.getByText("Confirm the update").waitFor()
 await window.getByRole("button", { name: "Update existing stacks" }).click()
 await window.getByRole("alertdialog").getByRole("button", { name: "Update stacks" }).click()
 await window
-  .getByText("A successful deploy doesn't prove every resource exists")
+  .getByText("A successful deploy doesn't prove every stack resource exists")
   .waitFor({ timeout: 180_000 })
 
 console.log("S3's generic console, built from its model alone, lists the bucket")
@@ -2354,7 +2356,7 @@ await window
   .getByRole("button", { name: "Amazon Simple Storage Service" })
   .click()
 await window.getByRole("button", { name: "Open the generic console" }).click()
-await window.getByRole("heading", { name: "s3 console" }).waitFor()
+await window.getByRole("heading", { name: "S3 console" }).waitFor()
 await window
   .getByRole("navigation", { name: "Things" })
   .getByRole("button", { name: "Bucket", exact: true })
@@ -2376,7 +2378,7 @@ const s3Operations = s3Pages.getByRole("button", { name: "Operations", exact: tr
 assert.equal(await s3Operations.getAttribute("aria-current"), "page")
 assert.equal(await s3Pages.getByRole("button", { name: "Console", exact: true }).count(), 0)
 assert.equal(await catalogEntry.getAttribute("aria-current"), null)
-await shot("37-generic-console")
+await shot("43-generic-console")
 
 console.log(
   "the left panel groups the enabled services into categories and scrolls within the window",
@@ -2391,7 +2393,7 @@ assert.ok(
   `the panel ends at ${panel.bottom}, below the window (${panel.height})`,
 )
 await mainNav.getByRole("button", { name: "CloudFormation", exact: true }).scrollIntoViewIfNeeded()
-await shot("35-nav-categories")
+await shot("44-nav-categories")
 
 console.log("collapse every service in the left panel, then expand SQS again")
 await mainNav.getByRole("button", { name: "SQS", exact: true }).click()
@@ -2400,7 +2402,7 @@ await queuesEntry.waitFor()
 await mainNav.getByRole("button", { name: "Collapse SQS" }).click()
 await queuesEntry.waitFor({ state: "detached" })
 assert.equal(await mainNav.getByRole("button", { name: /^Collapse / }).count(), 0)
-await shot("9-nav-collapsed")
+await shot("45-nav-collapsed")
 await mainNav.getByRole("button", { name: "Expand SQS" }).click()
 await queuesEntry.waitFor()
 
@@ -2410,8 +2412,8 @@ await mainNav
   .getByRole("button", { name: "Operations", exact: true })
   .click()
 await window.getByRole("button", { name: "Open the generic console" }).click()
-await window.getByRole("heading", { name: "sqs console" }).waitFor()
-await shot("38-generic-console-from-nav")
+await window.getByRole("heading", { name: "SQS console" }).waitFor()
+await shot("46-generic-console-from-nav")
 
 console.log("see the instance's log")
 await window.getByRole("button", { name: answering(port) }).click()
@@ -2420,7 +2422,7 @@ await window
   .getByRole("log")
   .getByText(/slipwork: starting/)
   .waitFor()
-await shot("4-instances")
+await shot("47-instances")
 
 console.log("quit, which stops the instance")
 await app.close()

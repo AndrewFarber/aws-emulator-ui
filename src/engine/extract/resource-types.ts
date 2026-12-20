@@ -9,6 +9,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
 import { extname, join } from "node:path"
 
+import { customResourceType } from "../src/cdk/check.ts"
 import type { ResourceTypeCoverage } from "../src/protocol.ts"
 
 export const cloudFormationState =
@@ -32,9 +33,6 @@ const provisioningPaths = [
   join(cloudFormationState, "provisioning.rs"),
   join(cloudFormationState, "provisioning"),
 ]
-
-/** The one resource type every custom resource is. */
-const customResource = "AWS::CloudFormation::CustomResource"
 
 /** A resource type written as a Rust string: "AWS::S3::Bucket". */
 const typeLiteral = /"(AWS::[A-Za-z0-9]+::[A-Za-z0-9]+)"/g
@@ -80,11 +78,11 @@ export function readResourceTypes(source: string): ResourceTypeCoverage[] {
   }
   // CloudFormation sends a custom resource to its provider; whether that
   // completes depends on the provider, so deployments list them anyway.
-  created.add(customResource)
+  created.add(customResourceType)
 
   // Only types a template may declare: one the provisioning code names but the
   // release doesn't recognise is refused before it is reached.
-  const all = new Set([...recognised, ...builtIn, customResource])
+  const all = new Set([...recognised, ...builtIn, customResourceType])
   return [...all]
     .sort()
     .map((resourceType) => ({ resourceType, created: created.has(resourceType) }))

@@ -8,6 +8,13 @@ import type {
   CloudTrailLookupKey,
   CloudTrailTimeRange,
 } from "@/api/cloudtrail/client"
+import {
+  type EventFilter,
+  filterEvents,
+  isoToLocalInput,
+  localInputToIso,
+  rangeProblem,
+} from "@/api/cloudtrail/events"
 import { useCloudTrailEvents, useFollowedEvents } from "@/api/cloudtrail/queries"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
@@ -36,13 +43,6 @@ import {
 } from "@/components/ui/table"
 import { errorMessage } from "@/lib/format"
 import { EventPanel } from "./event-panel"
-import {
-  type EventFilter,
-  filterEvents,
-  isoToLocalInput,
-  localInputToIso,
-  rangeProblem,
-} from "./events"
 import { formatEventTime } from "./labels"
 
 const minute = 60_000
@@ -90,7 +90,7 @@ export function EventHistoryPage() {
 
   return (
     <section className="flex flex-col gap-4" aria-labelledby="event-history-title">
-      <PageBreadcrumb crumbs={[{ label: "CloudTrail" }]} />
+      <PageBreadcrumb crumbs={[{ label: "CloudTrail" }, { label: "Event history" }]} />
       <h1 id="event-history-title" className="font-heading text-lg font-medium">
         Event history
       </h1>
@@ -107,7 +107,8 @@ type Selection = {
 }
 
 function EventHistory({ instance, selected, onSelect }: { instance: string } & Selection) {
-  // Every call by default, reads included: a local person often looks for a GetObject.
+  // The attribute offered first. With no value typed, the lookup finds every call, reads
+  // included: a local person often looks for a GetObject.
   const [key, setKey] = useState<CloudTrailLookupKey>("EventName")
   const [value, setValue] = useState("")
   const [range, setRange] = useState<Range>("1h")

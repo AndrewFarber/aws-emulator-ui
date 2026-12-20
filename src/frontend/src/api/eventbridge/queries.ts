@@ -33,7 +33,7 @@ export function useRuleTargets(instance: string, bus: string, rule: string) {
   })
 }
 
-/** Any change to a bus, rule or target refreshes every EventBridge view of the instance. */
+/** Any change to a bus, rule or target refreshes every EventBridge query of the instance. */
 function useEventBridgeMutation<T, R>(instance: string, mutationFn: (variables: T) => Promise<R>) {
   const qc = useQueryClient()
   return useMutation({
@@ -130,7 +130,7 @@ export function useRemoveTarget(instance: string, bus: string, rule: string) {
   )
 }
 
-/** Putting an event reaches queues through rules, so it refreshes their views too. */
+/** Putting an event reaches queues through rules, so it refreshes their queries too. */
 export function usePutEvent(instance: string, bus: string) {
   const qc = useQueryClient()
   return useMutation({
@@ -148,12 +148,11 @@ export function useTestEventPattern(instance: string) {
   })
 }
 
-export function useUpdateBusDescription(instance: string, bus: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (description: string) =>
-      eventBridge.updateBusDescription(instance, bus, description),
-    onSettled: () => qc.invalidateQueries({ queryKey: eventBridgeKeys.all(instance) }),
+/** Whether a rule's pattern matches an event (the whole envelope, as JSON); asks the instance. */
+export function useRuleMatch(instance: string, rule: Rule, event: string) {
+  return useQuery({
+    queryKey: [...eventBridgeKeys.all(instance), "match", rule.name, event],
+    queryFn: () => eventBridge.testEventPattern(instance, rule.eventPattern ?? "", event),
   })
 }
 
@@ -169,7 +168,7 @@ export function useArchives(instance: string, busArn: string) {
 export function useCreateArchive(instance: string, busArn: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (archive: { name: string; pattern?: string; retentionDays?: number }) =>
+    mutationFn: (archive: { name: string; pattern?: string }) =>
       eventBridge.createArchive(instance, busArn, archive),
     onSettled: () => qc.invalidateQueries({ queryKey: eventBridgeKeys.all(instance) }),
   })

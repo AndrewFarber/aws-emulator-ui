@@ -31,14 +31,6 @@ import { comparisons, missingDataTreatments, periods, statistics } from "./forma
 /** The topic select's value for "no action". */
 const noTopic = "none"
 
-/** The comparisons as people read them. */
-const comparisonLabels: Record<string, string> = {
-  GreaterThanThreshold: "Greater than (>)",
-  GreaterThanOrEqualToThreshold: "Greater than or equal to (≥)",
-  LessThanThreshold: "Less than (<)",
-  LessThanOrEqualToThreshold: "Less than or equal to (≤)",
-}
-
 /**
  * Creates a metric alarm on one metric. Its alarm action, when picked, is an
  * SNS topic of the instance, notified each time the alarm enters ALARM.
@@ -213,8 +205,8 @@ export function CreateAlarmDialog({
                 </SelectTrigger>
                 <SelectContent>
                   {comparisons.map((c) => (
-                    <SelectItem key={c.value} value={c.value} label={comparisonLabels[c.value]}>
-                      {comparisonLabels[c.value]}
+                    <SelectItem key={c.value} value={c.value} label={c.label}>
+                      {c.label}
                     </SelectItem>
                   ))}
                 </SelectContent>

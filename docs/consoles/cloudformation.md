@@ -1,9 +1,11 @@
 # CloudFormation console (`cloudformation`)
 
 Status: done (iteration 2)
-Release: 1.0.1296 · Category: Management & Governance · Custom console: Stacks
-(`/cloudformation/stacks`, with Create stack), a stack's page (`/cloudformation/stacks/$stack`,
-tabs Events, Resources, Outputs, Parameters, Template, Change sets, Drift) and Deploy
+Release: 1.0.1325 (researched and probed on 1.0.1296) · Category: Management & Governance ·
+Custom console: Stacks (`/cloudformation/stacks`, with Create stack), a stack's page
+(`/cloudformation/stacks/$stack`, tabs Events (with Failures only and the likely cause),
+Resources (with construct paths and a filter), Outputs, Parameters, Template, Change sets,
+Drift) and Deploy
 (`/cloudformation/deploy`: choose an assembly, check it, strip its custom resources, deploy it)
 
 ## Research
@@ -38,8 +40,8 @@ resource scans, generated templates, stack refactors, stack aliases (`SetAlias`,
 `RemoveAlias`), stack policies, `EstimateTemplateCost`, `DescribeAccountLimits`,
 `SignalResource` and `RecordHandlerProgress`.
 
-Resource types: the release recognises 866 types and creates 629 (from the catalog), which is
-what the Deploy page and the completeness banner check against. Of CloudFormation's own:
+Resource types: the release recognises 877 types and creates 639 (from the 1.0.1325 catalog),
+which is what the Deploy page and the completeness banner check against. Of CloudFormation's own:
 `AWS::CloudFormation::Stack` (nested stacks), `WaitConditionHandle`, `CustomResource`,
 `GuardHook` and `LambdaHook` are created; `WaitCondition`, `Macro`, `StackSet`,
 `TypeActivation`, `Publisher` and the type and hook version types are not.
@@ -51,7 +53,7 @@ template, is created.
 
 No operation a console would want is not implemented.
 
-### Current console
+### Console before iteration 2
 
 What it does today (`src/frontend/src/features/cloudformation/`, `src/api/cloudformation/`,
 3,000 lines):
@@ -121,7 +123,7 @@ What's missing or awkward, against the use cases below:
     stacks".
   - The strip report is thrown away: Outputs dropped because they read a stripped custom
     resource, and custom resources kept, never show; nor can a person keep one (the engine's
-    `keep`), which is how a strip error is resolved.
+    `keep`, since removed: a blocked strip now only fails with its message).
   - Progress is the toolkit's raw text; the result doesn't link to the stacks it deployed, and
     lists the stack resources to check as one sentence of logical IDs, without their stack or
     type.

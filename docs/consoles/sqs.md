@@ -1,9 +1,10 @@
 # SQS console (`sqs`)
 
 Status: done (iteration 2)
-Release: 1.0.1296 · Category: Application Integration · Custom console: Queues (`/sqs`: name,
-URL, create, delete) and a queue's page (`/sqs/$queue`: counts, send, purge, show or receive up
-to 10 messages, delete one)
+Release: 1.0.1296 · Category: Application Integration · Custom console: Queues (`/sqs`: a
+name filter, counts, dead-letter queues, copy URL, create, purge, delete) and a queue's page
+(`/sqs/$queue`, its tab in `?tab=`: counts above tabs for Messages, Settings, Dead-letter queue
+with redrive, Consumers and producers, and Tags)
 
 ## Research
 
@@ -46,7 +47,7 @@ The nouns that matter for a console:
 Resource types: `AWS::SQS::Queue`, `AWS::SQS::QueuePolicy` and `AWS::SQS::QueueInlinePolicy`
 are all created.
 
-### Current console
+### Console before iteration 1
 
 Two pages, from `src/frontend/src/features/sqs/` and `src/frontend/src/api/sqs/`:
 
@@ -859,16 +860,18 @@ just smoke-desktop 9483 and its screenshots, just check, and the probe in the Re
 
 Left for the next iteration:
 
-- Run the probe, then adjust: drop the `ChangeMessageVisibilityBatch` after Show messages if
+- ~~Run the probe, then adjust: drop the `ChangeMessageVisibilityBatch` after Show messages if
   1.0.1296 honours a visibility timeout of 0; check message move tasks (the likeliest to be
-  thin), how `RedrivePolicy` reads back, the URL's host, and `MaximumMessageSize`'s default.
+  thin), how `RedrivePolicy` reads back, the URL's host, and `MaximumMessageSize`'s default.~~
+  Done in iteration 2.
 - Show messages past 10 (hide each batch briefly, then make all visible), if the probe shows
   it's safe; today it reads one batch.
 - Create queue doesn't offer the access policy, redrive allow policy or encryption; Edit settings
   has both policies; encryption, KMS and high-throughput FIFO are shown, not edited (as planned).
 - EventBridge rules sending to the queue (`ListRuleNamesByTarget`, one bus at a time).
-- Tags reuse S3's `PairsEditor` and `pairsProblem` from `features/s3/`: move them to
-  `src/components/` in a change of their own (the plan's "may move").
+- ~~Tags reuse S3's `PairsEditor` and `pairsProblem` from `features/s3/`: move them to
+  `src/components/` in a change of their own (the plan's "may move").~~ Done: they're in
+  `src/components/` now.
 - The Settings tab has no Edit button of its own; the header's Edit settings serves it.
 
 ## Iterations

@@ -10,6 +10,7 @@ import {
   useGrantLambdaSqsAccess,
   useSetMappingEnabled,
 } from "@/api/lambda/queries"
+import { queueNameFromArn } from "@/api/sqs/map"
 import { useQueues } from "@/api/sqs/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -43,11 +44,6 @@ const batchLimits = { min: 1, max: 10 }
 
 /** The SQS ARN prefix, which tells an SQS event source from a stream or a broker. */
 const sqsArnPrefix = "arn:aws:sqs:"
-
-/** A queue's name: the last part of its ARN. */
-function queueNameFromArn(arn: string): string {
-  return arn.slice(arn.lastIndexOf(":") + 1)
-}
 
 /**
  * A function's event source mappings: SQS queues Lambda reads and invokes the
@@ -231,6 +227,7 @@ function AddSqsTrigger({ instance, fn }: { instance: string; fn: LambdaFunction 
         <Field className="w-64">
           <FieldLabel>Queue</FieldLabel>
           <Select
+            items={(queues.data ?? []).map((q) => ({ value: q.url, label: q.name }))}
             value={queueUrl}
             onValueChange={(next) => setQueueUrl((next as string | null) ?? "")}
           >

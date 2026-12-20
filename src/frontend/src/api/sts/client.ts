@@ -14,7 +14,6 @@ export type CallerIdentity = { account: string; arn: string; userId: string }
 export type AssumableRole = {
   name: string
   arn: string
-  path: string
   /** The longest session it allows, in seconds, when IAM says. */
   maxSessionSeconds?: number
   /** Its trust policy, as JSON (decoded from ListRoles' URL encoding). */
@@ -37,7 +36,6 @@ export type AssumedRole = {
   arn: string
   /** The source identity STS recorded, when one was asked for. */
   sourceIdentity?: string
-  assumedRoleId: string
   credentials: TemporaryCredentials
 }
 

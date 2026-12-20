@@ -5,6 +5,7 @@ import { useState } from "react"
 import { useServiceDescription } from "@/api/queries"
 import type { OperationDescription } from "@/api/types"
 import { useHealthyInstance, useInstanceChoice } from "@/components/instance-provider"
+import { consoleRoute, operationsRoute } from "@/components/nav-paths"
 import { type Crumb, PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -35,8 +36,8 @@ type CoverageFilter = "any" | "notImplemented"
 /** One service: its operations with their coverage, and a call to any of them. */
 export function ServicePage() {
   const instance = useHealthyInstance()
-  const { service } = useParams({ from: "/catalog/$service" })
-  const { operation } = useSearch({ from: "/catalog/$service" })
+  const { service } = useParams({ from: operationsRoute })
+  const { operation } = useSearch({ from: operationsRoute })
   const navigate = useNavigate()
   // A service with its own UI goes by that UI's name ("S3"), else by its ID.
   const label = serviceViews.find((v) => v.service === service)?.label ?? service
@@ -44,7 +45,7 @@ export function ServicePage() {
   const crumbs: Crumb[] = [{ label: "Catalog", onOpen: () => navigate({ to: "/catalog" }) }]
   if (operation) {
     crumbs.push(
-      { label, onOpen: () => navigate({ to: "/catalog/$service", params: { service } }) },
+      { label, onOpen: () => navigate({ to: operationsRoute, params: { service } }) },
       { label: operation },
     )
   } else {
@@ -65,7 +66,7 @@ export function ServicePage() {
 function ServiceView({ instance, service }: { instance: string; service: string }) {
   const description = useServiceDescription(instance, service)
   const release = useInstanceChoice().current?.release
-  const { operation: chosen } = useSearch({ from: "/catalog/$service" })
+  const { operation: chosen } = useSearch({ from: operationsRoute })
   const navigate = useNavigate()
 
   if (description.isPending) {
@@ -84,7 +85,7 @@ function ServiceView({ instance, service }: { instance: string; service: string 
   const operations = data.operations
   const selected = operations.find((o) => o.name === chosen)
   const choose = (name: string) =>
-    navigate({ to: "/catalog/$service", params: { service }, search: { operation: name } })
+    navigate({ to: operationsRoute, params: { service }, search: { operation: name } })
 
   return (
     <div className="flex flex-col gap-6">
@@ -95,7 +96,7 @@ function ServiceView({ instance, service }: { instance: string; service: string 
         <Button
           variant="outline"
           size="sm"
-          onClick={() => navigate({ to: "/catalog/$service/console", params: { service } })}
+          onClick={() => navigate({ to: consoleRoute, params: { service } })}
         >
           Open the generic console
         </Button>
@@ -195,7 +196,7 @@ function OperationList({
           </Button>
         </div>
       ) : (
-        // As tall as the window allows, below the search, level and count.
+        // As tall as the window allows, below the search, coverage filter and count.
         <div className="-mx-1 flex max-h-[calc(100svh-11rem)] flex-col overflow-y-auto rounded-lg border p-1 [scrollbar-width:thin]">
           {shown.map((o) => (
             <Button

@@ -56,7 +56,6 @@ export function toIntegration(i: Jsonified<ApiGatewayV2.Integration>): ApiIntegr
     id: i.IntegrationId ?? "",
     type: i.IntegrationType ?? "",
     uri: i.IntegrationUri ?? "",
-    method: i.IntegrationMethod ?? "",
     payloadFormat: i.PayloadFormatVersion ?? "",
   }
 }
@@ -68,7 +67,6 @@ export function toStage(s: Jsonified<ApiGatewayV2.Stage>): ApiStage {
     autoDeploy: s.AutoDeploy ?? false,
     deploymentId: s.DeploymentId ?? undefined,
     lastUpdated: s.LastUpdatedDate ?? "",
-    statusMessage: s.LastDeploymentStatusMessage ?? "",
   }
 }
 

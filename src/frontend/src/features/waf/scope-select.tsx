@@ -23,7 +23,12 @@ export function ScopeSelect({
   className?: string
 }) {
   return (
-    <Select value={value} onValueChange={(next) => onChange((next as WafScope | null) ?? value)}>
+    // items on the root, so the trigger shows the label before the list first opens.
+    <Select
+      items={wafScopes}
+      value={value}
+      onValueChange={(next) => onChange((next as WafScope | null) ?? value)}
+    >
       <SelectTrigger aria-label="Scope" className={className}>
         <SelectValue />
       </SelectTrigger>

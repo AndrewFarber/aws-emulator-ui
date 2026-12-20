@@ -58,7 +58,6 @@ test("a function's configuration keeps its settings", () => {
     environment: { GREETING: "hi" },
     codeSize: 312,
     logGroup: "/custom/hello",
-    version: "$LATEST",
   })
 })
 
@@ -81,7 +80,6 @@ test("a function missing its optional members gets Lambda's defaults", () => {
     environment: {},
     codeSize: 0,
     logGroup: "/aws/lambda/bare",
-    version: "$LATEST",
   })
 })
 

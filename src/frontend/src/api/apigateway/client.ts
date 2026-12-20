@@ -67,7 +67,6 @@ export type ApiIntegration = {
   type: string
   /** The function's ARN, or the URL. */
   uri: string
-  method: string
   payloadFormat: string
 }
 
@@ -83,7 +82,6 @@ export type ApiStage = {
   /** The deployment the stage serves; undefined until it has one. */
   deploymentId?: string
   lastUpdated: string
-  statusMessage: string
 }
 
 /** A deployment: one snapshot of the API's routes and integrations. */

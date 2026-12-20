@@ -33,7 +33,7 @@ export function useKmsKeyAliases(instance: string, key: string) {
   })
 }
 
-/** Any change to a key or alias refreshes every KMS view of the instance. */
+/** Any change to a key or alias refreshes everything the KMS console read from the instance. */
 function useKmsMutation<T, R>(instance: string, mutationFn: (variables: T) => Promise<R>) {
   const qc = useQueryClient()
   return useMutation({

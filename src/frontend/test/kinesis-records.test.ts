@@ -74,7 +74,6 @@ test("a shard's share of the hash key space, as people read it", () => {
     id: "shardId-000000000000",
     startingHashKey: "0",
     endingHashKey: "170141183460469231731687303715884105727",
-    startingSequence: "",
   }
   assert.equal(hashShare(half), "50%")
   assert.equal(

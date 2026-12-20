@@ -6,7 +6,7 @@ import { useInstanceChoice } from "@/components/instance-provider"
 import { Button } from "@/components/ui/button"
 import { toast } from "@/components/ui/toast"
 import { errorMessage, formatDate } from "@/lib/format"
-import { type CredentialsTarget, exportLines, profileBlock } from "./credentials"
+import { exportLines, type InstanceEndpoint, profileBlock } from "./credentials"
 
 /** The secret parts of temporary credentials. */
 type Secrets = { secretAccessKey: string; sessionToken: string }
@@ -42,7 +42,7 @@ export function forgetSecrets(credentials: HeldCredentials): HeldCredentials {
 const defaultRegion = "us-east-1"
 
 /** Where pasted credentials should call: the chosen instance, with its CA. */
-export function useCredentialsTarget(): CredentialsTarget | undefined {
+export function useInstanceEndpoint(): InstanceEndpoint | undefined {
   const { current } = useInstanceChoice()
   if (!current?.endpoint) return undefined
   return {
@@ -68,7 +68,7 @@ export function CredentialsView({
   onHide: () => void
 }) {
   const [revealed, setRevealed] = useState(false)
-  const target = useCredentialsTarget()
+  const instance = useInstanceEndpoint()
   const secrets = credentials.secrets
 
   async function copy(text: string, done: string) {
@@ -82,15 +82,15 @@ export function CredentialsView({
   }
 
   function onCopyExports() {
-    if (!secrets || !target) return
+    if (!secrets || !instance) return
     const keys = { accessKeyId: credentials.accessKeyId, ...secrets }
-    void copy(exportLines(keys, target), "Copied as environment variables")
+    void copy(exportLines(keys, instance), "Copied as environment variables")
   }
 
   function onCopyProfile() {
-    if (!secrets || !target) return
+    if (!secrets || !instance) return
     const keys = { accessKeyId: credentials.accessKeyId, ...secrets }
-    void copy(profileBlock(keys, target, profile), `Copied as profile ${profile}`)
+    void copy(profileBlock(keys, instance, profile), `Copied as profile ${profile}`)
   }
 
   function onHideClick() {
@@ -130,11 +130,11 @@ export function CredentialsView({
           <Secret label="Secret access key" value={secrets.secretAccessKey} />
           <Secret label="Session token" value={secrets.sessionToken} />
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" disabled={!target} onClick={onCopyExports}>
+            <Button variant="outline" disabled={!instance} onClick={onCopyExports}>
               <CopyIcon data-icon="inline-start" />
               Copy as environment variables
             </Button>
-            <Button variant="outline" disabled={!target} onClick={onCopyProfile}>
+            <Button variant="outline" disabled={!instance} onClick={onCopyProfile}>
               <CopyIcon data-icon="inline-start" />
               Copy as profile
             </Button>

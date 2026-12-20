@@ -7,12 +7,12 @@ import { resources, usagePlan } from "../src/api/apigateway-rest/map.ts"
 import {
   curlCommand,
   fillPath,
-  parseHeaders,
   pathParameters,
   pathWithQuery,
   stageUrl,
 } from "../src/api/apigateway-rest/requests.ts"
 import { restApiSearch, starterOpenApi } from "../src/features/apigateway-rest/rest-api-tabs.ts"
+import { parseHeaders } from "../src/lib/headers.ts"
 
 test("resources sort by path, with depth, and methods in the usual order", () => {
   const tree = resources([
@@ -79,15 +79,21 @@ test("a stage is served under /_aws/execute-api; curl quotes what it sends", () 
   )
 })
 
-test("a usage plan's quota reads as people say it", () => {
+test("a usage plan keeps its API stages", () => {
   const plan = usagePlan({
     id: "p",
     name: "basic",
+    apiStages: [{ apiId: "qj5umjfpzp", stage: "dev" }, {}],
     quota: { limit: 1000, period: "MONTH" },
-    throttle: { rateLimit: 5 },
   })
-  assert.equal(plan.quota, "1000 a month")
-  assert.equal(plan.rateLimit, 5)
+  assert.deepEqual(plan, {
+    id: "p",
+    name: "basic",
+    stages: [
+      { apiId: "qj5umjfpzp", stage: "dev" },
+      { apiId: "", stage: "" },
+    ],
+  })
 })
 
 test("the starter OpenAPI document has a mock GET with a path parameter", () => {

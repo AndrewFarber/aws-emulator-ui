@@ -275,7 +275,7 @@ export const cfFunctions = {
 
   /**
    * Replaces the DEVELOPMENT stage's code and store association, keeping the
-   * comment and runtime. etag is the version the change was made from.
+   * comment and runtime, at the DEVELOPMENT version fn was read at.
    */
   update: (
     instance: string,

@@ -290,8 +290,8 @@ Built 2026-12-19, layout A.
   move up or down, delete), `action-label.tsx` (a forward's groups with their health),
   `route-tester-tab.tsx`, `target-groups-page.tsx` (targets, health, why; register,
   deregister). Routes in `router.tsx`, the entry in `service-views.ts` (Compute, `SplitIcon`,
-  labelled ELB so its pages keep their own names). The route tester reads headers with the
-  REST API console's `parseHeaders`.
+  labelled ELB so its pages keep their own names). The route tester reads headers with
+  `parseHeaders` (`src/lib/headers.ts`), shared with the REST API console.
 - Tests: `test/elb-routing.test.ts`. Smoke: a load balancer, a target group with an IP target,
   a listener with a fixed response and a path rule, made through the bridge's `call` (as a
   stack would leave them); the rules read in words; the route tester marking rule 10 for

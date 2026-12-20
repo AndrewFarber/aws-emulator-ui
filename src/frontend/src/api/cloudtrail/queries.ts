@@ -1,7 +1,6 @@
 // CloudTrail: TanStack Query hooks for its console, and their query keys.
 
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { mergeEvents } from "@/features/cloudtrail/events"
 import type { CloudTrail, Jsonified } from "../sdk"
 import {
   type CloudTrailEvent,
@@ -12,6 +11,7 @@ import {
   type Trail,
   type TrailTag,
 } from "./client"
+import { mergeEvents } from "./events"
 
 const cloudTrailKeys = {
   all: (instance: string) => ["cloudtrail", instance] as const,
@@ -167,7 +167,7 @@ export function useLogFile(instance: string, bucket: string, key: string) {
   })
 }
 
-/** Any change in CloudTrail refreshes every view of it for the instance. */
+/** Any change in CloudTrail refreshes every CloudTrail page of the instance. */
 function useCloudTrailMutation<T, R>(instance: string, mutationFn: (variables: T) => Promise<R>) {
   const qc = useQueryClient()
   return useMutation({

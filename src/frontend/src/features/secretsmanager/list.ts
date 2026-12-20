@@ -50,20 +50,15 @@ export function recoveryWindowProblem(days: string): string | undefined {
 
 /**
  * The deletions to make. Deleting now deletes every secret. A recovery window
- * schedules those not yet scheduled, and leaves the scheduled ones as they are
- * (skipped): AWS gives them no new window, and only Delete now removes them.
+ * schedules those not yet scheduled, and leaves the scheduled ones as they are:
+ * AWS gives them no new window, and only Delete now removes them.
  */
 export function deletionPlan(
   secrets: SecretToDelete[],
   deletion: SecretDeletion,
-): { deletions: { name: string; deletion: SecretDeletion }[]; skipped: string[] } {
-  if ("force" in deletion) {
-    return { deletions: secrets.map((s) => ({ name: s.name, deletion })), skipped: [] }
-  }
-  return {
-    deletions: secrets.filter((s) => !s.scheduled).map((s) => ({ name: s.name, deletion })),
-    skipped: secrets.filter((s) => s.scheduled).map((s) => s.name),
-  }
+): { name: string; deletion: SecretDeletion }[] {
+  const deleted = "force" in deletion ? secrets : secrets.filter((s) => !s.scheduled)
+  return deleted.map((s) => ({ name: s.name, deletion }))
 }
 
 /** One deletion's result: its secret, and why it failed if it did. */

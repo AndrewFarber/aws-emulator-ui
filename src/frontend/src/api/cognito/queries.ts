@@ -37,7 +37,6 @@ export function useUserPool(instance: string, pool: string) {
   })
 }
 
-/** Every user in a pool. */
 /** A pool's users, or those a ListUsers filter matches; the last list stays while the next loads. */
 export function usePoolUsers(instance: string, pool: string, filter?: string) {
   return useQuery({
@@ -71,7 +70,7 @@ export function useAppClients(instance: string, pool: string) {
   })
 }
 
-/** Any change in Cognito refreshes every Cognito view of the instance. */
+/** Any change in Cognito refreshes everything the Cognito console read from the instance. */
 function useCognitoMutation<T, R>(instance: string, mutationFn: (variables: T) => Promise<R>) {
   const qc = useQueryClient()
   return useMutation({

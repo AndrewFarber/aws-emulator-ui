@@ -11,6 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { errorMessage, formatDate } from "@/lib/format"
 import { DeleteRepositoryButton } from "./delete-repository-button"
 import { accountOf } from "./documents"
+import { encryptionLabel, mutabilityLabel } from "./image-refs"
 import { Images } from "./images"
 import { LifecyclePolicy } from "./lifecycle-policy"
 import { PushCommands } from "./push-commands"
@@ -108,16 +109,12 @@ function RepositoryView({
 }
 
 function Details({ repository }: { repository: EcrRepository }) {
-  const kms = repository.encryptionType === "KMS"
   const rows = [
     { label: "URI", value: repository.uri },
     { label: "ARN", value: repository.arn },
-    { label: "Tag mutability", value: repository.tagMutability },
+    { label: "Tag mutability", value: mutabilityLabel(repository.tagMutability) },
     { label: "Scan on push", value: repository.scanOnPush ? "On" : "Off" },
-    {
-      label: "Encryption",
-      value: kms ? `KMS ${repository.kmsKey ?? "(AWS managed key)"}` : repository.encryptionType,
-    },
+    { label: "Encryption", value: encryptionLabel(repository.encryptionType, repository.kmsKey) },
     { label: "Created", value: formatDate(repository.created) },
   ]
   return (

@@ -32,7 +32,13 @@ export function EmailIdentityPage() {
 
   return (
     <section className="flex flex-col gap-4" aria-labelledby="identity-title">
-      <PageBreadcrumb crumbs={[{ label: "SES", onOpen: openIdentities }, { label: identity }]} />
+      <PageBreadcrumb
+        crumbs={[
+          { label: "SES" },
+          { label: "Identities", onOpen: openIdentities },
+          { label: identity },
+        ]}
+      />
       {instance ? (
         <IdentityView instance={instance} identity={identity} onDeleted={openIdentities} />
       ) : (

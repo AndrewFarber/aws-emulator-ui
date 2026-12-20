@@ -54,7 +54,6 @@ export type AcmCertificateDetails = AcmCertificate & {
   serial?: string
   notBefore?: string
   created?: string
-  issued?: string
   imported?: string
   /** Why a request failed, when its status is FAILED. */
   failureReason?: string
@@ -96,8 +95,8 @@ export type AcmCertificatePem = { certificate: string; chain?: string }
 
 export type AcmTag = { key: string; value: string }
 
-/** Every status, since ListCertificates leaves some out unless asked. */
-const acmStatuses: ACM.CertificateStatus[] = [
+/** Every status, since ListCertificates leaves some out unless asked; the list's filter offers each. */
+export const acmStatuses: ACM.CertificateStatus[] = [
   "PENDING_VALIDATION",
   "ISSUED",
   "INACTIVE",

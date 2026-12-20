@@ -20,9 +20,11 @@ import { useEnabledServices } from "@/features/services/enabled-services"
 import {
   catalogEntries,
   catalogIsCurrent,
+  consoleRoute,
   isUnder,
   listedServices,
   onCatalogPageOf,
+  operationsRoute,
 } from "./nav-paths"
 
 /** One enabled service as the left panel lists it. */
@@ -175,7 +177,7 @@ function ServiceEntry({ entry, pathname }: { entry: NavService; pathname: string
   const Chevron = open ? ChevronDownIcon : ChevronRightIcon
   const firstPage = entry.pages.at(0)
   const pagesId = `nav-${service}-pages`
-  const openConsole = () => navigate({ to: "/catalog/$service/console", params: { service } })
+  const openConsole = () => navigate({ to: consoleRoute, params: { service } })
   const openFirst = () => {
     // Forget the toggle: the page it opens is one of its own, so it opens out.
     setToggled(undefined)
@@ -218,7 +220,7 @@ function ServiceEntry({ entry, pathname }: { entry: NavService; pathname: string
               onClick={() =>
                 e.label === "Console"
                   ? openConsole()
-                  : navigate({ to: "/catalog/$service", params: { service } })
+                  : navigate({ to: operationsRoute, params: { service } })
               }
             />
           ))}

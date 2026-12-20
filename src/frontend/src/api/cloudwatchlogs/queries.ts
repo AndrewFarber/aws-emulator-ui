@@ -7,8 +7,8 @@ import { logs } from "./client"
 const logsKeys = {
   all: (instance: string) => ["cloudwatchlogs", instance] as const,
   groups: (instance: string) => ["cloudwatchlogs", instance, "groups"] as const,
-  list: (instance: string, prefix: string) =>
-    ["cloudwatchlogs", instance, "groups", prefix] as const,
+  list: (instance: string, contains: string) =>
+    ["cloudwatchlogs", instance, "groups", contains] as const,
   group: (instance: string, name: string) => ["cloudwatchlogs", instance, "group", name] as const,
   streams: (instance: string, group: string) =>
     ["cloudwatchlogs", instance, "group", group, "streams"] as const,
@@ -17,10 +17,10 @@ const logsKeys = {
 }
 
 /** Log groups whose names contain text, any case; the last list stays shown while the next loads. */
-export function useLogGroups(instance: string, prefix: string) {
+export function useLogGroups(instance: string, contains: string) {
   return useQuery({
-    queryKey: logsKeys.list(instance, prefix),
-    queryFn: () => logs.listLogGroups(instance, prefix, true),
+    queryKey: logsKeys.list(instance, contains),
+    queryFn: () => logs.listLogGroups(instance, contains, true),
     placeholderData: (previous) => previous,
   })
 }
@@ -60,7 +60,7 @@ export function useLogSearch(
   })
 }
 
-/** Any change in CloudWatch Logs refreshes every view of it for the instance. */
+/** Any change in CloudWatch Logs refreshes every CloudWatch Logs query of the instance. */
 function useLogsMutation<T, R>(instance: string, mutationFn: (variables: T) => Promise<R>) {
   const qc = useQueryClient()
   return useMutation({
@@ -77,7 +77,7 @@ export function useCreateLogGroup(instance: string) {
 
 /**
  * Deletes a log group. Only the lists are refetched: the deleted group's own
- * views close, and refetching them would only fail.
+ * page closes, and refetching its queries would only fail.
  */
 export function useDeleteLogGroup(instance: string) {
   const qc = useQueryClient()
@@ -113,6 +113,21 @@ export function useLogGroupFields(instance: string, group: string) {
   return useQuery({
     queryKey: [...logsKeys.group(instance, group), "fields"],
     queryFn: () => logs.groupFields(instance, group),
+  })
+}
+
+/** Starts a Logs Insights query over one group and a time range (ms); resolves to its ID. */
+export function useStartInsightsQuery(instance: string, group: string) {
+  return useMutation({
+    mutationFn: ({ range, query }: { range: { start: number; end: number }; query: string }) =>
+      logs.startQuery(instance, [group], range, query),
+  })
+}
+
+/** One event's every field, from a query row's @ptr; changes nothing. */
+export function useLogRecord(instance: string) {
+  return useMutation({
+    mutationFn: (pointer: string) => logs.logRecord(instance, pointer),
   })
 }
 

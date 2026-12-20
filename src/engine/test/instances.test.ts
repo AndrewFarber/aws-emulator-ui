@@ -312,7 +312,7 @@ describe("registry", () => {
     assert.equal(instance.ownership, "managed")
     assert.equal(instance.release, "0.0.0-fake")
     assert.equal(registry.get(String(port)), instance)
-    const [status] = await registry.list()
+    const [status] = await Promise.all(registry.all().map((i) => i.status()))
     assert.equal(status.id, String(port))
     assert.equal(status.ownership, "managed")
     assert.equal(status.healthy, false, "the fake writes no run folder")

@@ -3,7 +3,6 @@ import { useState } from "react"
 
 import { type ParameterSummary, type ParameterType, parameterTypes } from "@/api/ssm/client"
 import { useCreateParameter, useDecryptedValue } from "@/api/ssm/queries"
-// S3's editor for keys and values; a follow-up moves it to components/ for both.
 import { type Pair, pairsProblem } from "@/components/pairs"
 import { PairsEditor } from "@/components/pairs-editor"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"

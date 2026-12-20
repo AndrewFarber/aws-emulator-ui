@@ -12,8 +12,11 @@ export const streamTabs = [
 
 export type StreamTab = (typeof streamTabs)[number]["value"]
 
+/** The default tab, which the URL leaves out. */
+export const defaultStreamTab = "data" satisfies StreamTab
+
 /** A stream page's search: the tab, unless it's the default. */
-export type StreamSearch = { tab?: Exclude<StreamTab, "data"> }
+export type StreamSearch = { tab?: Exclude<StreamTab, typeof defaultStreamTab> }
 
 /** Whether a value names one of a stream page's tabs. */
 export function isStreamTab(value: unknown): value is StreamTab {
@@ -23,5 +26,5 @@ export function isStreamTab(value: unknown): value is StreamTab {
 /** The router's check of a stream page's search: anything but another tab means Data viewer. */
 export function streamSearch(search: Record<string, unknown>): StreamSearch {
   const tab = search.tab
-  return isStreamTab(tab) && tab !== "data" ? { tab } : {}
+  return isStreamTab(tab) && tab !== defaultStreamTab ? { tab } : {}
 }

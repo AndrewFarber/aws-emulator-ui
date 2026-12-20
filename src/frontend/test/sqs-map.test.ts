@@ -44,23 +44,18 @@ test("a standard queue missing attributes counts zero", () => {
   })
 })
 
-test("a message keeps its attributes; one without a string value shows its data type", () => {
+test("a message keeps its ID, body, receipt handle and system attributes", () => {
   const received: Jsonified<SQS.Message> = {
     MessageId: "5fea7756-0ea4-451a-a703-a558b933e274",
     ReceiptHandle: "MbZj6wDWli+JvwwJaBV+3dcjk2YW2vA3+STFFljTM8tJJg6HRG6PYSasuWXPJB+Cw",
     Body: "hello",
     Attributes: { SentTimestamp: "1765990000000" },
-    MessageAttributes: {
-      color: { DataType: "String", StringValue: "blue" },
-      photo: { DataType: "Binary", BinaryValue: "aGVsbG8=" },
-    },
   }
   assert.deepEqual(message(received), {
     id: "5fea7756-0ea4-451a-a703-a558b933e274",
     body: "hello",
     receiptHandle: "MbZj6wDWli+JvwwJaBV+3dcjk2YW2vA3+STFFljTM8tJJg6HRG6PYSasuWXPJB+Cw",
     attributes: { SentTimestamp: "1765990000000" },
-    messageAttributes: { color: "blue", photo: "(Binary)" },
   })
 })
 
@@ -70,6 +65,5 @@ test("a message missing every optional member maps to empty values", () => {
     body: "",
     receiptHandle: "",
     attributes: {},
-    messageAttributes: {},
   })
 })

@@ -149,7 +149,8 @@ test-desktop *args: desktop-deps
     cd {{ desktop }} && node --test "$@" "test/**/*.test.ts"
 
 # Build the desktop app: the UI (into src/desktop/renderer), then the main
-# process with the engine, the preload and the watchdog (into src/desktop/dist)
+# process with the engine, the preload, the watchdog, the deploy worker, the
+# catalogs and the CDK toolkit (into src/desktop/dist)
 [doc("Build the desktop app: the UI, then the main process with the engine")]
 [group('desktop')]
 build-desktop: web-deps desktop-deps engine-deps
@@ -176,8 +177,9 @@ dev-desktop: web-deps desktop-deps engine-deps
     SLIPWORK_DEV_URL=http://localhost:5173 electron {{ desktop }}
 
 # Drive the built app end to end under a virtual display (src/desktop/test/smoke.mjs):
-# start an instance on port (and port+1), use S3, quit, kill. A temporary HOME keeps
-# it off ~/.aws/emulator
+# start an instance on port, drive every custom console, the catalog, the generic
+# consoles and Deploy, quit, then start one on port+1 and kill Electron. A temporary
+# HOME keeps it off ~/.aws/emulator
 [doc("Drive the built app end to end under a virtual display")]
 [group('desktop')]
 smoke-desktop port="9481": build-desktop

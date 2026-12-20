@@ -2,9 +2,11 @@
 
 Status: done (iteration 2)
 Release: 1.0.1296 · Category: Security, Identity, & Compliance · Custom console: Secrets
-(`/secretsmanager`): every secret, those scheduled for deletion included, as a table; one secret
-on its own page (`/secretsmanager/$secret`) with its details and tags, its value on Reveal, and
-its versions; create, new value, delete (scheduled or now) and restore
+(`/secretsmanager`, `?q=` and `?scheduled=hide`): every secret, those scheduled for deletion
+included unless hidden, searched by name, description and tags, several deleted at once; one
+secret on its own page (`/secretsmanager/$secret`): its value on Reveal, references to copy,
+details and tags (editable), versions and their labels, rotation and resource policy; create,
+edit value, delete (scheduled or now) and restore
 
 ## Research
 
@@ -43,10 +45,10 @@ The nouns that matter for a console:
   `StopReplicationToReplica`, and the cross-account pair `AssociateCrossAccountReplica` and
   `DisassociateCrossAccountReplica`
 
-Two members the console doesn't read today: `OwningService` (the service that created and
-manages the secret, such as RDS for a database's master password) and `Type` with
-`ExternalSecretRotationMetadata` (managed external secrets held by a partner such as
-1Password; meaningless on a local instance).
+`OwningService` is the service that created and manages the secret, such as RDS for a
+database's master password; the console shows it as "Managed by" (since iteration 1). One member
+the console doesn't read: `Type` with `ExternalSecretRotationMetadata` (managed external
+secrets held by a partner such as 1Password; meaningless on a local instance).
 
 Values are limited to 65,536 bytes; `SecretString` and `SecretBinary` are marked sensitive in the
 model, and AWS recommends a JSON object of key/value pairs for a string value.
@@ -58,7 +60,7 @@ general knowledge: `secret.attach(db)`, and RDS's generated credentials), so on 
 such a secret lacks the host, port and engine fields the attachment would add, and a deployment's
 result lists the type (ontology rule 9).
 
-### Current console
+### Console before iteration 1
 
 One page in the left panel, Secrets (`/secretsmanager`), labelled "Secrets Manager", and a page
 per secret (`/secretsmanager/$secret`), reached from the list or from the RDS console's connect
@@ -973,17 +975,19 @@ so `just verify` may still ask for formatting or catch a type error.
 
 Left for the next iteration:
 
-- Run the probe, then check against it: whether list entries carry tags, owning service and
+- ~~Run the probe, then check against it: whether list entries carry tags, owning service and
   rotation (if not, drop those columns rather than describe each secret); whether `AWSPREVIOUS`
   follows a new value and Make current; what rotation does without a real rotation function;
   what GetResourcePolicy answers for a secret with no policy; and whether DescribeSecret reports
-  the default key's alias.
+  the default key's alias.~~ Done in iteration 2.
 - Rotate now after the minute's wait has run out doesn't start polling again until the page
   reloads.
 - Several secrets at once from pasted JSON or `.env` lines; Paste in the key/value editor.
 - Saving a binary value to a file (needs a save dialog in the main process).
-- Move S3's `PairsEditor` and `pairsProblem` (used here and by SSM) to `components/`.
-- The CloudFormation link from a stack's `AWS::SecretsManager::Secret`, if not applied now.
+- ~~Move S3's `PairsEditor` and `pairsProblem` (used here and by SSM) to `components/`.~~ Done
+  in iteration 2.
+- ~~The CloudFormation link from a stack's `AWS::SecretsManager::Secret`, if not applied now.~~
+  Done (`features/cloudformation/resource-pages.ts`).
 
 ## Iterations
 

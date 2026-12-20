@@ -3,22 +3,14 @@ import * as React from "react"
 type Theme = "dark" | "light" | "system"
 type ResolvedTheme = "dark" | "light"
 
-type ThemeProviderProps = {
-  children: React.ReactNode
-  defaultTheme?: Theme
-  storageKey?: string
-  disableTransitionOnChange?: boolean
-}
-
-type ThemeProviderState = {
-  theme: Theme
-  setTheme: (theme: Theme) => void
-}
+/** Where the theme is remembered between runs of the app. */
+const storageKey = "slipwork.theme"
+/** Where it was remembered before; read only while storageKey holds nothing. */
+const oldStorageKey = "theme"
+const defaultTheme: Theme = "system"
 
 const COLOR_SCHEME_QUERY = "(prefers-color-scheme: dark)"
 const THEME_VALUES: Theme[] = ["dark", "light", "system"]
-
-const ThemeProviderContext = React.createContext<ThemeProviderState | undefined>(undefined)
 
 function isTheme(value: string | null): value is Theme {
   if (value === null) {
@@ -30,17 +22,17 @@ function isTheme(value: string | null): value is Theme {
 
 // Storage can throw (blocked site data, some private modes); the theme then
 // just isn't remembered.
-function readStoredTheme(key: string): string | null {
+function readStoredTheme(): string | null {
   try {
-    return localStorage.getItem(key)
+    return localStorage.getItem(storageKey) ?? localStorage.getItem(oldStorageKey)
   } catch {
     return null
   }
 }
 
-function storeTheme(key: string, theme: Theme) {
+function storeTheme(theme: Theme) {
   try {
-    localStorage.setItem(key, theme)
+    localStorage.setItem(storageKey, theme)
   } catch {
     // not remembered; see readStoredTheme
   }
@@ -90,15 +82,10 @@ function isEditableTarget(target: EventTarget | null) {
   return false
 }
 
-export function ThemeProvider({
-  children,
-  defaultTheme = "system",
-  storageKey = "theme",
-  disableTransitionOnChange = true,
-  ...props
-}: ThemeProviderProps) {
+/** Applies the theme (the system's until one is chosen); the "d" key toggles it. */
+export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = React.useState<Theme>(() => {
-    const storedTheme = readStoredTheme(storageKey)
+    const storedTheme = readStoredTheme()
     if (isTheme(storedTheme)) {
       return storedTheme
     }
@@ -106,29 +93,16 @@ export function ThemeProvider({
     return defaultTheme
   })
 
-  const setTheme = React.useCallback(
-    (nextTheme: Theme) => {
-      storeTheme(storageKey, nextTheme)
-      setThemeState(nextTheme)
-    },
-    [storageKey],
-  )
+  const applyTheme = React.useCallback((nextTheme: Theme) => {
+    const root = document.documentElement
+    const resolvedTheme = nextTheme === "system" ? getSystemTheme() : nextTheme
+    const restoreTransitions = disableTransitionsTemporarily()
 
-  const applyTheme = React.useCallback(
-    (nextTheme: Theme) => {
-      const root = document.documentElement
-      const resolvedTheme = nextTheme === "system" ? getSystemTheme() : nextTheme
-      const restoreTransitions = disableTransitionOnChange ? disableTransitionsTemporarily() : null
+    root.classList.remove("light", "dark")
+    root.classList.add(resolvedTheme)
 
-      root.classList.remove("light", "dark")
-      root.classList.add(resolvedTheme)
-
-      if (restoreTransitions) {
-        restoreTransitions()
-      }
-    },
-    [disableTransitionOnChange],
-  )
+    restoreTransitions()
+  }, [])
 
   React.useEffect(() => {
     applyTheme(theme)
@@ -177,7 +151,7 @@ export function ThemeProvider({
                 ? "light"
                 : "dark"
 
-        storeTheme(storageKey, nextTheme)
+        storeTheme(nextTheme)
         return nextTheme
       })
     }
@@ -187,7 +161,7 @@ export function ThemeProvider({
     return () => {
       window.removeEventListener("keydown", handleKeyDown)
     }
-  }, [storageKey])
+  }, [])
 
   React.useEffect(() => {
     const handleStorageChange = (event: StorageEvent) => {
@@ -212,29 +186,7 @@ export function ThemeProvider({
     return () => {
       window.removeEventListener("storage", handleStorageChange)
     }
-  }, [defaultTheme, storageKey])
+  }, [])
 
-  const value = React.useMemo(
-    () => ({
-      theme,
-      setTheme,
-    }),
-    [theme, setTheme],
-  )
-
-  return (
-    <ThemeProviderContext.Provider {...props} value={value}>
-      {children}
-    </ThemeProviderContext.Provider>
-  )
-}
-
-export const useTheme = () => {
-  const context = React.useContext(ThemeProviderContext)
-
-  if (context === undefined) {
-    throw new Error("useTheme must be used within a ThemeProvider")
-  }
-
-  return context
+  return children
 }

@@ -1,4 +1,5 @@
-// What saving an item in the DynamoDB console's editor does.
+// What saving an item in the DynamoDB console's editor does (item-editing.ts),
+// and the table page's tab in the URL (table-tabs.ts).
 
 import assert from "node:assert/strict"
 import { test } from "node:test"

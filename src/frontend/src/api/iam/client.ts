@@ -550,7 +550,7 @@ export const iam = {
     for (const attached of await iam.listAttachedPolicies(instance, principal)) {
       const document = await managedPolicyDocument(instance, attached.arn)
       policies.push({
-        source: { kind: "managed", policy: attached.name, arn: attached.arn },
+        source: { kind: "managed", policy: attached.name },
         document,
       })
     }
@@ -578,7 +578,7 @@ export const iam = {
         const arn = attached.PolicyArn ?? ""
         const document = await managedPolicyDocument(instance, arn)
         policies.push({
-          source: { kind: "managed", policy: attached.PolicyName ?? arn, arn, group },
+          source: { kind: "managed", policy: attached.PolicyName ?? arn, group },
           document,
         })
       }

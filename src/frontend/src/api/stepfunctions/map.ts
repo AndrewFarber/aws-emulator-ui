@@ -4,6 +4,9 @@
 
 import type { Jsonified, SFN } from "../sdk"
 
+/** The service principal a state machine's role must trust. */
+export const statesPrincipal = "states.amazonaws.com"
+
 /** A state machine as ListStateMachines lists it; times as ISO 8601. */
 export type StateMachineSummary = {
   name: string
@@ -20,10 +23,8 @@ export type StateMachine = StateMachineSummary & {
   /** Its Amazon States Language, as JSON text. */
   definition: string
   roleArn: string
-  description?: string
-  /** Its logging level (OFF, ALL, ERROR, FATAL), and the log groups it writes to. */
+  /** Its logging level: OFF, ALL, ERROR or FATAL. */
   loggingLevel: string
-  logGroups: string[]
   tracing: boolean
 }
 
@@ -47,7 +48,6 @@ export type Execution = ExecutionSummary & {
   cause?: string
   /** REDRIVABLE, NOT_REDRIVABLE or REDRIVABLE_BY_MAP_RUN. */
   redriveStatus?: string
-  redriveStatusReason?: string
 }
 
 /** What an Express state machine's synchronous run returned. */
@@ -76,9 +76,6 @@ export function stateMachineSummary(m: Jsonified<SFN.StateMachineListItem>): Sta
 }
 
 export function stateMachine(m: Jsonified<SFN.DescribeStateMachineOutput>): StateMachine {
-  const groups = (m.loggingConfiguration?.destinations ?? [])
-    .map((d) => d.cloudWatchLogsLogGroup?.logGroupArn)
-    .filter((arn): arn is string => typeof arn === "string")
   return {
     name: m.name ?? "",
     arn: m.stateMachineArn ?? "",
@@ -87,9 +84,7 @@ export function stateMachine(m: Jsonified<SFN.DescribeStateMachineOutput>): Stat
     status: m.status ?? "ACTIVE",
     definition: m.definition ?? "{}",
     roleArn: m.roleArn ?? "",
-    ...(m.description && { description: m.description }),
     loggingLevel: m.loggingConfiguration?.level ?? "OFF",
-    logGroups: groups,
     tracing: m.tracingConfiguration?.enabled ?? false,
   }
 }
@@ -119,7 +114,6 @@ export function execution(e: Jsonified<SFN.DescribeExecutionOutput>): Execution 
     ...(e.error && { error: e.error }),
     ...(e.cause && { cause: e.cause }),
     ...(e.redriveStatus && { redriveStatus: e.redriveStatus }),
-    ...(e.redriveStatusReason && { redriveStatusReason: e.redriveStatusReason }),
   }
 }
 

@@ -61,7 +61,6 @@ test("a pool whose people sign in with email, and its password policy", () => {
       requireNumbers: true,
       requireSymbols: false,
     },
-    estimatedUsers: 4,
   })
 })
 
@@ -73,7 +72,6 @@ test("a pool missing its optional members signs in with a username and has no po
     arn: undefined,
     signInWith: "username",
     passwordPolicy: undefined,
-    estimatedUsers: undefined,
   })
 })
 
@@ -104,7 +102,6 @@ test("a user's email comes from its attributes", () => {
     status: "FORCE_CHANGE_PASSWORD",
     enabled: false,
     email: "ana@example.com",
-    created: "2026-12-17T09:00:00.000Z",
     attributes: [
       { name: "sub", value: "8f2c1a4e-0b1d-4c7e-9a55-3c1f0e2d4b6a" },
       { name: "email", value: "ana@example.com" },
@@ -118,12 +115,11 @@ test("a user missing its optional members is enabled, with no email", () => {
     status: "",
     enabled: true,
     email: undefined,
-    created: undefined,
     attributes: [],
   })
 })
 
-test("a group keeps its description and precedence", () => {
+test("a group keeps its description", () => {
   const group: Jsonified<CognitoIdentityProvider.GroupType> = {
     GroupName: "admins",
     UserPoolId: "us-east-1_AbCdEf123",
@@ -134,13 +130,11 @@ test("a group keeps its description and precedence", () => {
   assert.deepEqual(toPoolGroup(group), {
     name: "admins",
     description: "Can do anything",
-    precedence: 1,
     created: "2026-12-17T09:00:00.000Z",
   })
   assert.deepEqual(toPoolGroup({}), {
     name: "",
     description: undefined,
-    precedence: undefined,
     created: undefined,
   })
 })
@@ -194,7 +188,6 @@ test("a sign-in that returns tokens", () => {
       idToken: "eyJraWQiOiJpZCJ9.id",
       accessToken: "eyJraWQiOiJhY2Nlc3MifQ.access",
       refreshToken: "eyJjdHkiOiJKV1QifQ.refresh",
-      expiresIn: 3600,
     },
   })
 })

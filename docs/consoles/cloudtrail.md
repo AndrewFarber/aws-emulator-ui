@@ -2,8 +2,9 @@
 
 Status: done (iteration 2)
 Release: 1.0.1296 · Category: Management & Governance · Custom console: Event history
-(`/cloudtrail/events`, LookupEvents by any of the eight attributes and a time range, following
-new events, each event in a panel beside the list) and Trails (`/cloudtrail/trails`, and a page
+(`/cloudtrail/events`, LookupEvents by six of its eight attributes, not ResourceName or
+ResourceType, and a time range, following new events, each event in a panel beside the list) and
+Trails (`/cloudtrail/trails`, and a page
 for each trail: settings, status, CloudWatch Logs, events recorded, log files and tags)
 
 ## Research
@@ -48,7 +49,7 @@ Resource types: `AWS::CloudTrail::Trail` and `AWS::CloudTrail::EventDataStore` a
 recognised and **not created**. A CDK `cloudtrail.Trail` deploys nothing on this release (the
 deployment's result lists it), so a person who wants a trail locally makes it by hand.
 
-### Current console
+### Console before the 2026-12-18 build
 
 Two pages, from `src/frontend/src/features/cloudtrail/` and `src/frontend/src/api/cloudtrail/`:
 
@@ -854,7 +855,8 @@ Files added (all under `src/frontend/`):
   filters, merging followed events, lookups and links from an event), `selectors.ts` (event
   selectors to and from the form), `log-files.ts` (folders to days, gunzip with
   `DecompressionStream`, records), `trail-form.ts` (tags, settings and the members an update
-  changes), `labels.ts`.
+  changes), `labels.ts`. (`events.ts`, `selectors.ts` and `log-files.ts` have since moved to
+  `src/api/cloudtrail/`, beside the client that uses them.)
 - `test/`: `cloudtrail-events.test.ts`, `cloudtrail-selectors.test.ts`,
   `cloudtrail-log-files.test.ts`, `cloudtrail-trail-form.test.ts`.
 
@@ -890,8 +892,8 @@ files: the 44 CloudTrail tests pass, and the whole `src/frontend/test/` folder p
 
 Left for the next iteration:
 
-- The probe, and the parts that wait on it: which services the release records, whether
-  `Resources`, `errorCode`, `responseElements` and `readOnly` are filled, whether log files
+- Done in iteration 2 (see Probe): the probe, and the parts that wait on it: which services
+  the release records, whether `Resources`, `errorCode`, `responseElements` and `readOnly` are filled, whether log files
   reach S3 and CloudWatch Logs, and whether advanced selectors and Insights round-trip.
 - Create role in the CloudWatch Logs section (declined for now).
 - A name filter over loaded events, CSV or JSON download, and comparing two events.

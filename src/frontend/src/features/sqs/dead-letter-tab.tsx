@@ -140,7 +140,7 @@ function SourceList({
 
 /** The newest redrive from this queue: its status and counts, polled while it runs. */
 function LatestRedrive({ instance, queue, arn }: { instance: string; queue: string; arn: string }) {
-  const tasks = useMoveTasks(instance, arn, true)
+  const tasks = useMoveTasks(instance, arn)
   const cancel = useCancelRedrive(instance)
 
   if (tasks.isPending) return <Skeleton className="h-12" />

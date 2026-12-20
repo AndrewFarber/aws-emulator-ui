@@ -7,7 +7,6 @@ import {
   baseName,
   levelOf,
   namesUnder,
-  nameUnder,
   normalizePath,
   pathSteps,
   searchNames,
@@ -44,11 +43,6 @@ describe("paths", () => {
     assert.equal(baseName("/app/dev/config", "/app/dev/"), "config")
     assert.equal(baseName("/plain", "/"), "plain")
     assert.equal(baseName("plain-root", "/"), "plain-root")
-  })
-
-  test("a new name is the path and what was typed after it", () => {
-    assert.equal(nameUnder("/app/dev/", "port"), "/app/dev/port")
-    assert.equal(nameUnder("/", "/app/x"), "/app/x")
   })
 })
 

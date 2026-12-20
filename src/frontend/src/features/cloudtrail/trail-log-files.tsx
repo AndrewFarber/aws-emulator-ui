@@ -3,6 +3,7 @@ import { ExternalLinkIcon, FileTextIcon, XIcon } from "lucide-react"
 import { useState } from "react"
 
 import type { CloudTrailEvent, TrailDetails } from "@/api/cloudtrail/client"
+import { fileName, folderOf, type LogFileDay } from "@/api/cloudtrail/log-files"
 import { useLogFile, useLogFileDays, useLogFiles } from "@/api/cloudtrail/queries"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -25,7 +26,6 @@ import {
 } from "@/components/ui/table"
 import { errorMessage, formatDate, formatFileSize } from "@/lib/format"
 import { formatEventTime } from "./labels"
-import { fileName, folderOf, type LogFileDay } from "./log-files"
 
 /**
  * What the trail delivered to S3: its log files by day, newest first, and one

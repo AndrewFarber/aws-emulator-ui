@@ -3,8 +3,12 @@
 Status: done (iteration 2)
 Release: 1.0.1296 · Category: Business Applications · Custom console: Identities
 (`/ses/identities`: list, create, delete), an identity's page (`/ses/identities/$identity`:
-verification, DKIM records with "Add the records to Route 53", policies, send a test email) and
-Sending (`/ses/sent`: the account's limits and production access, and the suppression list)
+verification, DKIM records with "Add the records to Route 53", policies, send a test email:
+Simple or from a template, CC, BCC, a configuration set, the mailbox simulator), Sending
+(`/ses/sent`: the account's limits and production access, and the suppression list),
+Templates (`/ses/templates`: list, create, edit, render with data, delete) and Configuration
+sets (`/ses/configuration-sets`: pause or resume, event destinations, add an SNS destination,
+create, delete)
 
 ## Research
 
@@ -68,7 +72,7 @@ The digest also lists SES's receiving types (`ReceiptRule`, `ReceiptRuleSet`) an
 Manager's (`MailManager*`), which are created; they belong to the `ses` (v1) and `mailmanager`
 services, both catalogued separately, so this console leaves them to their generic consoles.
 
-### Current console
+### Console before iteration 2
 
 Three pages, from `src/frontend/src/features/ses/` and `src/frontend/src/api/ses/`:
 

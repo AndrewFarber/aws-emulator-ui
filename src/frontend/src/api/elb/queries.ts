@@ -1,6 +1,6 @@
 // Elastic Load Balancing v2: TanStack Query hooks for its console, and their query keys.
 
-import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { elb } from "./client"
 import type { Rule } from "./map"
 
@@ -37,16 +37,6 @@ export function useRules(instance: string, listenerArn: string) {
   return useQuery({
     queryKey: elbKeys.rules(instance, listenerArn),
     queryFn: () => elb.rules(instance, listenerArn),
-  })
-}
-
-/** Every listener's rules, for the route tester. */
-export function useAllRules(instance: string, listenerArns: string[]) {
-  return useQueries({
-    queries: listenerArns.map((arn) => ({
-      queryKey: elbKeys.rules(instance, arn),
-      queryFn: () => elb.rules(instance, arn),
-    })),
   })
 }
 

@@ -14,6 +14,7 @@ import { useServiceDescription, useShapes } from "@/api/queries"
 import type { OperationDescription, Shape } from "@/api/types"
 import { ConfirmButton } from "@/components/confirm-button"
 import { useHealthyInstance } from "@/components/instance-provider"
+import { consoleRoute, operationsRoute } from "@/components/nav-paths"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { type Shapes, StructureField } from "@/components/shape-field"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -28,28 +29,31 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { CallPanel } from "@/features/catalog/call-panel"
+import { serviceViews } from "@/features/service-views"
 import { errorMessage } from "@/lib/format"
 import { type ConsoleGroup, consoleGroups, groupDocs } from "./groups"
 import { inputFor, type Row, sameInput, tableOf } from "./items"
 
 export function GenericConsolePage() {
   const instance = useHealthyInstance()
-  const { service } = useParams({ from: "/catalog/$service/console" })
+  const { service } = useParams({ from: consoleRoute })
   const navigate = useNavigate()
+  // As on its Operations page: a service with a custom console goes by its label ("S3").
+  const label = serviceViews.find((v) => v.service === service)?.label ?? service
   return (
     <section className="flex flex-col gap-4" aria-labelledby="console-title">
       <PageBreadcrumb
         crumbs={[
           { label: "Catalog", onOpen: () => navigate({ to: "/catalog" }) },
           {
-            label: service,
-            onOpen: () => navigate({ to: "/catalog/$service", params: { service } }),
+            label,
+            onOpen: () => navigate({ to: operationsRoute, params: { service } }),
           },
           { label: "Console" },
         ]}
       />
       <h1 id="console-title" className="font-heading text-lg font-medium">
-        {service} console
+        {label} console
       </h1>
       <p className="text-sm text-muted-foreground">
         Built from the service&apos;s model alone: what it lists, reads, creates and deletes.
@@ -195,7 +199,7 @@ function GroupView({
               className="h-auto px-0"
               onClick={() =>
                 navigate({
-                  to: "/catalog/$service",
+                  to: operationsRoute,
                   params: { service },
                   search: { operation: operation.name },
                 })

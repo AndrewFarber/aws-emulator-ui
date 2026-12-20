@@ -2,7 +2,6 @@ import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
 import { useCreateSecret } from "@/api/secretsmanager/queries"
-// Shared with S3's object tags; a follow-up can move them to components/.
 import { pairsProblem, type Pair as TagPair } from "@/components/pairs"
 import { PairsEditor } from "@/components/pairs-editor"
 import { Button } from "@/components/ui/button"

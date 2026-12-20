@@ -176,7 +176,7 @@ export type StackDriftDetection = {
   driftedResources: number
 }
 
-/** How well the instance's release supports one resource type (docs/ontology.md, rule 14). */
+/** The release's coverage of one resource type: created or not (docs/ontology.md, rule 3). */
 export type StackResourceTypeCoverage = import("../types").ResourceTypeCoverage
 
 /** CloudFormation's Parameters input. */

@@ -1,5 +1,5 @@
 import { useState } from "react"
-
+import { keyProblem } from "@/api/s3/objects"
 import { useBuckets, useCopyObject } from "@/api/s3/queries"
 import { Button } from "@/components/ui/button"
 import {
@@ -22,7 +22,6 @@ import {
 } from "@/components/ui/select"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
-import { keyProblem } from "./objects"
 
 /** Copy and move pick a bucket and a key; rename picks a key in the same bucket. */
 export type CopyMode = "copy" | "move" | "rename"

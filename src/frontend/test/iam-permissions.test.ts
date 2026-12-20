@@ -1,4 +1,5 @@
-// A user's or role's effective permissions (features/iam/permissions.ts).
+// A user's or role's effective permissions (features/iam/permissions.ts), and the
+// lists' name filter (features/iam/arns.ts).
 
 import assert from "node:assert/strict"
 import { test } from "node:test"
@@ -44,11 +45,7 @@ test("NotAction and NotResource are kept as such; a broken document gives nothin
 })
 
 test("denies come first, from every policy", () => {
-  const managed = {
-    kind: "managed" as const,
-    policy: "ReadOnly",
-    arn: "arn:aws:iam::aws:policy/ReadOnly",
-  }
+  const managed = { kind: "managed" as const, policy: "ReadOnly" }
   const statements = effectiveStatements([
     {
       source: managed,

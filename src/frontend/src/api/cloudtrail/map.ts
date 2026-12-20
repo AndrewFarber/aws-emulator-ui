@@ -175,14 +175,11 @@ export function toTrailDetails(t: Jsonified<CloudTrail.Trail>): TrailDetails {
   return {
     ...toTrail(t),
     snsTopicName: t.SnsTopicName ?? undefined,
-    snsTopicArn: t.SnsTopicARN ?? undefined,
     globalServiceEvents: t.IncludeGlobalServiceEvents ?? false,
     logFileValidation: t.LogFileValidationEnabled ?? false,
     logGroupArn: t.CloudWatchLogsLogGroupArn ?? undefined,
     logsRoleArn: t.CloudWatchLogsRoleArn ?? undefined,
     kmsKeyId: t.KmsKeyId ?? undefined,
-    customEventSelectors: t.HasCustomEventSelectors ?? false,
-    insightSelectors: t.HasInsightSelectors ?? false,
     organization: t.IsOrganizationTrail ?? false,
   }
 }

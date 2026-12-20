@@ -63,12 +63,18 @@ export function useCfFunctionCode(instance: string, name: string, stage: CfFunct
   })
 }
 
-/** Any change to a function refreshes every CloudFront Functions view of the instance. */
+/**
+ * Any change to a function refreshes every CloudFront Functions query of the
+ * instance, and the distributions', whose function picker lists LIVE stages.
+ */
 function useCfFunctionMutation<T, R>(instance: string, mutationFn: (variables: T) => Promise<R>) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn,
-    onSettled: () => qc.invalidateQueries({ queryKey: cfFunctionKeys.all(instance) }),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: cfFunctionKeys.all(instance) })
+      void qc.invalidateQueries({ queryKey: ["cloudfront", instance, "distributions"] })
+    },
   })
 }
 

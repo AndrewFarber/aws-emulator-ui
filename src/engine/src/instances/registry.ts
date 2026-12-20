@@ -91,8 +91,6 @@ export interface RegistryOptions {
   bin?: string
   /** The home folder whose ~/.aws/emulator holds the run folders. */
   home?: string
-  readyTimeoutMs?: number
-  stopTimeoutMs?: number
 }
 
 export class Registry {
@@ -138,8 +136,6 @@ export class Registry {
       port,
       watchdog: this.options.watchdog,
       ready: async () => checkHealth(await instance.connection()),
-      readyTimeoutMs: this.options.readyTimeoutMs,
-      stopTimeoutMs: this.options.stopTimeoutMs,
       // The stopped instance's log, so the app's log view follows the new run.
       logs: existing?.logs,
     })
@@ -210,11 +206,6 @@ export class Registry {
   /** Every instance, by port. */
   all(): Instance[] {
     return [...this.instances.values()].sort((a, b) => a.port - b.port)
-  }
-
-  /** Every instance's status, by port, health checked at the same time. */
-  list(): Promise<InstanceReport[]> {
-    return Promise.all(this.all().map((instance) => instance.status()))
   }
 
   /** Stops a managed instance. An external instance is never stopped. */

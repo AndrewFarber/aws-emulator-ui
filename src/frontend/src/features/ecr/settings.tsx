@@ -1,7 +1,7 @@
 import { PencilIcon } from "lucide-react"
 import { useState } from "react"
 
-import type { EcrRepository } from "@/api/ecr/client"
+import { type EcrRepository, ecrTagMutabilities } from "@/api/ecr/client"
 import {
   useEcrTags,
   useSaveEcrTags,
@@ -24,7 +24,7 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
-import { exclusionFilters, mutabilityLabel, tagMutabilities, takesExclusions } from "./image-refs"
+import { encryptionLabel, exclusionFilters, mutabilityLabel, takesExclusions } from "./image-refs"
 
 /** A repository's settings: tag mutability (with exclusions), scan on push, encryption, tags. */
 export function RepositorySettings({
@@ -42,11 +42,7 @@ export function RepositorySettings({
         <h3 id="ecr-encryption-title" className="font-medium">
           Encryption
         </h3>
-        <p>
-          {repository.encryptionType === "KMS"
-            ? `KMS, key ${repository.kmsKey ?? "aws/ecr"}`
-            : "AES-256 (S3-managed keys)"}
-        </p>
+        <p>{encryptionLabel(repository.encryptionType, repository.kmsKey)}</p>
         <p className="text-xs text-muted-foreground">Fixed once the repository exists.</p>
       </section>
       <RepositoryTags instance={instance} arn={repository.arn} />
@@ -88,7 +84,7 @@ function TagMutability({ instance, repository }: { instance: string; repository:
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {tagMutabilities.map((m) => (
+          {ecrTagMutabilities.map((m) => (
             <SelectItem key={m} value={m} label={mutabilityLabel(m)}>
               {mutabilityLabel(m)}
             </SelectItem>

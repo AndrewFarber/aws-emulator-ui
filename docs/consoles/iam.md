@@ -57,7 +57,7 @@ Resource types: `AWS::IAM::Role`, `AWS::IAM::Policy`, `AWS::IAM::ManagedPolicy`,
 deploys without its group, and a person makes it by hand; `AWS::IAM::GroupPolicy` is created,
 but it names a group that may not exist.
 
-### Current console
+### Console before iteration 2
 
 Six pages, from `src/frontend/src/features/iam/` and `src/frontend/src/api/iam/`; the left
 panel lists Users, Roles and Policies under the label "IAM" (`ShieldIcon`). Every list reads

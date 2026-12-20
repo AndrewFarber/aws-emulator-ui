@@ -5,7 +5,6 @@ import type { Jsonified, XRay } from "../sdk"
 import type {
   RejectedSegment,
   SamplingStatistics,
-  TraceAnnotation,
   TraceSegment,
   TraceService,
   TraceServiceEdge,
@@ -30,7 +29,6 @@ export function traceSummary(t: Jsonified<XRay.TraceSummary>): TraceSummary {
     partial: t.IsPartial ?? false,
     users: (t.Users ?? []).map((u) => u.UserName ?? "").filter((name) => name !== ""),
     services: serviceNames(t.ServiceIds ?? []),
-    annotations: traceAnnotations(t.Annotations ?? {}),
   }
 }
 
@@ -38,31 +36,6 @@ export function traceSummary(t: Jsonified<XRay.TraceSummary>): TraceSummary {
 function serviceNames(ids: Jsonified<XRay.ServiceId>[]): string[] {
   const names = ids.map((id) => id.Name ?? "").filter((name) => name !== "")
   return [...new Set(names)]
-}
-
-/** A trace's annotations, one per key and value, sorted by key. */
-function traceAnnotations(
-  annotations: Record<string, Jsonified<XRay.ValueWithServiceIds>[]>,
-): TraceAnnotation[] {
-  const result: TraceAnnotation[] = []
-  for (const key of Object.keys(annotations).sort()) {
-    for (const entry of annotations[key] ?? []) {
-      const value = annotationValue(entry.AnnotationValue)
-      if (value !== undefined) result.push({ key, value })
-    }
-  }
-  return result
-}
-
-/** An annotation's value: whichever of its number, boolean or string X-Ray set. */
-export function annotationValue(
-  value: Jsonified<XRay.AnnotationValue> | undefined,
-): string | number | boolean | undefined {
-  if (!value) return undefined
-  if (value.NumberValue !== undefined && value.NumberValue !== null) return value.NumberValue
-  if (value.BooleanValue !== undefined && value.BooleanValue !== null) return value.BooleanValue
-  if (value.StringValue !== undefined && value.StringValue !== null) return value.StringValue
-  return undefined
 }
 
 /** When a trace started, in milliseconds since the epoch; 0 when unknown. */
@@ -135,7 +108,6 @@ export function xraySamplingRule(record: Jsonified<XRay.SamplingRuleRecord>): XR
       key,
       value: value ?? "",
     })),
-    modified: record.ModifiedAt ?? record.CreatedAt ?? undefined,
   }
 }
 

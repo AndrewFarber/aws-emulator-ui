@@ -26,13 +26,12 @@ export type LogGroup = {
 
 export type LogStream = {
   name: string
-  created: number
   /** When its newest event happened; undefined while it has none. */
   lastEvent?: number
 }
 
 /** One event of a log stream. */
-export type LogEvent = { timestamp: number; ingested: number; message: string }
+export type LogEvent = { timestamp: number; message: string }
 
 /** One page of a stream's events, oldest first, with the tokens to read on either side. */
 export type LogEventPage = {

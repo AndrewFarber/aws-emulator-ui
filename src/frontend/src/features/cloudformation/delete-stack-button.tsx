@@ -8,8 +8,8 @@ import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
 
 /**
- * Deletes a stack and the resources it created. When its last delete failed,
- * the resources that failed to delete can be kept instead (RetainResources).
+ * Deletes a stack and the stack resources it created. When its last delete
+ * failed, the stack resources that failed to delete can be kept instead (RetainResources).
  */
 export function DeleteStackButton({
   instance,
@@ -39,8 +39,8 @@ export function DeleteStackButton({
       title={`Delete ${what}?`}
       description={
         <>
-          CloudFormation deletes the resources the stack created, then the stack. This can't be
-          undone.
+          CloudFormation deletes the stack resources the stack created, then the stack. This can't
+          be undone.
           {deleteFailed && (
             <RetainChoices
               instance={instance}
@@ -52,7 +52,7 @@ export function DeleteStackButton({
         </>
       }
       confirmLabel="Delete"
-      agentConfirm={`Permanently deletes ${what} and its resources`}
+      agentConfirm={`Permanently deletes ${what} and its stack resources`}
       done={`Deleting ${what}`}
       failed={`Couldn't delete ${what}`}
       onConfirm={async () => {
@@ -66,7 +66,7 @@ export function DeleteStackButton({
   )
 }
 
-/** Switches for the resources that failed to delete, to keep them this time. */
+/** Switches for the stack resources that failed to delete, to keep them this time. */
 function RetainChoices({
   instance,
   stack,
@@ -91,7 +91,7 @@ function RetainChoices({
 
   return (
     <span className="mt-3 flex flex-col gap-2">
-      <span>The last delete failed. Keep these resources instead of deleting them:</span>
+      <span>The last delete failed. Keep these stack resources instead of deleting them:</span>
       {failed.map((r) => (
         <span key={r.logicalId} className="flex items-center gap-3">
           <Switch

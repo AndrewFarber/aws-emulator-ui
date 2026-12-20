@@ -598,8 +598,8 @@ Built 2026-12-19, layout A.
   steps, paired by state name and, for task events, by resource against the definition (this
   release's `previousEventId` isn't causal); attempts, errors, a callback's token from its
   parameters. `map.ts`: the outputs as the console's types, ARNs, redrive, counts.
-  `client.ts`, `queries.ts`: the calls and hooks; executions and their history poll every
-  second while running. The execution role comes from IAM's client.
+  `client.ts`, `queries.ts`: the calls and hooks; a running execution and its history poll
+  every second, and a machine's executions every 3 s while one runs. The execution role comes from IAM's client.
 - `features/stepfunctions/`: `state-machines-page.tsx`, `create-state-machine-dialog.tsx`
   (roles that trust `states.amazonaws.com`, Create a role for Step Functions),
   `definition-editor.tsx` (validated as typed), `state-machine-page.tsx` with

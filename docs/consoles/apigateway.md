@@ -335,8 +335,9 @@ Built 2026-12-19, layout A.
 - `api/apigateway-rest/map.ts`: APIs, resources as a tree in path order with their methods
   (usual verbs first) and integrations, stages, deployments, keys, usage plans, a test's
   answer. `requests.ts`: a resource's path parameters (greedy ones keep their slashes), the
-  path filled in, query and headers read, a stage's URL under `/_aws/execute-api`, a curl
-  command. `client.ts`, `queries.ts`: the calls (every page, by `position`) and hooks; the
+  path filled in, the query read, a stage's URL under `/_aws/execute-api`, a curl
+  command; headers are read by `src/lib/headers.ts`, shared with the ELB console's route
+  tester. `client.ts`, `queries.ts`: the calls (every page, by `position`) and hooks; the
   Lambda permission through the HTTP API console's `invokeAllowed` and `allowInvoke`.
 - `features/apigateway-rest/`: `rest-apis-page.tsx` (Import OpenAPI with a mock starter),
   `rest-api-page.tsx` (Deploy, Export, Delete), `rest-api-tabs.ts`, `resources-tab.tsx`

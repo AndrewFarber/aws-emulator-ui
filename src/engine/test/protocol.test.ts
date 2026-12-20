@@ -6,14 +6,10 @@ import { methodInfos } from "../src/protocol.ts"
 
 const byName = new Map(methodInfos().map((m) => [m.name, m]))
 
-test("hello's method list names the methods the app needs", () => {
+test("the method list names the methods the app needs", () => {
   for (const name of ["engine.hello", "subscribe", "instances.list", "instances.start", "call"]) {
     assert.ok(byName.has(name as never), `${name} is missing`)
   }
-})
-
-test("stopping an instance is destructive", () => {
-  assert.equal(byName.get("instances.stop")?.destructive, true)
 })
 
 test("only the methods taking a file or folder path are mainOnly", () => {

@@ -29,8 +29,6 @@ export const keySpecs = [
   { spec: "HMAC_512", usages: ["GENERATE_VERIFY_MAC"] },
 ] as const
 
-export type KeySpecName = (typeof keySpecs)[number]["spec"]
-
 /** The usages a spec allows; none for a spec KMS doesn't have. */
 export function usagesOf(spec: string): readonly string[] {
   return keySpecs.find((entry) => entry.spec === spec)?.usages ?? []

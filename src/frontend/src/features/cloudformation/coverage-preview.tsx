@@ -12,8 +12,8 @@ import { coverageOf, ResourceTypeCoverageBadge } from "./labels"
 import { templateResourceTypes } from "./template"
 
 /**
- * The resource types a template declares, each with how well the instance's
- * release supports it, before the stack is created.
+ * The resource types a template declares, each with its coverage in the
+ * instance's release (created or not), before the stack is created.
  */
 export function CoveragePreview({ instance, body }: { instance: string; body: string }) {
   const coverage = useResourceTypeCoverage(instance)
@@ -54,14 +54,14 @@ export function CoveragePreview({ instance, body }: { instance: string; body: st
         </p>
       )}
       <Alert>
-        <AlertTitle>A complete stack doesn't prove every resource exists</AlertTitle>
+        <AlertTitle>A complete stack doesn't prove every stack resource exists</AlertTitle>
         <AlertDescription>
           {notCreated.length > 0
             ? `This release doesn't create ${notCreated.map((r) => r.type).join(", ")}, so expect them to be skipped or refused. `
             : ""}
-          The emulator's CloudFormation has been seen skipping resources it doesn't create while
-          still reporting CREATE_COMPLETE, and failing on custom resources it can't run. Check the
-          resources in their own services after the stack settles.
+          The emulator's CloudFormation has been seen skipping stack resources it doesn't create
+          while still reporting CREATE_COMPLETE, and failing on custom resources it can't run. Check
+          the stack resources in their own services after the stack settles.
         </AlertDescription>
       </Alert>
     </div>

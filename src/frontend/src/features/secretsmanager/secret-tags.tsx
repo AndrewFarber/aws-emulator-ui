@@ -2,7 +2,6 @@ import { useState } from "react"
 
 import type { SecretTag } from "@/api/secretsmanager/client"
 import { useSaveSecretTags } from "@/api/secretsmanager/queries"
-// Shared with S3's object tags; a follow-up can move them to components/.
 import { pairsProblem } from "@/components/pairs"
 import { PairsEditor } from "@/components/pairs-editor"
 import { Button } from "@/components/ui/button"

@@ -1,6 +1,7 @@
 import { Trash2Icon } from "lucide-react"
 import { useState } from "react"
 
+import type { DeleteOutcome } from "@/api/ssm/client"
 import { useDeleteParameters } from "@/api/ssm/queries"
 import { Button } from "@/components/ui/button"
 import {
@@ -52,7 +53,7 @@ export function DeletePathDialog({
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
-    let outcome: { deleted: string[]; invalid: string[] }
+    let outcome: DeleteOutcome
     try {
       outcome = await remove.mutateAsync(names)
     } catch {

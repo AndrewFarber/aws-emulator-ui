@@ -1,10 +1,11 @@
 # KeyValueStore console (`cloudfrontkeyvaluestore`)
 
 Status: done (iteration 2)
-Release: 1.0.1296 · Category: Networking & Content Delivery · Custom console: Key value stores
-(`/cloudfront/kvs`: list, create, delete) and a store's page (`/cloudfront/kvs/$store`: details,
-keys, add, edit, delete, bulk edit), in `features/cloudfront-functions/` beside CloudFront's
-Functions pages
+Release: 1.0.1325 (researched and probed on 1.0.1296) · Category: Networking & Content Delivery ·
+Custom console: Key value stores (`/cloudfront/kvs`: list, create with first keys, delete) and a
+store's page (`/cloudfront/kvs/$store`: details with a size meter, associated functions, keys
+with a filter, add, edit, delete, import and export, edit comment), in
+`features/cloudfront-functions/` beside CloudFront's Functions pages
 
 ## Research
 
@@ -44,7 +45,7 @@ Resource types: `AWS::CloudFront::KeyValueStore` is created, as are `AWS::CloudF
 and every other `AWS::CloudFront::*` type the digest lists. No operation a console would want is
 not implemented.
 
-### Current console
+### Console before iteration 2
 
 Two pages, built together with CloudFront's Functions pages: the files are
 `features/cloudfront-functions/key-value-stores-page.tsx`, `key-value-store-page.tsx`,

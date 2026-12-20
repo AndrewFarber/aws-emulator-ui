@@ -4,7 +4,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { schedule, stateUpdate, untilLabel } from "../src/api/scheduler/map.ts"
+import { schedule, scheduleUpdate, stateUpdate, untilLabel } from "../src/api/scheduler/map.ts"
 import { runnable, targetKind, targetLabel } from "../src/api/scheduler/targets.ts"
 import { scheduleRuns } from "../src/features/scheduler/next-run.ts"
 
@@ -50,6 +50,41 @@ test("disabling keeps everything else of the schedule, since UpdateSchedule repl
   assert.deepEqual(update.FlexibleTimeWindow, got.FlexibleTimeWindow)
   assert.deepEqual(update.Target, got.Target)
   assert.equal(update.Description, "cleanup")
+})
+
+test("editing keeps what the form doesn't edit, since UpdateSchedule replaces it", () => {
+  const form = {
+    name: "nightly",
+    group: "app",
+    expression: " cron(0 3 * * ? *) ",
+    timeZone: "UTC",
+    targetArn: got.Target.Arn,
+    roleArn: "arn:aws:iam::000000000000:role/other",
+    input: '{"dry": true}',
+    enabled: false,
+    deleteAfterCompletion: true,
+    description: "",
+  }
+  const update = scheduleUpdate({ ...got, StartDate: "2026-12-01T00:00:00Z" }, form)
+  assert.equal(update.ScheduleExpression, "cron(0 3 * * ? *)")
+  assert.equal(update.ScheduleExpressionTimezone, "UTC")
+  assert.equal(update.State, "DISABLED")
+  assert.equal(update.ActionAfterCompletion, "DELETE")
+  assert.equal(update.Description, undefined)
+  assert.equal(update.StartDate, "2026-12-01T00:00:00Z")
+  assert.deepEqual(update.FlexibleTimeWindow, got.FlexibleTimeWindow)
+  assert.deepEqual(update.Target, { ...got.Target, RoleArn: form.roleArn, Input: form.input })
+  // A new target keeps the retry policy, not the old target's own parameters.
+  const queue = "arn:aws:sqs:us-east-1:000000000000:jobs"
+  const moved = scheduleUpdate(
+    { ...got, Target: { ...got.Target, SqsParameters: { MessageGroupId: "g" } } },
+    { ...form, targetArn: queue, input: "" },
+  )
+  assert.deepEqual(moved.Target, {
+    Arn: queue,
+    RoleArn: form.roleArn,
+    RetryPolicy: got.Target.RetryPolicy,
+  })
 })
 
 test("a schedule reads its window, retries and target; its next runs come in its zone", () => {

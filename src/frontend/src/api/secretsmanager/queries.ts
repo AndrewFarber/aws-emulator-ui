@@ -77,8 +77,8 @@ export function useRandomPassword(instance: string) {
   })
 }
 
-/** Any change to a secret refreshes every Secrets Manager view of the instance. */
-function useSecretsManagerMutation<T, R>(
+/** Any change to a secret refreshes every Secrets Manager query of the instance. */
+function useSecretsManagerMutation<T = void, R = unknown>(
   instance: string,
   mutationFn: (variables: T) => Promise<R>,
 ) {
@@ -135,11 +135,7 @@ export function useRotateSecret(instance: string, name: string) {
 }
 
 export function useCancelRotation(instance: string, name: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: () => secretsManager.cancelRotation(instance, name),
-    onSettled: () => qc.invalidateQueries({ queryKey: secretsManagerKeys.all(instance) }),
-  })
+  return useSecretsManagerMutation(instance, () => secretsManager.cancelRotation(instance, name))
 }
 
 export function useDeleteSecret(instance: string) {

@@ -8,8 +8,6 @@ extend-exclude = [
   # from the emulator's source and AWS's models.
   "src/engine/catalogs/*/*.json",
   "src/engine/catalogs/*/*.json.gz",
-  # Synthesized cloud assemblies; the text is aws-cdk-lib's own.
-  "**/testdata/*.out/",
 ]
 
 [default.extend-words]

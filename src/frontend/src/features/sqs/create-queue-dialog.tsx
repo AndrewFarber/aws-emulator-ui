@@ -1,6 +1,7 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
+import { fifoSuffix } from "@/api/sqs/map"
 import { useCreateQueue } from "@/api/sqs/queries"
 import {
   newQueueSettings,
@@ -26,9 +27,6 @@ import { Switch } from "@/components/ui/switch"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
 import { SettingsFields } from "./settings-fields"
-
-/** The suffix SQS requires on a FIFO queue's name. */
-const fifoSuffix = ".fifo"
 
 /**
  * Creates a queue: its type and name, then its configuration, a dead-letter

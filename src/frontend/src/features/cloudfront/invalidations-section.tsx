@@ -105,6 +105,7 @@ function CreateInvalidationDialog({ instance, id }: { instance: string; id: stri
   const create = useCreateDistributionInvalidation(instance, id)
 
   function onOpenChange(next: boolean) {
+    if (!next && create.isPending) return
     setOpen(next)
     if (!next) {
       setPaths("/*")

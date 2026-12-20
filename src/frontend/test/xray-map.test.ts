@@ -5,7 +5,6 @@ import { test } from "node:test"
 
 import type { Jsonified, XRay } from "../src/api/sdk.ts"
 import {
-  annotationValue,
   byPriority,
   rejectedSegment,
   samplingStatistics,
@@ -47,38 +46,20 @@ test("a trace summary carries its HTTP request and its error flags", () => {
     partial: false,
     users: [],
     services: [],
-    annotations: [],
   })
 })
 
-test("a trace summary carries its users, its services once each, and its annotations", () => {
+test("a trace summary carries its users and its services once each", () => {
   const summary: Jsonified<XRay.TraceSummary> = {
     Id: "1-6762f0a0-5e2f6c1b9a8d4e3f2a1b0c9d",
     IsPartial: true,
     Users: [{ UserName: "alice" }, { UserName: "" }],
     ServiceIds: [{ Name: "checkout" }, { Name: "payments" }, { Name: "checkout" }, {}],
-    Annotations: {
-      zone: [{ AnnotationValue: { StringValue: "eu" } }],
-      cart_items: [{ AnnotationValue: { NumberValue: 3 } }, {}],
-      vip: [{ AnnotationValue: { BooleanValue: false } }],
-    },
   }
   const mapped = traceSummary(summary)
   assert.equal(mapped.partial, true)
   assert.deepEqual(mapped.users, ["alice"])
   assert.deepEqual(mapped.services, ["checkout", "payments"])
-  assert.deepEqual(mapped.annotations, [
-    { key: "cart_items", value: 3 },
-    { key: "vip", value: false },
-    { key: "zone", value: "eu" },
-  ])
-})
-
-test("an annotation's value is whichever member X-Ray set", () => {
-  assert.equal(annotationValue({ NumberValue: 0 }), 0)
-  assert.equal(annotationValue({ BooleanValue: true }), true)
-  assert.equal(annotationValue({ StringValue: "" }), "")
-  assert.equal(annotationValue(undefined), undefined)
 })
 
 test("a trace summary missing its members leaves them undefined and its flags false", () => {
@@ -96,7 +77,6 @@ test("a trace summary missing its members leaves them undefined and its flags fa
     partial: false,
     users: [],
     services: [],
-    annotations: [],
   })
 })
 
@@ -205,7 +185,7 @@ test("a group carries its filter expression and insights; missing ones are off",
   })
 })
 
-test("a sampling rule carries its fields, attributes as pairs, and when it changed", () => {
+test("a sampling rule carries its fields, and its attributes as pairs", () => {
   const record: Jsonified<XRay.SamplingRuleRecord> = {
     SamplingRule: {
       RuleName: "checkout",
@@ -238,7 +218,6 @@ test("a sampling rule carries its fields, attributes as pairs, and when it chang
     urlPath: "/cart",
     resourceArn: "*",
     attributes: [{ key: "tier", value: "gold" }],
-    modified: "2026-12-17T11:00:00Z",
   })
 })
 

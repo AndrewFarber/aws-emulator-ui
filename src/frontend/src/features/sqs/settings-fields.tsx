@@ -1,5 +1,6 @@
 import { useId } from "react"
 
+import { fifoSuffix } from "@/api/sqs/map"
 import { useQueues } from "@/api/sqs/queries"
 import {
   maxReceiveLimits,
@@ -19,10 +20,8 @@ import {
 } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
-import { durationLabel, sizeLabel } from "./labels"
-
-/** The suffix SQS requires on a FIFO queue's name. */
-const fifoSuffix = ".fifo"
+import { sizeLabel } from "@/lib/format"
+import { durationLabel } from "./labels"
 
 /** The Select's value for no dead-letter queue: a Select item can't have an empty value. */
 const noDeadLetter = "-"

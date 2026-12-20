@@ -1,6 +1,7 @@
 // The engine's methods: their names, params and results, and which the
 // renderer may call. The desktop app and the UI import these types; they are
-// written once, here (ontology rule 5).
+// written once, here, so the app shows what the engine returns and decides
+// none of it (ontology rule 5).
 
 import type { Category } from "./catalog/categories.ts"
 import type { ErrorData } from "./errors.ts"
@@ -210,7 +211,7 @@ export interface ServiceDescription {
   catalog: string
   service: ServiceID
   name: string
-  /** The Smithy protocol: "awsJson1_0", "restXml", … */
+  /** The protocol the engine calls it with, of those its model offers: "awsJson1_0", "restXml", … */
   protocol: string
   apiVersion: string
   docs?: string
@@ -319,7 +320,7 @@ export interface PresignResult {
 // Every method here takes a path, so only the main process may call it, with
 // a folder the person chose (ontology rule 7).
 
-/** One resource of an assembly, with whether the instance's release creates its type. */
+/** One stack resource of an assembly, with whether the instance's release creates its type. */
 export interface CheckedResource {
   /** The stack template, relative to the assembly. */
   template: string
@@ -330,7 +331,7 @@ export interface CheckedResource {
   type: string
   /** A custom resource: CloudFormation sends it to its provider. */
   custom: boolean
-  /** Whether the release creates its type; absent with no catalog. */
+  /** Whether the release creates its type; absent when its catalog lists no resource types. */
   created?: boolean
 }
 
@@ -349,11 +350,9 @@ export interface StripParams {
   assembly: string
   /** A folder the person chose: empty, or one an earlier strip wrote. */
   destination: string
-  /** Logical IDs of custom resources to keep. */
-  keep?: string[]
 }
 
-/** One custom resource removed from (or kept in) a template. */
+/** One custom resource removed from a template. */
 export interface StrippedResource {
   /** The template, relative to the assembly. */
   template: string
@@ -361,29 +360,16 @@ export interface StrippedResource {
   type: string
 }
 
-/** A stack Output removed because it read a stripped resource. */
+/** A stack Output removed because it read a stripped custom resource. */
 export interface DroppedOutput {
   template: string
   outputId: string
 }
 
-/** A resource or Output that still needs a stripped custom resource's value. */
-export interface Blocker {
-  template: string
-  /** A resource's logical ID, or "Outputs.<id>" for an Output. */
-  logicalId: string
-  /** The stripped resources it reads, or "<NestedStack>.Outputs.<id>" for a dropped nested Output. */
-  uses: string[]
-  /** Why an Output blocks instead of being dropped; absent for resources. */
-  reason?: string
-}
-
+/** What a strip removed. A strip that something blocks fails, naming what. */
 export interface StripReport {
   stripped: StrippedResource[]
-  /** Custom resources left in place because the person asked to keep them. */
-  kept: StrippedResource[]
   dropped: DroppedOutput[]
-  blockers: Blocker[]
 }
 
 export interface DeployParams extends AssemblyParams {
@@ -399,7 +385,7 @@ export interface DeployedStack {
 export interface DeployResult {
   stacks: DeployedStack[]
   /**
-   * Resources whose type the release doesn't create, and every custom
+   * Stack resources whose type the release doesn't create, and every custom
    * resource: listed even though CloudFormation reported success (rule 9).
    */
   notCreated: CheckedResource[]
@@ -419,8 +405,6 @@ export interface MethodInfo {
   name: MethodName
   /** Only the main process may call it: it takes a file path. */
   mainOnly: boolean
-  /** The app confirms with the person before calling it. */
-  destructive: boolean
 }
 
 export interface HelloResult {
@@ -429,7 +413,6 @@ export interface HelloResult {
   canManage: boolean
   /** The releases Slipwork has a catalog for, oldest first: ["1.0.1296", "1.0.1325"]. */
   catalogs: string[]
-  methods: MethodInfo[]
 }
 
 /** No params. */
@@ -442,7 +425,6 @@ export interface Methods {
   unsubscribe: { params: Topic; result: Empty }
   "instances.list": { params: Empty; result: InstanceStatus[] }
   "instances.start": { params: PortParams; result: InstanceStatus }
-  "instances.attach": { params: PortParams; result: InstanceStatus }
   "instances.stop": { params: InstanceParams; result: InstanceStatus }
   "instances.forget": { params: InstanceParams; result: Empty }
   "instances.logs": { params: LogsParams; result: LogsResult }
@@ -471,36 +453,33 @@ export interface Notifications {
 
 /**
  * Each method's flags. A Record over MethodName, so adding a method without
- * its flags fails the type-check. `call` isn't destructive as a whole: the app
- * judges each operation (Delete*, Remove*, Terminate*, Purge* need confirming).
+ * its flags fails the type-check.
  */
 export const methodFlags: Record<MethodName, Omit<MethodInfo, "name">> = {
-  "engine.hello": { mainOnly: false, destructive: false },
-  subscribe: { mainOnly: false, destructive: false },
-  unsubscribe: { mainOnly: false, destructive: false },
-  "instances.list": { mainOnly: false, destructive: false },
-  "instances.start": { mainOnly: false, destructive: false },
-  "instances.attach": { mainOnly: false, destructive: false },
-  "instances.stop": { mainOnly: false, destructive: true },
-  "instances.forget": { mainOnly: false, destructive: false },
-  "instances.logs": { mainOnly: false, destructive: false },
-  call: { mainOnly: false, destructive: false },
-  "services.list": { mainOnly: false, destructive: false },
-  "services.describe": { mainOnly: false, destructive: false },
-  "shapes.get": { mainOnly: false, destructive: false },
-  "resourceTypes.list": { mainOnly: false, destructive: false },
-  "s3.upload": { mainOnly: true, destructive: false },
-  "s3.download": { mainOnly: true, destructive: false },
-  "s3.read": { mainOnly: false, destructive: false },
-  "s3.putText": { mainOnly: false, destructive: false },
-  "s3.presign": { mainOnly: false, destructive: false },
-  "assembly.check": { mainOnly: true, destructive: false },
-  "assembly.strip": { mainOnly: true, destructive: false },
-  // Updating an existing stack is confirmed through confirmUpdate (rule 8).
-  "assembly.deploy": { mainOnly: true, destructive: false },
+  "engine.hello": { mainOnly: false },
+  subscribe: { mainOnly: false },
+  unsubscribe: { mainOnly: false },
+  "instances.list": { mainOnly: false },
+  "instances.start": { mainOnly: false },
+  "instances.stop": { mainOnly: false },
+  "instances.forget": { mainOnly: false },
+  "instances.logs": { mainOnly: false },
+  call: { mainOnly: false },
+  "services.list": { mainOnly: false },
+  "services.describe": { mainOnly: false },
+  "shapes.get": { mainOnly: false },
+  "resourceTypes.list": { mainOnly: false },
+  "s3.upload": { mainOnly: true },
+  "s3.download": { mainOnly: true },
+  "s3.read": { mainOnly: false },
+  "s3.putText": { mainOnly: false },
+  "s3.presign": { mainOnly: false },
+  "assembly.check": { mainOnly: true },
+  "assembly.strip": { mainOnly: true },
+  "assembly.deploy": { mainOnly: true },
 }
 
-/** Every method with its flags, as engine.hello lists them. */
+/** Every method with its flags, for the desktop app's checks on what the renderer calls. */
 export function methodInfos(): MethodInfo[] {
   const names = Object.keys(methodFlags) as MethodName[]
   return names.map((name) => ({ name, ...methodFlags[name] }))

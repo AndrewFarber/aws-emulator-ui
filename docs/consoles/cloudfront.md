@@ -1,19 +1,21 @@
 # CloudFront console (`cloudfront`)
 
 Status: done (iteration 2)
-Release: 1.0.1296 · Category: Networking & Content Delivery · Custom console: Distributions
-(`/cloudfront/distributions`: ID, domain name, origins, status, state, comment; create with one
-S3 or custom origin, delete) and a distribution's page (`/cloudfront/distributions/$distribution`:
-details, enable or disable, web ACL, origins, cache behaviors with the default behavior's
-functions, invalidations, curl commands to try it); Functions (`/cloudfront/functions`: name,
-runtime, stages, status, last modified; create, delete) and a function's page
-(`/cloudfront/functions/$name`: details, both stages, Test and Code tabs, publish, delete)
+Release: 1.0.1325 (researched and probed on 1.0.1296) · Category: Networking & Content Delivery ·
+Custom console: Distributions (`/cloudfront/distributions`: ID, domain name, origins, status,
+state, comment; create with one S3 or custom origin, delete) and a distribution's page
+(`/cloudfront/distributions/$distribution`: details with copy buttons, enable or disable, web
+ACL, origins, cache behaviors with the default behavior's functions, a path to try with the
+behavior serving it and curl lines, invalidations with Invalidate everything, the configuration
+as JSON); Functions (`/cloudfront/functions`: name, runtime, stages, status, last modified;
+create, delete) and a function's page (`/cloudfront/functions/$name`: details, both stages, the
+distributions that use it, Test and Code tabs, publish, delete)
 
 ## Research
 
 ### Model
 
-167 operations, 158 implemented (digest.ts, release 1.0.1296, restXml, API 2020-05-31). The
+167 operations, 158 implemented (digest.ts, release 1.0.1325, restXml, API 2020-05-31). The
 model binds no model resources. Not implemented: `AssociateAlias`, `DeleteAnycastIpList`,
 `ListConflictingAliases`, `ListDistributionsByAnycastIpListId`, `UpdateDomainAssociation`,
 `DeleteStreamingDistribution`, `UpdateStreamingDistribution`, `GetStreamingDistributionConfig`,
@@ -59,7 +61,7 @@ Resource types: all 16 the release recognises are created: `Distribution`, `Func
 `AWS::CloudFront::ContinuousDeploymentPolicy`, `AWS::CloudFront::DistributionTenant`,
 `AWS::CloudFront::AnycastIpList`, `AWS::CloudFront::StreamingDistribution`.
 
-### Current console
+### Console before iteration 2
 
 Two pages and their detail pages, 11 files in `features/cloudfront/` and the function half of
 `features/cloudfront-functions/` (that folder also holds the KeyValueStore pages, listed under
@@ -651,7 +653,8 @@ Built 2026-12-19, layout A.
 - `try-it-section.tsx`: a path to try, the behavior and origin serving it, curl lines with copy.
   `config-json.tsx`: the configuration as JSON. `invalidations-section.tsx`: Invalidate
   everything. `distribution-page.tsx`: copy the ID, ARN and domain.
-  `cloudfront-functions/function-page.tsx`: Used by. The old `-k` curl example is gone.
+  `cloudfront-functions/function-page.tsx`: Used by. The fixed `-k` curl examples are gone: a
+  curl line trusts the instance's CA, and falls back to `-k` only when the CA file isn't known.
 - Tests: `test/cloudfront-paths.test.ts`. Smoke: try a path, invalidate everything, read the
   JSON; a function's Used by.
 

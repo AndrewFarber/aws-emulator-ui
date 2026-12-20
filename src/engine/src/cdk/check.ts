@@ -1,4 +1,4 @@
-// Lists what an assembly needs from a release: every resource in its stack
+// Lists what an assembly needs from a release: every stack resource in its
 // templates, nested stacks included, with whether the release creates its
 // resource type.
 
@@ -7,17 +7,15 @@ import { relative, sep } from "node:path"
 
 import { EngineError } from "../errors.ts"
 import type { CheckedResource, ResourceTypeCoverage } from "../protocol.ts"
-import { findTemplates, parseJson } from "./strip.ts"
+import { findTemplates, isCustomType, parseJson } from "./strip.ts"
 
 /** The resource type every custom resource is (docs/ontology.md). */
 export const customResourceType = "AWS::CloudFormation::CustomResource"
 
-const customType = /^(Custom::.+|AWS::CloudFormation::CustomResource)$/
-
 /**
- * Every resource in the assembly's templates. A Custom:: type is looked up as
- * the custom resource type. Resources come not created first, then those with
- * no catalog, then created; within each, by template and logical ID.
+ * Every stack resource in the assembly's templates. A Custom:: type is looked
+ * up as the custom resource type. They come not created first, then those
+ * with no coverage, then created; within each, by template and logical ID.
  */
 export function checkAssembly(
   assembly: string,
@@ -34,7 +32,7 @@ export function checkAssembly(
     for (const [logicalId, raw] of Object.entries(parsed.Resources ?? {})) {
       const resource = (raw ?? {}) as { Type?: string; Metadata?: Record<string, unknown> }
       const type = resource.Type ?? ""
-      const lookup = customType.test(type) ? customResourceType : type
+      const lookup = isCustomType(type) ? customResourceType : type
       const coverage = coverageOf(lookup)
       const path = resource.Metadata?.["aws:cdk:path"]
       checked.push({

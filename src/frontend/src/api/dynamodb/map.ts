@@ -35,10 +35,6 @@ export type Table = {
   streamViewType?: string
   streamArn?: string
   deletionProtection: boolean
-  /** As DynamoDB reports them: AWS updates them about every six hours, this release never. */
-  itemCount: number
-  sizeBytes: number
-  created?: string
 }
 
 /** A key attribute's type, from the table's attribute definitions; a string when unlisted. */
@@ -105,9 +101,6 @@ export function table(description: Jsonified<DynamoDB.TableDescription>): Table 
       streamArn: description.LatestStreamArn ?? "",
     }),
     deletionProtection: description.DeletionProtectionEnabled ?? false,
-    itemCount: description.ItemCount ?? 0,
-    sizeBytes: description.TableSizeBytes ?? 0,
-    ...(description.CreationDateTime !== undefined && { created: description.CreationDateTime }),
   }
 }
 

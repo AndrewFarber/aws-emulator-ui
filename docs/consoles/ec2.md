@@ -2,7 +2,7 @@
 
 Status: done (iteration 2)
 Release: 1.0.1296 · Category: Compute · Custom console: VPCs (`/vpc/vpcs`), a VPC's page
-(`/vpc/vpcs/$vpc`: details, then tabs Subnets, Route tables, Internet gateways, Security
+(`/vpc/vpcs/$vpc`: details, then tabs Map, Subnets, Route tables, Internet gateways, Security
 groups), Security groups (`/vpc/security-groups`) and a security group's page
 (`/vpc/security-groups/$group`: inbound and outbound rules)
 
@@ -71,7 +71,7 @@ block), `EgressOnlyInternetGateway`, `VPCPeeringConnection`, `VPCEndpointService
 the multicast types. "Created" is the extractor's heuristic (a type the provisioner names), so
 the probe should check that a CDK VPC's NAT gateways and endpoints really appear.
 
-### Current console
+### Console before iteration 2
 
 What it does today (`src/frontend/src/features/vpc/`, `src/frontend/src/api/vpc/`, about 3,450
 lines):
@@ -597,7 +597,8 @@ Built 2026-12-19, layout A.
 - `features/vpc/network-map.ts`: the table that routes a subnet (its own, else the main one),
   its kind from the IPv4 default route (internet gateway: public; anything else: private; none:
   isolated), columns by zone. `map-section.tsx`: the Map tab.
-- `api/vpc`: `stackTag`, and `stack` on VPCs and subnets. `vpc-page.tsx`: Map first, Stack
+- `api/vpc`: `stackTag`, and `stack` on VPCs (subnets had one too, until it was dropped as
+  nothing showed it). `vpc-page.tsx`: Map first, Stack
   linked to CloudFormation, the VPC ID copied.
 - Tests: `test/vpc-network-map.test.ts`, the stack tag in `test/vpc-map.test.ts`. Smoke: the map
   empty at first, then the subnet public through the main table's route to the gateway.

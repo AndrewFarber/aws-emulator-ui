@@ -39,7 +39,6 @@ export type UserPoolDetails = UserPool & {
   arn?: string
   signInWith: SignInWith
   passwordPolicy?: PasswordPolicy
-  estimatedUsers?: number
 }
 
 /** What creating a user pool asks for. */
@@ -55,7 +54,6 @@ export type PoolUser = {
   status: string
   enabled: boolean
   email?: string
-  created?: string
   attributes: UserAttribute[]
 }
 
@@ -77,7 +75,6 @@ export type NewPoolUser = {
 export type PoolGroup = {
   name: string
   description?: string
-  precedence?: number
   created?: string
 }
 
@@ -98,7 +95,6 @@ export type SignInTokens = {
   idToken: string
   accessToken: string
   refreshToken?: string
-  expiresIn?: number
 }
 
 /**

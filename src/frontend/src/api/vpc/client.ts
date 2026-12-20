@@ -40,8 +40,6 @@ export type VpcSubnet = {
   availableIps: number
   /** Whether network interfaces launched in it get a public IPv4 address. */
   mapPublicIp: boolean
-  /** The CloudFormation stack that made it (its aws:cloudformation:stack-name tag). */
-  stack?: string
 }
 
 /** One route: where traffic for a destination goes next. */
@@ -73,11 +71,10 @@ export type VpcRouteTable = {
   routes: VpcRoute[]
 }
 
-/** An internet gateway and the VPCs it's attached to. */
+/** An internet gateway attached to a VPC. */
 export type VpcInternetGateway = {
   id: string
   name: string
-  attachedVpcs: string[]
 }
 
 /** A security group, with how many inbound and outbound rules it has. */

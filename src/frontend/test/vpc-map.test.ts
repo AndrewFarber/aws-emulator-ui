@@ -181,7 +181,7 @@ test("a route table is the main one when one of its associations says so", () =>
   })
 })
 
-test("an internet gateway lists the VPCs it's attached to", () => {
+test("an internet gateway keeps its ID and Name tag", () => {
   const gateway: Jsonified<EC2.InternetGateway> = {
     InternetGatewayId: "igw-0123456789abcdef0",
     Attachments: [{ VpcId: "vpc-0a1b2c3d4e5f60718", State: "attached" }],
@@ -190,9 +190,8 @@ test("an internet gateway lists the VPCs it's attached to", () => {
   assert.deepEqual(toVpcInternetGateway(gateway), {
     id: "igw-0123456789abcdef0",
     name: "main-igw",
-    attachedVpcs: ["vpc-0a1b2c3d4e5f60718"],
   })
-  assert.deepEqual(toVpcInternetGateway({}), { id: "", name: "", attachedVpcs: [] })
+  assert.deepEqual(toVpcInternetGateway({}), { id: "", name: "" })
 })
 
 test("each CIDR block, group and prefix list of a permission is one rule", () => {
@@ -273,13 +272,14 @@ test("a rule missing its members takes every port and has no peer", () => {
   })
 })
 
-test("the stack a VPC or subnet came from, from CloudFormation's tag", () => {
+test("the stack a VPC came from, from CloudFormation's tag", () => {
   const tags = [
     { Key: "Name", Value: "AppStack/Vpc/PublicSubnet1" },
     { Key: "aws:cloudformation:stack-name", Value: "AppStack" },
   ]
   assert.equal(stackTag(tags), "AppStack")
   assert.equal(stackTag([{ Key: "Name", Value: "plain" }]), undefined)
-  assert.equal(toVpcSubnet({ SubnetId: "subnet-1", Tags: tags }).stack, "AppStack")
-  assert.equal("stack" in toVpcSubnet({ SubnetId: "subnet-2" }), false)
+  const dns = { dnsHostnames: false, dnsSupport: true }
+  assert.equal(toVpc({ VpcId: "vpc-1", Tags: tags }, dns).stack, "AppStack")
+  assert.equal("stack" in toVpc({ VpcId: "vpc-2" }, dns), false)
 })

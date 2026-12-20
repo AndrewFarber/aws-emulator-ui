@@ -1,6 +1,5 @@
 import { CheckIcon, XIcon } from "lucide-react"
 import { useState } from "react"
-import { parseHeaders } from "@/api/apigateway-rest/requests"
 import type { Listener } from "@/api/elb/map"
 import { useRules, useTargetGroups } from "@/api/elb/queries"
 import { inPriorityOrder, routeRequest } from "@/api/elb/routing"
@@ -16,6 +15,7 @@ import {
 } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
+import { parseHeaders } from "@/lib/headers"
 import { ActionLabel } from "./action-label"
 
 const methods = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]

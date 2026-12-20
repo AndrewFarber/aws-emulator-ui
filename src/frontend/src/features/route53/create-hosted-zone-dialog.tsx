@@ -18,8 +18,8 @@ import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
 
 /**
- * Creates a public hosted zone. Private zones aren't offered: Route 53 needs
- * a VPC for one, and the instance has no VPCs to name.
+ * Creates a public hosted zone. Private zones, which Route 53 associates
+ * with a VPC, aren't offered here yet; the generic console creates them.
  */
 export function CreateHostedZoneDialog({
   instance,
@@ -34,6 +34,7 @@ export function CreateHostedZoneDialog({
   const create = useCreateHostedZone(instance)
 
   function onOpenChange(next: boolean) {
+    if (!next && create.isPending) return
     setOpen(next)
     if (!next) {
       setName("")
@@ -67,8 +68,8 @@ export function CreateHostedZoneDialog({
           <DialogHeader>
             <DialogTitle>Create hosted zone</DialogTitle>
             <DialogDescription>
-              A public zone, in {instance} only; nothing reaches real AWS. A private zone needs a
-              VPC, which this instance doesn't have.
+              A public zone, in {instance} only; nothing reaches real AWS. A private zone, for a
+              VPC, can be created from the generic console.
             </DialogDescription>
           </DialogHeader>
           <Field>

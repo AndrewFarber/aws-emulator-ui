@@ -71,7 +71,7 @@ pool types are created. Not created: `UserPoolUserToGroupAttachment` (so a stack
 memberships silently don't exist), `UserPoolRiskConfigurationAttachment`,
 `UserPoolUICustomizationAttachment`, `ManagedLoginBranding` and `LogDeliveryConfiguration`.
 
-### Current console
+### Console before iteration 2
 
 Two pages, from `src/frontend/src/features/cognito/` and `src/frontend/src/api/cognito/`:
 
@@ -710,7 +710,7 @@ Layout A, Claude's call (delegated by Andrew, 2026-12-19). No new term;
 Built 2026-12-19, layout A.
 
 - `features/cognito/cognito-data.ts`: ListUsers filters (a prefix for email and username, a
-  whole value for status and sub) and the issuer, JWKS and OpenID configuration URLs.
+  whole value for status and sub) and the issuer and JWKS URLs.
 - `api/cognito`: AdminCreateUser with attributes and a verified email, then a permanent password
   and groups; ListUsers with a filter; AdminConfirmSignUp; AdminUserGlobalSignOut.
 - `create-user-dialog.tsx`: email verified, a password permanent or temporary, other attributes,

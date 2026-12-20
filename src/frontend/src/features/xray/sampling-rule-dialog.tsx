@@ -3,7 +3,6 @@ import { useState } from "react"
 
 import type { Pair, XRaySamplingRule } from "@/api/xray/client"
 import { useCreateSamplingRule, useUpdateSamplingRule, useXRayTags } from "@/api/xray/queries"
-// Follow-up: share S3's pairs editor from components/ rather than importing it from S3.
 import { PairsEditor } from "@/components/pairs-editor"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"

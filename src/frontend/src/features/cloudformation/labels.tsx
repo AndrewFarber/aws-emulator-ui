@@ -3,13 +3,13 @@ import { Badge } from "@/components/ui/badge"
 import { NotCreatedBadge } from "@/features/catalog/coverage"
 
 /** Whether a status means something went wrong: a failure, or a rollback after one. */
-export function isFailedStatus(status: string): boolean {
+export function isFailedOrRolledBack(status: string): boolean {
   return status.endsWith("_FAILED") || status.includes("ROLLBACK")
 }
 
 /** A stack, resource or change set status, coloured by how it went. */
 export function StackStatusBadge({ status }: { status: string }) {
-  if (isFailedStatus(status)) {
+  if (isFailedOrRolledBack(status)) {
     return <Badge variant="destructive">{status}</Badge>
   }
   if (status.endsWith("_IN_PROGRESS")) {
@@ -52,5 +52,7 @@ export function ResourceTypeCoverageBadge({
 
 /** Whether a stack says it settled successfully: CREATE_COMPLETE, UPDATE_COMPLETE and the like. */
 export function claimsSuccess(status: string): boolean {
-  return status.endsWith("_COMPLETE") && !isFailedStatus(status) && status !== "DELETE_COMPLETE"
+  return (
+    status.endsWith("_COMPLETE") && !isFailedOrRolledBack(status) && status !== "DELETE_COMPLETE"
+  )
 }

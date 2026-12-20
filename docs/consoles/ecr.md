@@ -3,8 +3,10 @@
 Status: done (iteration 2)
 Release: 1.0.1296 · Category: Containers · Custom console: Repositories (`/ecr`: name, URI,
 tag mutability, scan on push, created; create, delete) and a repository's page
-(`/ecr/$repository`: details, images with a test-image push and delete, Docker push commands,
-the lifecycle policy as JSON with a preview, the repository policy as JSON)
+(`/ecr/$repository`: details, then tabs: Images (filter, references to copy, the manifest, add
+and remove tags, delete one, several or every untagged image, a test-image push, Docker push
+commands), Settings (tag mutability with exclusions, scan on push, encryption, tags), Lifecycle
+policy (JSON, its rules in words, a preview) and Permissions (the repository policy as JSON))
 
 ## Research
 
@@ -55,7 +57,7 @@ are not created either.
 
 Every operation is implemented, so coverage rules nothing out; the probe decides what behaves.
 
-### Current console
+### Console before iteration 2
 
 Two pages, from `src/frontend/src/features/ecr/` and `src/frontend/src/api/ecr/`:
 

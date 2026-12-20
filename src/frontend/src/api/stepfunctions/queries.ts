@@ -1,7 +1,7 @@
 // Step Functions: TanStack Query hooks for its console, and their query keys.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import type { Pair } from "../../components/pairs"
+import type { Pair } from "@/components/pairs"
 import { iam } from "../iam/client"
 import { type NewStateMachine, stepFunctions } from "./client"
 import { executionEnded } from "./map"

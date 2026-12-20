@@ -122,7 +122,6 @@ export type Shard = {
   /** Its hash key range, as decimal text. */
   startingHashKey: string
   endingHashKey: string
-  startingSequence: string
   /** Set once the shard is closed (split or merged): it takes no more records. */
   endingSequence?: string
 }

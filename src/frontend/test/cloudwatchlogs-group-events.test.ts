@@ -60,3 +60,14 @@ test("Insights results become columns and rows; @ptr is kept apart", () => {
   assert.deepEqual(table.rows[1], { "@timestamp": "2026-12-19 11:00:01.000", level: "INFO" })
   assert.deepEqual(table.pointers, ["ptr-1", "ptr-2"])
 })
+
+test("a row without @ptr keeps the next rows' pointers on their own rows", () => {
+  const table = queryTable([
+    [{ field: "count", value: "3" }],
+    [
+      { field: "count", value: "4" },
+      { field: "@ptr", value: "ptr-2" },
+    ],
+  ])
+  assert.deepEqual(table.pointers, ["", "ptr-2"])
+})

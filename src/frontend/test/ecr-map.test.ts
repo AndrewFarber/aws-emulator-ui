@@ -80,17 +80,14 @@ test("an untagged, unscanned image", () => {
   })
 })
 
-test("a lifecycle policy keeps its text and when ECR last ran it", () => {
+test("a lifecycle policy keeps its text", () => {
   const output: Jsonified<ECR.GetLifecyclePolicyResponse> = {
     repositoryName: "web",
     lifecyclePolicyText: '{"rules":[]}',
     lastEvaluatedAt: "2026-12-03T00:00:00.000Z",
   }
-  assert.deepEqual(lifecyclePolicy(output), {
-    text: '{"rules":[]}',
-    lastEvaluated: "2026-12-03T00:00:00.000Z",
-  })
-  assert.deepEqual(lifecyclePolicy({}), { text: "", lastEvaluated: undefined })
+  assert.deepEqual(lifecyclePolicy(output), { text: '{"rules":[]}' })
+  assert.deepEqual(lifecyclePolicy({}), { text: "" })
 })
 
 test("a preview result names the image, its action and the rule that applied", () => {
@@ -117,7 +114,7 @@ test("a preview result names the image, its action and the rule that applied", (
   })
 })
 
-test("a preview has its status, policy and expiring count, with every page's results", () => {
+test("a preview has its status and expiring count, with every page's results", () => {
   const output: Jsonified<ECR.GetLifecyclePolicyPreviewResponse> = {
     status: "COMPLETE",
     lifecyclePolicyText: '{"rules":[]}',
@@ -126,13 +123,11 @@ test("a preview has its status, policy and expiring count, with every page's res
   const results = [previewResult({ imageDigest: digest })]
   assert.deepEqual(lifecyclePreview(output, results), {
     status: "COMPLETE",
-    policyText: '{"rules":[]}',
     expiringCount: 2,
     results,
   })
   assert.deepEqual(lifecyclePreview({}, []), {
     status: "",
-    policyText: "",
     expiringCount: 0,
     results: [],
   })

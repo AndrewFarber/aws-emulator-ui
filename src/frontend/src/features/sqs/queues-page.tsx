@@ -3,6 +3,7 @@ import { EraserIcon, InboxIcon, RefreshCwIcon } from "lucide-react"
 import { useState } from "react"
 
 import type { Queue, QueueDetails, QueueSettings } from "@/api/sqs/client"
+import { fifoSuffix } from "@/api/sqs/map"
 import {
   useDeleteQueue,
   usePurgeQueue,
@@ -32,9 +33,6 @@ import {
 import { errorMessage } from "@/lib/format"
 import { CreateQueueDialog } from "./create-queue-dialog"
 import { countsPollLimit, deadLetterSources, filterQueues, pollsCounts } from "./queue-list"
-
-/** The suffix SQS requires on a FIFO queue's name. */
-const fifoSuffix = ".fifo"
 
 export function QueuesPage() {
   const instance = useHealthyInstance()

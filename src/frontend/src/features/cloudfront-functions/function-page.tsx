@@ -38,7 +38,13 @@ export function CloudFrontFunctionPage() {
 
   return (
     <section className="flex flex-col gap-4" aria-labelledby="cf-function-title">
-      <PageBreadcrumb crumbs={[{ label: "CloudFront", onOpen: openList }, { label: name }]} />
+      <PageBreadcrumb
+        crumbs={[
+          { label: "CloudFront" },
+          { label: "Functions", onOpen: openList },
+          { label: name },
+        ]}
+      />
       {instance ? (
         <FunctionView instance={instance} name={name} onDeleted={openList} />
       ) : (

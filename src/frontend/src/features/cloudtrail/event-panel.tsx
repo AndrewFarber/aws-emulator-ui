@@ -2,6 +2,7 @@ import { useNavigate } from "@tanstack/react-router"
 import { ExternalLinkIcon, SearchIcon, XIcon } from "lucide-react"
 
 import type { CloudTrailEvent, CloudTrailLookupKey } from "@/api/cloudtrail/client"
+import { eventLinks, lookupValues, prettyJson } from "@/api/cloudtrail/events"
 import { useCloudTrailEvent } from "@/api/cloudtrail/queries"
 import { CopyButton } from "@/components/copy-button"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -10,7 +11,6 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { resourcePages } from "@/features/cloudformation/resource-pages"
 import { errorMessage } from "@/lib/format"
-import { eventLinks, lookupValues, prettyJson } from "./events"
 import { formatEventTime, yesNo } from "./labels"
 
 /**

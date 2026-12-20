@@ -14,6 +14,7 @@ const wafKeys = {
   all: (instance: string) => ["waf", instance] as const,
   webAcls: (instance: string, scope: WafScope) => ["waf", instance, "acls", scope] as const,
   webAcl: (instance: string, id: string) => ["waf", instance, "acl", id] as const,
+  webAclJson: (instance: string, id: string) => ["waf", instance, "json", id] as const,
   associations: (instance: string, arn: string) =>
     ["waf", instance, "acl", "associations", arn] as const,
   samples: (instance: string, arn: string, metricName: string) =>
@@ -81,7 +82,7 @@ export function useMoveWafRule(instance: string, ref: WafWebAclRef) {
 /** The whole web ACL as JSON, read when asked for. */
 export function useWafWebAclJson(instance: string, ref: WafWebAclRef, enabled: boolean) {
   return useQuery({
-    queryKey: ["waf", instance, "json", ref.id],
+    queryKey: wafKeys.webAclJson(instance, ref.id),
     queryFn: () => waf.webAclJson(instance, ref),
     enabled,
   })

@@ -8,9 +8,12 @@
 }:
 
 let
-  version = "0.1.0";
+  desktopPackage = lib.importJSON ../src/desktop/package.json;
 
-  pinned = (lib.importJSON ../src/desktop/package.json).devDependencies.electron;
+  # The app's version, as Electron reports it (app.getVersion()): one source, package.json.
+  inherit (desktopPackage) version;
+
+  pinned = desktopPackage.devDependencies.electron;
 
   # A package's npm dependencies, each fetched from its lockfile's resolved URL and
   # checked against its integrity hash, so a lockfile change needs no other edit.

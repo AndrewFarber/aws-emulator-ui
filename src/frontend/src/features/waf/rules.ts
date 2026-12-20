@@ -3,12 +3,10 @@
 
 import { type WafRule, wafVisibility } from "@/api/waf/client"
 import { errorMessage } from "@/lib/format"
+import { ruleActions } from "./rule-order"
 
 /** The rule kinds the form offers; json takes any rule WAF accepts. */
 export type RuleKind = "ipSet" | "rate" | "geo" | "string" | "managed" | "json"
-
-/** The actions a rule of the form can take on a request it matches. */
-export const ruleActions = ["Allow", "Block", "Count"] as const
 
 export type RuleAction = (typeof ruleActions)[number]
 
@@ -91,17 +89,6 @@ function fromBase64(encoded: string): string {
 export function ipSetNameFromArn(arn: string): string {
   const parts = arn.split("/")
   return parts.length >= 3 ? parts[parts.length - 2] : arn
-}
-
-/** What a rule does with a request it matches, in words. */
-export function actionLabel(rule: RuleJson): string {
-  const action = asObject(rule.Action)
-  const actionName = Object.keys(action)[0]
-  if (actionName) return actionName
-  const override = asObject(rule.OverrideAction)
-  if ("Count" in override) return "Count (override)"
-  if ("None" in override) return "Rule group's own"
-  return "—"
 }
 
 /** The part of a request a statement's FieldToMatch names, in words. */

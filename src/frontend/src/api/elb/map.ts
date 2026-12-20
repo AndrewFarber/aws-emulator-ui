@@ -17,7 +17,6 @@ export type LoadBalancer = {
   dnsName: string
   vpc?: string
   zones: string[]
-  created?: string
 }
 
 export function loadBalancer(l: Jsonified<ELB.LoadBalancer>): LoadBalancer {
@@ -30,7 +29,6 @@ export function loadBalancer(l: Jsonified<ELB.LoadBalancer>): LoadBalancer {
     dnsName: l.DNSName ?? "",
     ...(l.VpcId && { vpc: l.VpcId }),
     zones: (l.AvailabilityZones ?? []).map((z) => z.ZoneName ?? ""),
-    ...(l.CreatedTime !== undefined && { created: l.CreatedTime }),
   }
 }
 
@@ -38,7 +36,7 @@ export function loadBalancer(l: Jsonified<ELB.LoadBalancer>): LoadBalancer {
 export type Action =
   | { kind: "forward"; groups: { arn: string; weight?: number }[] }
   | { kind: "redirect"; status: string; to: string }
-  | { kind: "fixed-response"; status: string; contentType?: string; body?: string }
+  | { kind: "fixed-response"; status: string; body?: string }
   | { kind: "other"; type: string }
 
 export function action(a: Jsonified<ELB.Action>): Action {
@@ -63,7 +61,6 @@ export function action(a: Jsonified<ELB.Action>): Action {
     return {
       kind: "fixed-response",
       status: f?.StatusCode ?? "",
-      ...(f?.ContentType && { contentType: f.ContentType }),
       ...(f?.MessageBody && { body: f.MessageBody }),
     }
   }
@@ -105,8 +102,7 @@ export type TargetGroup = {
   targetType: string
   protocol?: string
   port?: number
-  vpc?: string
-  healthCheck: { enabled: boolean; path?: string; matcher?: string; interval?: number }
+  healthCheck: { enabled: boolean; path?: string; matcher?: string }
   loadBalancers: string[]
 }
 
@@ -117,12 +113,10 @@ export function targetGroup(g: Jsonified<ELB.TargetGroup>): TargetGroup {
     targetType: g.TargetType ?? "instance",
     ...(g.Protocol && { protocol: g.Protocol }),
     ...(g.Port !== undefined && { port: g.Port }),
-    ...(g.VpcId && { vpc: g.VpcId }),
     healthCheck: {
       enabled: g.HealthCheckEnabled ?? true,
       ...(g.HealthCheckPath && { path: g.HealthCheckPath }),
       ...(g.Matcher?.HttpCode && { matcher: g.Matcher.HttpCode }),
-      ...(g.HealthCheckIntervalSeconds !== undefined && { interval: g.HealthCheckIntervalSeconds }),
     },
     loadBalancers: g.LoadBalancerArns ?? [],
   }

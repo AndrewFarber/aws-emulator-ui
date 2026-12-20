@@ -41,7 +41,6 @@ test("a state machine's logging, tracing and log groups come out of their config
     creationDate: "2026-12-19T15:41:26.880Z",
   })
   assert.equal(m.loggingLevel, "ALL")
-  assert.deepEqual(m.logGroups, ["arn:aws:logs:…:log-group:sfn:*"])
   assert.equal(m.tracing, true)
   const bare = {
     stateMachineArn: machineArn,

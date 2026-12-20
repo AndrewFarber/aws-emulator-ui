@@ -15,9 +15,14 @@ const statusLabels: Record<string, string> = {
 /** The statuses that end a certificate's life, or a name's validation, badly. */
 const badStatuses = ["EXPIRED", "VALIDATION_TIMED_OUT", "REVOKED", "FAILED"]
 
+/** A certificate's (or one name's validation) status in words. */
+export function statusLabel(status: string): string {
+  return statusLabels[status] ?? (status || "Unknown")
+}
+
 /** A certificate's (or one name's validation) status as a badge. */
 export function StatusBadge({ status }: { status: string }) {
-  const label = statusLabels[status] ?? (status || "Unknown")
+  const label = statusLabel(status)
   if (status === "ISSUED" || status === "SUCCESS") {
     return <Badge>{label}</Badge>
   }

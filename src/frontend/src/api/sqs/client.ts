@@ -69,7 +69,6 @@ export type Message = {
   /** What deleting or changing the visibility of this receipt takes. */
   receiptHandle: string
   attributes: Record<string, string>
-  messageAttributes: Record<string, string>
 }
 
 /** One message attribute: its name, its data type (String, Number, Binary, …) and its value. */

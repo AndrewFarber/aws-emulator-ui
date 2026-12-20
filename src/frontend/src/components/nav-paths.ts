@@ -6,14 +6,20 @@ export function isUnder(pathname: string, path: string): boolean {
   return pathname === path || pathname.startsWith(`${path}/`)
 }
 
+/** The route of a service's operations and the call panel, for navigate's `to` (with params). */
+export const operationsRoute = "/catalog/$service"
+
+/** The route of a service's generic console, built from its model alone. */
+export const consoleRoute = "/catalog/$service/console"
+
 /** The catalog route of one service: its operations and the call panel. */
 export function operationsPath(service: string): string {
-  return `/catalog/${service}`
+  return operationsRoute.replace("$service", service)
 }
 
-/** The generic console of one service, built from its model alone. */
+/** The generic console of one service. */
 export function consolePath(service: string): string {
-  return `/catalog/${service}/console`
+  return consoleRoute.replace("$service", service)
 }
 
 /** Whether pathname is one of a service's catalog pages: its operations or its generic console. */

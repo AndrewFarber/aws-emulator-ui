@@ -2,10 +2,12 @@
 
 Status: done (iteration 2)
 Release: 1.0.1296 · Category: Management & Governance · Custom console: Log groups
-(`/cloudwatchlogs`: filtered by a name prefix; create with a retention, delete) and a log group
-(`/cloudwatchlogs/$group`: ARN, created, stored, retention to change; Log streams with one
-stream's events followed every 3 s; Search across the group with a filter pattern and a relative
-time range; Write a log event)
+(`/cloudwatchlogs`: filtered by what their names contain; create with a retention, delete) and a
+log group (`/cloudwatchlogs/$group`: ARN, created, stored, retention to change; Write a log
+event; tabs Live (every stream followed at once, with a filter pattern), Log streams (one
+stream's events followed every 3 s), Search (a filter pattern and a relative time range),
+Insights (a query, the group's fields, results, a row's record) and Settings (deletion
+protection, tags, metric filters, a pattern tester))
 
 ## Research
 
@@ -71,7 +73,7 @@ Nothing a console wants is not implemented. "Implemented" says nothing about how
 Insights' query language, filter patterns, metric filters and subscription delivery go; that is
 the probe's job.
 
-### Current console
+### Console before iteration 2
 
 Two pages, from `src/frontend/src/features/cloudwatchlogs/` and
 `src/frontend/src/api/cloudwatchlogs/`:

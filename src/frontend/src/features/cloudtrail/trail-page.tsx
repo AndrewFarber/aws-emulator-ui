@@ -30,7 +30,13 @@ export function TrailPage() {
 
   return (
     <section className="flex flex-col gap-4" aria-labelledby="trail-title">
-      <PageBreadcrumb crumbs={[{ label: "CloudTrail", onOpen: openTrails }, { label: trail }]} />
+      <PageBreadcrumb
+        crumbs={[
+          { label: "CloudTrail" },
+          { label: "Trails", onOpen: openTrails },
+          { label: trail },
+        ]}
+      />
       {instance ? (
         <TrailView instance={instance} name={trail} onDeleted={openTrails} />
       ) : (

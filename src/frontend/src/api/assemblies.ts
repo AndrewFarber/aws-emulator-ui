@@ -2,16 +2,9 @@
 // its custom resources, and deploying it. Every path comes from a folder the
 // person chose in the system's dialog; the desktop app refuses any other.
 
-import type { Envelope, FolderChoice } from "./bridge"
-import { EngineError } from "./client"
+import type { FolderChoice } from "./bridge"
+import { unwrap } from "./client"
 import type { AssemblyCheck, DeploymentProgress, DeployResult, StripReport } from "./types"
-
-function unwrap<T>(envelope: Envelope<T>): T {
-  if (!envelope.ok) {
-    throw new EngineError(envelope.error)
-  }
-  return envelope.result
-}
 
 /** The error code for a deployment that would update stacks that already exist. */
 export const updateNeedsConfirmation = "UpdateNeedsConfirmation"

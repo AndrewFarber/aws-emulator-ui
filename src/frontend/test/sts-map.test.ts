@@ -32,7 +32,7 @@ test("the caller's identity is its account, ARN and user ID", () => {
   assert.deepEqual(toCallerIdentity({}), { account: "", arn: "", userId: "" })
 })
 
-test("an assumable role is its name, ARN, path, maximum session and readable trust policy", () => {
+test("an assumable role is its name, ARN, maximum session and readable trust policy", () => {
   const role: Jsonified<IAM.Role> = {
     RoleName: "orders-function",
     RoleId: "AROAEXAMPLE1234567890",
@@ -45,7 +45,6 @@ test("an assumable role is its name, ARN, path, maximum session and readable tru
   assert.deepEqual(toAssumableRole(role), {
     name: "orders-function",
     arn: "arn:aws:iam::000000000000:role/service/orders-function",
-    path: "/service/",
     maxSessionSeconds: 7200,
     trustPolicy: '{\n  "Version": "2012-10-17",\n  "Statement": []\n}',
   })
@@ -59,7 +58,6 @@ test("an assumable role is its name, ARN, path, maximum session and readable tru
   assert.deepEqual(toAssumableRole(missing), {
     name: "",
     arn: "",
-    path: "",
     maxSessionSeconds: undefined,
     trustPolicy: "",
   })
@@ -78,7 +76,7 @@ test("missing credentials are an error", () => {
   assert.throws(() => toTemporaryCredentials(undefined), /STS returned no credentials/)
 })
 
-test("an assumed role is its session's ARN and ID, with its credentials", () => {
+test("an assumed role is its session's ARN, with its credentials", () => {
   const output: Jsonified<STS.AssumeRoleResponse> = {
     Credentials: credentials,
     AssumedRoleUser: {
@@ -88,7 +86,6 @@ test("an assumed role is its session's ARN and ID, with its credentials", () => 
   }
   const assumed = toAssumedRole(output)
   assert.equal(assumed.arn, "arn:aws:sts::000000000000:assumed-role/orders-function/console")
-  assert.equal(assumed.assumedRoleId, "AROAEXAMPLE1234567890:console")
   assert.equal(assumed.credentials.accessKeyId, "ASIAEXAMPLE123456789")
   assert.equal(assumed.sourceIdentity, undefined)
   assert.equal(
@@ -97,8 +94,7 @@ test("an assumed role is its session's ARN and ID, with its credentials", () => 
   )
 })
 
-test("an assumed role without its user has empty names", () => {
+test("an assumed role without its user has an empty ARN", () => {
   const assumed = toAssumedRole({ Credentials: credentials })
   assert.equal(assumed.arn, "")
-  assert.equal(assumed.assumedRoleId, "")
 })

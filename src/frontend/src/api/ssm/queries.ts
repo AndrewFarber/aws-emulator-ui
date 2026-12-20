@@ -95,30 +95,38 @@ export function useReadPath(instance: string) {
   })
 }
 
-export function useCreateParameter(instance: string) {
+/**
+ * An SSM change; once it settles, the queries under invalidate refetch (all
+ * of SSM unless a narrower key is given).
+ */
+function useSsmMutation<I, O>(
+  instance: string,
+  mutationFn: (input: I) => Promise<O>,
+  invalidate: readonly unknown[] = ssmKeys.all(instance),
+) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (parameter: NewParameter) => ssm.createParameter(instance, parameter),
-    onSettled: () => qc.invalidateQueries({ queryKey: ssmKeys.all(instance) }),
+    mutationFn,
+    onSettled: () => qc.invalidateQueries({ queryKey: invalidate }),
   })
+}
+
+export function useCreateParameter(instance: string) {
+  return useSsmMutation(instance, (parameter: NewParameter) =>
+    ssm.createParameter(instance, parameter),
+  )
 }
 
 /** Writes a new version of a parameter; resolves to its version number. */
 export function useOverwriteParameter(instance: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (change: NewVersion) => ssm.overwriteParameter(instance, change),
-    onSettled: () => qc.invalidateQueries({ queryKey: ssmKeys.all(instance) }),
-  })
+  return useSsmMutation(instance, (change: NewVersion) => ssm.overwriteParameter(instance, change))
 }
 
 /** Writes an older version's value as a new version; resolves to the new version's number. */
 export function useRestoreVersion(instance: string, name: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (version: ParameterVersion) => ssm.restoreVersion(instance, name, version),
-    onSettled: () => qc.invalidateQueries({ queryKey: ssmKeys.all(instance) }),
-  })
+  return useSsmMutation(instance, (version: ParameterVersion) =>
+    ssm.restoreVersion(instance, name, version),
+  )
 }
 
 /**
@@ -127,9 +135,9 @@ export function useRestoreVersion(instance: string, name: string) {
  * name and error; the list refreshes either way.
  */
 export function usePasteParameters(instance: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: async (paste: {
+  return useSsmMutation(
+    instance,
+    async (paste: {
       parameters: Array<{ name: string; value: string }>
       type: NewParameter["type"]
       overwrite: boolean
@@ -149,8 +157,7 @@ export function usePasteParameters(instance: string) {
       }
       return failures
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: ssmKeys.all(instance) }),
-  })
+  )
 }
 
 /**
@@ -158,48 +165,48 @@ export function usePasteParameters(instance: string) {
  * own views close, and refetching them would only fail.
  */
 export function useDeleteParameter(instance: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (name: string) => ssm.deleteParameter(instance, name),
-    onSettled: () => qc.invalidateQueries({ queryKey: ssmKeys.parameters(instance) }),
-  })
+  return useSsmMutation(
+    instance,
+    (name: string) => ssm.deleteParameter(instance, name),
+    ssmKeys.parameters(instance),
+  )
 }
 
 /** Deletes many parameters, 10 a call; resolves to what was deleted and what wasn't. */
 export function useDeleteParameters(instance: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (names: string[]) => ssm.deleteParameters(instance, names),
-    onSettled: () => qc.invalidateQueries({ queryKey: ssmKeys.parameters(instance) }),
-  })
+  return useSsmMutation(
+    instance,
+    (names: string[]) => ssm.deleteParameters(instance, names),
+    ssmKeys.parameters(instance),
+  )
 }
 
 /** Puts a label on a version; resolves to the labels SSM refused. */
 export function useLabelVersion(instance: string, name: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (label: { version: number; labels: string[] }) =>
+  return useSsmMutation(
+    instance,
+    (label: { version: number; labels: string[] }) =>
       ssm.labelVersion(instance, name, label.version, label.labels),
-    onSettled: () => qc.invalidateQueries({ queryKey: ssmKeys.history(instance, name) }),
-  })
+    ssmKeys.history(instance, name),
+  )
 }
 
 /** Takes a label off a version. */
 export function useUnlabelVersion(instance: string, name: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (label: { version: number; label: string }) =>
+  return useSsmMutation(
+    instance,
+    (label: { version: number; label: string }) =>
       ssm.unlabelVersion(instance, name, label.version, [label.label]),
-    onSettled: () => qc.invalidateQueries({ queryKey: ssmKeys.history(instance, name) }),
-  })
+    ssmKeys.history(instance, name),
+  )
 }
 
 /** Saves a parameter's edited tags against the ones read. */
 export function useSaveParameterTags(instance: string, name: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (tags: { saved: ParameterTag[]; edited: ParameterTag[] }) =>
+  return useSsmMutation(
+    instance,
+    (tags: { saved: ParameterTag[]; edited: ParameterTag[] }) =>
       ssm.saveTags(instance, name, tags.saved, tags.edited),
-    onSettled: () => qc.invalidateQueries({ queryKey: ssmKeys.tags(instance, name) }),
-  })
+    ssmKeys.tags(instance, name),
+  )
 }

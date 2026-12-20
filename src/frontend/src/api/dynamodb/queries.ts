@@ -25,6 +25,8 @@ const dynamodbKeys = {
   ttl: (instance: string, name: string) => ["dynamodb", instance, "ttl", name] as const,
   pitr: (instance: string, name: string) => ["dynamodb", instance, "pitr", name] as const,
   tags: (instance: string, arn: string) => ["dynamodb", instance, "tags", arn] as const,
+  statement: (instance: string, run: { statement: string; id: number } | undefined) =>
+    ["dynamodb", instance, "statement", run?.id, run?.statement] as const,
 }
 
 /** How often a changing table (creating, updating, an index building) is read again. */
@@ -234,7 +236,7 @@ export function useSaveTableTags(instance: string, arn: string) {
 export function useStatement(instance: string, run: { statement: string; id: number } | undefined) {
   const qc = useQueryClient()
   return useInfiniteQuery({
-    queryKey: ["dynamodb", instance, "statement", run?.id, run?.statement] as const,
+    queryKey: dynamodbKeys.statement(instance, run),
     queryFn: async ({ pageParam }) => {
       const page = await dynamodb.executeStatement(instance, run?.statement ?? "", pageParam)
       // A statement can change items, so every search shown may be stale.

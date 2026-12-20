@@ -7,6 +7,7 @@ import { join } from "node:path"
 import { promisify } from "node:util"
 import { gunzip } from "node:zlib"
 
+import { sdkServiceFor } from "../calls/sdk-service.ts"
 import { EngineError } from "../errors.ts"
 import type {
   ResourceTypeList,
@@ -151,11 +152,13 @@ export class CatalogStore {
       (service) => service.service === id,
     )
     const notImplemented = new Set(coverage?.notImplemented)
+    // The protocol the engine calls the service with, of those its model offers.
+    const { protocolTrait } = sdkServiceFor(await this.document(release, id))
     return {
       catalog: release,
       service: model.id,
       name: model.name,
-      protocol: model.protocol,
+      protocol: protocolTrait.split("#")[1],
       apiVersion: model.apiVersion,
       docs: model.docs,
       operations: model.operations.map((operation) => ({

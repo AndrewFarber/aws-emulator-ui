@@ -13,7 +13,6 @@ import {
 import {
   curlCommand,
   fillPath,
-  parseHeaders,
   pathParameters,
   pathWithQuery,
   queryString,
@@ -29,6 +28,7 @@ import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
 import { errorMessage } from "@/lib/format"
+import { parseHeaders } from "@/lib/headers"
 import { functionArnOf, functionNameOf } from "../apigateway/invoke-permission"
 
 /**

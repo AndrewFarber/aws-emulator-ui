@@ -4,7 +4,8 @@ Status: done (iteration 2)
 Release: 1.0.1296 · Category: Networking & Content Delivery · Custom console: HTTP APIs
 (`/apigateway`: name, protocol, ID, endpoint, created; create an HTTP API with CORS origins and
 the `$default` stage; delete) and an API's page (`/apigateway/$api`: details, routes,
-integrations, stages, deployments and a curl command per route, all on one page)
+integrations with each Lambda function's permission and Allow, stages, deployments and a curl
+command per route, all on one page)
 
 ## Research
 
@@ -69,7 +70,7 @@ Resource types: all 15 `AWS::ApiGatewayV2::*` types are created: `Api`,
 `RoutingRule`, `Stage`, `VpcLink`. "Created" means CloudFormation names them in its
 provisioner, not that the stack resources behave as on AWS (ontology rule 3).
 
-### Current console
+### Console before iteration 2
 
 Two pages, from the first API Gateway pass (no notes were kept then):
 

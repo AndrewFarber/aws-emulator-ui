@@ -1,16 +1,11 @@
 // S3: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console works with.
 
-import {
-  batches,
-  copySource,
-  type ObjectStart,
-  type VersionRow,
-  versionRows,
-} from "@/features/s3/objects"
 import type { DownloadOutcome } from "../bridge"
 import { invoke, sdkCall, unwrap } from "../client"
 import type { S3 } from "../sdk"
+import type { ObjectStart } from "../types"
+import { batches, copySource, type VersionRow, versionRows } from "./objects"
 
 export type Bucket = { name: string; created: string }
 
@@ -33,7 +28,6 @@ export type ObjectDetails = {
   encryption?: string
   /** User metadata, without the `x-amz-meta-` prefix. */
   metadata: Record<string, string>
-  tagCount: number
 }
 
 export type Tag = { key: string; value: string }
@@ -145,7 +139,6 @@ export const s3 = {
       storageClass: output.StorageClass,
       encryption: output.ServerSideEncryption,
       metadata: output.Metadata ?? {},
-      tagCount: output.TagCount ?? 0,
     }
   },
 

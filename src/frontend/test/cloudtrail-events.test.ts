@@ -16,7 +16,7 @@ import {
   pageId,
   prettyJson,
   rangeProblem,
-} from "../src/features/cloudtrail/events.ts"
+} from "../src/api/cloudtrail/events.ts"
 
 /** An event with only what a test sets. */
 function event(part: Partial<CloudTrailEvent>): CloudTrailEvent {

@@ -66,7 +66,7 @@ export function SettingView({ instance, bucket, spec }: Where & { spec: SettingS
   )
 }
 
-/** The levels of the setting's operations, as the engine reports them. */
+/** Whether the release implements each of the setting's operations, as the engine reports it. */
 function Coverage({ instance, spec }: { instance: string; spec: SettingSpec }) {
   const description = useServiceDescription(instance, "s3")
   const operations = description.data?.operations ?? []

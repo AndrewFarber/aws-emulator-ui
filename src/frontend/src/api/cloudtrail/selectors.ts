@@ -2,7 +2,7 @@
 // advanced, as a form and back. Plain functions, no React, so `just test-web`
 // tests them under plain Node.
 
-import type { CloudTrail, Jsonified } from "@/api/sdk"
+import type { CloudTrail, Jsonified } from "../sdk"
 
 /** Which calls a basic event selector records: every call, reads only or writes only. */
 export type ReadWrite = "All" | "ReadOnly" | "WriteOnly"

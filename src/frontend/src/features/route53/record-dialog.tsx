@@ -90,6 +90,7 @@ export function RecordDialog({
 
   // Each opening starts from the record as it is now, which an earlier save may have changed.
   function onOpenChange(next: boolean) {
+    if (!next && upsert.isPending) return
     setOpen(next)
     if (next) {
       setName(shownName)

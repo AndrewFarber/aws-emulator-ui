@@ -20,7 +20,10 @@ import { LogStreams } from "./log-streams"
 import { RetentionSelect } from "./retention-select"
 import { WriteLogEventDialog } from "./write-log-event-dialog"
 
-/** One log group: its details and retention, its streams and their events, and a search. */
+/**
+ * One log group: its details and retention, then tabs to follow it live, read
+ * its streams, search it, query it with Insights, and change its settings.
+ */
 export function LogGroupPage() {
   const instance = useHealthyInstance()
   const { group } = useParams({ from: "/cloudwatchlogs/$group" })
@@ -76,7 +79,7 @@ function LogGroupView({ instance, group }: { instance: string; group: string }) 
       </div>
       <Details instance={instance} group={details.data} />
       <Tabs defaultValue="live">
-        <TabsList aria-label="Log group views">
+        <TabsList aria-label="Log group tabs">
           <TabsTrigger value="live">Live</TabsTrigger>
           <TabsTrigger value="streams">Log streams</TabsTrigger>
           <TabsTrigger value="search">Search</TabsTrigger>

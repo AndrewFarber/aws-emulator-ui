@@ -173,7 +173,7 @@ export function AddTargetDialog({
                 onValueChange={(value) => setArn(value)}
               />
               <FieldDescription>
-                Its permissions are up to you: EventBridge drops events the resource won&apos;t
+                Its permissions are up to you: EventBridge drops events the target won&apos;t
                 accept.
               </FieldDescription>
             </Field>

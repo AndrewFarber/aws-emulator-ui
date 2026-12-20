@@ -72,11 +72,10 @@ describe("documentation", () => {
 })
 
 describe("Smithy models", () => {
-  test("the service: its ID, name, protocol, version, docs and every operation", () => {
+  test("the service: its ID, name, version, docs and every operation", () => {
     const service = smithyFixture()
     assert.equal(service.id, "thingstore")
     assert.equal(service.name, "Example Thing Store")
-    assert.equal(service.protocol, "restJson1")
     assert.equal(service.apiVersion, "2024-01-01")
     assert.equal(service.docs, "Stores things.")
     // Including the resource's, its lifecycle ones too, sorted.
@@ -197,7 +196,7 @@ describe("extractor", () => {
     assert.equal(catalog.release, "9.9.9")
     assert.equal(catalog.source, "abc123")
     assert.deepEqual(catalog.services, [
-      // HasIssue has an open issue: under option C, it's still implemented.
+      // HasIssue's handler isn't a stub, so it's implemented.
       {
         service: "thing",
         name: "Thing",
@@ -335,7 +334,7 @@ describe("store", () => {
   function fixtureStore(): CatalogStore {
     const dir = tempDir()
     writeCatalog(extractFixture(), dir)
-    // An older release with an empty catalog, to choose between.
+    // A newer release with an empty catalog, to choose between.
     mkdirSync(join(dir, "9.9.10"))
     writeFileSync(
       join(dir, "9.9.10", "catalog.json"),
@@ -425,6 +424,7 @@ describe("store", () => {
 /** The services the app has a custom console for (src/frontend/src/features/service-views.ts). */
 const customConsoles = [
   "acm",
+  "apigateway",
   "apigatewayv2",
   "cloudformation",
   "cloudfront",
@@ -433,17 +433,24 @@ const customConsoles = [
   "cloudwatch",
   "cloudwatchlogs",
   "cognitoidentityprovider",
+  "dynamodb",
   "ec2",
   "ecr",
+  "ecs",
+  "eks",
+  "elasticloadbalancingv2",
   "eventbridge",
   "iam",
+  "kinesis",
   "kms",
   "lambda",
   "rds",
   "route53",
   "s3",
+  "scheduler",
   "secretsmanager",
   "sesv2",
+  "sfn",
   "sns",
   "sqs",
   "ssm",
@@ -481,6 +488,12 @@ describe("the shipped catalogs", () => {
     )
   })
 
+  test("a service's protocol is the one the engine calls it with", async () => {
+    // CloudWatch offers JSON 1.0, Query and CBOR; the engine speaks JSON 1.0.
+    assert.equal((await store.describeService(newest, "cloudwatch")).protocol, "awsJson1_0")
+    assert.equal((await store.describeService(newest, "s3")).protocol, "restXml")
+  })
+
   test("Lambda's model binds its resources", async () => {
     const lambda = await store.describeService(newest, "lambda")
     const capacity = lambda.resources.find((r) => r.name === "CapacityProviderResource")
@@ -495,7 +508,7 @@ describe("the shipped catalogs", () => {
     test(`${release}: every service the release ships, with the ones with custom consoles`, async () => {
       const services = (await store.listServices(release)).services.map((s) => s.service)
       assert.ok(services.length > 400, `only ${services.length} services`)
-      for (const id of [...customConsoles, "dynamodb"]) {
+      for (const id of customConsoles) {
         assert.ok(services.includes(id), id)
       }
     })

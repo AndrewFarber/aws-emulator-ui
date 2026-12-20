@@ -31,7 +31,7 @@ export function CloudFrontFunctionsPage() {
 
   return (
     <section className="flex flex-col gap-4" aria-labelledby="cf-functions-title">
-      <PageBreadcrumb crumbs={[{ label: "CloudFront" }]} />
+      <PageBreadcrumb crumbs={[{ label: "CloudFront" }, { label: "Functions" }]} />
       <div className="flex items-center justify-between gap-4">
         <h1 id="cf-functions-title" className="font-heading text-lg font-medium">
           CloudFront Functions

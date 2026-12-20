@@ -36,6 +36,7 @@ export function CreateTopicDialog({
   const create = useCreateTopic(instance)
 
   function onOpenChange(next: boolean) {
+    if (!next && create.isPending) return
     setOpen(next)
     if (!next) {
       setName("")

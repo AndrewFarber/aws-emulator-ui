@@ -96,7 +96,6 @@ test("a described certificate is in use when it names resources, with its valida
     serial: undefined,
     notBefore: undefined,
     created: "2026-12-17T10:00:00.000Z",
-    issued: undefined,
     imported: undefined,
     failureReason: undefined,
     renewalEligibility: "INELIGIBLE",

@@ -46,8 +46,6 @@ const trail: TrailDetails = {
   globalServiceEvents: true,
   logFileValidation: false,
   snsTopicName: "notify",
-  customEventSelectors: false,
-  insightSelectors: false,
   organization: false,
 }
 

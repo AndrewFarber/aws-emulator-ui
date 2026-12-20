@@ -3,9 +3,10 @@
 Status: done (iteration 2)
 Release: 1.0.1296 · Category: Database · Custom console: Databases (`/rds/databases`): every DB
 instance as a table, created from a dialog (PostgreSQL, MySQL or MariaDB) and deleted per row;
-one DB instance on its own page (`/rds/databases/$db`) with Overview (how to connect, details),
-Snapshots (take, restore to a new DB instance, delete) and Events (the last day); modify, stop or
-start, reboot and delete from its page
+one DB instance on its own page (`/rds/databases/$db`) with Overview (how to connect, with
+copy and the managed password filled in on request; details), Snapshots (take, restore to a
+new DB instance, delete), Logs (a log file's last 400 lines, followed) and Events (the last day);
+modify, stop or start, reboot and delete from its page
 
 ## Research
 
@@ -78,7 +79,7 @@ Resource types: the release's CloudFormation recognises 14 RDS types, and create
 database with one (from general knowledge, unverified), so on this release that secret holds
 the username and password but not the host, port or engine.
 
-### Current console
+### Console before iteration 2
 
 Two pages, from `src/frontend/src/features/rds/` and `src/frontend/src/api/rds/` (the left
 panel's one page is "Databases"):

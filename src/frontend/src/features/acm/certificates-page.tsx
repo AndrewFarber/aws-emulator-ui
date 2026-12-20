@@ -2,6 +2,7 @@ import { useNavigate } from "@tanstack/react-router"
 import { ShieldCheckIcon } from "lucide-react"
 import { useId, useState } from "react"
 
+import { acmStatuses } from "@/api/acm/client"
 import { useAcmCertificates, useDeleteAcmCertificate } from "@/api/acm/queries"
 import { ConfirmButton } from "@/components/confirm-button"
 import { ConfirmDelete } from "@/components/confirm-delete"
@@ -33,7 +34,7 @@ import {
 import { errorMessage, formatDate } from "@/lib/format"
 import { certificateMatches, isLeftover } from "./acm-data"
 import { ImportCertificateDialog } from "./import-certificate-dialog"
-import { StatusBadge, typeLabel, yesNo } from "./labels"
+import { StatusBadge, statusLabel, typeLabel, yesNo } from "./labels"
 import { RequestCertificateDialog } from "./request-certificate-dialog"
 
 /** Every certificate on the instance: requested, imported and private. */
@@ -62,17 +63,6 @@ export function CertificatesPage() {
     </section>
   )
 }
-
-/** The statuses the filter offers, as ACM names them. */
-const statuses = [
-  "PENDING_VALIDATION",
-  "ISSUED",
-  "INACTIVE",
-  "EXPIRED",
-  "VALIDATION_TIMED_OUT",
-  "REVOKED",
-  "FAILED",
-] as const
 
 function CertificateTable({
   instance,
@@ -159,9 +149,9 @@ function CertificateTable({
             <SelectItem value="any" label="Any status">
               Any status
             </SelectItem>
-            {statuses.map((s) => (
-              <SelectItem key={s} value={s} label={s}>
-                {s}
+            {acmStatuses.map((s) => (
+              <SelectItem key={s} value={s} label={statusLabel(s)}>
+                {statusLabel(s)}
               </SelectItem>
             ))}
           </SelectContent>

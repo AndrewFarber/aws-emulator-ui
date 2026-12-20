@@ -4,6 +4,7 @@
 // `just test-web` tests them under plain Node.
 
 import type { ParameterTag, ParameterType, ReadParameter } from "../../api/ssm/client.ts"
+import { shellQuote } from "../secretsmanager/references.ts"
 import { baseName } from "./paths.ts"
 
 /** How a value shows: formatted when it is a JSON object or array, else as written. */
@@ -28,11 +29,6 @@ export function resolveReference(name: string, type: ParameterType, version?: nu
   const kind = type === "SecureString" ? "ssm-secure" : "ssm"
   const pin = version === undefined ? "" : `:${version}`
   return `{{resolve:${kind}:${name}${pin}}}`
-}
-
-/** A word quoted for a POSIX shell: in single quotes, each ' written as '\''. */
-export function shellQuote(word: string): string {
-  return `'${word.replaceAll("'", `'\\''`)}'`
 }
 
 /** The AWS CLI command that reads a parameter from the instance; a SecureString decrypted. */

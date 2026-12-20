@@ -13,7 +13,6 @@ import {
   parsePasted,
   pasteFormat,
   resolveReference,
-  shellQuote,
   showValue,
   tagChanges,
   toEnvLines,
@@ -38,10 +37,6 @@ describe("copying", () => {
     assert.equal(resolveReference("/app/host", "String", 3), "{{resolve:ssm:/app/host:3}}")
     assert.equal(resolveReference("/app/pw", "SecureString", 1), "{{resolve:ssm-secure:/app/pw:1}}")
     assert.equal(resolveReference("/app/host", "StringList"), "{{resolve:ssm:/app/host}}")
-  })
-
-  test("a shell word is single-quoted, its quotes escaped", () => {
-    assert.equal(shellQuote("/app/it's"), `'/app/it'\\''s'`)
   })
 
   test("the CLI command reads from the instance, decrypting a SecureString", () => {

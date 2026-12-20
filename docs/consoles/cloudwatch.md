@@ -2,12 +2,13 @@
 
 Status: done (iteration 2)
 Release: 1.0.1296 · Category: Management & Governance · Custom console: Alarms
-(`/cloudwatch/alarms`: name, state, metric, condition, actions on or off; create a metric alarm
-on one metric with one SNS topic, delete) and an alarm's page (`/cloudwatch/alarms/$alarm`: state
+(`/cloudwatch/alarms`: name, state, metric, condition, actions on or off; counts and a filter by
+state, a name filter, alarms in ALARM first; create a metric alarm on one metric with one SNS
+topic, delete) and an alarm's page (`/cloudwatch/alarms/$alarm`: state
 and reason, details, actions with an on and off switch, its metric over the last hour with the
 threshold, history; set the state to ALARM or OK); Metrics (`/cloudwatch/metrics`: every metric
-filtered by namespace and name, one charted over 1, 6 or 24 hours with a statistic and a period;
-put one datapoint)
+filtered by namespace and by name or dimension, one charted over 1, 6 or 24 hours with a
+statistic and a period, with the alarms that watch it; put one datapoint)
 
 ## Research
 
@@ -77,7 +78,7 @@ release evaluates alarms on a schedule, honours `DatapointsToAlarm` and missing 
 metric math, `SEARCH` or Metrics Insights, evaluates composite alarms, or publishes metrics for
 other services or from embedded metric format logs; that is the probe's job.
 
-### Current console
+### Console before iteration 2
 
 Three pages, from `src/frontend/src/features/cloudwatch/` and `src/frontend/src/api/cloudwatch/`:
 

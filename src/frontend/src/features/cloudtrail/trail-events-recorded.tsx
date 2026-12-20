@@ -3,6 +3,16 @@ import { useState } from "react"
 
 import type { TrailDetails } from "@/api/cloudtrail/client"
 import { useEventSelectors, useInsightTypes, usePutEventSelectors } from "@/api/cloudtrail/queries"
+import {
+  type BasicSelector,
+  parseAdvancedSelectors,
+  type ReadWrite,
+  type RecordedEvents,
+  readWriteLabel,
+  type SelectorForm,
+  selectorFormOf,
+  toEventSelectors,
+} from "@/api/cloudtrail/selectors"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
@@ -29,16 +39,6 @@ import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
 import { insightLabel } from "./labels"
-import {
-  type BasicSelector,
-  parseAdvancedSelectors,
-  type ReadWrite,
-  type RecordedEvents,
-  readWriteLabel,
-  type SelectorForm,
-  selectorFormOf,
-  toEventSelectors,
-} from "./selectors"
 
 const readWriteChoices: ReadWrite[] = ["All", "ReadOnly", "WriteOnly"]
 

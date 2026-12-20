@@ -3,7 +3,7 @@
 Status: done (iteration 2)
 Release: 1.0.1296 · Category: Compute · Custom console: Functions (`/lambda`: list, create from
 inline Python or Node.js or an ECR image, delete) and a function's page (`/lambda/$fn`, with
-tabs Test, Configuration, Versions and aliases, Triggers)
+tabs Test, Logs, Configuration, Versions and aliases, Triggers)
 
 ## Research
 
@@ -71,7 +71,7 @@ console could add one by hand.
 Nothing a console wants is not implemented. One operation it might want, can't be called:
 `InvokeWithResponseStream`, since calls refuse streaming operations.
 
-### Current console
+### Console before iteration 2
 
 Two pages and their dialogs, from `src/frontend/src/features/lambda/` and
 `src/frontend/src/api/lambda/` (about 3,100 lines), with the label "Functions" in the left
@@ -99,8 +99,9 @@ panel:
     (`ListAliases`), Create alias, Delete alias.
   - **Triggers**: event source mappings (`ListEventSourceMappings`): source (an SQS queue links
     to its page), batch size, state, last result, last modified, an enabled switch, delete.
-    **Add trigger** for an SQS queue only (queue picker, batch size 1-10), offering to attach
-    `AWSLambdaSQSQueueExecutionRole` to the function's role when it lacks it.
+    **Add trigger** for an SQS queue only (queue picker, batch size 1-10), with a button that
+    attaches `AWSLambdaSQSQueueExecutionRole` to the function's role (shown whether or not
+    the role has it).
 
 What's missing or awkward, against the use cases below:
 

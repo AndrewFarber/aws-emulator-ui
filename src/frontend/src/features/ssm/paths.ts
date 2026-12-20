@@ -94,9 +94,3 @@ export function searchNames(names: string[], query: string): string[] {
   if (needle === "") return []
   return names.filter((name) => name.toLowerCase().includes(needle))
 }
-
-/** A new parameter's name under path: "/app/dev/" and "port" make "/app/dev/port". */
-export function nameUnder(path: string, relative: string): string {
-  const trimmed = relative.trim().replace(/^\/+/, "")
-  return `${path}${trimmed}`
-}

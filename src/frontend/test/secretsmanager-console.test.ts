@@ -168,17 +168,13 @@ test("a recovery window schedules secrets not yet scheduled, and skips the other
     { name: "a", scheduled: false },
     { name: "b", scheduled: true },
   ]
-  assert.deepEqual(deletionPlan(picked, { recoveryDays: 30 }), {
-    deletions: [{ name: "a", deletion: { recoveryDays: 30 } }],
-    skipped: ["b"],
-  })
-  assert.deepEqual(deletionPlan(picked, { force: true }), {
-    deletions: [
-      { name: "a", deletion: { force: true } },
-      { name: "b", deletion: { force: true } },
-    ],
-    skipped: [],
-  })
+  assert.deepEqual(deletionPlan(picked, { recoveryDays: 30 }), [
+    { name: "a", deletion: { recoveryDays: 30 } },
+  ])
+  assert.deepEqual(deletionPlan(picked, { force: true }), [
+    { name: "a", deletion: { force: true } },
+    { name: "b", deletion: { force: true } },
+  ])
 })
 
 test("deleting several reports each failure with its reason", () => {

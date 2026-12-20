@@ -26,6 +26,7 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { wafErrorMessage } from "./errors"
+import { ruleActions } from "./rule-order"
 import {
   buildRule,
   newRuleForm,
@@ -35,7 +36,6 @@ import {
   type RuleForm,
   type RuleKind,
   rateLimitRange,
-  ruleActions,
   ruleFormFor,
   ruleFormProblem,
   ruleJsonText,
@@ -332,6 +332,7 @@ function IpSetField({
     <Field>
       <FieldLabel>IP set</FieldLabel>
       <Select
+        items={options.map((s) => ({ value: s.arn, label: s.name }))}
         value={form.ipSetArn || null}
         onValueChange={(next) => onChange({ ipSetArn: (next as string | null) ?? "" })}
       >
@@ -446,6 +447,7 @@ function ManagedGroupField({
     <Field>
       <FieldLabel>Managed rule group</FieldLabel>
       <Select
+        items={options.map((g) => ({ value: `${g.vendor}/${g.name}`, label: g.name }))}
         value={form.managedGroup || null}
         onValueChange={(next) => onChange({ managedGroup: (next as string | null) ?? "" })}
       >

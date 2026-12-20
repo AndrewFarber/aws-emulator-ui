@@ -11,10 +11,10 @@ import { coverageOf } from "./labels"
 import { templateResources } from "./template"
 
 /**
- * A reminder that a COMPLETE stack may still lack resources: the emulator's
- * CloudFormation has been seen skipping resources while reporting success.
- * Lists the template's resources the stack doesn't have, and the stack's
- * resources whose type the release doesn't create. Only for a stack that
+ * A reminder that a COMPLETE stack may still lack stack resources: the
+ * emulator's CloudFormation has been seen skipping them while reporting success.
+ * Lists the template's stack resources the stack doesn't have, and the stack's
+ * stack resources whose type the release doesn't create. Only for a stack that
  * claims success (claimsSuccess).
  */
 export function CompletenessBanner({ instance, stack }: { instance: string; stack: StackDetails }) {
@@ -32,16 +32,17 @@ export function CompletenessBanner({ instance, stack }: { instance: string; stac
   return (
     <Alert>
       <TriangleAlertIcon />
-      <AlertTitle>{stack.status} doesn't prove every resource exists</AlertTitle>
+      <AlertTitle>{stack.status} doesn't prove every stack resource exists</AlertTitle>
       <AlertDescription>
         <p>
-          The emulator's CloudFormation has been seen skipping resources silently while reporting
-          success. Check important resources in their own services.
+          The emulator's CloudFormation has been seen skipping stack resources silently while
+          reporting success. Check important stack resources in their own services.
         </p>
         {missing.length > 0 && (
           <p>
-            In the template but not in the stack (a resource with a false Condition is left out on
-            purpose): {missing.map((r) => `${r.logicalId} (${r.type || "no type"})`).join(", ")}.
+            In the template but not in the stack (a stack resource with a false Condition is left
+            out on purpose):{" "}
+            {missing.map((r) => `${r.logicalId} (${r.type || "no type"})`).join(", ")}.
           </p>
         )}
         {notCreated.length > 0 && (

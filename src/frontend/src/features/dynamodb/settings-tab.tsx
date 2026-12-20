@@ -20,6 +20,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
+import { itemsLabel } from "./item-grid"
 
 /**
  * A table's settings a person changes while testing: time to live (with the
@@ -95,7 +96,7 @@ function TimeToLiveSection({ instance, table }: { instance: string; table: Table
                     },
                   },
                 })
-                toast.success(n === 1 ? "1 expired item deleted" : `${n} expired items deleted`)
+                toast.success(`${itemsLabel(n)} deleted, every one expired`)
               }}
             >
               <EraserIcon data-icon="inline-start" />

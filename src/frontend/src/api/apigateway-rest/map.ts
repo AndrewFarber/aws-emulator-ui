@@ -11,8 +11,6 @@ export type RestApi = {
   created?: string
   /** EDGE, REGIONAL or PRIVATE. */
   endpointTypes: string[]
-  /** HEADER (x-api-key) or AUTHORIZER. */
-  apiKeySource?: string
 }
 
 export function restApi(a: Jsonified<APIGateway.RestApi>): RestApi {
@@ -22,7 +20,6 @@ export function restApi(a: Jsonified<APIGateway.RestApi>): RestApi {
     ...(a.description && { description: a.description }),
     ...(a.createdDate !== undefined && { created: a.createdDate }),
     endpointTypes: a.endpointConfiguration?.types ?? [],
-    ...(a.apiKeySource && { apiKeySource: a.apiKeySource }),
   }
 }
 
@@ -93,22 +90,14 @@ export function resources(items: Jsonified<APIGateway.Resource>[]): Resource[] {
 export type Stage = {
   name: string
   deploymentId: string
-  description?: string
-  created?: string
-  updated?: string
   variables: Record<string, string>
-  tracing: boolean
 }
 
 export function stage(s: Jsonified<APIGateway.Stage>): Stage {
   return {
     name: s.stageName ?? "",
     deploymentId: s.deploymentId ?? "",
-    ...(s.description && { description: s.description }),
-    ...(s.createdDate !== undefined && { created: s.createdDate }),
-    ...(s.lastUpdatedDate !== undefined && { updated: s.lastUpdatedDate }),
     variables: s.variables ?? {},
-    tracing: s.tracingEnabled ?? false,
   }
 }
 
@@ -127,7 +116,6 @@ export type ApiKey = {
   name: string
   value?: string
   enabled: boolean
-  created?: string
 }
 
 export function apiKey(k: Jsonified<APIGateway.ApiKey>): ApiKey {
@@ -136,7 +124,6 @@ export function apiKey(k: Jsonified<APIGateway.ApiKey>): ApiKey {
     name: k.name ?? "",
     ...(k.value && { value: k.value }),
     enabled: k.enabled ?? false,
-    ...(k.createdDate !== undefined && { created: k.createdDate }),
   }
 }
 
@@ -145,9 +132,6 @@ export type UsagePlan = {
   name: string
   /** Its API stages, as "apiId/stage". */
   stages: { apiId: string; stage: string }[]
-  rateLimit?: number
-  burstLimit?: number
-  quota?: string
 }
 
 export function usagePlan(p: Jsonified<APIGateway.UsagePlan>): UsagePlan {
@@ -155,11 +139,6 @@ export function usagePlan(p: Jsonified<APIGateway.UsagePlan>): UsagePlan {
     id: p.id ?? "",
     name: p.name ?? "",
     stages: (p.apiStages ?? []).map((s) => ({ apiId: s.apiId ?? "", stage: s.stage ?? "" })),
-    ...(p.throttle?.rateLimit !== undefined && { rateLimit: p.throttle.rateLimit }),
-    ...(p.throttle?.burstLimit !== undefined && { burstLimit: p.throttle.burstLimit }),
-    ...(p.quota?.limit !== undefined && {
-      quota: `${p.quota.limit} a ${(p.quota.period ?? "DAY").toLowerCase()}`,
-    }),
   }
 }
 

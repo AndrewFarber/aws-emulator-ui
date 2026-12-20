@@ -100,7 +100,7 @@ export function useDbLogFile(
   })
 }
 
-/** Any change in RDS refreshes every RDS view of the instance. */
+/** Any change in RDS refreshes every RDS query of the instance. */
 function useRdsMutation<T, R>(instance: string, mutationFn: (variables: T) => Promise<R>) {
   const qc = useQueryClient()
   return useMutation({

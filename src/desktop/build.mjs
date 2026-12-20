@@ -1,6 +1,7 @@
-// Bundles the main process (with the engine), the preload script and the
-// engine's watchdog with esbuild, and copies the engine's catalogs next to
-// them. The renderer (src/frontend) is built by Vite. Electron loads CommonJS.
+// Bundles the main process (with the engine), the preload script, the engine's
+// watchdog and its deploy worker with esbuild, and copies the CDK toolkit (with
+// its dependencies) and the engine's catalogs next to them. The renderer
+// (src/frontend) is built by Vite. Electron loads CommonJS.
 import { cpSync, existsSync, readFileSync, rmSync } from "node:fs"
 import { join } from "node:path"
 import { build } from "esbuild"

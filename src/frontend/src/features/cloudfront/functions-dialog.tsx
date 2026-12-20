@@ -68,6 +68,7 @@ export function FunctionsDialog({
   const save = useSetDistributionFunctions(instance, distributionId)
 
   function onOpenChange(next: boolean) {
+    if (!next && save.isPending) return
     setOpen(next)
     // Start from what the behavior runs now each time it opens.
     setPicks(currentPicks(current))

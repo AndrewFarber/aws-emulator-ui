@@ -2,12 +2,11 @@
 // keys. Reading records is in reader.ts: it keeps an iterator per shard.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import type { Pair } from "../../components/pairs"
+import type { Pair } from "@/components/pairs"
 import { kinesis } from "./client"
 import { streamChanging } from "./map"
 
 const kinesisKeys = {
-  all: (instance: string) => ["kinesis", instance] as const,
   streams: (instance: string) => ["kinesis", instance, "streams"] as const,
   stream: (instance: string, name: string) => ["kinesis", instance, "stream", name] as const,
   shards: (instance: string, name: string) => ["kinesis", instance, "shards", name] as const,

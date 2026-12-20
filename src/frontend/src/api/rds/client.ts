@@ -44,7 +44,6 @@ export type DbInstance = {
   databaseName?: string
   /** The Secrets Manager secret holding the master password, when RDS manages it. */
   masterSecretArn?: string
-  masterSecretStatus?: string
   vpcId?: string
   subnetGroup?: string
   securityGroups: string[]
@@ -101,15 +100,11 @@ export type DbDeletion =
 /** One snapshot of a DB instance. */
 export type DbSnapshot = {
   identifier: string
-  arn: string
   /** manual, or automated (RDS's own, which only it deletes). */
   type: string
   status: string
   created?: string
-  engine: string
-  engineVersion: string
   storageGb: number
-  progress?: number
 }
 
 /** One event RDS recorded for a source. */
@@ -323,7 +318,6 @@ export const rds = {
       },
     ),
 
-  /** The events of one DB instance over the last day, newest first. */
   /** A DB instance's log files, the last written first. */
   listLogFiles: async (instance: string, identifier: string): Promise<DbLogFile[]> => {
     const files: DbLogFile[] = []
@@ -364,6 +358,7 @@ export const rds = {
     return text
   },
 
+  /** The events of one DB instance over the last day, newest first. */
   listEvents: async (instance: string, identifier: string): Promise<DbEvent[]> => {
     const events: DbEvent[] = []
     let marker: string | undefined

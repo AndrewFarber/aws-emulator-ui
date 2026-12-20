@@ -1,11 +1,11 @@
 import { useEffect, useId, useState } from "react"
 
-import { logs } from "@/api/cloudwatchlogs/client"
+import { type FoundLogEvent, logs } from "@/api/cloudwatchlogs/client"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { errorMessage } from "@/lib/format"
-import { type GroupEvent, isPlatformLine, mergeEvents, streamLabel } from "./group-events"
+import { isPlatformLine, mergeEvents, streamLabel } from "./group-events"
 import { LogEventLines } from "./log-event-lines"
 
 /** How often a followed group is read for new events. */
@@ -24,7 +24,7 @@ const liveLimit = 500
  * filters them; a new pattern starts over.
  */
 function useGroupTail(instance: string, group: string, pattern: string) {
-  const [events, setEvents] = useState<GroupEvent[]>([])
+  const [events, setEvents] = useState<FoundLogEvent[]>([])
   const [error, setError] = useState<unknown>()
 
   useEffect(() => {
@@ -38,7 +38,7 @@ function useGroupTail(instance: string, group: string, pattern: string) {
       reading = true
       try {
         let token: string | undefined
-        let found: GroupEvent[] = []
+        let found: FoundLogEvent[] = []
         do {
           const page = await logs.filterLogEvents(
             instance,

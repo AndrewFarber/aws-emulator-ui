@@ -6,8 +6,7 @@
   "description": "The slipwork desktop app: Electron around the React UI in src/frontend",
   "main": "dist/main.cjs",
   "scripts": {
-    "build": "tsc --noEmit -p . && node build.mjs",
-    "typecheck": "tsc --noEmit -p ."
+    "build": "tsc --noEmit -p . && node build.mjs"
   },
   "devDependencies": {
     "electron": "45.4.1",

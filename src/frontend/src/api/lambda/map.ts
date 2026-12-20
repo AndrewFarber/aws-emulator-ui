@@ -41,7 +41,6 @@ export function toLambdaFunction(f: LambdaFunctionJson): LambdaFunction {
     environment: f.Environment?.Variables ?? {},
     codeSize: f.CodeSize ?? 0,
     logGroup: f.LoggingConfig?.LogGroup ?? `/aws/lambda/${name}`,
-    version: f.Version ?? "$LATEST",
   }
 }
 
