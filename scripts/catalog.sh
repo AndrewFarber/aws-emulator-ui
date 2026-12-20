@@ -46,3 +46,12 @@ if [ "$binary_commit" != "$commit" ]; then
 fi
 
 node src/engine/extract/main.ts extract "$version" "$commit" "$cache" "$out"
+
+# Other releases' source checkouts are stale now: the shipped catalog is this
+# release's alone. Each is about 500 MB, and only this script writes there.
+for stale in .slipwork/catalog/*/; do
+  if [ "$stale" != "$cache/" ]; then
+    echo "catalog: removing the stale checkout $stale"
+    rm -rf "$stale"
+  fi
+done
