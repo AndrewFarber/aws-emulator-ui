@@ -9,7 +9,7 @@ import {
   useKmsGenerateRandom,
   useKmsKeys,
 } from "@/api/kms/queries"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { type Pair, pairsProblem, pairsRecord } from "@/components/pairs"
 import { PairsEditor } from "@/components/pairs-editor"
@@ -47,7 +47,7 @@ const errorHints: Record<string, string> = {
  * bytes. Each with an optional encryption context.
  */
 export function CryptoPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   return (
     <section className="flex flex-col gap-4" aria-labelledby="crypto-title">
       <PageBreadcrumb crumbs={[{ label: "KMS" }, { label: "Encrypt and decrypt" }]} />
@@ -58,28 +58,26 @@ export function CryptoPage() {
         For ciphertext your code made or will read. Decrypt finds the key from the ciphertext
         itself, for symmetric keys.
       </p>
-      {instance && (
-        <Tabs defaultValue="decrypt">
-          <TabsList aria-label="Operation">
-            <TabsTrigger value="decrypt">Decrypt</TabsTrigger>
-            <TabsTrigger value="encrypt">Encrypt</TabsTrigger>
-            <TabsTrigger value="data-key">Data key</TabsTrigger>
-            <TabsTrigger value="random">Random</TabsTrigger>
-          </TabsList>
-          <TabsContent value="decrypt" className="pt-3">
-            <DecryptAny instance={instance} />
-          </TabsContent>
-          <TabsContent value="encrypt" className="pt-3">
-            <EncryptWithKey instance={instance} />
-          </TabsContent>
-          <TabsContent value="data-key" className="pt-3">
-            <DataKey instance={instance} />
-          </TabsContent>
-          <TabsContent value="random" className="pt-3">
-            <Random instance={instance} />
-          </TabsContent>
-        </Tabs>
-      )}
+      <Tabs defaultValue="decrypt">
+        <TabsList aria-label="Operation">
+          <TabsTrigger value="decrypt">Decrypt</TabsTrigger>
+          <TabsTrigger value="encrypt">Encrypt</TabsTrigger>
+          <TabsTrigger value="data-key">Data key</TabsTrigger>
+          <TabsTrigger value="random">Random</TabsTrigger>
+        </TabsList>
+        <TabsContent value="decrypt" className="pt-3">
+          <DecryptAny instance={instance} />
+        </TabsContent>
+        <TabsContent value="encrypt" className="pt-3">
+          <EncryptWithKey instance={instance} />
+        </TabsContent>
+        <TabsContent value="data-key" className="pt-3">
+          <DataKey instance={instance} />
+        </TabsContent>
+        <TabsContent value="random" className="pt-3">
+          <Random instance={instance} />
+        </TabsContent>
+      </Tabs>
     </section>
   )
 }

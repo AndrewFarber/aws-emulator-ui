@@ -12,7 +12,7 @@ import {
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { CopyButton } from "@/components/copy-button"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
 import {
@@ -43,7 +43,7 @@ import { StagesTab } from "./stages-tab"
 
 /** One REST API: its resources (call any method) and its stages. */
 export function RestApiPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const { api } = useParams({ from: "/apigateway-rest/apis/$api" })
   const tab = useSearch({ from: "/apigateway-rest/apis/$api", select: (s) => s.tab ?? "resources" })
   const navigate = useNavigate()
@@ -64,13 +64,7 @@ export function RestApiPage() {
           { label: api },
         ]}
       />
-      {instance ? (
-        <ApiView instance={instance} id={api} tab={tab} onTab={show} onDeleted={openList} />
-      ) : (
-        <h1 id="rest-api-title" className="font-heading text-lg font-medium">
-          {api}
-        </h1>
-      )}
+      <ApiView instance={instance} id={api} tab={tab} onTab={show} onDeleted={openList} />
     </section>
   )
 }

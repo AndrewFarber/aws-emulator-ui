@@ -142,7 +142,8 @@ files before writing new ones, so names, structure and comments match. In order:
    they make stale, polling only while a state is transitional. Another service's queries are
    refreshed through its exported key factory, never a key typed out by hand.
 3. **Pages.** `src/frontend/src/features/<folder>/`: every page opens with `PageBreadcrumb`,
-   then a heading and its actions. Lists show `ListSkeleton` (`components/list-skeleton.tsx`)
+   then a heading and its actions. A page reads its instance with `useInstance()`, always a
+   string (`App` shows pages only while the instance answers), so it needs no guard. Lists show `ListSkeleton` (`components/list-skeleton.tsx`)
    while pending, `<CallFailed error={…}>Couldn't list …</CallFailed>`
    (`components/call-failed.tsx`, which words every failed call the same way, a 501 included)
    on error, and `Empty` when there's nothing. Create and edit dialogs use `useFormDialog` and

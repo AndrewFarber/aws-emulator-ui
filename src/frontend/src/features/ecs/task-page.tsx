@@ -6,7 +6,7 @@ import { useRevision, useStopTask, useTask, useTaskLogs } from "@/api/ecs/querie
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { CopyButton } from "@/components/copy-button"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -24,7 +24,7 @@ import { TaskStatusBadge } from "./task-status"
 
 /** One task: why it stopped, its containers, and each container's logs. */
 export function TaskPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const { cluster, task } = useParams({ from: "/ecs/clusters/$cluster/tasks/$task" })
   const navigate = useNavigate()
   const openList = () => navigate({ to: "/ecs/clusters" })
@@ -40,13 +40,7 @@ export function TaskPage() {
           { label: `Task ${task.slice(0, 12)}…` },
         ]}
       />
-      {instance ? (
-        <TaskView instance={instance} cluster={cluster} id={task} />
-      ) : (
-        <h1 id="task-title" className="font-mono text-lg font-medium">
-          {task}
-        </h1>
-      )}
+      <TaskView instance={instance} cluster={cluster} id={task} />
     </section>
   )
 }

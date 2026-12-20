@@ -5,7 +5,7 @@ import { defaultEventBus } from "@/api/eventbridge/client"
 import { useDeleteEventBus, useEventBuses } from "@/api/eventbridge/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
@@ -22,7 +22,7 @@ import { CreateBusDialog } from "./create-bus-dialog"
 
 /** Every event bus of the instance: open one, create a custom one, delete one. */
 export function BusesPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const navigate = useNavigate()
   const openBus = (bus: string) => navigate({ to: "/eventbridge/$bus", params: { bus } })
 
@@ -33,10 +33,9 @@ export function BusesPage() {
         <h1 id="buses-title" className="font-heading text-lg font-medium">
           Event buses
         </h1>
-        {instance && <CreateBusDialog instance={instance} onCreated={openBus} />}
+        <CreateBusDialog instance={instance} onCreated={openBus} />
       </div>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <BusTable instance={instance} onOpen={openBus} />}
+      <BusTable instance={instance} onOpen={openBus} />
     </section>
   )
 }

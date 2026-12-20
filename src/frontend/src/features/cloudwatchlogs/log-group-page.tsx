@@ -5,7 +5,7 @@ import type { LogGroup } from "@/api/cloudwatchlogs/client"
 import { useLogGroup, useSetRetention } from "@/api/cloudwatchlogs/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -25,7 +25,7 @@ import { WriteLogEventDialog } from "./write-log-event-dialog"
  * its streams, search it, query it with Insights, and change its settings.
  */
 export function LogGroupPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const { group } = useParams({ from: "/cloudwatchlogs/$group" })
   const navigate = useNavigate()
 
@@ -37,13 +37,7 @@ export function LogGroupPage() {
           { label: group },
         ]}
       />
-      {instance ? (
-        <LogGroupView instance={instance} group={group} />
-      ) : (
-        <h1 id="log-group-title" className="font-heading text-lg font-medium break-all">
-          {group}
-        </h1>
-      )}
+      <LogGroupView instance={instance} group={group} />
     </section>
   )
 }

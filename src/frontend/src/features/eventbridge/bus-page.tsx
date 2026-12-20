@@ -20,7 +20,7 @@ import {
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { CopyButton } from "@/components/copy-button"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -48,7 +48,7 @@ import { RulePattern } from "./rule-pattern"
 
 /** One event bus: its rules, each rule's targets, and putting events on it. */
 export function BusPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const { bus } = useParams({ from: "/eventbridge/$bus" })
   const navigate = useNavigate()
 
@@ -60,13 +60,7 @@ export function BusPage() {
           { label: bus },
         ]}
       />
-      {instance ? (
-        <BusView instance={instance} bus={bus} />
-      ) : (
-        <h1 id="bus-title" className="font-heading text-lg font-medium">
-          {bus}
-        </h1>
-      )}
+      <BusView instance={instance} bus={bus} />
     </section>
   )
 }

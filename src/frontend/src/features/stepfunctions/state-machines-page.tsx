@@ -5,7 +5,7 @@ import { useState } from "react"
 import { useDeleteStateMachine, useStateMachines } from "@/api/stepfunctions/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
@@ -24,7 +24,7 @@ import { formatDate } from "@/lib/format"
 import { CreateStateMachineDialog } from "./create-state-machine-dialog"
 
 export function StateMachinesPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const navigate = useNavigate()
   const open = (machine: string) =>
     navigate({ to: "/stepfunctions/state-machines/$machine", params: { machine } })
@@ -36,10 +36,9 @@ export function StateMachinesPage() {
         <h1 id="machines-title" className="font-heading text-lg font-medium">
           State machines
         </h1>
-        {instance && <CreateStateMachineDialog instance={instance} onCreated={open} />}
+        <CreateStateMachineDialog instance={instance} onCreated={open} />
       </div>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <MachineList instance={instance} onOpen={open} />}
+      <MachineList instance={instance} onOpen={open} />
     </section>
   )
 }

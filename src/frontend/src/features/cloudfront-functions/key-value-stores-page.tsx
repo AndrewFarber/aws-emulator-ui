@@ -4,7 +4,7 @@ import { DatabaseIcon } from "lucide-react"
 import { useDeleteKeyValueStore, useKeyValueStores } from "@/api/cloudfront-functions/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
@@ -23,7 +23,7 @@ import { StoreStatusBadge } from "./labels"
 
 /** Every CloudFront key value store on the instance; create one, open one, or delete one. */
 export function KeyValueStoresPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const navigate = useNavigate()
   const openStore = (store: string) => navigate({ to: "/cloudfront/kvs/$store", params: { store } })
 
@@ -34,10 +34,9 @@ export function KeyValueStoresPage() {
         <h1 id="kvs-title" className="font-heading text-lg font-medium">
           Key value stores
         </h1>
-        {instance && <CreateStoreDialog instance={instance} />}
+        <CreateStoreDialog instance={instance} />
       </div>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <StoreTable instance={instance} onOpen={openStore} />}
+      <StoreTable instance={instance} onOpen={openStore} />
     </section>
   )
 }

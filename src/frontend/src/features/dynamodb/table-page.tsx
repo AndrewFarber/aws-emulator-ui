@@ -7,7 +7,7 @@ import { useDeleteMatching, useDeleteTable, useItemCount, useTable } from "@/api
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { CopyButton } from "@/components/copy-button"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -23,7 +23,7 @@ import { TagsTab } from "./tags-tab"
 
 /** One table: its key and status above tabs for its items, indexes, settings and tags. */
 export function TablePage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const { table } = useParams({ from: "/dynamodb/tables/$table" })
   const search = useSearch({ from: "/dynamodb/tables/$table" })
   const tab = search.tab ?? defaultTableTab
@@ -43,20 +43,14 @@ export function TablePage() {
       <PageBreadcrumb
         crumbs={[{ label: "DynamoDB" }, { label: "Tables", onOpen: openList }, { label: table }]}
       />
-      {instance ? (
-        <TableView
-          instance={instance}
-          name={table}
-          tab={tab}
-          index={search.index}
-          onShow={show}
-          onDeleted={openList}
-        />
-      ) : (
-        <h1 id="table-title" className="font-heading text-lg font-medium">
-          {table}
-        </h1>
-      )}
+      <TableView
+        instance={instance}
+        name={table}
+        tab={tab}
+        index={search.index}
+        onShow={show}
+        onDeleted={openList}
+      />
     </section>
   )
 }

@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "@tanstack/react-router"
 import type { IamPrincipal } from "@/api/iam/client"
 import { useDeleteRole, useIamRole } from "@/api/iam/queries"
 import { CallFailed } from "@/components/call-failed"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -20,7 +20,7 @@ import { TrustPolicy } from "./trust-policy"
 
 /** One role: details, trust policy, policies, and the policy simulator. */
 export function RolePage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const { role } = useParams({ from: "/iam/roles/$role" })
   const navigate = useNavigate()
 
@@ -29,17 +29,7 @@ export function RolePage() {
       <PageBreadcrumb
         crumbs={[{ label: "IAM", onOpen: () => navigate({ to: "/iam/roles" }) }, { label: role }]}
       />
-      {instance ? (
-        <RoleView
-          instance={instance}
-          role={role}
-          onDeleted={() => navigate({ to: "/iam/roles" })}
-        />
-      ) : (
-        <h1 id="role-title" className="font-heading text-lg font-medium">
-          {role}
-        </h1>
-      )}
+      <RoleView instance={instance} role={role} onDeleted={() => navigate({ to: "/iam/roles" })} />
     </section>
   )
 }

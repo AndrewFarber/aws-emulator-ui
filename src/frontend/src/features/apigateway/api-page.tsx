@@ -4,7 +4,7 @@ import type { ApiGatewayApi } from "@/api/apigateway/client"
 import { useApiGatewayApi, useDeleteApiGatewayApi } from "@/api/apigateway/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -22,7 +22,7 @@ const httpProtocol = "HTTP"
 
 /** One API: its details, routes, integrations, stages and deployments, and how to call it. */
 export function ApiPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const { api } = useParams({ from: "/apigateway/$api" })
   const navigate = useNavigate()
   const openApis = () => navigate({ to: "/apigateway" })
@@ -30,13 +30,7 @@ export function ApiPage() {
   return (
     <section className="flex flex-col gap-4" aria-labelledby="api-title">
       <PageBreadcrumb crumbs={[{ label: "API Gateway", onOpen: openApis }, { label: api }]} />
-      {instance ? (
-        <ApiView instance={instance} apiId={api} onDeleted={openApis} />
-      ) : (
-        <h1 id="api-title" className="font-heading text-lg font-medium">
-          {api}
-        </h1>
-      )}
+      <ApiView instance={instance} apiId={api} onDeleted={openApis} />
     </section>
   )
 }

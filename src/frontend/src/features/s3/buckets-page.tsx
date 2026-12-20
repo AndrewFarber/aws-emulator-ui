@@ -4,7 +4,7 @@ import { DatabaseIcon } from "lucide-react"
 import { useBuckets, useDeleteBucket } from "@/api/s3/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
@@ -22,7 +22,7 @@ import { CreateBucketDialog } from "./create-bucket-dialog"
 import { EmptyBucketDialog } from "./empty-bucket-dialog"
 
 export function BucketsPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const navigate = useNavigate()
   const openBucket = (bucket: string) => navigate({ to: "/s3/$bucket", params: { bucket } })
 
@@ -33,10 +33,9 @@ export function BucketsPage() {
         <h1 id="buckets-title" className="font-heading text-lg font-medium">
           S3 buckets
         </h1>
-        {instance && <CreateBucketDialog instance={instance} onCreated={openBucket} />}
+        <CreateBucketDialog instance={instance} onCreated={openBucket} />
       </div>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <BucketTable instance={instance} onOpen={openBucket} />}
+      <BucketTable instance={instance} onOpen={openBucket} />
     </section>
   )
 }

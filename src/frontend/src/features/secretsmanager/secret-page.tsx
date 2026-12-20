@@ -7,7 +7,7 @@ import type { SecretDetails } from "@/api/secretsmanager/client"
 import { useRevealSecretValue, useSecret, useSecretVersions } from "@/api/secretsmanager/queries"
 import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
-import { useHealthyInstance, useInstanceChoice } from "@/components/instance-provider"
+import { useInstance, useInstanceChoice } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -31,21 +31,12 @@ import { ValueView } from "./value-view"
  * resource policy; restore and delete.
  */
 export function SecretPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const { secret } = useParams({ from: "/secretsmanager/$secret" })
 
   return (
     <section className="flex flex-col gap-4" aria-labelledby="secret-title">
-      {instance ? (
-        <SecretView instance={instance} secret={secret} />
-      ) : (
-        <>
-          <SecretCrumbs label={secret} />
-          <h1 id="secret-title" className="font-heading text-lg font-medium">
-            {secret}
-          </h1>
-        </>
-      )}
+      <SecretView instance={instance} secret={secret} />
     </section>
   )
 }

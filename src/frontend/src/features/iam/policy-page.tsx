@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "@tanstack/react-router"
 import type { IamPolicy } from "@/api/iam/client"
 import { useDeleteIamPolicy, useIamPolicy, usePolicyEntities } from "@/api/iam/queries"
 import { CallFailed } from "@/components/call-failed"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -23,7 +23,7 @@ import { PolicyVersions, VersionDocument } from "./policy-versions"
 
 /** One managed policy: details, its default document, versions, and who it's attached to. */
 export function PolicyPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const { policy } = useParams({ from: "/iam/policies/$policy" })
   const navigate = useNavigate()
 
@@ -35,17 +35,11 @@ export function PolicyPage() {
           { label: policy },
         ]}
       />
-      {instance ? (
-        <PolicyView
-          instance={instance}
-          name={policy}
-          onDeleted={() => navigate({ to: "/iam/policies" })}
-        />
-      ) : (
-        <h1 id="policy-title" className="font-heading text-lg font-medium">
-          {policy}
-        </h1>
-      )}
+      <PolicyView
+        instance={instance}
+        name={policy}
+        onDeleted={() => navigate({ to: "/iam/policies" })}
+      />
     </section>
   )
 }

@@ -14,7 +14,7 @@ import { useServiceDescription, useShapes } from "@/api/queries"
 import type { OperationDescription, Shape } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { consoleRoute, operationsRoute } from "@/components/nav-paths"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { type Shapes, StructureField } from "@/components/shape-field"
@@ -34,7 +34,7 @@ import { type ConsoleGroup, consoleGroups, groupDocs } from "./groups"
 import { inputFor, type Row, sameInput, tableOf } from "./items"
 
 export function GenericConsolePage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const { service } = useParams({ from: consoleRoute })
   const navigate = useNavigate()
   // As on its Operations page: a service with a custom console goes by its label ("S3").
@@ -57,7 +57,7 @@ export function GenericConsolePage() {
       <p className="text-sm text-muted-foreground">
         Built from the service&apos;s model alone: what it lists, reads, creates and deletes.
       </p>
-      {instance && <Console instance={instance} service={service} />}
+      <Console instance={instance} service={service} />
     </section>
   )
 }

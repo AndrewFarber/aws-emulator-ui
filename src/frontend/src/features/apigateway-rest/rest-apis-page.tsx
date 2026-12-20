@@ -7,7 +7,7 @@ import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { CopyButton } from "@/components/copy-button"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
@@ -26,7 +26,7 @@ import { formatDate } from "@/lib/format"
 import { starterOpenApi } from "./rest-api-tabs"
 
 export function RestApisPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const navigate = useNavigate()
   const open = (api: string) => navigate({ to: "/apigateway-rest/apis/$api", params: { api } })
   return (
@@ -36,10 +36,9 @@ export function RestApisPage() {
         <h1 id="rest-apis-title" className="font-heading text-lg font-medium">
           REST APIs
         </h1>
-        {instance && <ImportDialog instance={instance} onImported={open} />}
+        <ImportDialog instance={instance} onImported={open} />
       </div>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <ApiList instance={instance} onOpen={open} />}
+      <ApiList instance={instance} onOpen={open} />
     </section>
   )
 }

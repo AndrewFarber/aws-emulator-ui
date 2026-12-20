@@ -23,7 +23,7 @@ import {
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { CopyButton } from "@/components/copy-button"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -45,7 +45,7 @@ const route = "/stepfunctions/state-machines/$machine/executions/$execution"
  * waiting on a callback, then tabs for its steps, input and output, and events.
  */
 export function ExecutionPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const { machine, execution } = useParams({ from: route })
   const tab = useSearch({ from: route, select: (s) => s.tab ?? "steps" })
   const navigate = useNavigate()
@@ -72,24 +72,18 @@ export function ExecutionPage() {
           { label: execution },
         ]}
       />
-      {instance ? (
-        <Found instance={instance} name={machine}>
-          {(m) => (
-            <ExecutionView
-              instance={instance}
-              machine={m}
-              name={execution}
-              tab={tab}
-              onTab={show}
-              onOpenExecution={openExecution}
-            />
-          )}
-        </Found>
-      ) : (
-        <h1 id="execution-title" className="font-heading text-lg font-medium">
-          {execution}
-        </h1>
-      )}
+      <Found instance={instance} name={machine}>
+        {(m) => (
+          <ExecutionView
+            instance={instance}
+            machine={m}
+            name={execution}
+            tab={tab}
+            onTab={show}
+            onOpenExecution={openExecution}
+          />
+        )}
+      </Found>
     </section>
   )
 }

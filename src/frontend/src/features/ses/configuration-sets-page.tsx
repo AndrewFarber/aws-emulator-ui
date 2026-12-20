@@ -14,7 +14,7 @@ import { useTopics } from "@/api/sns/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -59,7 +59,7 @@ const setNamePattern = /^[\w-]{1,64}$/
 
 /** SES's configuration sets: whether each sends, and where its events go. */
 export function ConfigurationSetsPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   return (
     <section className="flex flex-col gap-4" aria-labelledby="ses-sets-title">
       <PageBreadcrumb crumbs={[{ label: "SES" }, { label: "Configuration sets" }]} />
@@ -67,14 +67,14 @@ export function ConfigurationSetsPage() {
         <h1 id="ses-sets-title" className="font-heading text-lg font-medium">
           Configuration sets
         </h1>
-        {instance && <CreateSetDialog instance={instance} />}
+        <CreateSetDialog instance={instance} />
       </div>
       <p className="text-sm text-muted-foreground">
         A send names a set to apply its rules: pausing it makes SES refuse the send. Its event
         destinations publish what happened to each message; this instance didn&apos;t deliver them
         to an SNS topic when probed, so don&apos;t count on them here.
       </p>
-      {instance && <SetList instance={instance} />}
+      <SetList instance={instance} />
     </section>
   )
 }

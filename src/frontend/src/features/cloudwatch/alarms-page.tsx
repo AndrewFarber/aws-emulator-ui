@@ -5,7 +5,7 @@ import { useState } from "react"
 import { useAlarms, useDeleteAlarm } from "@/api/cloudwatch/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
@@ -26,7 +26,7 @@ import { alarmMetricText, conditionText } from "./format"
 
 /** Every alarm of the instance, with its state: open one, create one, delete one. */
 export function AlarmsPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const navigate = useNavigate()
   const openAlarm = (alarm: string) =>
     navigate({ to: "/cloudwatch/alarms/$alarm", params: { alarm } })
@@ -38,10 +38,9 @@ export function AlarmsPage() {
         <h1 id="alarms-title" className="font-heading text-lg font-medium">
           CloudWatch alarms
         </h1>
-        {instance && <CreateAlarmDialog instance={instance} onCreated={openAlarm} />}
+        <CreateAlarmDialog instance={instance} onCreated={openAlarm} />
       </div>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <AlarmTable instance={instance} onOpen={openAlarm} />}
+      <AlarmTable instance={instance} onOpen={openAlarm} />
     </section>
   )
 }

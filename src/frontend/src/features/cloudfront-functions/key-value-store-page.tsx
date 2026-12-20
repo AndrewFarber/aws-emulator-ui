@@ -16,7 +16,7 @@ import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { CopyButton } from "@/components/copy-button"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
 import {
@@ -53,7 +53,7 @@ import { StoreStatusBadge } from "./labels"
 
 /** One key value store: its details and its keys; add, edit and delete keys. */
 export function KeyValueStorePage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const { store } = useParams({ from: "/cloudfront/kvs/$store" })
   const navigate = useNavigate()
   const openList = () => navigate({ to: "/cloudfront/kvs" })
@@ -61,13 +61,7 @@ export function KeyValueStorePage() {
   return (
     <section className="flex flex-col gap-4" aria-labelledby="kvs-store-title">
       <PageBreadcrumb crumbs={[{ label: "KeyValueStore", onOpen: openList }, { label: store }]} />
-      {instance ? (
-        <StoreView instance={instance} name={store} onDeleted={openList} />
-      ) : (
-        <h1 id="kvs-store-title" className="font-heading text-lg font-medium">
-          {store}
-        </h1>
-      )}
+      <StoreView instance={instance} name={store} onDeleted={openList} />
     </section>
   )
 }

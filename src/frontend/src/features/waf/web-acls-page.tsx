@@ -5,7 +5,7 @@ import { useState } from "react"
 import type { WafScope } from "@/api/waf/client"
 import { useWafWebAcls } from "@/api/waf/queries"
 import { CallFailed } from "@/components/call-failed"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
@@ -24,7 +24,7 @@ import { ScopeSelect, scopeLabel } from "./scope-select"
 
 /** WAF: the web ACLs in one scope, with create and delete. */
 export function WebAclsPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const navigate = useNavigate()
   const [scope, setScope] = useState<WafScope>("REGIONAL")
   const openAcl = (acl: string) => navigate({ to: "/waf/acls/$acl", params: { acl } })
@@ -38,11 +38,10 @@ export function WebAclsPage() {
         </h1>
         <div className="flex items-center gap-2">
           <ScopeSelect value={scope} onChange={setScope} />
-          {instance && <CreateWebAclDialog instance={instance} scope={scope} onCreated={openAcl} />}
+          <CreateWebAclDialog instance={instance} scope={scope} onCreated={openAcl} />
         </div>
       </div>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <AclTable instance={instance} scope={scope} onOpen={openAcl} />}
+      <AclTable instance={instance} scope={scope} onOpen={openAcl} />
     </section>
   )
 }

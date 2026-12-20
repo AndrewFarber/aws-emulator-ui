@@ -3,7 +3,7 @@ import { GlobeIcon } from "lucide-react"
 
 import { useDistributions } from "@/api/cloudfront/queries"
 import { CallFailed } from "@/components/call-failed"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
@@ -22,7 +22,7 @@ import { DistributionEnabledBadge, DistributionStatusBadge } from "./labels"
 
 /** CloudFront: the distributions, with create and delete. */
 export function DistributionsPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const navigate = useNavigate()
   const openDistribution = (distribution: string) =>
     navigate({ to: "/cloudfront/distributions/$distribution", params: { distribution } })
@@ -34,10 +34,9 @@ export function DistributionsPage() {
         <h1 id="distributions-title" className="font-heading text-lg font-medium">
           Distributions
         </h1>
-        {instance && <CreateDistributionDialog instance={instance} onCreated={openDistribution} />}
+        <CreateDistributionDialog instance={instance} onCreated={openDistribution} />
       </div>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <DistributionTable instance={instance} onOpen={openDistribution} />}
+      <DistributionTable instance={instance} onOpen={openDistribution} />
     </section>
   )
 }

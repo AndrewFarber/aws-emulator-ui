@@ -4,7 +4,7 @@ import { useId, useState } from "react"
 
 import { useKmsKeys } from "@/api/kms/queries"
 import { CallFailed } from "@/components/call-failed"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
@@ -29,7 +29,7 @@ import { keyMatches } from "./kms-data"
 
 /** Every KMS key in the instance, with its aliases and state. */
 export function KeysPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const navigate = useNavigate()
   const openKey = (key: string) => navigate({ to: "/kms/keys/$key", params: { key } })
 
@@ -40,10 +40,9 @@ export function KeysPage() {
         <h1 id="keys-title" className="font-heading text-lg font-medium">
           KMS keys
         </h1>
-        {instance && <CreateKeyDialog instance={instance} onCreated={openKey} />}
+        <CreateKeyDialog instance={instance} onCreated={openKey} />
       </div>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <KeyTable instance={instance} onOpen={openKey} />}
+      <KeyTable instance={instance} onOpen={openKey} />
     </section>
   )
 }

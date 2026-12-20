@@ -11,7 +11,7 @@ import {
 } from "@/api/kms/queries"
 import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -35,7 +35,7 @@ import { TryKey } from "./try-key"
 
 /** One key: its details and aliases; enable, disable, schedule or cancel deletion; try it. */
 export function KeyPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const { key } = useParams({ from: "/kms/keys/$key" })
   const navigate = useNavigate()
 
@@ -44,13 +44,7 @@ export function KeyPage() {
       <PageBreadcrumb
         crumbs={[{ label: "KMS", onOpen: () => navigate({ to: "/kms/keys" }) }, { label: key }]}
       />
-      {instance ? (
-        <KeyView instance={instance} keyId={key} />
-      ) : (
-        <h1 id="key-title" className="font-heading text-lg font-medium">
-          {key}
-        </h1>
-      )}
+      <KeyView instance={instance} keyId={key} />
     </section>
   )
 }

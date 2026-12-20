@@ -5,7 +5,7 @@ import { useState } from "react"
 import { useHello, useServices } from "@/api/queries"
 import type { ServiceSummary } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
-import { useHealthyInstance, useInstanceChoice } from "@/components/instance-provider"
+import { useInstance, useInstanceChoice } from "@/components/instance-provider"
 import { operationsRoute } from "@/components/nav-paths"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
@@ -26,15 +26,14 @@ import { catalogsText } from "./releases"
 
 /** The catalog: each service the instance's release covers, with its coverage counts. */
 export function CatalogPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   return (
     <section className="flex flex-col gap-4" aria-labelledby="catalog-title">
       <PageBreadcrumb crumbs={[{ label: "Catalog" }]} />
       <h1 id="catalog-title" className="font-heading text-lg font-medium">
         Catalog
       </h1>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <ServiceTable instance={instance} />}
+      <ServiceTable instance={instance} />
     </section>
   )
 }

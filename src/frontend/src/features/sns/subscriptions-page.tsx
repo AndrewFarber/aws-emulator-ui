@@ -5,7 +5,7 @@ import { useId, useState } from "react"
 import { pendingConfirmation } from "@/api/sns/client"
 import { useAllSubscriptions } from "@/api/sns/queries"
 import { CallFailed } from "@/components/call-failed"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -25,7 +25,7 @@ import { arnName } from "@/lib/arn"
 
 /** Every subscription of every topic: what feeds each queue, function or endpoint. */
 export function SubscriptionsPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   return (
     <section className="flex flex-col gap-4" aria-labelledby="subscriptions-title">
       <PageBreadcrumb crumbs={[{ label: "SNS" }, { label: "Subscriptions" }]} />
@@ -35,7 +35,7 @@ export function SubscriptionsPage() {
       <p className="text-sm text-muted-foreground">
         Every topic&apos;s subscriptions, to see what feeds a queue or a function.
       </p>
-      {instance && <SubscriptionTable instance={instance} />}
+      <SubscriptionTable instance={instance} />
     </section>
   )
 }

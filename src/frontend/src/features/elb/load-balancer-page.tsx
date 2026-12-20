@@ -11,7 +11,7 @@ import {
 } from "@/api/elb/queries"
 import { ConfirmButton } from "@/components/confirm-button"
 import { CopyButton } from "@/components/copy-button"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -25,7 +25,7 @@ import { RouteTesterTab } from "./route-tester-tab"
 
 /** One load balancer: where it listens, its rules, a route tester, its attributes and tags. */
 export function LoadBalancerPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const { lb } = useParams({ from: "/elb/load-balancers/$lb" })
   const tab = useSearch({ from: "/elb/load-balancers/$lb", select: (s) => s.tab ?? "listeners" })
   const navigate = useNavigate()
@@ -42,13 +42,7 @@ export function LoadBalancerPage() {
       <PageBreadcrumb
         crumbs={[{ label: "ELB" }, { label: "Load balancers", onOpen: openList }, { label: lb }]}
       />
-      {instance ? (
-        <Found instance={instance} name={lb} tab={tab} onTab={show} onDeleted={openList} />
-      ) : (
-        <h1 id="lb-title" className="font-heading text-lg font-medium">
-          {lb}
-        </h1>
-      )}
+      <Found instance={instance} name={lb} tab={tab} onTab={show} onDeleted={openList} />
     </section>
   )
 }

@@ -15,7 +15,7 @@ import { useDeleteKeys, useDeleteObject, useObjects, useVersions } from "@/api/s
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { type Crumb, PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
@@ -42,17 +42,7 @@ import { baseName, prefixSteps } from "./paths"
 import { UploadDialog } from "./upload-dialog"
 
 export function ObjectsPage() {
-  const instance = useHealthyInstance()
-  const { bucket } = useParams({ from: "/s3/$bucket" })
-  const prefix = useSearch({ from: "/s3/$bucket", select: (s) => s.prefix ?? "" })
-  if (!instance) {
-    // The alert above the page says why there is nothing to show.
-    return (
-      <h1 className="truncate font-heading text-lg font-medium">
-        s3://{bucket}/{prefix}
-      </h1>
-    )
-  }
+  const instance = useInstance()
   return <ObjectsView instance={instance} />
 }
 

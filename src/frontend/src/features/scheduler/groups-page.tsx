@@ -4,7 +4,7 @@ import { useState } from "react"
 import { useCreateGroup, useDeleteGroup, useGroups, useSchedules } from "@/api/scheduler/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
 import { FieldError } from "@/components/ui/field"
@@ -22,14 +22,14 @@ import { errorMessage } from "@/lib/format"
 
 /** Schedule groups with how many schedules each holds; deleting one deletes its schedules. */
 export function GroupsPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   return (
     <section className="flex flex-col gap-4" aria-labelledby="groups-title">
       <PageBreadcrumb crumbs={[{ label: "Scheduler" }, { label: "Schedule groups" }]} />
       <h1 id="groups-title" className="font-heading text-lg font-medium">
         Schedule groups
       </h1>
-      {instance && <GroupList instance={instance} />}
+      <GroupList instance={instance} />
     </section>
   )
 }

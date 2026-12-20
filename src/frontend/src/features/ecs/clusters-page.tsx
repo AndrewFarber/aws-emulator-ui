@@ -6,7 +6,7 @@ import { useClusters, useCreateCluster, useDeleteCluster } from "@/api/ecs/queri
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useFormDialog } from "@/components/form-dialog"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -35,7 +35,7 @@ import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
 
 export function ClustersPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const navigate = useNavigate()
   const open = (cluster: string) => navigate({ to: "/ecs/clusters/$cluster", params: { cluster } })
   return (
@@ -45,10 +45,9 @@ export function ClustersPage() {
         <h1 id="clusters-title" className="font-heading text-lg font-medium">
           ECS clusters
         </h1>
-        {instance && <CreateClusterDialog instance={instance} onCreated={open} />}
+        <CreateClusterDialog instance={instance} onCreated={open} />
       </div>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <ClusterList instance={instance} onOpen={open} />}
+      <ClusterList instance={instance} onOpen={open} />
     </section>
   )
 }

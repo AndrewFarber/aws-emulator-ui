@@ -4,7 +4,7 @@ import { useState } from "react"
 import type { TraceService } from "@/api/xray/client"
 import { useTrace, useTraceGraph } from "@/api/xray/queries"
 import { CallFailed } from "@/components/call-failed"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -23,7 +23,7 @@ import { Timeline } from "./timeline"
 
 /** One trace: its segments as a timeline, one segment's details, and its service map. */
 export function TracePage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const { trace } = useParams({ from: "/xray/traces/$trace" })
   const navigate = useNavigate()
 
@@ -38,9 +38,8 @@ export function TracePage() {
       <h1 id="trace-title" className="font-heading font-mono text-lg font-medium break-all">
         {trace}
       </h1>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <Segments instance={instance} trace={trace} />}
-      {instance && <ServiceMap instance={instance} trace={trace} />}
+      <Segments instance={instance} trace={trace} />
+      <ServiceMap instance={instance} trace={trace} />
     </section>
   )
 }

@@ -5,7 +5,7 @@ import type { SamplingStatistics, XRaySamplingRule } from "@/api/xray/client"
 import { useDeleteSamplingRule, useSamplingRules, useSamplingStatistics } from "@/api/xray/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -27,7 +27,7 @@ import { CreateSamplingRuleDialog, EditSamplingRuleDialog } from "./sampling-rul
  * matched and sampled recently; create, edit and delete.
  */
 export function SamplingRulesPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const navigate = useNavigate()
 
   return (
@@ -42,14 +42,13 @@ export function SamplingRulesPage() {
         <h1 id="rules-title" className="font-heading text-lg font-medium">
           Sampling rules
         </h1>
-        {instance && <CreateSamplingRuleDialog instance={instance} />}
+        <CreateSamplingRuleDialog instance={instance} />
       </div>
       <p className="text-sm text-muted-foreground">
         X-Ray's SDKs fetch these rules and decide which requests to record. Matched, sampled and
         borrowed come from what SDKs report, every 10 seconds; with none reporting they stay empty.
       </p>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <RuleTable instance={instance} />}
+      <RuleTable instance={instance} />
     </section>
   )
 }

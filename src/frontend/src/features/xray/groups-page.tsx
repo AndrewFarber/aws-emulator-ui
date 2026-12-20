@@ -6,7 +6,7 @@ import { useDeleteXRayGroup, useXRayGroups } from "@/api/xray/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { CopyButton } from "@/components/copy-button"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
@@ -25,7 +25,7 @@ import { isDefaultGroup } from "./groups"
 
 /** X-Ray: its groups, each a name and a filter expression; create, edit, clone, delete. */
 export function GroupsPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const navigate = useNavigate()
 
   return (
@@ -40,14 +40,13 @@ export function GroupsPage() {
         <h1 id="groups-title" className="font-heading text-lg font-medium">
           Groups
         </h1>
-        {instance && <CreateGroupDialog instance={instance} />}
+        <CreateGroupDialog instance={instance} />
       </div>
       <p className="text-sm text-muted-foreground">
         A group gathers the traces its filter expression matches as they arrive. Pick one on Traces
         to see only its traces.
       </p>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <GroupTable instance={instance} />}
+      <GroupTable instance={instance} />
     </section>
   )
 }

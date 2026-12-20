@@ -11,7 +11,7 @@ import {
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -30,14 +30,14 @@ import { errorMessage } from "@/lib/format"
 
 /** Every target group with its targets, their health and why, read again every 5 s. */
 export function TargetGroupsPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   return (
     <section className="flex flex-col gap-4" aria-labelledby="groups-title">
       <PageBreadcrumb crumbs={[{ label: "ELB" }, { label: "Target groups" }]} />
       <h1 id="groups-title" className="font-heading text-lg font-medium">
         Target groups
       </h1>
-      {instance && <GroupList instance={instance} />}
+      <GroupList instance={instance} />
     </section>
   )
 }

@@ -11,7 +11,7 @@ import { EngineError } from "@/api/client"
 import type { CheckedResource, DeploymentProgress, DeployResult } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -28,7 +28,7 @@ import {
 import { errorMessage } from "@/lib/format"
 
 export function DeployPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   return (
     <section className="flex flex-col gap-4" aria-labelledby="deploy-title">
       <PageBreadcrumb crumbs={[{ label: "CloudFormation" }, { label: "Deploy" }]} />
@@ -39,8 +39,7 @@ export function DeployPage() {
         Choose an assembly (the cdk.out folder a CDK app synthesizes). Slipwork deploys it as it is,
         through the CDK's own toolkit; it never synthesizes the app or runs its code.
       </p>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <Deploy instance={instance} />}
+      <Deploy instance={instance} />
     </section>
   )
 }

@@ -5,7 +5,7 @@ import { useState } from "react"
 import type { StackSummary } from "@/api/cloudformation/client"
 import { useStacks } from "@/api/cloudformation/queries"
 import { CallFailed } from "@/components/call-failed"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
@@ -31,7 +31,7 @@ function stackAddress(stack: StackSummary): string {
 
 /** Every CloudFormation stack on the instance; create one, open one, or delete one. */
 export function StacksPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const navigate = useNavigate()
   const openStack = (stack: string) =>
     navigate({ to: "/cloudformation/stacks/$stack", params: { stack } })
@@ -43,10 +43,9 @@ export function StacksPage() {
         <h1 id="stacks-title" className="font-heading text-lg font-medium">
           Stacks
         </h1>
-        {instance && <CreateStackDialog instance={instance} onCreated={openStack} />}
+        <CreateStackDialog instance={instance} onCreated={openStack} />
       </div>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <StackTable instance={instance} onOpen={openStack} />}
+      <StackTable instance={instance} onOpen={openStack} />
     </section>
   )
 }

@@ -4,7 +4,7 @@ import type { HostedZoneDetails } from "@/api/route53/client"
 import { useHostedZone } from "@/api/route53/queries"
 import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -14,7 +14,7 @@ import { TestDnsAnswer } from "./test-dns-answer"
 
 /** One hosted zone: its details, its records, and a DNS lookup to test them. */
 export function HostedZonePage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const { zone } = useParams({ from: "/route53/$zone" })
   const navigate = useNavigate()
   const openZones = () => navigate({ to: "/route53" })
@@ -22,13 +22,7 @@ export function HostedZonePage() {
   return (
     <section className="flex flex-col gap-4" aria-labelledby="zone-title">
       <PageBreadcrumb crumbs={[{ label: "Route 53", onOpen: openZones }, { label: zone }]} />
-      {instance ? (
-        <ZoneView instance={instance} zone={zone} onDeleted={openZones} />
-      ) : (
-        <h1 id="zone-title" className="font-heading text-lg font-medium">
-          {zone}
-        </h1>
-      )}
+      <ZoneView instance={instance} zone={zone} onDeleted={openZones} />
     </section>
   )
 }

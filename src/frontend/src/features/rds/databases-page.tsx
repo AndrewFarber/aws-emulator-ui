@@ -3,7 +3,7 @@ import { DatabaseIcon } from "lucide-react"
 
 import { useDbInstances } from "@/api/rds/queries"
 import { CallFailed } from "@/components/call-failed"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
@@ -22,7 +22,7 @@ import { DbStatusBadge, endpointLabel, engineLabel } from "./labels"
 
 /** Every RDS DB instance on the instance; create one, open one, or delete one. */
 export function DatabasesPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const navigate = useNavigate()
   const openDatabase = (db: string) => navigate({ to: "/rds/databases/$db", params: { db } })
 
@@ -33,10 +33,9 @@ export function DatabasesPage() {
         <h1 id="databases-title" className="font-heading text-lg font-medium">
           RDS databases
         </h1>
-        {instance && <CreateDatabaseDialog instance={instance} />}
+        <CreateDatabaseDialog instance={instance} />
       </div>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <DatabaseTable instance={instance} onOpen={openDatabase} />}
+      <DatabaseTable instance={instance} onOpen={openDatabase} />
     </section>
   )
 }

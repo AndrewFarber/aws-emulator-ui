@@ -5,7 +5,7 @@ import { useState } from "react"
 import { type Metric, metricKey } from "@/api/cloudwatch/client"
 import { useAlarms, useMetricData, useMetrics } from "@/api/cloudwatch/queries"
 import { CallFailed } from "@/components/call-failed"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
@@ -49,7 +49,7 @@ const allNamespaces = "all"
 
 /** Every metric of the instance, filtered by namespace and name; pick one to chart it. */
 export function MetricsPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const [selected, setSelected] = useState<Metric | undefined>(undefined)
 
   return (
@@ -59,12 +59,9 @@ export function MetricsPage() {
         <h1 id="metrics-title" className="font-heading text-lg font-medium">
           CloudWatch metrics
         </h1>
-        {instance && (
-          <PutMetricDataDialog instance={instance} selected={selected} onPut={setSelected} />
-        )}
+        <PutMetricDataDialog instance={instance} selected={selected} onPut={setSelected} />
       </div>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && selected && (
+      {selected && (
         <MetricPanel
           key={metricKey(selected)}
           instance={instance}
@@ -72,7 +69,7 @@ export function MetricsPage() {
           onClose={() => setSelected(undefined)}
         />
       )}
-      {instance && <MetricList instance={instance} selected={selected} onSelect={setSelected} />}
+      <MetricList instance={instance} selected={selected} onSelect={setSelected} />
     </section>
   )
 }

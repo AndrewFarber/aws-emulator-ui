@@ -12,7 +12,7 @@ import {
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
@@ -33,7 +33,7 @@ const templateNamePattern = /^[\w-]{1,64}$/
 
 /** SES's email templates: list, create, edit, render with data, delete. */
 export function TemplatesPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   return (
     <section className="flex flex-col gap-4" aria-labelledby="ses-templates-title">
       <PageBreadcrumb crumbs={[{ label: "SES" }, { label: "Templates" }]} />
@@ -41,13 +41,13 @@ export function TemplatesPage() {
         <h1 id="ses-templates-title" className="font-heading text-lg font-medium">
           Email templates
         </h1>
-        {instance && <TemplateDialog instance={instance} />}
+        <TemplateDialog instance={instance} />
       </div>
       <p className="text-sm text-muted-foreground">
         Subject, text and HTML with {"{{variables}}"}, which SendEmail and SendBulkEmail fill from
         template data.
       </p>
-      {instance && <TemplateList instance={instance} />}
+      <TemplateList instance={instance} />
     </section>
   )
 }

@@ -3,7 +3,7 @@ import { NetworkIcon } from "lucide-react"
 
 import { useVpcs } from "@/api/vpc/queries"
 import { CallFailed } from "@/components/call-failed"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
@@ -23,7 +23,7 @@ import { onOff } from "./labels"
 
 /** VPC: every VPC, with create and delete. */
 export function VpcsPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const navigate = useNavigate()
   const openVpc = (vpc: string) => navigate({ to: "/vpc/vpcs/$vpc", params: { vpc } })
 
@@ -34,10 +34,9 @@ export function VpcsPage() {
         <h1 id="vpcs-title" className="font-heading text-lg font-medium">
           VPCs
         </h1>
-        {instance && <CreateVpcDialog instance={instance} onCreated={openVpc} />}
+        <CreateVpcDialog instance={instance} onCreated={openVpc} />
       </div>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <VpcTable instance={instance} onOpen={openVpc} />}
+      <VpcTable instance={instance} onOpen={openVpc} />
     </section>
   )
 }

@@ -84,3 +84,17 @@ export function useHealthyInstance(): string | undefined {
   const { current } = useInstanceChoice()
   return current?.healthy ? current.id : undefined
 }
+
+/**
+ * The current instance's ID, on a page. App shows a page only while the
+ * current instance answers (the instances page aside, which doesn't call
+ * this), so a page always has one; what renders outside the pages (the side
+ * panel) uses useHealthyInstance.
+ */
+export function useInstance(): string {
+  const instance = useHealthyInstance()
+  if (instance === undefined) {
+    throw new Error("useInstance is for pages, which App shows only while an instance answers")
+  }
+  return instance
+}

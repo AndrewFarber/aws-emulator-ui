@@ -4,7 +4,7 @@ import type { Vpc } from "@/api/vpc/client"
 import { useSetVpcDnsHostnames, useVpc } from "@/api/vpc/queries"
 import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -23,7 +23,7 @@ import { SubnetsSection } from "./subnets-section"
 
 /** One VPC: its details, subnets, route tables, internet gateways and security groups. */
 export function VpcPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const { vpc } = useParams({ from: "/vpc/vpcs/$vpc" })
   const navigate = useNavigate()
 
@@ -32,13 +32,7 @@ export function VpcPage() {
       <PageBreadcrumb
         crumbs={[{ label: "VPCs", onOpen: () => navigate({ to: "/vpc/vpcs" }) }, { label: vpc }]}
       />
-      {instance ? (
-        <VpcView instance={instance} vpcId={vpc} />
-      ) : (
-        <h1 id="vpc-title" className="font-heading text-lg font-medium break-all">
-          {vpc}
-        </h1>
-      )}
+      <VpcView instance={instance} vpcId={vpc} />
     </section>
   )
 }

@@ -15,7 +15,7 @@ import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { CopyButton } from "@/components/copy-button"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
@@ -34,7 +34,7 @@ import { CreateQueueDialog } from "./create-queue-dialog"
 import { countsPollLimit, deadLetterSources, filterQueues, pollsCounts } from "./queue-list"
 
 export function QueuesPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const navigate = useNavigate()
   const openQueue = (queue: string) => navigate({ to: "/sqs/$queue", params: { queue } })
 
@@ -45,10 +45,9 @@ export function QueuesPage() {
         <h1 id="queues-title" className="font-heading text-lg font-medium">
           SQS queues
         </h1>
-        {instance && <CreateQueueDialog instance={instance} onCreated={openQueue} />}
+        <CreateQueueDialog instance={instance} onCreated={openQueue} />
       </div>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <QueueTable instance={instance} onOpen={openQueue} />}
+      <QueueTable instance={instance} onOpen={openQueue} />
     </section>
   )
 }

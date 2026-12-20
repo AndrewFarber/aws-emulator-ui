@@ -4,7 +4,7 @@ import { NetworkIcon } from "lucide-react"
 import { useApiGatewayApis, useDeleteApiGatewayApi } from "@/api/apigateway/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
@@ -27,7 +27,7 @@ export const deleteApiDescription =
 
 /** API Gateway: the APIs, with create and delete. */
 export function ApisPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const navigate = useNavigate()
   const openApi = (api: string) => navigate({ to: "/apigateway/$api", params: { api } })
 
@@ -38,10 +38,9 @@ export function ApisPage() {
         <h1 id="apis-title" className="font-heading text-lg font-medium">
           HTTP APIs
         </h1>
-        {instance && <CreateApiDialog instance={instance} onCreated={openApi} />}
+        <CreateApiDialog instance={instance} onCreated={openApi} />
       </div>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <ApiTable instance={instance} onOpen={openApi} />}
+      <ApiTable instance={instance} onOpen={openApi} />
     </section>
   )
 }

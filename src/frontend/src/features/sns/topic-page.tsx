@@ -15,7 +15,7 @@ import {
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { CopyButton } from "@/components/copy-button"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { type Pair, pairsProblem } from "@/components/pairs"
@@ -60,7 +60,7 @@ import { EditSubscriptionDialog } from "./subscription-dialog"
 
 /** One topic: its settings, its subscriptions, subscribing and publishing, its tags. */
 export function TopicPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const { topic } = useParams({ from: "/sns/topics/$topic" })
   const navigate = useNavigate()
 
@@ -69,13 +69,7 @@ export function TopicPage() {
       <PageBreadcrumb
         crumbs={[{ label: "SNS", onOpen: () => navigate({ to: "/sns/topics" }) }, { label: topic }]}
       />
-      {instance ? (
-        <TopicView instance={instance} topic={topic} />
-      ) : (
-        <h1 id="topic-title" className="font-heading text-lg font-medium">
-          {topic}
-        </h1>
-      )}
+      <TopicView instance={instance} topic={topic} />
     </section>
   )
 }

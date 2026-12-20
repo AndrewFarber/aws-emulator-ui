@@ -3,7 +3,7 @@ import { useState } from "react"
 import { useServices } from "@/api/queries"
 import { type Category, categories } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
@@ -35,7 +35,7 @@ import { matchesSearch } from "./search"
  * person sees (ontology rule 12): the catalog still lists every service.
  */
 export function ServicesPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   return (
     <section className="flex flex-col gap-4" aria-labelledby="services-title">
       <PageBreadcrumb crumbs={[{ label: "Choose services" }]} />
@@ -46,8 +46,7 @@ export function ServicesPage() {
         The left panel shows only the services you enable here. The catalog still lists every
         service, and you can call any of them whether it&apos;s enabled or not.
       </p>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <ServiceChoices instance={instance} />}
+      <ServiceChoices instance={instance} />
     </section>
   )
 }

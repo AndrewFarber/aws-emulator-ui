@@ -3,7 +3,7 @@ import { ContainerIcon } from "lucide-react"
 
 import { useEcrRepositories } from "@/api/ecr/queries"
 import { CallFailed } from "@/components/call-failed"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
@@ -24,7 +24,7 @@ import { mutabilityLabel } from "./image-refs"
 
 /** Every ECR repository on the instance: create, open or delete one. */
 export function RepositoriesPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const navigate = useNavigate()
   const openRepository = (repository: string) =>
     navigate({ to: "/ecr/$repository", params: { repository } })
@@ -36,10 +36,9 @@ export function RepositoriesPage() {
         <h1 id="repositories-title" className="font-heading text-lg font-medium">
           ECR repositories
         </h1>
-        {instance && <CreateRepositoryDialog instance={instance} onCreated={openRepository} />}
+        <CreateRepositoryDialog instance={instance} onCreated={openRepository} />
       </div>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <RepositoryTable instance={instance} onOpen={openRepository} />}
+      <RepositoryTable instance={instance} onOpen={openRepository} />
     </section>
   )
 }

@@ -8,7 +8,7 @@ import { runnable, targetKind, targetLabel } from "@/api/scheduler/targets"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { CopyButton } from "@/components/copy-button"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -23,7 +23,7 @@ const route = "/scheduler/schedules/$group/$schedule"
 
 /** One schedule: when it runs (in its zone and here), what it calls with what, Run now. */
 export function SchedulePage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const { group, schedule } = useParams({ from: route })
   const navigate = useNavigate()
   const openList = () => navigate({ to: "/scheduler/schedules" })
@@ -36,13 +36,7 @@ export function SchedulePage() {
           { label: `${group} / ${schedule}` },
         ]}
       />
-      {instance ? (
-        <ScheduleView instance={instance} group={group} name={schedule} onDeleted={openList} />
-      ) : (
-        <h1 id="schedule-title" className="font-heading text-lg font-medium">
-          {schedule}
-        </h1>
-      )}
+      <ScheduleView instance={instance} group={group} name={schedule} onDeleted={openList} />
     </section>
   )
 }

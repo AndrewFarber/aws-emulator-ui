@@ -5,7 +5,7 @@ import { useState } from "react"
 import type { Secret } from "@/api/secretsmanager/client"
 import { useSecrets } from "@/api/secretsmanager/queries"
 import { CallFailed } from "@/components/call-failed"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -34,7 +34,7 @@ import { RestoreSecretButton } from "./restore-secret-button"
  * search (?q=) and the hiding (?scheduled=hide) survive a reload.
  */
 export function SecretsPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const search = useSearch({ from: "/secretsmanager" })
   const navigate = useNavigate()
   const openSecret = (secret: string) =>
@@ -53,18 +53,15 @@ export function SecretsPage() {
         <h1 id="secrets-title" className="font-heading text-lg font-medium">
           Secrets
         </h1>
-        {instance && <CreateSecretDialog instance={instance} onCreated={openSecret} />}
+        <CreateSecretDialog instance={instance} onCreated={openSecret} />
       </div>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && (
-        <SecretTable
-          instance={instance}
-          query={search.q ?? ""}
-          showScheduled={search.scheduled !== "hide"}
-          onSearch={setSearch}
-          onOpen={openSecret}
-        />
-      )}
+      <SecretTable
+        instance={instance}
+        query={search.q ?? ""}
+        showScheduled={search.scheduled !== "hide"}
+        onSearch={setSearch}
+        onOpen={openSecret}
+      />
     </section>
   )
 }

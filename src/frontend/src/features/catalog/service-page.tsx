@@ -5,7 +5,7 @@ import { useState } from "react"
 import { useServiceDescription } from "@/api/queries"
 import type { OperationDescription } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
-import { useHealthyInstance, useInstanceChoice } from "@/components/instance-provider"
+import { useInstance, useInstanceChoice } from "@/components/instance-provider"
 import { consoleRoute, operationsRoute } from "@/components/nav-paths"
 import { type Crumb, PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
@@ -34,7 +34,7 @@ type CoverageFilter = "any" | "notImplemented"
 
 /** One service: its operations with their coverage, and a call to any of them. */
 export function ServicePage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const { service } = useParams({ from: operationsRoute })
   const { operation } = useSearch({ from: operationsRoute })
   const navigate = useNavigate()
@@ -57,7 +57,7 @@ export function ServicePage() {
       <h1 id="service-title" className="font-heading text-lg font-medium">
         {label}
       </h1>
-      {instance && <ServiceView instance={instance} service={service} />}
+      <ServiceView instance={instance} service={service} />
     </section>
   )
 }

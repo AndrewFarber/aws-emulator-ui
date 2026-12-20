@@ -5,7 +5,7 @@ import type { DistributionDetails } from "@/api/cloudfront/client"
 import { useDistribution, useSetDistributionEnabled } from "@/api/cloudfront/queries"
 import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -22,7 +22,7 @@ import { WebAclDialog } from "./web-acl-dialog"
 
 /** One distribution: its details, origins, cache behaviors and invalidations, and how to fetch from it. */
 export function DistributionPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const { distribution } = useParams({ from: "/cloudfront/distributions/$distribution" })
   const navigate = useNavigate()
   const openDistributions = () => navigate({ to: "/cloudfront/distributions" })
@@ -32,13 +32,7 @@ export function DistributionPage() {
       <PageBreadcrumb
         crumbs={[{ label: "CloudFront", onOpen: openDistributions }, { label: distribution }]}
       />
-      {instance ? (
-        <DistributionView instance={instance} id={distribution} onDeleted={openDistributions} />
-      ) : (
-        <h1 id="distribution-title" className="font-heading text-lg font-medium">
-          {distribution}
-        </h1>
-      )}
+      <DistributionView instance={instance} id={distribution} onDeleted={openDistributions} />
     </section>
   )
 }

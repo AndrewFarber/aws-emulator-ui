@@ -5,7 +5,7 @@ import { useDeleteLoadBalancer, useLoadBalancers } from "@/api/elb/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { CopyButton } from "@/components/copy-button"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/table"
 
 export function LoadBalancersPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const navigate = useNavigate()
   const open = (lb: string) => navigate({ to: "/elb/load-balancers/$lb", params: { lb } })
   return (
@@ -30,8 +30,7 @@ export function LoadBalancersPage() {
       <h1 id="lbs-title" className="font-heading text-lg font-medium">
         Load balancers
       </h1>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <LoadBalancerList instance={instance} onOpen={open} />}
+      <LoadBalancerList instance={instance} onOpen={open} />
     </section>
   )
 }

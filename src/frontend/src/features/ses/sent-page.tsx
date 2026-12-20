@@ -9,7 +9,7 @@ import {
 } from "@/api/ses/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -32,7 +32,7 @@ import { SuppressAddressDialog } from "./suppress-address-dialog"
  * send count and limits, and the addresses it won't send to.
  */
 export function SentPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   return (
     <section className="flex flex-col gap-6" aria-labelledby="sending-title">
       <div className="flex flex-col gap-4">
@@ -46,9 +46,8 @@ export function SentPage() {
           and the addresses it won't send to.
         </p>
       </div>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <AccountSection instance={instance} />}
-      {instance && <SuppressionSection instance={instance} />}
+      <AccountSection instance={instance} />
+      <SuppressionSection instance={instance} />
     </section>
   )
 }

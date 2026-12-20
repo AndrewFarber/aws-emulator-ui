@@ -4,7 +4,7 @@ import { Trash2Icon } from "lucide-react"
 import { useCluster, useDeleteCluster } from "@/api/ecs/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -17,7 +17,7 @@ import { TasksTab } from "./tasks-tab"
 
 /** One cluster: its counts above tabs for its services and its tasks. */
 export function ClusterPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const { cluster } = useParams({ from: "/ecs/clusters/$cluster" })
   const tab = useSearch({ from: "/ecs/clusters/$cluster", select: (s) => s.tab ?? "services" })
   const navigate = useNavigate()
@@ -37,20 +37,14 @@ export function ClusterPage() {
       <PageBreadcrumb
         crumbs={[{ label: "ECS" }, { label: "Clusters", onOpen: openList }, { label: cluster }]}
       />
-      {instance ? (
-        <ClusterView
-          instance={instance}
-          name={cluster}
-          tab={tab}
-          onTab={show}
-          onOpenTask={openTask}
-          onDeleted={openList}
-        />
-      ) : (
-        <h1 id="cluster-title" className="font-heading text-lg font-medium">
-          {cluster}
-        </h1>
-      )}
+      <ClusterView
+        instance={instance}
+        name={cluster}
+        tab={tab}
+        onTab={show}
+        onOpenTask={openTask}
+        onDeleted={openList}
+      />
     </section>
   )
 }

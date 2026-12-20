@@ -14,7 +14,7 @@ import { useHostedZones } from "@/api/route53/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { CopyButton } from "@/components/copy-button"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -38,7 +38,7 @@ import { StatusBadge, typeLabel, yesNo } from "./labels"
 
 /** One certificate: its details, DNS validation, PEM text and tags. */
 export function CertificatePage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const { certificate } = useParams({ from: "/acm/$certificate" })
   const navigate = useNavigate()
   const openCertificates = () => navigate({ to: "/acm" })
@@ -48,13 +48,7 @@ export function CertificatePage() {
       <PageBreadcrumb
         crumbs={[{ label: "ACM", onOpen: openCertificates }, { label: certificate }]}
       />
-      {instance ? (
-        <CertificateView instance={instance} id={certificate} onDeleted={openCertificates} />
-      ) : (
-        <h1 id="certificate-title" className="font-heading text-lg font-medium">
-          {certificate}
-        </h1>
-      )}
+      <CertificateView instance={instance} id={certificate} onDeleted={openCertificates} />
     </section>
   )
 }

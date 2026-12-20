@@ -6,7 +6,7 @@ import type { Cluster } from "@/api/eks/map"
 import { useCluster, useDeleteCluster, useUpgrade } from "@/api/eks/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -21,7 +21,7 @@ import { UpdatesTab } from "./updates-tab"
 
 /** One cluster: how to connect, its compute, add-ons, access, and updates. */
 export function EksClusterPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const { cluster } = useParams({ from: "/eks/clusters/$cluster" })
   const tab = useSearch({ from: "/eks/clusters/$cluster", select: (s) => s.tab ?? "overview" })
   const navigate = useNavigate()
@@ -38,19 +38,7 @@ export function EksClusterPage() {
       <PageBreadcrumb
         crumbs={[{ label: "EKS" }, { label: "Clusters", onOpen: openList }, { label: cluster }]}
       />
-      {instance ? (
-        <ClusterView
-          instance={instance}
-          name={cluster}
-          tab={tab}
-          onTab={show}
-          onDeleted={openList}
-        />
-      ) : (
-        <h1 id="eks-cluster-title" className="font-heading text-lg font-medium">
-          {cluster}
-        </h1>
-      )}
+      <ClusterView instance={instance} name={cluster} tab={tab} onTab={show} onDeleted={openList} />
     </section>
   )
 }

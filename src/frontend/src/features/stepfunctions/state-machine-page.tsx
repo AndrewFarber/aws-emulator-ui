@@ -9,7 +9,7 @@ import {
 } from "@/api/stepfunctions/queries"
 import { ConfirmButton } from "@/components/confirm-button"
 import { CopyButton } from "@/components/copy-button"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -25,7 +25,7 @@ import { TagsTab } from "./tags-tab"
 
 /** One state machine: its type and role above tabs for executions, definition and tags. */
 export function StateMachinePage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const { machine } = useParams({ from: "/stepfunctions/state-machines/$machine" })
   const tab = useSearch({
     from: "/stepfunctions/state-machines/$machine",
@@ -55,24 +55,18 @@ export function StateMachinePage() {
           { label: machine },
         ]}
       />
-      {instance ? (
-        <Found instance={instance} name={machine}>
-          {(m) => (
-            <MachineView
-              instance={instance}
-              machine={m}
-              tab={tab}
-              onTab={show}
-              onOpenExecution={openExecution}
-              onDeleted={openList}
-            />
-          )}
-        </Found>
-      ) : (
-        <h1 id="machine-title" className="font-heading text-lg font-medium">
-          {machine}
-        </h1>
-      )}
+      <Found instance={instance} name={machine}>
+        {(m) => (
+          <MachineView
+            instance={instance}
+            machine={m}
+            tab={tab}
+            onTab={show}
+            onOpenExecution={openExecution}
+            onDeleted={openList}
+          />
+        )}
+      </Found>
     </section>
   )
 }

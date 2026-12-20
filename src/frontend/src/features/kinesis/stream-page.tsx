@@ -6,7 +6,7 @@ import { useDeleteStream, useStream } from "@/api/kinesis/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { CopyButton } from "@/components/copy-button"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -21,7 +21,7 @@ import { defaultStreamTab, isStreamTab, type StreamTab, streamTabs } from "./str
 
 /** One stream: its mode and shards above tabs for its records, shards, consumers and settings. */
 export function StreamPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const { stream } = useParams({ from: "/kinesis/streams/$stream" })
   const tab = useSearch({
     from: "/kinesis/streams/$stream",
@@ -46,13 +46,7 @@ export function StreamPage() {
           { label: stream },
         ]}
       />
-      {instance ? (
-        <StreamView instance={instance} name={stream} tab={tab} onTab={show} onDeleted={openList} />
-      ) : (
-        <h1 id="stream-title" className="font-heading text-lg font-medium">
-          {stream}
-        </h1>
-      )}
+      <StreamView instance={instance} name={stream} tab={tab} onTab={show} onDeleted={openList} />
     </section>
   )
 }

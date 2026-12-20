@@ -10,7 +10,7 @@ import {
 } from "@/api/cloudfront-functions/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -31,7 +31,7 @@ import { TestFunction } from "./test-function"
 
 /** One CloudFront function: its stages, test it, edit its code, publish it, delete it. */
 export function CloudFrontFunctionPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const { name } = useParams({ from: "/cloudfront/functions/$name" })
   const navigate = useNavigate()
   const openList = () => navigate({ to: "/cloudfront/functions" })
@@ -45,13 +45,7 @@ export function CloudFrontFunctionPage() {
           { label: name },
         ]}
       />
-      {instance ? (
-        <FunctionView instance={instance} name={name} onDeleted={openList} />
-      ) : (
-        <h1 id="cf-function-title" className="font-heading text-lg font-medium">
-          {name}
-        </h1>
-      )}
+      <FunctionView instance={instance} name={name} onDeleted={openList} />
     </section>
   )
 }

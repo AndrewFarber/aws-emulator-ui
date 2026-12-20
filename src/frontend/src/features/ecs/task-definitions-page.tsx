@@ -13,7 +13,7 @@ import {
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { CopyButton } from "@/components/copy-button"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -45,7 +45,7 @@ const route = "/ecs/task-definitions"
 
 /** Task definitions: families, then a family's revisions, then one revision whole. */
 export function TaskDefinitionsPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const search = useSearch({ from: route })
   const navigate = useNavigate()
   const pick = (family: string, revision?: string) =>
@@ -57,33 +57,27 @@ export function TaskDefinitionsPage() {
         <h1 id="definitions-title" className="font-heading text-lg font-medium">
           Task definitions
         </h1>
-        {instance && (
-          <RegisterDialog
+        <RegisterDialog
+          instance={instance}
+          json={starterTaskDefinition}
+          label="Register task definition"
+          description="A family and its containers; registering it again makes the next revision."
+          onRegistered={(revision) => pick(revision.slice(0, revision.lastIndexOf(":")), revision)}
+        />
+      </div>
+      <div className="grid gap-6 lg:grid-cols-[14rem_1fr]">
+        <Families instance={instance} current={search.family} onPick={(f) => pick(f)} />
+        {search.family ? (
+          <Revisions
             instance={instance}
-            json={starterTaskDefinition}
-            label="Register task definition"
-            description="A family and its containers; registering it again makes the next revision."
-            onRegistered={(revision) =>
-              pick(revision.slice(0, revision.lastIndexOf(":")), revision)
-            }
+            family={search.family}
+            current={search.revision}
+            onPick={(r) => pick(search.family ?? "", r)}
           />
+        ) : (
+          <p className="text-sm text-muted-foreground">Choose a family.</p>
         )}
       </div>
-      {instance && (
-        <div className="grid gap-6 lg:grid-cols-[14rem_1fr]">
-          <Families instance={instance} current={search.family} onPick={(f) => pick(f)} />
-          {search.family ? (
-            <Revisions
-              instance={instance}
-              family={search.family}
-              current={search.revision}
-              onPick={(r) => pick(search.family ?? "", r)}
-            />
-          ) : (
-            <p className="text-sm text-muted-foreground">Choose a family.</p>
-          )}
-        </div>
-      )}
     </section>
   )
 }

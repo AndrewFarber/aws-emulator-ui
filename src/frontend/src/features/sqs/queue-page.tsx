@@ -6,7 +6,7 @@ import { useDeleteQueue, usePurgeQueue, useQueue } from "@/api/sqs/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { CopyButton } from "@/components/copy-button"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -27,7 +27,7 @@ import { TagsTab } from "./tags-tab"
  * settings, dead-letter queue, consumers and producers, and tags.
  */
 export function QueuePage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const { queue } = useParams({ from: "/sqs/$queue" })
   const tab = useSearch({ from: "/sqs/$queue", select: (s) => s.tab ?? defaultQueueTab })
   const navigate = useNavigate()
@@ -45,20 +45,14 @@ export function QueuePage() {
   return (
     <section className="flex flex-col gap-4" aria-labelledby="queue-title">
       <PageBreadcrumb crumbs={[{ label: "SQS", onOpen: openList }, { label: queue }]} />
-      {instance ? (
-        <QueueView
-          instance={instance}
-          queue={queue}
-          tab={tab}
-          onTab={showTab}
-          onOpenQueue={openQueue}
-          onDeleted={openList}
-        />
-      ) : (
-        <h1 id="queue-title" className="font-heading text-lg font-medium">
-          {queue}
-        </h1>
-      )}
+      <QueueView
+        instance={instance}
+        queue={queue}
+        tab={tab}
+        onTab={showTab}
+        onOpenQueue={openQueue}
+        onDeleted={openList}
+      />
     </section>
   )
 }

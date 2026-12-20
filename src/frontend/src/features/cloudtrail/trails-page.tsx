@@ -6,7 +6,7 @@ import type { Trail } from "@/api/cloudtrail/client"
 import { useDeleteTrail, useTrailStatus, useTrails } from "@/api/cloudtrail/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -28,7 +28,7 @@ import { LoggingButton } from "./logging-button"
 
 /** CloudTrail's trails: where each delivers its log files, and whether it's logging. */
 export function TrailsPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const navigate = useNavigate()
   const openTrail = (trail: string) =>
     navigate({ to: "/cloudtrail/trails/$trail", params: { trail } })
@@ -40,11 +40,10 @@ export function TrailsPage() {
         <h1 id="trails-title" className="font-heading text-lg font-medium">
           Trails
         </h1>
-        {instance && <CreateTrailDialog instance={instance} onCreated={openTrail} />}
+        <CreateTrailDialog instance={instance} onCreated={openTrail} />
       </div>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <StackTrailNote instance={instance} />}
-      {instance && <TrailTable instance={instance} onOpen={openTrail} />}
+      <StackTrailNote instance={instance} />
+      <TrailTable instance={instance} onOpen={openTrail} />
     </section>
   )
 }

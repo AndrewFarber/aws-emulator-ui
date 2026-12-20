@@ -6,7 +6,7 @@ import { type Schedule, untilLabel } from "@/api/scheduler/map"
 import { useSchedules, useSetState } from "@/api/scheduler/queries"
 import { targetKind, targetLabel } from "@/api/scheduler/targets"
 import { CallFailed } from "@/components/call-failed"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
@@ -26,7 +26,7 @@ import { scheduleRuns } from "./next-run"
 import { ScheduleFormDialog } from "./schedule-form-dialog"
 
 export function SchedulesPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   return (
     <section className="flex flex-col gap-4" aria-labelledby="schedules-title">
       <PageBreadcrumb crumbs={[{ label: "Scheduler" }, { label: "Schedules" }]} />
@@ -34,10 +34,9 @@ export function SchedulesPage() {
         <h1 id="schedules-title" className="font-heading text-lg font-medium">
           Schedules
         </h1>
-        {instance && <ScheduleFormDialog instance={instance} />}
+        <ScheduleFormDialog instance={instance} />
       </div>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <ScheduleList instance={instance} />}
+      <ScheduleList instance={instance} />
     </section>
   )
 }

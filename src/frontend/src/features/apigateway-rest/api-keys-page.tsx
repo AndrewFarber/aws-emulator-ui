@@ -12,7 +12,7 @@ import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { CopyButton } from "@/components/copy-button"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
@@ -41,7 +41,7 @@ const noPlan = "(none)"
 
 /** API keys with their values, and the usage plans they belong to. */
 export function ApiKeysPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   return (
     <section className="flex flex-col gap-4" aria-labelledby="keys-title">
       <PageBreadcrumb crumbs={[{ label: "API Gateway REST" }, { label: "API keys" }]} />
@@ -49,9 +49,9 @@ export function ApiKeysPage() {
         <h1 id="keys-title" className="font-heading text-lg font-medium">
           API keys
         </h1>
-        {instance && <CreateKeyDialog instance={instance} />}
+        <CreateKeyDialog instance={instance} />
       </div>
-      {instance && <KeyList instance={instance} />}
+      <KeyList instance={instance} />
     </section>
   )
 }

@@ -5,7 +5,7 @@ import { useState } from "react"
 import type { ParameterSummary } from "@/api/ssm/client"
 import { useParameters } from "@/api/ssm/queries"
 import { CallFailed } from "@/components/call-failed"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { type Crumb, PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
@@ -23,7 +23,7 @@ import { ReadPathDialog } from "./read-path-dialog"
  * unset), its paths and parameters, and the parameter in ?name= beside them.
  */
 export function ParametersPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const search = useSearch({ from: "/ssm" })
   const path = normalizePath(search.path ?? "")
   const selected = search.name
@@ -58,24 +58,19 @@ export function ParametersPage() {
         <h1 id="parameters-title" className="font-heading text-lg font-medium">
           Parameter Store
         </h1>
-        {instance && (
-          <div className="flex flex-wrap gap-2">
-            <ReadPathDialog instance={instance} path={path} />
-            <PasteParametersDialog instance={instance} path={path} />
-            <CreateParameterDialog instance={instance} path={path} onCreated={select} />
-          </div>
-        )}
+        <div className="flex flex-wrap gap-2">
+          <ReadPathDialog instance={instance} path={path} />
+          <PasteParametersDialog instance={instance} path={path} />
+          <CreateParameterDialog instance={instance} path={path} onCreated={select} />
+        </div>
       </div>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && (
-        <Browser
-          instance={instance}
-          path={path}
-          selected={selected}
-          onOpenPath={openPath}
-          onSelect={select}
-        />
-      )}
+      <Browser
+        instance={instance}
+        path={path}
+        selected={selected}
+        onOpenPath={openPath}
+        onSelect={select}
+      />
     </section>
   )
 }

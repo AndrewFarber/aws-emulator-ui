@@ -9,7 +9,7 @@ import {
 } from "@/api/vpc/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -27,7 +27,7 @@ import { RuleDialog } from "./rule-dialog"
 
 /** One security group: its details and its inbound and outbound rules. */
 export function SecurityGroupPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const { group } = useParams({ from: "/vpc/security-groups/$group" })
   const navigate = useNavigate()
 
@@ -39,13 +39,7 @@ export function SecurityGroupPage() {
           { label: group },
         ]}
       />
-      {instance ? (
-        <GroupView instance={instance} groupId={group} />
-      ) : (
-        <h1 id="group-title" className="font-heading text-lg font-medium break-all">
-          {group}
-        </h1>
-      )}
+      <GroupView instance={instance} groupId={group} />
     </section>
   )
 }

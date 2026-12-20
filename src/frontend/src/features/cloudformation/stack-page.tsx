@@ -2,7 +2,7 @@ import { useNavigate, useParams } from "@tanstack/react-router"
 
 import { stackIsSettling, useStack } from "@/api/cloudformation/queries"
 import { CallFailed } from "@/components/call-failed"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -24,7 +24,7 @@ function nameOf(address: string): string {
 
 /** One stack: its events, resources, outputs, parameters, template, change sets and drift. */
 export function StackPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   // A stack's name, or its ID for a deleted stack.
   const { stack } = useParams({ from: "/cloudformation/stacks/$stack" })
   const navigate = useNavigate()
@@ -35,13 +35,7 @@ export function StackPage() {
       <PageBreadcrumb
         crumbs={[{ label: "CloudFormation", onOpen: toList }, { label: nameOf(stack) }]}
       />
-      {instance ? (
-        <StackView instance={instance} address={stack} onDeleted={toList} />
-      ) : (
-        <h1 id="stack-title" className="font-heading text-lg font-medium">
-          {nameOf(stack)}
-        </h1>
-      )}
+      <StackView instance={instance} address={stack} onDeleted={toList} />
     </section>
   )
 }

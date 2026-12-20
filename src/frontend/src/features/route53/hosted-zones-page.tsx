@@ -3,7 +3,7 @@ import { GlobeIcon } from "lucide-react"
 
 import { useHostedZones } from "@/api/route53/queries"
 import { CallFailed } from "@/components/call-failed"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
@@ -22,7 +22,7 @@ import { DeleteHostedZoneButton } from "./delete-hosted-zone-button"
 
 /** Route 53: the hosted zones, with create and delete. */
 export function HostedZonesPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const navigate = useNavigate()
   const openZone = (zone: string) => navigate({ to: "/route53/$zone", params: { zone } })
 
@@ -33,10 +33,9 @@ export function HostedZonesPage() {
         <h1 id="zones-title" className="font-heading text-lg font-medium">
           Hosted zones
         </h1>
-        {instance && <CreateHostedZoneDialog instance={instance} onCreated={openZone} />}
+        <CreateHostedZoneDialog instance={instance} onCreated={openZone} />
       </div>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <ZoneTable instance={instance} onOpen={openZone} />}
+      <ZoneTable instance={instance} onOpen={openZone} />
     </section>
   )
 }

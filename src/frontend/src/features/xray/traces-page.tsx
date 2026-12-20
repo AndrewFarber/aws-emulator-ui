@@ -25,7 +25,7 @@ import {
 } from "@/api/xray/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -96,7 +96,7 @@ const clock = new Intl.DateTimeFormat(undefined, { timeStyle: "medium" })
  * filter expression, with the services they passed through.
  */
 export function TracesPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const navigate = useNavigate()
   const search = useSearch({ from: "/xray/traces" })
   const [paused, setPaused] = useState(false)
@@ -129,20 +129,17 @@ export function TracesPage() {
             <EyeOffIcon data-icon="inline-start" />
             Hide earlier traces
           </Button>
-          {instance && <SendTraceDialog instance={instance} onOpen={openTrace} />}
+          <SendTraceDialog instance={instance} onOpen={openTrace} />
         </div>
       </div>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <DestinationCard instance={instance} />}
-      {instance && (
-        <TraceTable
-          instance={instance}
-          search={search}
-          paused={paused}
-          onSearch={setSearch}
-          onOpen={openTrace}
-        />
-      )}
+      <DestinationCard instance={instance} />
+      <TraceTable
+        instance={instance}
+        search={search}
+        paused={paused}
+        onSearch={setSearch}
+        onOpen={openTrace}
+      />
     </section>
   )
 }

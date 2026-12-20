@@ -17,7 +17,7 @@ import {
 } from "@/api/cloudtrail/events"
 import { useCloudTrailEvents, useFollowedEvents } from "@/api/cloudtrail/queries"
 import { CallFailed } from "@/components/call-failed"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
@@ -80,7 +80,7 @@ const accessChoices = [
 
 /** CloudTrail's event history: the calls the instance recorded, and the one in ?event=. */
 export function EventHistoryPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const selected = useSearch({ from: "/cloudtrail/events", select: (s) => s.event })
   const navigate = useNavigate()
   // Opens one event beside the list, or closes the panel with undefined.
@@ -93,8 +93,7 @@ export function EventHistoryPage() {
       <h1 id="event-history-title" className="font-heading text-lg font-medium">
         Event history
       </h1>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <EventHistory instance={instance} selected={selected} onSelect={select} />}
+      <EventHistory instance={instance} selected={selected} onSelect={select} />
     </section>
   )
 }

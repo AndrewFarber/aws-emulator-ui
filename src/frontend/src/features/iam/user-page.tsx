@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "@tanstack/react-router"
 import type { IamPrincipal } from "@/api/iam/client"
 import { useDeleteIamUser, useGroupsForUser, useIamUser } from "@/api/iam/queries"
 import { CallFailed } from "@/components/call-failed"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Skeleton } from "@/components/ui/skeleton"
 import { formatDate } from "@/lib/format"
@@ -17,7 +17,7 @@ import { PolicySimulator } from "./policy-simulator"
 
 /** One user: details, access keys, policies, groups, and the policy simulator. */
 export function UserPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const { user } = useParams({ from: "/iam/users/$user" })
   const navigate = useNavigate()
 
@@ -26,17 +26,7 @@ export function UserPage() {
       <PageBreadcrumb
         crumbs={[{ label: "IAM", onOpen: () => navigate({ to: "/iam/users" }) }, { label: user }]}
       />
-      {instance ? (
-        <UserView
-          instance={instance}
-          user={user}
-          onDeleted={() => navigate({ to: "/iam/users" })}
-        />
-      ) : (
-        <h1 id="user-title" className="font-heading text-lg font-medium">
-          {user}
-        </h1>
-      )}
+      <UserView instance={instance} user={user} onDeleted={() => navigate({ to: "/iam/users" })} />
     </section>
   )
 }

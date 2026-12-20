@@ -3,7 +3,7 @@ import { UserIcon } from "lucide-react"
 
 import { useDeleteIamUser, useIamUsers } from "@/api/iam/queries"
 import { CallFailed } from "@/components/call-failed"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
@@ -22,7 +22,7 @@ import { cleanups, DeleteWithCleanupButton } from "./delete-with-cleanup-button"
 
 /** Every IAM user in the instance. */
 export function UsersPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const navigate = useNavigate()
   const openUser = (user: string) => navigate({ to: "/iam/users/$user", params: { user } })
 
@@ -33,10 +33,9 @@ export function UsersPage() {
         <h1 id="users-title" className="font-heading text-lg font-medium">
           IAM users
         </h1>
-        {instance && <CreateUserDialog instance={instance} onCreated={openUser} />}
+        <CreateUserDialog instance={instance} onCreated={openUser} />
       </div>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <UserTable instance={instance} onOpen={openUser} />}
+      <UserTable instance={instance} onOpen={openUser} />
     </section>
   )
 }

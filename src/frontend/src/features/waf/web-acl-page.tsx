@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "@tanstack/react-router"
 import type { WafWebAcl } from "@/api/waf/client"
 import { useWafWebAcl } from "@/api/waf/queries"
 import { CallFailed } from "@/components/call-failed"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -15,7 +15,7 @@ import { scopeLabel } from "./scope-select"
 
 /** One web ACL: its details, its rules, what it's in front of, and what it sampled. */
 export function WebAclPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const { acl } = useParams({ from: "/waf/acls/$acl" })
   const navigate = useNavigate()
   const openAcls = () => navigate({ to: "/waf/acls" })
@@ -23,13 +23,7 @@ export function WebAclPage() {
   return (
     <section className="flex flex-col gap-4" aria-labelledby="acl-title">
       <PageBreadcrumb crumbs={[{ label: "WAF", onOpen: openAcls }, { label: acl }]} />
-      {instance ? (
-        <AclView instance={instance} id={acl} onDeleted={openAcls} />
-      ) : (
-        <h1 id="acl-title" className="font-heading text-lg font-medium">
-          {acl}
-        </h1>
-      )}
+      <AclView instance={instance} id={acl} onDeleted={openAcls} />
     </section>
   )
 }

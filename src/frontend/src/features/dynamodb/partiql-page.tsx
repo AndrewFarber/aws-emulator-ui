@@ -5,7 +5,7 @@ import { plainItem } from "@/api/dynamodb/attribute-values"
 import { useStatement, useTableNames } from "@/api/dynamodb/queries"
 import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
@@ -25,14 +25,14 @@ import { ItemGrid, itemsLabel } from "./item-grid"
  * ExecuteStatement. A SELECT shows its items; INSERT, UPDATE and DELETE write.
  */
 export function PartiqlPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   return (
     <section className="flex flex-col gap-4" aria-labelledby="partiql-title">
       <PageBreadcrumb crumbs={[{ label: "DynamoDB" }, { label: "PartiQL editor" }]} />
       <h1 id="partiql-title" className="font-heading text-lg font-medium">
         PartiQL editor
       </h1>
-      {instance && <Editor instance={instance} />}
+      <Editor instance={instance} />
     </section>
   )
 }

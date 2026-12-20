@@ -9,7 +9,7 @@ import {
   useSetAlarmActionsEnabled,
 } from "@/api/cloudwatch/queries"
 import { CallFailed } from "@/components/call-failed"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -33,7 +33,7 @@ const hour = 60 * 60 * 1000
 
 /** One alarm: its state and why, what it watches, its actions, history and metric. */
 export function AlarmPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const { alarm } = useParams({ from: "/cloudwatch/alarms/$alarm" })
   const navigate = useNavigate()
 
@@ -46,13 +46,7 @@ export function AlarmPage() {
           { label: alarm },
         ]}
       />
-      {instance ? (
-        <AlarmView instance={instance} name={alarm} />
-      ) : (
-        <h1 id="alarm-title" className="font-heading text-lg font-medium">
-          {alarm}
-        </h1>
-      )}
+      <AlarmView instance={instance} name={alarm} />
     </section>
   )
 }

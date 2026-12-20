@@ -1,7 +1,7 @@
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router"
 import { FolderOpenIcon } from "lucide-react"
 
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
 import { groups, settings } from "./specs"
@@ -9,7 +9,7 @@ import { SettingView } from "./views"
 
 /** A bucket's settings, grouped, with one shown at a time. */
 export function SettingsPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const { bucket } = useParams({ from: "/s3/$bucket/settings" })
   const { setting: chosen } = useSearch({ from: "/s3/$bucket/settings" })
   const navigate = useNavigate()
@@ -62,8 +62,7 @@ export function SettingsPage() {
             </div>
           ))}
         </nav>
-        {/* With no healthy instance, the alert above the page says why. */}
-        {instance && <SettingView key={spec.id} instance={instance} bucket={bucket} spec={spec} />}
+        <SettingView key={spec.id} instance={instance} bucket={bucket} spec={spec} />
       </div>
     </section>
   )

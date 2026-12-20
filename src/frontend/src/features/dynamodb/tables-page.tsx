@@ -6,7 +6,7 @@ import { billingLabel, type Table as DynamoTable, keyLabel } from "@/api/dynamod
 import { useDeleteTable, useTableNames, useTables } from "@/api/dynamodb/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
@@ -24,7 +24,7 @@ import {
 import { CreateTableDialog } from "./create-table-dialog"
 
 export function TablesPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const navigate = useNavigate()
   const openTable = (table: string) =>
     navigate({ to: "/dynamodb/tables/$table", params: { table } })
@@ -36,10 +36,9 @@ export function TablesPage() {
         <h1 id="tables-title" className="font-heading text-lg font-medium">
           DynamoDB tables
         </h1>
-        {instance && <CreateTableDialog instance={instance} onCreated={openTable} />}
+        <CreateTableDialog instance={instance} onCreated={openTable} />
       </div>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <TableList instance={instance} onOpen={openTable} />}
+      <TableList instance={instance} onOpen={openTable} />
     </section>
   )
 }

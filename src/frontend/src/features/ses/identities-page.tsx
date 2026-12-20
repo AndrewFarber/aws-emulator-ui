@@ -4,7 +4,7 @@ import { MailIcon } from "lucide-react"
 import { useDeleteSesIdentity, useSesIdentities } from "@/api/ses/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
@@ -22,7 +22,7 @@ import { identityTypeLabel, VerificationBadge, yesNo } from "./labels"
 
 /** Every email identity on the instance: the addresses and domains SES may send from. */
 export function IdentitiesPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const navigate = useNavigate()
   const openIdentity = (identity: string) =>
     navigate({ to: "/ses/identities/$identity", params: { identity } })
@@ -34,10 +34,9 @@ export function IdentitiesPage() {
         <h1 id="identities-title" className="font-heading text-lg font-medium">
           Email identities
         </h1>
-        {instance && <CreateIdentityDialog instance={instance} onCreated={openIdentity} />}
+        <CreateIdentityDialog instance={instance} onCreated={openIdentity} />
       </div>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <IdentityTable instance={instance} onOpen={openIdentity} />}
+      <IdentityTable instance={instance} onOpen={openIdentity} />
     </section>
   )
 }

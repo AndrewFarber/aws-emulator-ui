@@ -2,7 +2,7 @@ import { useSearch } from "@tanstack/react-router"
 
 import { useCallerIdentity } from "@/api/sts/queries"
 import { CallFailed } from "@/components/call-failed"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -13,7 +13,7 @@ import { StartedSessions } from "./started-sessions"
 
 /** STS: who the instance's calls are signed as, and temporary credentials to try. */
 export function IdentityPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   // A role to start with, when IAM's role page opened this one.
   const { role } = useSearch({ from: "/sts" })
 
@@ -23,10 +23,9 @@ export function IdentityPage() {
       <h1 id="identity-title" className="font-heading text-lg font-medium">
         Caller identity
       </h1>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <CallerIdentity instance={instance} />}
-      {instance && <TryIt instance={instance} initialRole={role} />}
-      {instance && <StartedSessions instance={instance} />}
+      <CallerIdentity instance={instance} />
+      <TryIt instance={instance} initialRole={role} />
+      <StartedSessions instance={instance} />
     </section>
   )
 }

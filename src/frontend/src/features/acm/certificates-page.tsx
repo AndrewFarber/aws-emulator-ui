@@ -8,7 +8,7 @@ import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { CopyButton } from "@/components/copy-button"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
@@ -39,7 +39,7 @@ import { RequestCertificateDialog } from "./request-certificate-dialog"
 
 /** Every certificate on the instance: requested, imported and private. */
 export function CertificatesPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const navigate = useNavigate()
   const openCertificate = (certificate: string) =>
     navigate({ to: "/acm/$certificate", params: { certificate } })
@@ -51,15 +51,12 @@ export function CertificatesPage() {
         <h1 id="certificates-title" className="font-heading text-lg font-medium">
           Certificates
         </h1>
-        {instance && (
-          <div className="flex flex-wrap items-center gap-2">
-            <ImportCertificateDialog instance={instance} onImported={openCertificate} />
-            <RequestCertificateDialog instance={instance} onRequested={openCertificate} />
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <ImportCertificateDialog instance={instance} onImported={openCertificate} />
+          <RequestCertificateDialog instance={instance} onRequested={openCertificate} />
+        </div>
       </div>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <CertificateTable instance={instance} onOpen={openCertificate} />}
+      <CertificateTable instance={instance} onOpen={openCertificate} />
     </section>
   )
 }

@@ -5,7 +5,7 @@ import type { LambdaFunctionDetails } from "@/api/lambda/client"
 import { useDeleteFunction, useLambdaFunction } from "@/api/lambda/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -19,7 +19,7 @@ import { VersionsAndAliases } from "./versions-aliases"
 
 /** One function: test it, see and change its configuration and code, versions, aliases, triggers. */
 export function FunctionPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const { fn } = useParams({ from: "/lambda/$fn" })
   const navigate = useNavigate()
 
@@ -28,13 +28,7 @@ export function FunctionPage() {
       <PageBreadcrumb
         crumbs={[{ label: "Lambda", onOpen: () => navigate({ to: "/lambda" }) }, { label: fn }]}
       />
-      {instance ? (
-        <FunctionView instance={instance} name={fn} onDeleted={() => navigate({ to: "/lambda" })} />
-      ) : (
-        <h1 id="function-title" className="font-heading text-lg font-medium">
-          {fn}
-        </h1>
-      )}
+      <FunctionView instance={instance} name={fn} onDeleted={() => navigate({ to: "/lambda" })} />
     </section>
   )
 }

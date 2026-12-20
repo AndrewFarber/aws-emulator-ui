@@ -4,7 +4,7 @@ import { SquareFunctionIcon } from "lucide-react"
 import { useCfFunctions, useDeleteCfFunction } from "@/api/cloudfront-functions/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
@@ -24,7 +24,7 @@ import { FunctionStatusBadge } from "./labels"
 
 /** Every CloudFront function on the instance; create one, open one, or delete one. */
 export function CloudFrontFunctionsPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const navigate = useNavigate()
   const openFunction = (name: string) =>
     navigate({ to: "/cloudfront/functions/$name", params: { name } })
@@ -36,10 +36,9 @@ export function CloudFrontFunctionsPage() {
         <h1 id="cf-functions-title" className="font-heading text-lg font-medium">
           CloudFront Functions
         </h1>
-        {instance && <CreateFunctionDialog instance={instance} onCreated={openFunction} />}
+        <CreateFunctionDialog instance={instance} onCreated={openFunction} />
       </div>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <FunctionTable instance={instance} onOpen={openFunction} />}
+      <FunctionTable instance={instance} onOpen={openFunction} />
     </section>
   )
 }

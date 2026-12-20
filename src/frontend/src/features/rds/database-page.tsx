@@ -9,7 +9,7 @@ import {
   useStopDbInstance,
 } from "@/api/rds/queries"
 import { CallFailed } from "@/components/call-failed"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -26,7 +26,7 @@ import { Snapshots } from "./snapshots"
 
 /** One DB instance: its details and how to connect, its snapshots and its events. */
 export function DatabasePage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const { db } = useParams({ from: "/rds/databases/$db" })
   const navigate = useNavigate()
   const openList = () => navigate({ to: "/rds/databases" })
@@ -34,18 +34,12 @@ export function DatabasePage() {
   return (
     <section className="flex flex-col gap-4" aria-labelledby="database-title">
       <PageBreadcrumb crumbs={[{ label: "RDS", onOpen: openList }, { label: db }]} />
-      {instance ? (
-        <DatabaseView
-          instance={instance}
-          identifier={db}
-          onDeleted={openList}
-          onOpen={(next) => navigate({ to: "/rds/databases/$db", params: { db: next } })}
-        />
-      ) : (
-        <h1 id="database-title" className="font-heading text-lg font-medium">
-          {db}
-        </h1>
-      )}
+      <DatabaseView
+        instance={instance}
+        identifier={db}
+        onDeleted={openList}
+        onOpen={(next) => navigate({ to: "/rds/databases/$db", params: { db: next } })}
+      />
     </section>
   )
 }

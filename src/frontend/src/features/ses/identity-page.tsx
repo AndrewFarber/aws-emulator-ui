@@ -5,7 +5,7 @@ import type { SesIdentityDetails } from "@/api/ses/client"
 import { useDeleteSesIdentity, usePublishDkimRecords, useSesIdentity } from "@/api/ses/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -26,7 +26,7 @@ import { SendEmailDialog } from "./send-email-dialog"
 
 /** One email identity: its verification, DKIM records, policies, and a test send. */
 export function EmailIdentityPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const { identity } = useParams({ from: "/ses/identities/$identity" })
   const navigate = useNavigate()
   const openIdentities = () => navigate({ to: "/ses/identities" })
@@ -40,13 +40,7 @@ export function EmailIdentityPage() {
           { label: identity },
         ]}
       />
-      {instance ? (
-        <IdentityView instance={instance} identity={identity} onDeleted={openIdentities} />
-      ) : (
-        <h1 id="identity-title" className="font-heading text-lg font-medium">
-          {identity}
-        </h1>
-      )}
+      <IdentityView instance={instance} identity={identity} onDeleted={openIdentities} />
     </section>
   )
 }

@@ -4,7 +4,7 @@ import { useState } from "react"
 
 import { useDeleteIamPolicy, useIamPolicies } from "@/api/iam/queries"
 import { CallFailed } from "@/components/call-failed"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
@@ -27,7 +27,7 @@ import { cleanups, DeleteWithCleanupButton } from "./delete-with-cleanup-button"
 
 /** Managed policies: this account's, and AWS's when asked. */
 export function PoliciesPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const navigate = useNavigate()
   const [includeAwsManaged, setIncludeAwsManaged] = useState(false)
   const [filter, setFilter] = useState("")
@@ -41,7 +41,7 @@ export function PoliciesPage() {
         <h1 id="policies-title" className="font-heading text-lg font-medium">
           IAM policies
         </h1>
-        {instance && <CreatePolicyDialog instance={instance} onCreated={openPolicy} />}
+        <CreatePolicyDialog instance={instance} onCreated={openPolicy} />
       </div>
       <div className="flex items-center gap-3 text-sm">
         <Switch
@@ -59,15 +59,12 @@ export function PoliciesPage() {
           onValueChange={(next) => setFilter(next)}
         />
       </div>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && (
-        <PolicyTable
-          instance={instance}
-          includeAwsManaged={includeAwsManaged}
-          filter={filter}
-          onOpen={openPolicy}
-        />
-      )}
+      <PolicyTable
+        instance={instance}
+        includeAwsManaged={includeAwsManaged}
+        filter={filter}
+        onOpen={openPolicy}
+      />
     </section>
   )
 }

@@ -5,7 +5,7 @@ import { useState } from "react"
 import { useDeleteLogGroup, useLogGroups } from "@/api/cloudwatchlogs/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
@@ -25,7 +25,7 @@ import { formatMillis, retentionLabel } from "./format"
 
 /** CloudWatch Logs: the log groups, filtered by what their names contain. */
 export function LogGroupsPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const navigate = useNavigate()
   const openGroup = (group: string) => navigate({ to: "/cloudwatchlogs/$group", params: { group } })
 
@@ -36,10 +36,9 @@ export function LogGroupsPage() {
         <h1 id="log-groups-title" className="font-heading text-lg font-medium">
           Log groups
         </h1>
-        {instance && <CreateLogGroupDialog instance={instance} onCreated={openGroup} />}
+        <CreateLogGroupDialog instance={instance} onCreated={openGroup} />
       </div>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <LogGroupTable instance={instance} onOpen={openGroup} />}
+      <LogGroupTable instance={instance} onOpen={openGroup} />
     </section>
   )
 }

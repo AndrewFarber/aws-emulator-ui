@@ -5,7 +5,7 @@ import type { WafIpSet, WafScope } from "@/api/waf/client"
 import { useDeleteWafIpSet, useSetWafIpSetAddresses, useWafIpSets } from "@/api/waf/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
@@ -28,7 +28,7 @@ const shownAddresses = 3
 
 /** WAF: the IP sets in one scope, with create, edit addresses and delete. */
 export function IpSetsPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const [scope, setScope] = useState<WafScope>("REGIONAL")
 
   return (
@@ -40,11 +40,10 @@ export function IpSetsPage() {
         </h1>
         <div className="flex items-center gap-2">
           <ScopeSelect value={scope} onChange={setScope} />
-          {instance && <CreateIpSetDialog instance={instance} scope={scope} />}
+          <CreateIpSetDialog instance={instance} scope={scope} />
         </div>
       </div>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <IpSetTable instance={instance} scope={scope} />}
+      <IpSetTable instance={instance} scope={scope} />
     </section>
   )
 }

@@ -5,7 +5,7 @@ import type { TrailStatus } from "@/api/cloudtrail/client"
 import { useDeleteTrail, useTrail, useTrailStatus } from "@/api/cloudtrail/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -23,7 +23,7 @@ import { TrailTags } from "./trail-tags"
  * and deliveries, CloudWatch Logs, what it records, its log files and tags.
  */
 export function TrailPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const { trail } = useParams({ from: "/cloudtrail/trails/$trail" })
   const navigate = useNavigate()
   const openTrails = () => navigate({ to: "/cloudtrail/trails" })
@@ -37,13 +37,7 @@ export function TrailPage() {
           { label: trail },
         ]}
       />
-      {instance ? (
-        <TrailView instance={instance} name={trail} onDeleted={openTrails} />
-      ) : (
-        <h1 id="trail-title" className="font-heading text-lg font-medium">
-          {trail}
-        </h1>
-      )}
+      <TrailView instance={instance} name={trail} onDeleted={openTrails} />
     </section>
   )
 }

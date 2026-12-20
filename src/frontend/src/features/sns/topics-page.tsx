@@ -5,7 +5,7 @@ import { useDeleteTopic, useTopics, useTopicsDetails } from "@/api/sns/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { CopyButton } from "@/components/copy-button"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
@@ -22,7 +22,7 @@ import { CreateTopicDialog } from "./create-topic-dialog"
 
 /** Every topic of the instance: open one, create one, delete one. */
 export function TopicsPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const navigate = useNavigate()
   const openTopic = (topic: string) => navigate({ to: "/sns/topics/$topic", params: { topic } })
 
@@ -33,10 +33,9 @@ export function TopicsPage() {
         <h1 id="topics-title" className="font-heading text-lg font-medium">
           SNS topics
         </h1>
-        {instance && <CreateTopicDialog instance={instance} onCreated={openTopic} />}
+        <CreateTopicDialog instance={instance} onCreated={openTopic} />
       </div>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <TopicTable instance={instance} onOpen={openTopic} />}
+      <TopicTable instance={instance} onOpen={openTopic} />
     </section>
   )
 }

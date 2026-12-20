@@ -2,7 +2,7 @@ import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
 
 import { useVpcs } from "@/api/vpc/queries"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import {
   Select,
@@ -19,7 +19,7 @@ const allVpcs = "all"
 
 /** VPC: every security group, filtered by VPC, with create and delete. */
 export function SecurityGroupsPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const navigate = useNavigate()
   const [vpcFilter, setVpcFilter] = useState(allVpcs)
   const vpcId = vpcFilter === allVpcs ? undefined : vpcFilter
@@ -33,15 +33,12 @@ export function SecurityGroupsPage() {
         <h1 id="groups-title" className="font-heading text-lg font-medium">
           Security groups
         </h1>
-        {instance && (
-          <div className="flex items-center gap-2">
-            <VpcFilter instance={instance} value={vpcFilter} onChange={setVpcFilter} />
-            <CreateSecurityGroupDialog instance={instance} vpcId={vpcId} onCreated={openGroup} />
-          </div>
-        )}
+        <div className="flex items-center gap-2">
+          <VpcFilter instance={instance} value={vpcFilter} onChange={setVpcFilter} />
+          <CreateSecurityGroupDialog instance={instance} vpcId={vpcId} onCreated={openGroup} />
+        </div>
       </div>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <SecurityGroupTable instance={instance} vpcId={vpcId} />}
+      <SecurityGroupTable instance={instance} vpcId={vpcId} />
     </section>
   )
 }

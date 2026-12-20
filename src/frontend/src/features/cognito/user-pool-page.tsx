@@ -5,7 +5,7 @@ import type { PasswordPolicy, UserPoolDetails } from "@/api/cognito/client"
 import { useUserPool } from "@/api/cognito/queries"
 import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
-import { useHealthyInstance, useInstanceChoice } from "@/components/instance-provider"
+import { useInstance, useInstanceChoice } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -18,7 +18,7 @@ import { UsersTab } from "./users-tab"
 
 /** One user pool: its details, users, groups and app clients, and a sign-in to try it. */
 export function UserPoolPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const { pool } = useParams({ from: "/cognito/$pool" })
   const navigate = useNavigate()
 
@@ -27,13 +27,7 @@ export function UserPoolPage() {
       <PageBreadcrumb
         crumbs={[{ label: "Cognito", onOpen: () => navigate({ to: "/cognito" }) }, { label: pool }]}
       />
-      {instance ? (
-        <UserPoolView instance={instance} pool={pool} />
-      ) : (
-        <h1 id="user-pool-title" className="font-heading text-lg font-medium break-all">
-          {pool}
-        </h1>
-      )}
+      <UserPoolView instance={instance} pool={pool} />
     </section>
   )
 }

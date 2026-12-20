@@ -6,7 +6,7 @@ import { useCreateStream, useDeleteStream, useStreams } from "@/api/kinesis/quer
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useFormDialog } from "@/components/form-dialog"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -36,7 +36,7 @@ import { toast } from "@/components/ui/toast"
 import { errorMessage, formatDate } from "@/lib/format"
 
 export function StreamsPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const navigate = useNavigate()
   const open = (stream: string) => navigate({ to: "/kinesis/streams/$stream", params: { stream } })
   return (
@@ -46,10 +46,9 @@ export function StreamsPage() {
         <h1 id="streams-title" className="font-heading text-lg font-medium">
           Data streams
         </h1>
-        {instance && <CreateStreamDialog instance={instance} onCreated={open} />}
+        <CreateStreamDialog instance={instance} onCreated={open} />
       </div>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <StreamList instance={instance} onOpen={open} />}
+      <StreamList instance={instance} onOpen={open} />
     </section>
   )
 }

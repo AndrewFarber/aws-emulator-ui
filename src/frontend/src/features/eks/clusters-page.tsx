@@ -3,7 +3,7 @@ import { ShipWheelIcon } from "lucide-react"
 
 import { useClusters } from "@/api/eks/queries"
 import { CallFailed } from "@/components/call-failed"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -20,7 +20,7 @@ import {
 import { formatDate } from "@/lib/format"
 
 export function EksClustersPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const navigate = useNavigate()
   const open = (cluster: string) => navigate({ to: "/eks/clusters/$cluster", params: { cluster } })
   return (
@@ -29,8 +29,7 @@ export function EksClustersPage() {
       <h1 id="eks-clusters-title" className="font-heading text-lg font-medium">
         EKS clusters
       </h1>
-      {/* With no healthy instance, the alert above the page says why. */}
-      {instance && <ClusterList instance={instance} onOpen={open} />}
+      <ClusterList instance={instance} onOpen={open} />
     </section>
   )
 }

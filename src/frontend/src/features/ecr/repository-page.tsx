@@ -4,7 +4,7 @@ import type { EcrRepository } from "@/api/ecr/client"
 import { useEcrRepository } from "@/api/ecr/queries"
 import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -20,7 +20,7 @@ import { RepositorySettings } from "./settings"
 
 /** One repository: its details, images, push commands, lifecycle policy and repository policy. */
 export function RepositoryPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const { repository } = useParams({ from: "/ecr/$repository" })
   const navigate = useNavigate()
   const openRepositories = () => navigate({ to: "/ecr" })
@@ -30,13 +30,7 @@ export function RepositoryPage() {
       <PageBreadcrumb
         crumbs={[{ label: "ECR", onOpen: openRepositories }, { label: repository }]}
       />
-      {instance ? (
-        <RepositoryView instance={instance} repository={repository} onDeleted={openRepositories} />
-      ) : (
-        <h1 id="repository-title" className="font-heading text-lg font-medium">
-          {repository}
-        </h1>
-      )}
+      <RepositoryView instance={instance} repository={repository} onDeleted={openRepositories} />
     </section>
   )
 }

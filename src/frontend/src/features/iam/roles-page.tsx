@@ -4,7 +4,7 @@ import { useState } from "react"
 
 import { useDeleteRole, useRoles } from "@/api/iam/queries"
 import { CallFailed } from "@/components/call-failed"
-import { useHealthyInstance } from "@/components/instance-provider"
+import { useInstance } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
@@ -26,7 +26,7 @@ import { cleanups, DeleteWithCleanupButton } from "./delete-with-cleanup-button"
 
 /** Every IAM role in the instance. */
 export function RolesPage() {
-  const instance = useHealthyInstance()
+  const instance = useInstance()
   const navigate = useNavigate()
   const openRole = (role: string) => navigate({ to: "/iam/roles/$role", params: { role } })
   const [filter, setFilter] = useState("")
@@ -38,9 +38,8 @@ export function RolesPage() {
         <h1 id="roles-title" className="font-heading text-lg font-medium">
           IAM roles
         </h1>
-        {instance && <CreateRoleDialog instance={instance} onCreated={openRole} />}
+        <CreateRoleDialog instance={instance} onCreated={openRole} />
       </div>
-      {/* With no healthy instance, the alert above the page says why. */}
       <Input
         aria-label="Filter roles"
         type="search"
@@ -49,7 +48,7 @@ export function RolesPage() {
         value={filter}
         onValueChange={(next) => setFilter(next)}
       />
-      {instance && <RoleTable instance={instance} filter={filter} onOpen={openRole} />}
+      <RoleTable instance={instance} filter={filter} onOpen={openRole} />
     </section>
   )
 }
