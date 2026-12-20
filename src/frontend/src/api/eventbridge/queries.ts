@@ -1,7 +1,9 @@
 // EventBridge: TanStack Query hooks for its console, and their query keys.
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery } from "@tanstack/react-query"
+import { useChange } from "../queries"
 import { sqs } from "../sqs/client"
+import { sqsKeys } from "../sqs/queries"
 import { eventBridge, type Rule, targetId } from "./client"
 
 const eventBridgeKeys = {
@@ -33,30 +35,22 @@ export function useRuleTargets(instance: string, bus: string, rule: string) {
   })
 }
 
-/** Any change to a bus, rule or target refreshes every EventBridge query of the instance. */
-function useEventBridgeMutation<T, R>(instance: string, mutationFn: (variables: T) => Promise<R>) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn,
-    onSettled: () => qc.invalidateQueries({ queryKey: eventBridgeKeys.all(instance) }),
-  })
-}
-
 export function useCreateEventBus(instance: string) {
-  return useEventBridgeMutation(instance, (bus: { name: string; description: string }) =>
-    eventBridge.createEventBus(instance, bus),
+  return useChange(
+    (bus: { name: string; description: string }) => eventBridge.createEventBus(instance, bus),
+    eventBridgeKeys.all(instance),
   )
 }
 
 export function useDeleteEventBus(instance: string) {
-  return useEventBridgeMutation(instance, (name: string) =>
-    eventBridge.deleteEventBus(instance, name),
+  return useChange(
+    (name: string) => eventBridge.deleteEventBus(instance, name),
+    eventBridgeKeys.all(instance),
   )
 }
 
 export function usePutRule(instance: string, bus: string) {
-  return useEventBridgeMutation(
-    instance,
+  return useChange(
     (rule: {
       name: string
       description: string
@@ -64,36 +58,38 @@ export function usePutRule(instance: string, bus: string) {
       scheduleExpression?: string
       enabled?: boolean
     }) => eventBridge.putRule(instance, bus, rule),
+    eventBridgeKeys.all(instance),
   )
 }
 
 /** Enables or disables a rule. */
 export function useSetRuleEnabled(instance: string, bus: string) {
-  return useEventBridgeMutation(
-    instance,
+  return useChange(
     ({ name, enabled }: { name: string; enabled: boolean }) =>
       enabled
         ? eventBridge.enableRule(instance, bus, name)
         : eventBridge.disableRule(instance, bus, name),
+    eventBridgeKeys.all(instance),
   )
 }
 
 /** Deletes a rule: removes its targets first, since EventBridge refuses otherwise. */
 export function useDeleteRule(instance: string, bus: string) {
-  return useEventBridgeMutation(instance, async (name: string) => {
+  return useChange(async (name: string) => {
     const targets = await eventBridge.listTargets(instance, bus, name)
     if (targets.length > 0) {
       const ids = targets.map((t) => t.id)
       await eventBridge.removeTargets(instance, bus, name, ids)
     }
     await eventBridge.deleteRule(instance, bus, name)
-  })
+  }, eventBridgeKeys.all(instance))
 }
 
 /** Adds a target by its ARN: a function, a stream, or anything else EventBridge sends to. */
 export function useAddTarget(instance: string, bus: string, rule: string) {
-  return useEventBridgeMutation(instance, (arn: string) =>
-    eventBridge.putTarget(instance, bus, rule, { id: targetId(arn), arn }),
+  return useChange(
+    (arn: string) => eventBridge.putTarget(instance, bus, rule, { id: targetId(arn), arn }),
+    eventBridgeKeys.all(instance),
   )
 }
 
@@ -102,18 +98,18 @@ export function useAddTarget(instance: string, bus: string, rule: string) {
  * first lets the rule send to it through the queue's policy.
  */
 export function useAddQueueTarget(instance: string, bus: string, rule: Rule) {
-  return useEventBridgeMutation(instance, async (queue: { url: string; allowSend: boolean }) => {
+  return useChange(async (queue: { url: string; allowSend: boolean }) => {
     const { arn } = await sqs.details(instance, queue.url)
     if (queue.allowSend) {
       await eventBridge.allowRuleToSendToQueue(instance, rule.arn, { url: queue.url, arn })
     }
     await eventBridge.putTarget(instance, bus, rule.name, { id: targetId(arn), arn })
-  })
+  }, eventBridgeKeys.all(instance))
 }
 
 /** Adds a topic target and, if allowPublish, first lets the rule publish to it. */
 export function useAddTopicTarget(instance: string, bus: string, rule: Rule) {
-  return useEventBridgeMutation(instance, async (topic: { arn: string; allowPublish: boolean }) => {
+  return useChange(async (topic: { arn: string; allowPublish: boolean }) => {
     if (topic.allowPublish) {
       await eventBridge.allowRuleToPublishToTopic(instance, rule.arn, topic.arn)
     }
@@ -121,23 +117,23 @@ export function useAddTopicTarget(instance: string, bus: string, rule: Rule) {
       id: targetId(topic.arn),
       arn: topic.arn,
     })
-  })
+  }, eventBridgeKeys.all(instance))
 }
 
 export function useRemoveTarget(instance: string, bus: string, rule: string) {
-  return useEventBridgeMutation(instance, (id: string) =>
-    eventBridge.removeTargets(instance, bus, rule, [id]),
+  return useChange(
+    (id: string) => eventBridge.removeTargets(instance, bus, rule, [id]),
+    eventBridgeKeys.all(instance),
   )
 }
 
 /** Putting an event reaches queues through rules, so it refreshes their queries too. */
 export function usePutEvent(instance: string, bus: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (event: { source: string; detailType: string; detail: string }) =>
+  return useChange(
+    (event: { source: string; detailType: string; detail: string }) =>
       eventBridge.putEvent(instance, bus, event),
-    onSettled: () => qc.invalidateQueries({ queryKey: ["sqs", instance] }),
-  })
+    sqsKeys.all(instance),
+  )
 }
 
 /** Whether an event matches a pattern; asks the instance, changes nothing. */
@@ -166,20 +162,18 @@ export function useArchives(instance: string, busArn: string) {
 }
 
 export function useCreateArchive(instance: string, busArn: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (archive: { name: string; pattern?: string }) =>
+  return useChange(
+    (archive: { name: string; pattern?: string }) =>
       eventBridge.createArchive(instance, busArn, archive),
-    onSettled: () => qc.invalidateQueries({ queryKey: eventBridgeKeys.all(instance) }),
-  })
+    eventBridgeKeys.all(instance),
+  )
 }
 
 export function useDeleteArchive(instance: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (name: string) => eventBridge.deleteArchive(instance, name),
-    onSettled: () => qc.invalidateQueries({ queryKey: eventBridgeKeys.all(instance) }),
-  })
+  return useChange(
+    (name: string) => eventBridge.deleteArchive(instance, name),
+    eventBridgeKeys.all(instance),
+  )
 }
 
 export function useStartReplay(instance: string) {

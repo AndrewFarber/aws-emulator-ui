@@ -1,6 +1,8 @@
 // ACM: TanStack Query hooks for its console, and their query keys.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useChange } from "../queries"
+import { route53Keys } from "../route53/queries"
 import {
   type AcmCertificateDetails,
   type AcmImport,
@@ -46,11 +48,10 @@ export function useAcmCertificatePem(instance: string, id: string, arn: string) 
 
 /** Requests a public certificate validated by DNS; resolves to its ID. */
 export function useRequestAcmCertificate(instance: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (request: AcmNewCertificate) => acm.requestCertificate(instance, request),
-    onSettled: () => qc.invalidateQueries({ queryKey: acmKeys.certificates(instance) }),
-  })
+  return useChange(
+    (request: AcmNewCertificate) => acm.requestCertificate(instance, request),
+    acmKeys.certificates(instance),
+  )
 }
 
 /**
@@ -90,11 +91,10 @@ export function useDeleteAcmCertificate(instance: string) {
 
 /** Renews a private certificate. */
 export function useRenewAcmCertificate(instance: string, id: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (arn: string) => acm.renewCertificate(instance, arn),
-    onSettled: () => qc.invalidateQueries({ queryKey: acmKeys.certificate(instance, id) }),
-  })
+  return useChange(
+    (arn: string) => acm.renewCertificate(instance, arn),
+    acmKeys.certificate(instance, id),
+  )
 }
 
 /** Adds a certificate's DNS validation records to Route 53; resolves to the zones' names. */
@@ -109,7 +109,7 @@ export function usePublishAcmValidationRecords(instance: string) {
       createZones: boolean
     }) => acm.publishValidationRecords(instance, certificate, createZones),
     onSettled: () => {
-      qc.invalidateQueries({ queryKey: ["route53", instance] })
+      qc.invalidateQueries({ queryKey: route53Keys.all(instance) })
       qc.invalidateQueries({ queryKey: acmKeys.certificates(instance) })
     },
   })
@@ -125,18 +125,10 @@ export function useAcmTags(instance: string, id: string, arn: string) {
 
 /** Adds a tag to a certificate, or changes its value. */
 export function useAddAcmTag(instance: string, id: string, arn: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (tag: AcmTag) => acm.addTag(instance, arn, tag),
-    onSettled: () => qc.invalidateQueries({ queryKey: acmKeys.tags(instance, id) }),
-  })
+  return useChange((tag: AcmTag) => acm.addTag(instance, arn, tag), acmKeys.tags(instance, id))
 }
 
 /** Removes a tag from a certificate by its key. */
 export function useRemoveAcmTag(instance: string, id: string, arn: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (key: string) => acm.removeTag(instance, arn, key),
-    onSettled: () => qc.invalidateQueries({ queryKey: acmKeys.tags(instance, id) }),
-  })
+  return useChange((key: string) => acm.removeTag(instance, arn, key), acmKeys.tags(instance, id))
 }

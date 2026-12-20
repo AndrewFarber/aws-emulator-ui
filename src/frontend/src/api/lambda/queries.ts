@@ -1,6 +1,8 @@
 // Lambda: TanStack Query hooks for its console, and their query keys.
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery } from "@tanstack/react-query"
+import { iamKeys } from "../iam/queries"
+import { useChange } from "../queries"
 import {
   type LambdaCode,
   type LambdaConfigurationChange,
@@ -46,34 +48,35 @@ export function useLambdaFunction(instance: string, name: string) {
   })
 }
 
-/** Any change to a function refreshes every Lambda view of the instance. */
-function useLambdaMutation<T, R>(instance: string, mutationFn: (variables: T) => Promise<R>) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn,
-    onSettled: () => qc.invalidateQueries({ queryKey: lambdaKeys.all(instance) }),
-  })
-}
-
 /** Creates a function and waits until it can be invoked. */
 export function useCreateFunction(instance: string) {
-  return useLambdaMutation(instance, (fn: LambdaNewFunction) => lambda.createFunction(instance, fn))
+  return useChange(
+    (fn: LambdaNewFunction) => lambda.createFunction(instance, fn),
+    lambdaKeys.all(instance),
+  )
 }
 
 export function useDeleteFunction(instance: string) {
-  return useLambdaMutation(instance, (name: string) => lambda.deleteFunction(instance, name))
+  return useChange(
+    (name: string) => lambda.deleteFunction(instance, name),
+    lambdaKeys.all(instance),
+  )
 }
 
 /** Changes a function's settings and waits until the update is done. */
 export function useUpdateFunctionConfiguration(instance: string, name: string) {
-  return useLambdaMutation(instance, (change: LambdaConfigurationChange) =>
-    lambda.updateConfiguration(instance, name, change),
+  return useChange(
+    (change: LambdaConfigurationChange) => lambda.updateConfiguration(instance, name, change),
+    lambdaKeys.all(instance),
   )
 }
 
 /** Replaces a function's code and waits until the update is done. */
 export function useUpdateFunctionCode(instance: string, name: string) {
-  return useLambdaMutation(instance, (code: LambdaCode) => lambda.updateCode(instance, name, code))
+  return useChange(
+    (code: LambdaCode) => lambda.updateCode(instance, name, code),
+    lambdaKeys.all(instance),
+  )
 }
 
 /** Invokes a function with an event; nothing to refresh, since invoking changes no setting. */
@@ -92,8 +95,9 @@ export function useFunctionVersions(instance: string, name: string) {
 }
 
 export function usePublishFunctionVersion(instance: string, name: string) {
-  return useLambdaMutation(instance, (description: string) =>
-    lambda.publishVersion(instance, name, description),
+  return useChange(
+    (description: string) => lambda.publishVersion(instance, name, description),
+    lambdaKeys.all(instance),
   )
 }
 
@@ -105,15 +109,18 @@ export function useFunctionAliases(instance: string, name: string) {
 }
 
 export function useCreateFunctionAlias(instance: string, name: string) {
-  return useLambdaMutation(
-    instance,
+  return useChange(
     (alias: { name: string; version: string; description: string }) =>
       lambda.createAlias(instance, name, alias),
+    lambdaKeys.all(instance),
   )
 }
 
 export function useDeleteFunctionAlias(instance: string, name: string) {
-  return useLambdaMutation(instance, (alias: string) => lambda.deleteAlias(instance, name, alias))
+  return useChange(
+    (alias: string) => lambda.deleteAlias(instance, name, alias),
+    lambdaKeys.all(instance),
+  )
 }
 
 /** A function's event source mappings; polled while one is changing state. */
@@ -129,35 +136,34 @@ export function useEventSourceMappings(instance: string, name: string) {
 }
 
 export function useCreateSqsMapping(instance: string, name: string) {
-  return useLambdaMutation(instance, ({ queueUrl, batchSize }: LambdaSqsMappingRequest) =>
-    lambda.createSqsMapping(instance, name, queueUrl, batchSize),
+  return useChange(
+    ({ queueUrl, batchSize }: LambdaSqsMappingRequest) =>
+      lambda.createSqsMapping(instance, name, queueUrl, batchSize),
+    lambdaKeys.all(instance),
   )
 }
 
 export function useSetMappingEnabled(instance: string) {
-  return useLambdaMutation(instance, ({ uuid, enabled }: { uuid: string; enabled: boolean }) =>
-    lambda.setMappingEnabled(instance, uuid, enabled),
+  return useChange(
+    ({ uuid, enabled }: { uuid: string; enabled: boolean }) =>
+      lambda.setMappingEnabled(instance, uuid, enabled),
+    lambdaKeys.all(instance),
   )
 }
 
 export function useDeleteMapping(instance: string) {
-  return useLambdaMutation(instance, (uuid: string) => lambda.deleteMapping(instance, uuid))
+  return useChange((uuid: string) => lambda.deleteMapping(instance, uuid), lambdaKeys.all(instance))
 }
 
 /** Creates the basic Lambda execution role; IAM's views are refreshed too. */
 export function useCreateLambdaBasicRole(instance: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: () => lambda.createBasicRole(instance),
-    onSettled: () => qc.invalidateQueries({ queryKey: ["iam", instance] }),
-  })
+  return useChange(() => lambda.createBasicRole(instance), iamKeys.all(instance))
 }
 
 /** Lets a function's role read SQS queues; IAM's views are refreshed too. */
 export function useGrantLambdaSqsAccess(instance: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (roleArn: string) => lambda.grantSqsAccess(instance, roleArn),
-    onSettled: () => qc.invalidateQueries({ queryKey: ["iam", instance] }),
-  })
+  return useChange(
+    (roleArn: string) => lambda.grantSqsAccess(instance, roleArn),
+    iamKeys.all(instance),
+  )
 }

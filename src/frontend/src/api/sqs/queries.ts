@@ -1,6 +1,7 @@
 // SQS: TanStack Query hooks for its console, and their query keys.
 
-import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useChange } from "../queries"
 import { type QueueState, type ReceivedMessage, type Receiving, type Redrive, sqs } from "./client"
 import { moveTaskIsActive, queueDetails, queueSettings } from "./map"
 import type { OutgoingMessage } from "./send"
@@ -14,7 +15,8 @@ import {
   tagRecord,
 } from "./settings"
 
-const sqsKeys = {
+/** SQS's query keys; other consoles refresh SQS's queries through all. */
+export const sqsKeys = {
   all: (instance: string) => ["sqs", instance] as const,
   queues: (instance: string) => ["sqs", instance, "queues"] as const,
   queue: (instance: string, name: string) => ["sqs", instance, "queue", name] as const,
@@ -121,20 +123,11 @@ export function useQueueSubscriptions(instance: string, arn: string) {
   })
 }
 
-/** Any change to a queue refreshes every SQS query of the instance. */
-function useSqsMutation<T, R>(instance: string, mutationFn: (variables: T) => Promise<R>) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn,
-    onSettled: () => qc.invalidateQueries({ queryKey: sqsKeys.all(instance) }),
-  })
-}
-
 /** What Create queue sends: the name (with .fifo for FIFO), its settings and tags. */
 export type NewQueue = { name: string; fifo: boolean; settings: SettingsForm; tags: Pair[] }
 
 export function useCreateQueue(instance: string) {
-  return useSqsMutation(instance, async (queue: NewQueue) => {
+  return useChange(async (queue: NewQueue) => {
     const deadLetterArn = queue.settings.deadLetterQueue
       ? await sqs.queueArn(instance, queue.settings.deadLetterQueue)
       : undefined
@@ -144,94 +137,103 @@ export function useCreateQueue(instance: string) {
       createAttributes(queue.settings, queue.fifo, deadLetterArn),
       tagRecord(queue.tags),
     )
-  })
+  }, sqsKeys.all(instance))
 }
 
 /** Saves what changed in Edit settings; the dead-letter queue's ARN is looked up first. */
 export function useSaveSettings(instance: string, url: string, fifo: boolean) {
-  return useSqsMutation(instance, async (forms: { saved: SettingsForm; next: SettingsForm }) => {
+  return useChange(async (forms: { saved: SettingsForm; next: SettingsForm }) => {
     const deadLetter = forms.next.deadLetterQueue
     const lookUp = deadLetter !== "" && deadLetterChanged(forms.saved, forms.next)
     const deadLetterArn = lookUp ? await sqs.queueArn(instance, deadLetter) : undefined
     const attributes = changedAttributes(forms.saved, forms.next, fifo, deadLetterArn)
     if (Object.keys(attributes).length === 0) return
     await sqs.setAttributes(instance, url, attributes)
-  })
+  }, sqsKeys.all(instance))
 }
 
 /** Saves the tags form: TagQueue for new and changed tags, UntagQueue for removed ones. */
 export function useSaveTags(instance: string, url: string) {
-  return useSqsMutation(instance, async (tags: { saved: Pair[]; next: Pair[] }) => {
+  return useChange(async (tags: { saved: Pair[]; next: Pair[] }) => {
     const { set, remove } = tagChanges(tags.saved, tags.next)
     if (Object.keys(set).length > 0) await sqs.tagQueue(instance, url, set)
     if (remove.length > 0) await sqs.untagQueue(instance, url, remove)
-  })
+  }, sqsKeys.all(instance))
 }
 
 export function useDeleteQueue(instance: string) {
-  return useSqsMutation(instance, (url: string) => sqs.deleteQueue(instance, url))
+  return useChange((url: string) => sqs.deleteQueue(instance, url), sqsKeys.all(instance))
 }
 
 export function usePurgeQueue(instance: string) {
-  return useSqsMutation(instance, (url: string) => sqs.purgeQueue(instance, url))
+  return useChange((url: string) => sqs.purgeQueue(instance, url), sqsKeys.all(instance))
 }
 
 /** Sends one message to a queue, by URL: the queue on the page, or another (Send again). */
 export function useSendMessage(instance: string) {
-  return useSqsMutation(instance, ({ url, message }: { url: string; message: OutgoingMessage }) =>
-    sqs.sendMessage(instance, url, message),
+  return useChange(
+    ({ url, message }: { url: string; message: OutgoingMessage }) =>
+      sqs.sendMessage(instance, url, message),
+    sqsKeys.all(instance),
   )
 }
 
 export function useSendCopies(instance: string, url: string) {
-  return useSqsMutation(
-    instance,
+  return useChange(
     (copies: { message: OutgoingMessage; count: number; newId: () => string }) =>
       sqs.sendCopies(instance, url, copies.message, copies.count, copies.newId),
+    sqsKeys.all(instance),
   )
 }
 
 export function useReceiveMessages(instance: string, url: string) {
-  return useSqsMutation(instance, (receiving: Receiving) =>
-    sqs.receiveMessages(instance, url, receiving),
+  return useChange(
+    (receiving: Receiving) => sqs.receiveMessages(instance, url, receiving),
+    sqsKeys.all(instance),
   )
 }
 
 export function useDeleteMessage(instance: string, url: string) {
-  return useSqsMutation(instance, (receiptHandle: string) =>
-    sqs.deleteMessage(instance, url, receiptHandle),
+  return useChange(
+    (receiptHandle: string) => sqs.deleteMessage(instance, url, receiptHandle),
+    sqsKeys.all(instance),
   )
 }
 
 /** Deletes the chosen messages in one batch; resolves to why any couldn't be deleted. */
 export function useDeleteMessages(instance: string, url: string) {
-  return useSqsMutation(instance, (receiptHandles: string[]) =>
-    sqs.deleteMessages(instance, url, receiptHandles),
+  return useChange(
+    (receiptHandles: string[]) => sqs.deleteMessages(instance, url, receiptHandles),
+    sqsKeys.all(instance),
   )
 }
 
 /** Makes a received message available again (its visibility timeout set to 0). */
 export function useMakeVisible(instance: string, url: string) {
-  return useSqsMutation(instance, (receiptHandle: string) =>
-    sqs.changeVisibility(instance, url, receiptHandle, 0),
+  return useChange(
+    (receiptHandle: string) => sqs.changeVisibility(instance, url, receiptHandle, 0),
+    sqsKeys.all(instance),
   )
 }
 
 /** Sends a received message to a queue, then deletes it here: Move. */
 export function useMoveMessage(instance: string, url: string) {
-  return useSqsMutation(
-    instance,
+  return useChange(
     async (move: { message: ReceivedMessage; to: string; outgoing: OutgoingMessage }) => {
       await sqs.sendMessage(instance, move.to, move.outgoing)
       await sqs.deleteMessage(instance, url, move.message.receiptHandle)
     },
+    sqsKeys.all(instance),
   )
 }
 
 export function useStartRedrive(instance: string) {
-  return useSqsMutation(instance, (redrive: Redrive) => sqs.startMoveTask(instance, redrive))
+  return useChange(
+    (redrive: Redrive) => sqs.startMoveTask(instance, redrive),
+    sqsKeys.all(instance),
+  )
 }
 
 export function useCancelRedrive(instance: string) {
-  return useSqsMutation(instance, (handle: string) => sqs.cancelMoveTask(instance, handle))
+  return useChange((handle: string) => sqs.cancelMoveTask(instance, handle), sqsKeys.all(instance))
 }

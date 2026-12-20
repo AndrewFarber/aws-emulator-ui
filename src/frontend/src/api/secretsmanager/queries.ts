@@ -1,6 +1,7 @@
 // Secrets Manager: TanStack Query hooks for its console, and their query keys.
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery } from "@tanstack/react-query"
+import { useChange } from "../queries"
 import { tagChanges } from "./changes"
 import {
   type NewSecret,
@@ -77,77 +78,70 @@ export function useRandomPassword(instance: string) {
   })
 }
 
-/** Any change to a secret refreshes every Secrets Manager query of the instance. */
-function useSecretsManagerMutation<T = void, R = unknown>(
-  instance: string,
-  mutationFn: (variables: T) => Promise<R>,
-) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn,
-    onSettled: () => qc.invalidateQueries({ queryKey: secretsManagerKeys.all(instance) }),
-  })
-}
-
 export function useCreateSecret(instance: string) {
-  return useSecretsManagerMutation(instance, (secret: NewSecret) =>
-    secretsManager.createSecret(instance, secret),
+  return useChange(
+    (secret: NewSecret) => secretsManager.createSecret(instance, secret),
+    secretsManagerKeys.all(instance),
   )
 }
 
 export function usePutSecretValue(instance: string, name: string) {
-  return useSecretsManagerMutation(instance, (value: string) =>
-    secretsManager.putValue(instance, name, value),
+  return useChange(
+    (value: string) => secretsManager.putValue(instance, name, value),
+    secretsManagerKeys.all(instance),
   )
 }
 
 export function useUpdateSecretDetails(instance: string, name: string) {
-  return useSecretsManagerMutation(
-    instance,
+  return useChange(
     (details: { description: string; kmsKeyId?: string }) =>
       secretsManager.updateDetails(instance, name, details),
+    secretsManagerKeys.all(instance),
   )
 }
 
 /** Turns the saved tags into the edited ones: removes, then adds and changes. */
 export function useSaveSecretTags(instance: string, name: string) {
-  return useSecretsManagerMutation(
-    instance,
-    async ({ saved, edited }: { saved: SecretTag[]; edited: SecretTag[] }) => {
-      const { put, remove } = tagChanges(saved, edited)
-      if (remove.length > 0) await secretsManager.untagSecret(instance, name, remove)
-      if (put.length > 0) await secretsManager.tagSecret(instance, name, put)
-    },
-  )
+  return useChange(async ({ saved, edited }: { saved: SecretTag[]; edited: SecretTag[] }) => {
+    const { put, remove } = tagChanges(saved, edited)
+    if (remove.length > 0) await secretsManager.untagSecret(instance, name, remove)
+    if (put.length > 0) await secretsManager.tagSecret(instance, name, put)
+  }, secretsManagerKeys.all(instance))
 }
 
 export function useMoveStage(instance: string, name: string) {
-  return useSecretsManagerMutation(instance, (move: StageMove) =>
-    secretsManager.moveStage(instance, name, move),
+  return useChange(
+    (move: StageMove) => secretsManager.moveStage(instance, name, move),
+    secretsManagerKeys.all(instance),
   )
 }
 
 /** Sets up rotation with a setup; rotates now, as configured, without one. */
 export function useRotateSecret(instance: string, name: string) {
-  return useSecretsManagerMutation(instance, (setup: RotationSetup | undefined) =>
-    secretsManager.rotateSecret(instance, name, setup),
+  return useChange(
+    (setup: RotationSetup | undefined) => secretsManager.rotateSecret(instance, name, setup),
+    secretsManagerKeys.all(instance),
   )
 }
 
 export function useCancelRotation(instance: string, name: string) {
-  return useSecretsManagerMutation(instance, () => secretsManager.cancelRotation(instance, name))
+  return useChange(
+    () => secretsManager.cancelRotation(instance, name),
+    secretsManagerKeys.all(instance),
+  )
 }
 
 export function useDeleteSecret(instance: string) {
-  return useSecretsManagerMutation(
-    instance,
+  return useChange(
     ({ name, deletion }: { name: string; deletion: SecretDeletion }) =>
       secretsManager.deleteSecret(instance, name, deletion),
+    secretsManagerKeys.all(instance),
   )
 }
 
 export function useRestoreSecret(instance: string) {
-  return useSecretsManagerMutation(instance, (name: string) =>
-    secretsManager.restoreSecret(instance, name),
+  return useChange(
+    (name: string) => secretsManager.restoreSecret(instance, name),
+    secretsManagerKeys.all(instance),
   )
 }

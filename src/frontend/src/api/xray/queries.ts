@@ -1,6 +1,7 @@
 // X-Ray: TanStack Query hooks for its console, and their query keys.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useChange } from "../queries"
 import type { Jsonified, XRay } from "../sdk"
 import {
   type GroupInput,
@@ -80,30 +81,26 @@ export function useTraceDestination(instance: string) {
 }
 
 export function useUpdateTraceDestination(instance: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (destination: TraceDestinationName) =>
-      xray.updateDestination(instance, destination),
-    onSettled: () => qc.invalidateQueries({ queryKey: xrayKeys.destination(instance) }),
-  })
+  return useChange(
+    (destination: TraceDestinationName) => xray.updateDestination(instance, destination),
+    xrayKeys.destination(instance),
+  )
 }
 
 /** Sends segment documents; every X-Ray page of the instance refreshes after. */
 export function usePutTraceSegments(instance: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (documents: string[]) => xray.putTraceSegments(instance, documents),
-    onSettled: () => qc.invalidateQueries({ queryKey: xrayKeys.all(instance) }),
-  })
+  return useChange(
+    (documents: string[]) => xray.putTraceSegments(instance, documents),
+    xrayKeys.all(instance),
+  )
 }
 
 /** Sends segment documents and returns the rejected ones, without throwing for them. */
 export function usePutTraceDocuments(instance: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (documents: string[]) => xray.putTraceDocuments(instance, documents),
-    onSettled: () => qc.invalidateQueries({ queryKey: xrayKeys.all(instance) }),
-  })
+  return useChange(
+    (documents: string[]) => xray.putTraceDocuments(instance, documents),
+    xrayKeys.all(instance),
+  )
 }
 
 /**
@@ -127,12 +124,11 @@ export function useXRayGroups(instance: string) {
 }
 
 export function useCreateXRayGroup(instance: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (v: { name: string; input: GroupInput; tags: Pair[] }) =>
+  return useChange(
+    (v: { name: string; input: GroupInput; tags: Pair[] }) =>
       xray.createGroup(instance, v.name, v.input, v.tags),
-    onSettled: () => qc.invalidateQueries({ queryKey: xrayKeys.groups(instance) }),
-  })
+    xrayKeys.groups(instance),
+  )
 }
 
 /** Saves a group's filter expression and insights, then its changed tags. */
@@ -151,11 +147,7 @@ export function useUpdateXRayGroup(instance: string) {
 }
 
 export function useDeleteXRayGroup(instance: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (arn: string) => xray.deleteGroup(instance, arn),
-    onSettled: () => qc.invalidateQueries({ queryKey: xrayKeys.groups(instance) }),
-  })
+  return useChange((arn: string) => xray.deleteGroup(instance, arn), xrayKeys.groups(instance))
 }
 
 export function useSamplingRules(instance: string) {
@@ -175,12 +167,11 @@ export function useSamplingStatistics(instance: string) {
 }
 
 export function useCreateSamplingRule(instance: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (v: { rule: Jsonified<XRay.SamplingRule>; tags: Pair[] }) =>
+  return useChange(
+    (v: { rule: Jsonified<XRay.SamplingRule>; tags: Pair[] }) =>
       xray.createSamplingRule(instance, v.rule, v.tags),
-    onSettled: () => qc.invalidateQueries({ queryKey: xrayKeys.rules(instance) }),
-  })
+    xrayKeys.rules(instance),
+  )
 }
 
 /** Saves a rule's fields, then its changed tags. */
@@ -204,11 +195,10 @@ export function useUpdateSamplingRule(instance: string) {
 }
 
 export function useDeleteSamplingRule(instance: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (arn: string) => xray.deleteSamplingRule(instance, arn),
-    onSettled: () => qc.invalidateQueries({ queryKey: xrayKeys.rules(instance) }),
-  })
+  return useChange(
+    (arn: string) => xray.deleteSamplingRule(instance, arn),
+    xrayKeys.rules(instance),
+  )
 }
 
 /** A group's or a sampling rule's tags; read only while enabled (its dialog is open). */

@@ -1,6 +1,8 @@
 // SES: TanStack Query hooks for its console, and their query keys.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useChange } from "../queries"
+import { route53Keys } from "../route53/queries"
 import {
   type SesEmail,
   type SesIdentityDetails,
@@ -42,11 +44,10 @@ export function useSesIdentity(instance: string, identity: string) {
 
 /** Starts verifying an email address or a domain. */
 export function useCreateSesIdentity(instance: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (identity: string) => ses.createIdentity(instance, identity),
-    onSettled: () => qc.invalidateQueries({ queryKey: sesKeys.identities(instance) }),
-  })
+  return useChange(
+    (identity: string) => ses.createIdentity(instance, identity),
+    sesKeys.identities(instance),
+  )
 }
 
 /** Deletes an email identity. Only the list is refetched: its own page would only fail. */
@@ -64,7 +65,7 @@ export function usePublishDkimRecords(instance: string) {
   return useMutation({
     mutationFn: (identity: SesIdentityDetails) => ses.publishDkimRecords(instance, identity),
     onSettled: () => {
-      qc.invalidateQueries({ queryKey: ["route53", instance] })
+      qc.invalidateQueries({ queryKey: route53Keys.all(instance) })
       qc.invalidateQueries({ queryKey: sesKeys.identities(instance) })
     },
   })
@@ -72,11 +73,7 @@ export function usePublishDkimRecords(instance: string) {
 
 /** Sends an email, Simple or from a template; resolves to its message ID. The send count changes, so the account refetches. */
 export function useSendSesEmail(instance: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (email: SesEmail) => ses.sendEmail(instance, email),
-    onSettled: () => qc.invalidateQueries({ queryKey: sesKeys.account(instance) }),
-  })
+  return useChange((email: SesEmail) => ses.sendEmail(instance, email), sesKeys.account(instance))
 }
 
 /** The account's sending limits and switches; polls while a production access review is pending. */
@@ -90,11 +87,7 @@ export function useSesAccount(instance: string) {
 
 /** Asks to leave the sandbox. */
 export function useRequestSesProductionAccess(instance: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: () => ses.requestProductionAccess(instance),
-    onSettled: () => qc.invalidateQueries({ queryKey: sesKeys.account(instance) }),
-  })
+  return useChange(() => ses.requestProductionAccess(instance), sesKeys.account(instance))
 }
 
 /** Every address on the account's suppression list. */
@@ -107,30 +100,19 @@ export function useSesSuppressedDestinations(instance: string) {
 
 /** Adds an address to the suppression list. */
 export function usePutSesSuppressedDestination(instance: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: ({ email, reason }: { email: string; reason: SesSuppressionReason }) =>
+  return useChange(
+    ({ email, reason }: { email: string; reason: SesSuppressionReason }) =>
       ses.putSuppressedDestination(instance, email, reason),
-    onSettled: () => qc.invalidateQueries({ queryKey: sesKeys.suppressed(instance) }),
-  })
+    sesKeys.suppressed(instance),
+  )
 }
 
 /** Removes an address from the suppression list. */
 export function useDeleteSesSuppressedDestination(instance: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (email: string) => ses.deleteSuppressedDestination(instance, email),
-    onSettled: () => qc.invalidateQueries({ queryKey: sesKeys.suppressed(instance) }),
-  })
-}
-
-/** Changes to SES's templates and configuration sets refresh every SES query of the instance. */
-function useSesMutation<T, R>(instance: string, mutationFn: (variables: T) => Promise<R>) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn,
-    onSettled: () => qc.invalidateQueries({ queryKey: sesKeys.all(instance) }),
-  })
+  return useChange(
+    (email: string) => ses.deleteSuppressedDestination(instance, email),
+    sesKeys.suppressed(instance),
+  )
 }
 
 export function useSesTemplates(instance: string) {
@@ -149,15 +131,15 @@ export function useSesTemplate(instance: string, name: string | undefined) {
 }
 
 export function useSaveSesTemplate(instance: string) {
-  return useSesMutation(
-    instance,
+  return useChange(
     ({ template, exists }: { template: SesTemplate; exists: boolean }) =>
       ses.saveTemplate(instance, template, exists),
+    sesKeys.all(instance),
   )
 }
 
 export function useDeleteSesTemplate(instance: string) {
-  return useSesMutation(instance, (name: string) => ses.deleteTemplate(instance, name))
+  return useChange((name: string) => ses.deleteTemplate(instance, name), sesKeys.all(instance))
 }
 
 /** Renders a template with data; changes nothing. */
@@ -176,23 +158,31 @@ export function useSesConfigurationSets(instance: string) {
 }
 
 export function useCreateSesConfigurationSet(instance: string) {
-  return useSesMutation(instance, (name: string) => ses.createConfigurationSet(instance, name))
+  return useChange(
+    (name: string) => ses.createConfigurationSet(instance, name),
+    sesKeys.all(instance),
+  )
 }
 
 export function useDeleteSesConfigurationSet(instance: string) {
-  return useSesMutation(instance, (name: string) => ses.deleteConfigurationSet(instance, name))
+  return useChange(
+    (name: string) => ses.deleteConfigurationSet(instance, name),
+    sesKeys.all(instance),
+  )
 }
 
 export function useSetSesConfigurationSetSending(instance: string) {
-  return useSesMutation(instance, ({ name, enabled }: { name: string; enabled: boolean }) =>
-    ses.setConfigurationSetSending(instance, name, enabled),
+  return useChange(
+    ({ name, enabled }: { name: string; enabled: boolean }) =>
+      ses.setConfigurationSetSending(instance, name, enabled),
+    sesKeys.all(instance),
   )
 }
 
 export function useAddSesSnsDestination(instance: string, set: string) {
-  return useSesMutation(
-    instance,
+  return useChange(
     (destination: { name: string; topicArn: string; eventTypes: string[] }) =>
       ses.addSnsDestination(instance, set, destination),
+    sesKeys.all(instance),
   )
 }

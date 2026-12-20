@@ -1,6 +1,7 @@
 // WAF: TanStack Query hooks for its console, and their query keys.
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query"
+import { useChange } from "../queries"
 import {
   type WafIpSet,
   type WafNewIpSet,
@@ -24,15 +25,6 @@ const wafKeys = {
   ipSets: (instance: string, scope: WafScope) => ["waf", instance, "ipsets", scope] as const,
 }
 
-/** A WAF change; every WAF view refetches once it settles. */
-function useWafMutation<T, R>(instance: string, run: (vars: T) => Promise<R>) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: run,
-    onSettled: () => qc.invalidateQueries({ queryKey: wafKeys.all(instance) }),
-  })
-}
-
 /** Every web ACL in a scope. */
 export function useWafWebAcls(instance: string, scope: WafScope) {
   return useQuery({
@@ -51,31 +43,34 @@ export function useWafWebAcl(instance: string, id: string) {
 
 /** Creates a web ACL; resolves to its ID. */
 export function useCreateWafWebAcl(instance: string) {
-  return useWafMutation(instance, (acl: WafNewWebAcl) => waf.createWebAcl(instance, acl))
+  return useChange((acl: WafNewWebAcl) => waf.createWebAcl(instance, acl), wafKeys.all(instance))
 }
 
 export function useDeleteWafWebAcl(instance: string) {
-  return useWafMutation(instance, (ref: WafWebAclRef) => waf.deleteWebAcl(instance, ref))
+  return useChange((ref: WafWebAclRef) => waf.deleteWebAcl(instance, ref), wafKeys.all(instance))
 }
 
 /** Adds a rule, or replaces the rule named in replacing. */
 export function usePutWafRule(instance: string, ref: WafWebAclRef) {
-  return useWafMutation(
-    instance,
+  return useChange(
     ({ rule, replacing }: { rule: Record<string, unknown>; replacing?: string }) =>
       waf.putRule(instance, ref, rule, replacing),
+    wafKeys.all(instance),
   )
 }
 
 export function useSetWafRuleAction(instance: string, ref: WafWebAclRef) {
-  return useWafMutation(instance, ({ name, action }: { name: string; action: string }) =>
-    waf.setRuleAction(instance, ref, name, action),
+  return useChange(
+    ({ name, action }: { name: string; action: string }) =>
+      waf.setRuleAction(instance, ref, name, action),
+    wafKeys.all(instance),
   )
 }
 
 export function useMoveWafRule(instance: string, ref: WafWebAclRef) {
-  return useWafMutation(instance, ({ name, delta }: { name: string; delta: -1 | 1 }) =>
-    waf.moveRule(instance, ref, name, delta),
+  return useChange(
+    ({ name, delta }: { name: string; delta: -1 | 1 }) => waf.moveRule(instance, ref, name, delta),
+    wafKeys.all(instance),
   )
 }
 
@@ -89,7 +84,7 @@ export function useWafWebAclJson(instance: string, ref: WafWebAclRef, enabled: b
 }
 
 export function useDeleteWafRule(instance: string, ref: WafWebAclRef) {
-  return useWafMutation(instance, (name: string) => waf.deleteRule(instance, ref, name))
+  return useChange((name: string) => waf.deleteRule(instance, ref, name), wafKeys.all(instance))
 }
 
 /** The managed rule groups a web ACL in a scope can run. */
@@ -109,13 +104,17 @@ export function useWafAssociations(instance: string, arn: string) {
 }
 
 export function useAssociateWafWebAcl(instance: string, aclArn: string) {
-  return useWafMutation(instance, (resourceArn: string) =>
-    waf.associate(instance, aclArn, resourceArn),
+  return useChange(
+    (resourceArn: string) => waf.associate(instance, aclArn, resourceArn),
+    wafKeys.all(instance),
   )
 }
 
 export function useDisassociateWafWebAcl(instance: string) {
-  return useWafMutation(instance, (resourceArn: string) => waf.disassociate(instance, resourceArn))
+  return useChange(
+    (resourceArn: string) => waf.disassociate(instance, resourceArn),
+    wafKeys.all(instance),
+  )
 }
 
 /** The requests sampled for one metric name over the last three hours. */
@@ -140,17 +139,17 @@ export function useWafIpSets(instance: string, scope: WafScope) {
 
 /** Creates an IP set; resolves to its ID. */
 export function useCreateWafIpSet(instance: string) {
-  return useWafMutation(instance, (ipSet: WafNewIpSet) => waf.createIpSet(instance, ipSet))
+  return useChange((ipSet: WafNewIpSet) => waf.createIpSet(instance, ipSet), wafKeys.all(instance))
 }
 
 export function useSetWafIpSetAddresses(instance: string) {
-  return useWafMutation(
-    instance,
+  return useChange(
     ({ ipSet, addresses }: { ipSet: WafIpSet; addresses: string[] }) =>
       waf.setIpSetAddresses(instance, ipSet, addresses),
+    wafKeys.all(instance),
   )
 }
 
 export function useDeleteWafIpSet(instance: string) {
-  return useWafMutation(instance, (ipSet: WafIpSet) => waf.deleteIpSet(instance, ipSet))
+  return useChange((ipSet: WafIpSet) => waf.deleteIpSet(instance, ipSet), wafKeys.all(instance))
 }

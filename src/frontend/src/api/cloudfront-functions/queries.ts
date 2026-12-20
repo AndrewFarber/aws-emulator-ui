@@ -1,6 +1,7 @@
 // CloudFront Functions and KeyValueStore: TanStack Query hooks for its console, and their query keys.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useChange } from "../queries"
 import {
   type CfFunctionDetails,
   type CfFunctionNew,
@@ -153,41 +154,43 @@ export function useKvsKeys(instance: string, arn: string, enabled: boolean) {
   })
 }
 
-/** Any change to a store or its keys refreshes every key value store view of the instance. */
-function useKvsMutation<T, R>(instance: string, mutationFn: (variables: T) => Promise<R>) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn,
-    onSettled: () => qc.invalidateQueries({ queryKey: kvsKeys.all(instance) }),
-  })
-}
-
 export function useCreateKeyValueStore(instance: string) {
-  return useKvsMutation(instance, (store: { name: string; comment: string; keys: KvsKey[] }) =>
-    keyValueStores.create(instance, store),
+  return useChange(
+    (store: { name: string; comment: string; keys: KvsKey[] }) =>
+      keyValueStores.create(instance, store),
+    kvsKeys.all(instance),
   )
 }
 
 export function useUpdateKvsComment(instance: string, name: string) {
-  return useKvsMutation(instance, (comment: string) =>
-    keyValueStores.updateComment(instance, name, comment),
+  return useChange(
+    (comment: string) => keyValueStores.updateComment(instance, name, comment),
+    kvsKeys.all(instance),
   )
 }
 
 export function useDeleteKeyValueStore(instance: string) {
-  return useKvsMutation(instance, (name: string) => keyValueStores.delete(instance, name))
+  return useChange((name: string) => keyValueStores.delete(instance, name), kvsKeys.all(instance))
 }
 
 export function usePutKvsKey(instance: string, arn: string) {
-  return useKvsMutation(instance, (entry: KvsKey) => keyValueStores.putKey(instance, arn, entry))
+  return useChange(
+    (entry: KvsKey) => keyValueStores.putKey(instance, arn, entry),
+    kvsKeys.all(instance),
+  )
 }
 
 export function useDeleteKvsKey(instance: string, arn: string) {
-  return useKvsMutation(instance, (key: string) => keyValueStores.deleteKey(instance, arn, key))
+  return useChange(
+    (key: string) => keyValueStores.deleteKey(instance, arn, key),
+    kvsKeys.all(instance),
+  )
 }
 
 export function useUpdateKvsKeys(instance: string, arn: string) {
-  return useKvsMutation(instance, ({ puts, deletes }: { puts: KvsKey[]; deletes: string[] }) =>
-    keyValueStores.updateKeys(instance, arn, puts, deletes),
+  return useChange(
+    ({ puts, deletes }: { puts: KvsKey[]; deletes: string[] }) =>
+      keyValueStores.updateKeys(instance, arn, puts, deletes),
+    kvsKeys.all(instance),
   )
 }

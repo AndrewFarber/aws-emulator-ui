@@ -1,9 +1,11 @@
 // IAM: TanStack Query hooks for its console, and their query keys.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useChange } from "../queries"
 import { type IamPrincipal, iam } from "./client"
 
-const iamKeys = {
+/** IAM's query keys; other consoles refresh IAM's queries through all. */
+export const iamKeys = {
   all: (instance: string) => ["iam", instance] as const,
   account: (instance: string) => ["iam", instance, "account"] as const,
   users: (instance: string) => ["iam", instance, "users"] as const,
@@ -141,26 +143,18 @@ export function useInlinePolicyDocument(instance: string, principal: IamPrincipa
   })
 }
 
-/** Any change in IAM refreshes every IAM query of the instance. */
-function useIamMutation<T, R>(instance: string, mutationFn: (variables: T) => Promise<R>) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn,
-    onSettled: () => qc.invalidateQueries({ queryKey: iamKeys.all(instance) }),
-  })
-}
-
 export function useCreateIamUser(instance: string) {
-  return useIamMutation(instance, (user: { name: string; path?: string }) =>
-    iam.createUser(instance, user),
+  return useChange(
+    (user: { name: string; path?: string }) => iam.createUser(instance, user),
+    iamKeys.all(instance),
   )
 }
 
 export function useDeleteIamUser(instance: string) {
-  return useIamMutation(
-    instance,
+  return useChange(
     ({ user, removeAccess }: { user: string; removeAccess: boolean }) =>
       iam.deleteUser(instance, user, removeAccess),
+    iamKeys.all(instance),
   )
 }
 
@@ -175,88 +169,104 @@ export function useCreateAccessKey(instance: string, user: string) {
 }
 
 export function useUpdateAccessKey(instance: string, user: string) {
-  return useIamMutation(instance, ({ key, status }: { key: string; status: string }) =>
-    iam.updateAccessKey(instance, user, key, status),
+  return useChange(
+    ({ key, status }: { key: string; status: string }) =>
+      iam.updateAccessKey(instance, user, key, status),
+    iamKeys.all(instance),
   )
 }
 
 export function useDeleteAccessKey(instance: string, user: string) {
-  return useIamMutation(instance, (key: string) => iam.deleteAccessKey(instance, user, key))
+  return useChange((key: string) => iam.deleteAccessKey(instance, user, key), iamKeys.all(instance))
 }
 
 export function useCreateRole(instance: string) {
-  return useIamMutation(
-    instance,
+  return useChange(
     (role: { name: string; description?: string; trustPolicy: string }) =>
       iam.createRole(instance, role),
+    iamKeys.all(instance),
   )
 }
 
 export function useUpdateTrustPolicy(instance: string, role: string) {
-  return useIamMutation(instance, (trustPolicy: string) =>
-    iam.updateTrustPolicy(instance, role, trustPolicy),
+  return useChange(
+    (trustPolicy: string) => iam.updateTrustPolicy(instance, role, trustPolicy),
+    iamKeys.all(instance),
   )
 }
 
 export function useDeleteRole(instance: string) {
-  return useIamMutation(
-    instance,
+  return useChange(
     ({ role, removeAccess }: { role: string; removeAccess: boolean }) =>
       iam.deleteRole(instance, role, removeAccess),
+    iamKeys.all(instance),
   )
 }
 
 export function useCreateIamPolicy(instance: string) {
-  return useIamMutation(
-    instance,
+  return useChange(
     (policy: { name: string; description?: string; document: string }) =>
       iam.createPolicy(instance, policy),
+    iamKeys.all(instance),
   )
 }
 
 export function useDeleteIamPolicy(instance: string) {
-  return useIamMutation(instance, ({ arn, removeAll }: { arn: string; removeAll: boolean }) =>
-    iam.deletePolicy(instance, arn, removeAll),
+  return useChange(
+    ({ arn, removeAll }: { arn: string; removeAll: boolean }) =>
+      iam.deletePolicy(instance, arn, removeAll),
+    iamKeys.all(instance),
   )
 }
 
 export function useCreatePolicyVersion(instance: string, arn: string) {
-  return useIamMutation(
-    instance,
+  return useChange(
     ({ document, setAsDefault }: { document: string; setAsDefault: boolean }) =>
       iam.createPolicyVersion(instance, arn, document, setAsDefault),
+    iamKeys.all(instance),
   )
 }
 
 export function useSetDefaultPolicyVersion(instance: string, arn: string) {
-  return useIamMutation(instance, (version: string) =>
-    iam.setDefaultPolicyVersion(instance, arn, version),
+  return useChange(
+    (version: string) => iam.setDefaultPolicyVersion(instance, arn, version),
+    iamKeys.all(instance),
   )
 }
 
 export function useDeletePolicyVersion(instance: string, arn: string) {
-  return useIamMutation(instance, (version: string) =>
-    iam.deletePolicyVersion(instance, arn, version),
+  return useChange(
+    (version: string) => iam.deletePolicyVersion(instance, arn, version),
+    iamKeys.all(instance),
   )
 }
 
 export function useAttachPolicy(instance: string, principal: IamPrincipal) {
-  return useIamMutation(instance, (arn: string) => iam.attachPolicy(instance, principal, arn))
+  return useChange(
+    (arn: string) => iam.attachPolicy(instance, principal, arn),
+    iamKeys.all(instance),
+  )
 }
 
 export function useDetachPolicy(instance: string, principal: IamPrincipal) {
-  return useIamMutation(instance, (arn: string) => iam.detachPolicy(instance, principal, arn))
+  return useChange(
+    (arn: string) => iam.detachPolicy(instance, principal, arn),
+    iamKeys.all(instance),
+  )
 }
 
 export function usePutInlinePolicy(instance: string, principal: IamPrincipal) {
-  return useIamMutation(instance, ({ policy, document }: { policy: string; document: string }) =>
-    iam.putInlinePolicy(instance, principal, policy, document),
+  return useChange(
+    ({ policy, document }: { policy: string; document: string }) =>
+      iam.putInlinePolicy(instance, principal, policy, document),
+    iamKeys.all(instance),
   )
 }
 
 export function useDeleteInlinePolicy(instance: string, principal: IamPrincipal) {
-  return useIamMutation(instance, (policy: string) =>
-    iam.deleteInlinePolicy(instance, principal, policy),
+  return useChange(
+    (policy: string) => iam.deleteInlinePolicy(instance, principal, policy),
+    iamKeys.all(instance),
   )
 }
 

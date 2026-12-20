@@ -1,6 +1,7 @@
 // Elastic Load Balancing v2: TanStack Query hooks for its console, and their query keys.
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query"
+import { useChange } from "../queries"
 import { elb } from "./client"
 import type { Rule } from "./map"
 
@@ -54,37 +55,31 @@ export function useTargetHealth(instance: string, groupArn: string) {
 }
 
 export function useSwapPriorities(instance: string, listenerArn: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: ({ a, b }: { a: Rule; b: Rule }) => elb.swapPriorities(instance, a, b),
-    onSettled: () => qc.invalidateQueries({ queryKey: elbKeys.rules(instance, listenerArn) }),
-  })
+  return useChange(
+    ({ a, b }: { a: Rule; b: Rule }) => elb.swapPriorities(instance, a, b),
+    elbKeys.rules(instance, listenerArn),
+  )
 }
 
 export function useDeleteRule(instance: string, listenerArn: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (arn: string) => elb.deleteRule(instance, arn),
-    onSettled: () => qc.invalidateQueries({ queryKey: elbKeys.rules(instance, listenerArn) }),
-  })
+  return useChange(
+    (arn: string) => elb.deleteRule(instance, arn),
+    elbKeys.rules(instance, listenerArn),
+  )
 }
 
 export function useRegisterTarget(instance: string, groupArn: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: ({ id, port }: { id: string; port?: number }) =>
-      elb.register(instance, groupArn, id, port),
-    onSettled: () => qc.invalidateQueries({ queryKey: elbKeys.health(instance, groupArn) }),
-  })
+  return useChange(
+    ({ id, port }: { id: string; port?: number }) => elb.register(instance, groupArn, id, port),
+    elbKeys.health(instance, groupArn),
+  )
 }
 
 export function useDeregisterTarget(instance: string, groupArn: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: ({ id, port }: { id: string; port?: number }) =>
-      elb.deregister(instance, groupArn, id, port),
-    onSettled: () => qc.invalidateQueries({ queryKey: elbKeys.health(instance, groupArn) }),
-  })
+  return useChange(
+    ({ id, port }: { id: string; port?: number }) => elb.deregister(instance, groupArn, id, port),
+    elbKeys.health(instance, groupArn),
+  )
 }
 
 export function useAttributes(instance: string, lbArn: string) {
@@ -102,17 +97,9 @@ export function useTags(instance: string, arn: string) {
 }
 
 export function useDeleteLoadBalancer(instance: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (arn: string) => elb.deleteLoadBalancer(instance, arn),
-    onSettled: () => qc.invalidateQueries({ queryKey: elbKeys.all(instance) }),
-  })
+  return useChange((arn: string) => elb.deleteLoadBalancer(instance, arn), elbKeys.all(instance))
 }
 
 export function useDeleteTargetGroup(instance: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (arn: string) => elb.deleteTargetGroup(instance, arn),
-    onSettled: () => qc.invalidateQueries({ queryKey: elbKeys.groups(instance) }),
-  })
+  return useChange((arn: string) => elb.deleteTargetGroup(instance, arn), elbKeys.groups(instance))
 }

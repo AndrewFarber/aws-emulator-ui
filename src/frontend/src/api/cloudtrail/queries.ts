@@ -1,6 +1,7 @@
 // CloudTrail: TanStack Query hooks for its console, and their query keys.
 
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useChange } from "../queries"
 import type { CloudTrail, Jsonified } from "../sdk"
 import {
   type CloudTrailEvent,
@@ -167,26 +168,17 @@ export function useLogFile(instance: string, bucket: string, key: string) {
   })
 }
 
-/** Any change in CloudTrail refreshes every CloudTrail page of the instance. */
-function useCloudTrailMutation<T, R>(instance: string, mutationFn: (variables: T) => Promise<R>) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn,
-    onSettled: () => qc.invalidateQueries({ queryKey: cloudTrailKeys.all(instance) }),
-  })
-}
-
 /** Creates a trail; with allowDelivery it also changes the bucket's policy. */
 export function useCreateTrail(instance: string) {
-  return useCloudTrailMutation(instance, (trail: NewTrail) =>
-    cloudTrail.createTrail(instance, trail),
+  return useChange(
+    (trail: NewTrail) => cloudTrail.createTrail(instance, trail),
+    cloudTrailKeys.all(instance),
   )
 }
 
 /** Changes a trail's settings; with allowDelivery it also changes the new bucket's policy. */
 export function useUpdateTrail(instance: string) {
-  return useCloudTrailMutation(
-    instance,
+  return useChange(
     ({
       input,
       allowDelivery,
@@ -194,34 +186,46 @@ export function useUpdateTrail(instance: string) {
       input: Jsonified<CloudTrail.UpdateTrailRequest>
       allowDelivery?: { bucket: string; keyPrefix: string }
     }) => cloudTrail.updateTrail(instance, input, allowDelivery),
+    cloudTrailKeys.all(instance),
   )
 }
 
 export function useSetTrailLogging(instance: string) {
-  return useCloudTrailMutation(instance, ({ name, logging }: { name: string; logging: boolean }) =>
-    cloudTrail.setLogging(instance, name, logging),
+  return useChange(
+    ({ name, logging }: { name: string; logging: boolean }) =>
+      cloudTrail.setLogging(instance, name, logging),
+    cloudTrailKeys.all(instance),
   )
 }
 
 export function useDeleteTrail(instance: string) {
-  return useCloudTrailMutation(instance, (name: string) => cloudTrail.deleteTrail(instance, name))
+  return useChange(
+    (name: string) => cloudTrail.deleteTrail(instance, name),
+    cloudTrailKeys.all(instance),
+  )
 }
 
 export function usePutEventSelectors(instance: string, name: string) {
-  return useCloudTrailMutation(
-    instance,
+  return useChange(
     (
       selectors:
         | { basic: Jsonified<CloudTrail.EventSelector>[] }
         | { advanced: Jsonified<CloudTrail.AdvancedEventSelector>[] },
     ) => cloudTrail.putEventSelectors(instance, name, selectors),
+    cloudTrailKeys.all(instance),
   )
 }
 
 export function useAddTrailTag(instance: string, arn: string) {
-  return useCloudTrailMutation(instance, (tag: TrailTag) => cloudTrail.addTag(instance, arn, tag))
+  return useChange(
+    (tag: TrailTag) => cloudTrail.addTag(instance, arn, tag),
+    cloudTrailKeys.all(instance),
+  )
 }
 
 export function useRemoveTrailTag(instance: string, arn: string) {
-  return useCloudTrailMutation(instance, (key: string) => cloudTrail.removeTag(instance, arn, key))
+  return useChange(
+    (key: string) => cloudTrail.removeTag(instance, arn, key),
+    cloudTrailKeys.all(instance),
+  )
 }

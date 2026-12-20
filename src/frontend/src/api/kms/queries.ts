@@ -1,7 +1,8 @@
 // KMS: TanStack Query hooks for its console, and their query keys.
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery } from "@tanstack/react-query"
 import type { Pair } from "@/components/pairs"
+import { useChange } from "../queries"
 import { kms } from "./client"
 
 const kmsKeys = {
@@ -33,22 +34,12 @@ export function useKmsKeyAliases(instance: string, key: string) {
   })
 }
 
-/** Any change to a key or alias refreshes everything the KMS console read from the instance. */
-function useKmsMutation<T, R>(instance: string, mutationFn: (variables: T) => Promise<R>) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn,
-    onSettled: () => qc.invalidateQueries({ queryKey: kmsKeys.all(instance) }),
-  })
-}
-
 /**
  * Creates a key and, when given one, its alias. Returns the key's ID, and
  * the alias's error when only the alias failed, since the key exists anyway.
  */
 export function useCreateKmsKey(instance: string) {
-  return useKmsMutation(
-    instance,
+  return useChange(
     async (key: {
       description?: string
       spec: string
@@ -65,33 +56,35 @@ export function useCreateKmsKey(instance: string) {
       }
       return { id }
     },
+    kmsKeys.all(instance),
   )
 }
 
 export function useCreateKmsAlias(instance: string, key: string) {
-  return useKmsMutation(instance, (alias: string) => kms.createAlias(instance, key, alias))
+  return useChange((alias: string) => kms.createAlias(instance, key, alias), kmsKeys.all(instance))
 }
 
 export function useDeleteKmsAlias(instance: string) {
-  return useKmsMutation(instance, (alias: string) => kms.deleteAlias(instance, alias))
+  return useChange((alias: string) => kms.deleteAlias(instance, alias), kmsKeys.all(instance))
 }
 
 export function useEnableKmsKey(instance: string) {
-  return useKmsMutation(instance, (key: string) => kms.enableKey(instance, key))
+  return useChange((key: string) => kms.enableKey(instance, key), kmsKeys.all(instance))
 }
 
 export function useDisableKmsKey(instance: string) {
-  return useKmsMutation(instance, (key: string) => kms.disableKey(instance, key))
+  return useChange((key: string) => kms.disableKey(instance, key), kmsKeys.all(instance))
 }
 
 export function useScheduleKmsKeyDeletion(instance: string) {
-  return useKmsMutation(instance, ({ key, days }: { key: string; days: number }) =>
-    kms.scheduleDeletion(instance, key, days),
+  return useChange(
+    ({ key, days }: { key: string; days: number }) => kms.scheduleDeletion(instance, key, days),
+    kmsKeys.all(instance),
   )
 }
 
 export function useCancelKmsKeyDeletion(instance: string) {
-  return useKmsMutation(instance, (key: string) => kms.cancelDeletion(instance, key))
+  return useChange((key: string) => kms.cancelDeletion(instance, key), kmsKeys.all(instance))
 }
 
 // Trying a key changes nothing in it, so these mutations refresh nothing.
@@ -229,29 +222,33 @@ export function useKmsKeyTags(instance: string, key: string) {
 }
 
 export function useSetKmsKeyRotation(instance: string, key: string) {
-  return useKmsMutation(instance, (change: { enabled: boolean; days?: number }) =>
-    change.enabled
-      ? kms.enableRotation(instance, key, change.days ?? 365)
-      : kms.disableRotation(instance, key),
+  return useChange(
+    (change: { enabled: boolean; days?: number }) =>
+      change.enabled
+        ? kms.enableRotation(instance, key, change.days ?? 365)
+        : kms.disableRotation(instance, key),
+    kmsKeys.all(instance),
   )
 }
 
 export function useRotateKmsKeyNow(instance: string, key: string) {
-  return useKmsMutation(instance, () => kms.rotateNow(instance, key))
+  return useChange(() => kms.rotateNow(instance, key), kmsKeys.all(instance))
 }
 
 export function useUpdateKmsKeyDescription(instance: string, key: string) {
-  return useKmsMutation(instance, (description: string) =>
-    kms.updateDescription(instance, key, description),
+  return useChange(
+    (description: string) => kms.updateDescription(instance, key, description),
+    kmsKeys.all(instance),
   )
 }
 
 export function usePutKmsKeyPolicy(instance: string, key: string) {
-  return useKmsMutation(instance, (policy: string) => kms.putPolicy(instance, key, policy))
+  return useChange((policy: string) => kms.putPolicy(instance, key, policy), kmsKeys.all(instance))
 }
 
 export function useSaveKmsKeyTags(instance: string, key: string) {
-  return useKmsMutation(instance, ({ saved, next }: { saved: Pair[]; next: Pair[] }) =>
-    kms.saveTags(instance, key, saved, next),
+  return useChange(
+    ({ saved, next }: { saved: Pair[]; next: Pair[] }) => kms.saveTags(instance, key, saved, next),
+    kmsKeys.all(instance),
   )
 }

@@ -8,6 +8,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query"
 import type { Pair } from "../../components/pairs"
+import { useChange } from "../queries"
 import type { Item } from "./attribute-values"
 import { dynamodb, type NewTable } from "./client"
 import { tableChanging } from "./map"
@@ -61,11 +62,10 @@ export function useTables(instance: string, names: string[]) {
 }
 
 export function useCreateTable(instance: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (t: NewTable) => dynamodb.createTable(instance, t),
-    onSettled: () => qc.invalidateQueries({ queryKey: dynamodbKeys.tables(instance) }),
-  })
+  return useChange(
+    (t: NewTable) => dynamodb.createTable(instance, t),
+    dynamodbKeys.tables(instance),
+  )
 }
 
 export function useDeleteTable(instance: string) {
@@ -168,12 +168,11 @@ export function useTimeToLive(instance: string, table: string) {
 }
 
 export function useUpdateTimeToLive(instance: string, table: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: ({ attribute, enabled }: { attribute: string; enabled: boolean }) =>
+  return useChange(
+    ({ attribute, enabled }: { attribute: string; enabled: boolean }) =>
       dynamodb.updateTimeToLive(instance, table, attribute, enabled),
-    onSettled: () => qc.invalidateQueries({ queryKey: dynamodbKeys.ttl(instance, table) }),
-  })
+    dynamodbKeys.ttl(instance, table),
+  )
 }
 
 export function usePointInTimeRecovery(instance: string, table: string) {
@@ -184,11 +183,10 @@ export function usePointInTimeRecovery(instance: string, table: string) {
 }
 
 export function useUpdatePointInTimeRecovery(instance: string, table: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (enabled: boolean) => dynamodb.updatePointInTimeRecovery(instance, table, enabled),
-    onSettled: () => qc.invalidateQueries({ queryKey: dynamodbKeys.pitr(instance, table) }),
-  })
+  return useChange(
+    (enabled: boolean) => dynamodb.updatePointInTimeRecovery(instance, table, enabled),
+    dynamodbKeys.pitr(instance, table),
+  )
 }
 
 /** What changing a table's own settings makes stale: the table. */
@@ -221,12 +219,11 @@ export function useTableTags(instance: string, arn: string) {
 }
 
 export function useSaveTableTags(instance: string, arn: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: ({ saved, next }: { saved: Pair[]; next: Pair[] }) =>
+  return useChange(
+    ({ saved, next }: { saved: Pair[]; next: Pair[] }) =>
       dynamodb.saveTags(instance, arn, saved, next),
-    onSettled: () => qc.invalidateQueries({ queryKey: dynamodbKeys.tags(instance, arn) }),
-  })
+    dynamodbKeys.tags(instance, arn),
+  )
 }
 
 /**

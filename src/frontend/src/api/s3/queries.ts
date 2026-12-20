@@ -1,10 +1,12 @@
 // S3: TanStack Query hooks for its console, and their query keys.
 
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useChange } from "../queries"
 import { type KeyVersion, type ObjectRef, s3, type Tag } from "./client"
 
 /** S3's query keys; everything shown from a bucket's objects sits under its bucket's key. */
 export const s3Keys = {
+  all: (instance: string) => ["s3", instance] as const,
   buckets: (instance: string) => ["s3", instance, "buckets"] as const,
   bucket: (instance: string, bucket: string) => ["s3", instance, "objects", bucket] as const,
   objects: (instance: string, bucket: string, prefix: string) =>
@@ -33,36 +35,25 @@ export function useObjects(instance: string, bucket: string, prefix: string) {
 }
 
 export function useCreateBucket(instance: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (bucket: string) => s3.createBucket(instance, bucket),
-    onSettled: () => qc.invalidateQueries({ queryKey: s3Keys.buckets(instance) }),
-  })
+  return useChange((bucket: string) => s3.createBucket(instance, bucket), s3Keys.buckets(instance))
 }
 
 export function useDeleteBucket(instance: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (bucket: string) => s3.deleteBucket(instance, bucket),
-    onSettled: () => qc.invalidateQueries({ queryKey: s3Keys.buckets(instance) }),
-  })
+  return useChange((bucket: string) => s3.deleteBucket(instance, bucket), s3Keys.buckets(instance))
 }
 
 export function useUpload(instance: string, bucket: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: ({ key, file }: { key: string; file: File }) =>
-      s3.upload(instance, bucket, key, file),
-    onSettled: () => qc.invalidateQueries({ queryKey: s3Keys.bucket(instance, bucket) }),
-  })
+  return useChange(
+    ({ key, file }: { key: string; file: File }) => s3.upload(instance, bucket, key, file),
+    s3Keys.bucket(instance, bucket),
+  )
 }
 
 export function useDeleteObject(instance: string, bucket: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (key: string) => s3.deleteObject(instance, bucket, key),
-    onSettled: () => qc.invalidateQueries({ queryKey: s3Keys.bucket(instance, bucket) }),
-  })
+  return useChange(
+    (key: string) => s3.deleteObject(instance, bucket, key),
+    s3Keys.bucket(instance, bucket),
+  )
 }
 
 export function useObjectDetails(instance: string, object: ObjectRef) {
@@ -103,11 +94,7 @@ function useBucketChange<T>(
   bucket: string,
   change: (input: T) => Promise<unknown>,
 ) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: change,
-    onSettled: () => qc.invalidateQueries({ queryKey: s3Keys.bucket(instance, bucket) }),
-  })
+  return useChange(change, s3Keys.bucket(instance, bucket))
 }
 
 export function usePutText(instance: string, bucket: string) {

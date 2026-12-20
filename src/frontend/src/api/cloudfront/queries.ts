@@ -1,6 +1,8 @@
 // CloudFront: TanStack Query hooks for its console, and their query keys.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useChange } from "../queries"
+import { s3Keys } from "../s3/queries"
 import {
   cloudFront,
   type DistributionDeleteStep,
@@ -43,15 +45,6 @@ export function useDistribution(instance: string, id: string) {
   })
 }
 
-/** Any change to a distribution refreshes every distribution view of the instance. */
-function useDistributionMutation<T, R>(instance: string, mutationFn: (variables: T) => Promise<R>) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn,
-    onSettled: () => qc.invalidateQueries({ queryKey: distributionKeys.all(instance) }),
-  })
-}
-
 /** Creates a distribution; resolves to its ID, and the bucket policy's error if it failed. */
 export function useCreateDistribution(instance: string) {
   const qc = useQueryClient()
@@ -61,7 +54,7 @@ export function useCreateDistribution(instance: string) {
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: distributionKeys.all(instance) })
       // The bucket policy may have changed.
-      void qc.invalidateQueries({ queryKey: ["s3", instance] })
+      void qc.invalidateQueries({ queryKey: s3Keys.all(instance) })
     },
   })
 }
@@ -71,18 +64,18 @@ export function useCreateDistribution(instance: string) {
  * it. Only the list is refetched: the deleted distribution's own views would only fail.
  */
 export function useDeleteDistribution(instance: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (args: { id: string; onStep: (step: DistributionDeleteStep) => void }) =>
+  return useChange(
+    (args: { id: string; onStep: (step: DistributionDeleteStep) => void }) =>
       cloudFront.deleteDistribution(instance, args.id, args.onStep),
-    onSettled: () => qc.invalidateQueries({ queryKey: distributionKeys.list(instance) }),
-  })
+    distributionKeys.list(instance),
+  )
 }
 
 /** Enables or disables a distribution. */
 export function useSetDistributionEnabled(instance: string, id: string) {
-  return useDistributionMutation(instance, (enabled: boolean) =>
-    cloudFront.setEnabled(instance, id, enabled),
+  return useChange(
+    (enabled: boolean) => cloudFront.setEnabled(instance, id, enabled),
+    distributionKeys.all(instance),
   )
 }
 
@@ -104,8 +97,9 @@ export function useSetDistributionFunctions(instance: string, id: string) {
 
 /** Sets or removes the web ACL that protects a distribution. */
 export function useSetDistributionWebAcl(instance: string, id: string) {
-  return useDistributionMutation(instance, (webAclId: string) =>
-    cloudFront.setWebAcl(instance, id, webAclId),
+  return useChange(
+    (webAclId: string) => cloudFront.setWebAcl(instance, id, webAclId),
+    distributionKeys.all(instance),
   )
 }
 

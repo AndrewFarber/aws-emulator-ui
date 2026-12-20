@@ -1,6 +1,7 @@
 // CloudFormation: TanStack Query hooks for its console, and their query keys.
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery } from "@tanstack/react-query"
+import { useChange } from "../queries"
 import {
   cloudFormation,
   type StackChangeSetNew,
@@ -127,15 +128,6 @@ export function useResourceTypeCoverage(instance: string) {
   })
 }
 
-/** Any change to a stack refreshes every CloudFormation view of the instance. */
-function useCfnMutation<T, R>(instance: string, mutationFn: (variables: T) => Promise<R>) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn,
-    onSettled: () => qc.invalidateQueries({ queryKey: cfnKeys.all(instance) }),
-  })
-}
-
 /** Checks a template: its parameters, the capabilities it needs, or what's wrong with it. */
 export function useValidateTemplate(instance: string) {
   return useMutation({
@@ -145,36 +137,42 @@ export function useValidateTemplate(instance: string) {
 
 /** Starts creating a stack. */
 export function useCreateStack(instance: string) {
-  return useCfnMutation(instance, (stack: StackNew) => cloudFormation.createStack(instance, stack))
+  return useChange(
+    (stack: StackNew) => cloudFormation.createStack(instance, stack),
+    cfnKeys.all(instance),
+  )
 }
 
 /** Starts deleting a stack, keeping the named resources when its delete failed before. */
 export function useDeleteStack(instance: string) {
-  return useCfnMutation(
-    instance,
+  return useChange(
     ({ stack, retainResources }: { stack: string; retainResources?: string[] }) =>
       cloudFormation.deleteStack(instance, stack, retainResources),
+    cfnKeys.all(instance),
   )
 }
 
 /** Creates a change set for a new template. */
 export function useCreateChangeSet(instance: string) {
-  return useCfnMutation(instance, (changeSet: StackChangeSetNew) =>
-    cloudFormation.createChangeSet(instance, changeSet),
+  return useChange(
+    (changeSet: StackChangeSetNew) => cloudFormation.createChangeSet(instance, changeSet),
+    cfnKeys.all(instance),
   )
 }
 
 /** Applies a change set to its stack. */
 export function useExecuteChangeSet(instance: string, stack: string) {
-  return useCfnMutation(instance, (changeSet: string) =>
-    cloudFormation.executeChangeSet(instance, stack, changeSet),
+  return useChange(
+    (changeSet: string) => cloudFormation.executeChangeSet(instance, stack, changeSet),
+    cfnKeys.all(instance),
   )
 }
 
 /** Discards a change set. */
 export function useDeleteChangeSet(instance: string, stack: string) {
-  return useCfnMutation(instance, (changeSet: string) =>
-    cloudFormation.deleteChangeSet(instance, stack, changeSet),
+  return useChange(
+    (changeSet: string) => cloudFormation.deleteChangeSet(instance, stack, changeSet),
+    cfnKeys.all(instance),
   )
 }
 
@@ -183,7 +181,7 @@ const cfnDriftTimeoutMs = 60_000
 
 /** Detects drift on a stack and waits until the detection settles. */
 export function useDetectStackDrift(instance: string, stack: string) {
-  return useCfnMutation(instance, async (): Promise<StackDriftDetection> => {
+  return useChange(async (): Promise<StackDriftDetection> => {
     const id = await cloudFormation.detectDrift(instance, stack)
     const deadline = Date.now() + cfnDriftTimeoutMs
     while (true) {
@@ -196,5 +194,5 @@ export function useDetectStackDrift(instance: string, stack: string) {
       }
       await new Promise((resolve) => setTimeout(resolve, cfnSettlingPollMs))
     }
-  })
+  }, cfnKeys.all(instance))
 }

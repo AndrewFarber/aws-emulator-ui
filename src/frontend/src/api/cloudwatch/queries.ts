@@ -1,6 +1,8 @@
 // CloudWatch: TanStack Query hooks for its console, and their query keys.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useChange } from "../queries"
+import { sqsKeys } from "../sqs/queries"
 import {
   type AlarmState,
   cloudWatch,
@@ -87,18 +89,10 @@ export function useMetricData(
   })
 }
 
-/** Any change in CloudWatch refreshes every CloudWatch query of the instance. */
-function useCloudWatchMutation<T, R>(instance: string, mutationFn: (variables: T) => Promise<R>) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn,
-    onSettled: () => qc.invalidateQueries({ queryKey: cloudWatchKeys.all(instance) }),
-  })
-}
-
 export function useCreateAlarm(instance: string) {
-  return useCloudWatchMutation(instance, (alarm: NewAlarm) =>
-    cloudWatch.putMetricAlarm(instance, alarm),
+  return useChange(
+    (alarm: NewAlarm) => cloudWatch.putMetricAlarm(instance, alarm),
+    cloudWatchKeys.all(instance),
   )
 }
 
@@ -107,11 +101,10 @@ export function useCreateAlarm(instance: string) {
  * closes, and refetching its queries would only fail.
  */
 export function useDeleteAlarm(instance: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (name: string) => cloudWatch.deleteAlarm(instance, name),
-    onSettled: () => qc.invalidateQueries({ queryKey: cloudWatchKeys.alarms(instance) }),
-  })
+  return useChange(
+    (name: string) => cloudWatch.deleteAlarm(instance, name),
+    cloudWatchKeys.alarms(instance),
+  )
 }
 
 /**
@@ -125,19 +118,21 @@ export function useSetAlarmState(instance: string, name: string) {
       cloudWatch.setAlarmState(instance, name, state, reason),
     onSettled: async () => {
       await qc.invalidateQueries({ queryKey: cloudWatchKeys.all(instance) })
-      await qc.invalidateQueries({ queryKey: ["sqs", instance] })
+      await qc.invalidateQueries({ queryKey: sqsKeys.all(instance) })
     },
   })
 }
 
 export function useSetAlarmActionsEnabled(instance: string, name: string) {
-  return useCloudWatchMutation(instance, (enabled: boolean) =>
-    cloudWatch.setActionsEnabled(instance, name, enabled),
+  return useChange(
+    (enabled: boolean) => cloudWatch.setActionsEnabled(instance, name, enabled),
+    cloudWatchKeys.all(instance),
   )
 }
 
 export function usePutMetricData(instance: string) {
-  return useCloudWatchMutation(instance, (datapoint: NewDatapoint) =>
-    cloudWatch.putMetricData(instance, datapoint),
+  return useChange(
+    (datapoint: NewDatapoint) => cloudWatch.putMetricData(instance, datapoint),
+    cloudWatchKeys.all(instance),
   )
 }

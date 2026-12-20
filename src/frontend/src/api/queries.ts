@@ -1,7 +1,7 @@
 // TanStack Query hooks for the engine, its instances and their catalogs, and the
 // shared query keys; each service's hooks are in <service>/queries.ts.
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { type QueryKey, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { engine, services } from "./client"
 import type { InstanceStatus } from "./types"
 
@@ -12,6 +12,22 @@ export const keys = {
   service: (instance: string, service: string) => ["services", instance, service] as const,
   shapes: (instance: string, service: string, ids: string[]) =>
     ["services", instance, service, "shapes", ...ids] as const,
+}
+
+/**
+ * A change through the engine: runs mutationFn, then, whether it worked or
+ * not, refreshes every query under the given keys, such as a service's
+ * `all` key. mutateAsync resolves once those queries are refreshed.
+ */
+export function useChange<Variables, Result>(
+  mutationFn: (variables: Variables) => Promise<Result>,
+  ...stale: QueryKey[]
+) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn,
+    onSettled: () => Promise.all(stale.map((queryKey) => qc.invalidateQueries({ queryKey }))),
+  })
 }
 
 /** Whether an instance's process is changing state, so status should poll fast. */
@@ -39,27 +55,15 @@ export function useHello() {
 }
 
 export function useStartInstance() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (port: number) => engine.startInstance(port),
-    onSettled: () => qc.invalidateQueries({ queryKey: keys.instances }),
-  })
+  return useChange((port: number) => engine.startInstance(port), keys.instances)
 }
 
 export function useStopInstance() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: engine.stopInstance,
-    onSettled: () => qc.invalidateQueries({ queryKey: keys.instances }),
-  })
+  return useChange(engine.stopInstance, keys.instances)
 }
 
 export function useForgetInstance() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: engine.forgetInstance,
-    onSettled: () => qc.invalidateQueries({ queryKey: keys.instances }),
-  })
+  return useChange(engine.forgetInstance, keys.instances)
 }
 
 /** Each service's coverage counts, for the instance's release. */

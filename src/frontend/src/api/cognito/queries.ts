@@ -1,6 +1,7 @@
 // Cognito: TanStack Query hooks for its console, and their query keys.
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery } from "@tanstack/react-query"
+import { useChange } from "../queries"
 import {
   cognito,
   type NewAppClient,
@@ -70,94 +71,105 @@ export function useAppClients(instance: string, pool: string) {
   })
 }
 
-/** Any change in Cognito refreshes everything the Cognito console read from the instance. */
-function useCognitoMutation<T, R>(instance: string, mutationFn: (variables: T) => Promise<R>) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn,
-    onSettled: () => qc.invalidateQueries({ queryKey: cognitoKeys.all(instance) }),
-  })
-}
-
 /** Creates a user pool; resolves to its ID. */
 export function useCreateUserPool(instance: string) {
-  return useCognitoMutation(instance, (pool: NewUserPool) => cognito.createUserPool(instance, pool))
+  return useChange(
+    (pool: NewUserPool) => cognito.createUserPool(instance, pool),
+    cognitoKeys.all(instance),
+  )
 }
 
 export function useDeleteUserPool(instance: string) {
-  return useCognitoMutation(instance, (pool: string) => cognito.deleteUserPool(instance, pool))
+  return useChange(
+    (pool: string) => cognito.deleteUserPool(instance, pool),
+    cognitoKeys.all(instance),
+  )
 }
 
 export function useCreatePoolUser(instance: string, pool: string) {
-  return useCognitoMutation(instance, (user: NewPoolUser) =>
-    cognito.createUser(instance, pool, user),
+  return useChange(
+    (user: NewPoolUser) => cognito.createUser(instance, pool, user),
+    cognitoKeys.all(instance),
   )
 }
 
 export function useConfirmPoolUser(instance: string, pool: string) {
-  return useCognitoMutation(instance, (username: string) =>
-    cognito.confirmUser(instance, pool, username),
+  return useChange(
+    (username: string) => cognito.confirmUser(instance, pool, username),
+    cognitoKeys.all(instance),
   )
 }
 
 export function useSignOutPoolUser(instance: string, pool: string) {
-  return useCognitoMutation(instance, (username: string) =>
-    cognito.signOutEverywhere(instance, pool, username),
+  return useChange(
+    (username: string) => cognito.signOutEverywhere(instance, pool, username),
+    cognitoKeys.all(instance),
   )
 }
 
 export function useSetUserPassword(instance: string, pool: string) {
-  return useCognitoMutation(
-    instance,
+  return useChange(
     (change: { username: string; password: string; permanent: boolean }) =>
       cognito.setUserPassword(instance, pool, change.username, change.password, change.permanent),
+    cognitoKeys.all(instance),
   )
 }
 
 export function useSetUserEnabled(instance: string, pool: string) {
-  return useCognitoMutation(instance, (change: { username: string; enabled: boolean }) =>
-    cognito.setUserEnabled(instance, pool, change.username, change.enabled),
+  return useChange(
+    (change: { username: string; enabled: boolean }) =>
+      cognito.setUserEnabled(instance, pool, change.username, change.enabled),
+    cognitoKeys.all(instance),
   )
 }
 
 export function useDeletePoolUser(instance: string, pool: string) {
-  return useCognitoMutation(instance, (username: string) =>
-    cognito.deleteUser(instance, pool, username),
+  return useChange(
+    (username: string) => cognito.deleteUser(instance, pool, username),
+    cognitoKeys.all(instance),
   )
 }
 
 export function useCreatePoolGroup(instance: string, pool: string) {
-  return useCognitoMutation(instance, (group: { name: string; description?: string }) =>
-    cognito.createGroup(instance, pool, group),
+  return useChange(
+    (group: { name: string; description?: string }) => cognito.createGroup(instance, pool, group),
+    cognitoKeys.all(instance),
   )
 }
 
 export function useDeletePoolGroup(instance: string, pool: string) {
-  return useCognitoMutation(instance, (group: string) => cognito.deleteGroup(instance, pool, group))
+  return useChange(
+    (group: string) => cognito.deleteGroup(instance, pool, group),
+    cognitoKeys.all(instance),
+  )
 }
 
 export function useAddUserToGroup(instance: string, pool: string, group: string) {
-  return useCognitoMutation(instance, (username: string) =>
-    cognito.addUserToGroup(instance, pool, group, username),
+  return useChange(
+    (username: string) => cognito.addUserToGroup(instance, pool, group, username),
+    cognitoKeys.all(instance),
   )
 }
 
 export function useRemoveUserFromGroup(instance: string, pool: string, group: string) {
-  return useCognitoMutation(instance, (username: string) =>
-    cognito.removeUserFromGroup(instance, pool, group, username),
+  return useChange(
+    (username: string) => cognito.removeUserFromGroup(instance, pool, group, username),
+    cognitoKeys.all(instance),
   )
 }
 
 /** Creates an app client; resolves to its ID. */
 export function useCreateAppClient(instance: string, pool: string) {
-  return useCognitoMutation(instance, (client: NewAppClient) =>
-    cognito.createAppClient(instance, pool, client),
+  return useChange(
+    (client: NewAppClient) => cognito.createAppClient(instance, pool, client),
+    cognitoKeys.all(instance),
   )
 }
 
 export function useDeleteAppClient(instance: string, pool: string) {
-  return useCognitoMutation(instance, (clientId: string) =>
-    cognito.deleteAppClient(instance, pool, clientId),
+  return useChange(
+    (clientId: string) => cognito.deleteAppClient(instance, pool, clientId),
+    cognitoKeys.all(instance),
   )
 }
 

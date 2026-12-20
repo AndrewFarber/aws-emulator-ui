@@ -1,6 +1,7 @@
 // API Gateway: TanStack Query hooks for its console, and their query keys.
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query"
+import { useChange } from "../queries"
 import {
   type ApiRouteInput,
   apiGateway,
@@ -39,20 +40,18 @@ export function useApiGatewayApi(instance: string, apiId: string) {
 
 /** Creates an HTTP API, and with defaultStage its $default stage; resolves to its ID. */
 export function useCreateApiGatewayApi(instance: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (api: NewApiGatewayApi) => apiGateway.createApi(instance, api),
-    onSettled: () => qc.invalidateQueries({ queryKey: apiGatewayKeys.apis(instance) }),
-  })
+  return useChange(
+    (api: NewApiGatewayApi) => apiGateway.createApi(instance, api),
+    apiGatewayKeys.apis(instance),
+  )
 }
 
 /** Deletes an API. Only the list is refetched: the deleted API's own queries would only fail. */
 export function useDeleteApiGatewayApi(instance: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (apiId: string) => apiGateway.deleteApi(instance, apiId),
-    onSettled: () => qc.invalidateQueries({ queryKey: apiGatewayKeys.apis(instance) }),
-  })
+  return useChange(
+    (apiId: string) => apiGateway.deleteApi(instance, apiId),
+    apiGatewayKeys.apis(instance),
+  )
 }
 
 /** Every route of an API. */
@@ -68,29 +67,26 @@ export function useApiRoutes(instance: string, apiId: string) {
  * all of the API refetches.
  */
 export function useCreateApiRoute(instance: string, apiId: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (route: ApiRouteInput) => apiGateway.createRoute(instance, apiId, route),
-    onSettled: () => qc.invalidateQueries({ queryKey: apiGatewayKeys.api(instance, apiId) }),
-  })
+  return useChange(
+    (route: ApiRouteInput) => apiGateway.createRoute(instance, apiId, route),
+    apiGatewayKeys.api(instance, apiId),
+  )
 }
 
 /** Changes a route's key and integration; all of the API refetches. */
 export function useUpdateApiRoute(instance: string, apiId: string, routeId: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (route: ApiRouteInput) => apiGateway.updateRoute(instance, apiId, routeId, route),
-    onSettled: () => qc.invalidateQueries({ queryKey: apiGatewayKeys.api(instance, apiId) }),
-  })
+  return useChange(
+    (route: ApiRouteInput) => apiGateway.updateRoute(instance, apiId, routeId, route),
+    apiGatewayKeys.api(instance, apiId),
+  )
 }
 
 /** Deletes a route; all of the API refetches. */
 export function useDeleteApiRoute(instance: string, apiId: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (routeId: string) => apiGateway.deleteRoute(instance, apiId, routeId),
-    onSettled: () => qc.invalidateQueries({ queryKey: apiGatewayKeys.api(instance, apiId) }),
-  })
+  return useChange(
+    (routeId: string) => apiGateway.deleteRoute(instance, apiId, routeId),
+    apiGatewayKeys.api(instance, apiId),
+  )
 }
 
 /** Every integration of an API. */
@@ -103,22 +99,18 @@ export function useApiIntegrations(instance: string, apiId: string) {
 
 /** Creates an integration, and for a function maybe its permission; all of the API refetches. */
 export function useCreateApiIntegration(instance: string, apiId: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (integration: NewApiIntegration) =>
-      apiGateway.createIntegration(instance, apiId, integration),
-    onSettled: () => qc.invalidateQueries({ queryKey: apiGatewayKeys.api(instance, apiId) }),
-  })
+  return useChange(
+    (integration: NewApiIntegration) => apiGateway.createIntegration(instance, apiId, integration),
+    apiGatewayKeys.api(instance, apiId),
+  )
 }
 
 /** Deletes an integration no route uses; all of the API refetches. */
 export function useDeleteApiIntegration(instance: string, apiId: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (integrationId: string) =>
-      apiGateway.deleteIntegration(instance, apiId, integrationId),
-    onSettled: () => qc.invalidateQueries({ queryKey: apiGatewayKeys.api(instance, apiId) }),
-  })
+  return useChange(
+    (integrationId: string) => apiGateway.deleteIntegration(instance, apiId, integrationId),
+    apiGatewayKeys.api(instance, apiId),
+  )
 }
 
 /** Whether the function lets the API invoke it. */
@@ -131,11 +123,10 @@ export function useInvokeAllowed(instance: string, apiId: string, functionArn: s
 
 /** Lets the API invoke the function; all of the API refetches. */
 export function useAllowInvoke(instance: string, apiId: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (functionArn: string) => apiGateway.allowInvoke(instance, functionArn, apiId),
-    onSettled: () => qc.invalidateQueries({ queryKey: apiGatewayKeys.api(instance, apiId) }),
-  })
+  return useChange(
+    (functionArn: string) => apiGateway.allowInvoke(instance, functionArn, apiId),
+    apiGatewayKeys.api(instance, apiId),
+  )
 }
 
 /** Every stage of an API. */
@@ -148,21 +139,19 @@ export function useApiStages(instance: string, apiId: string) {
 
 /** Creates a stage; one that deploys on its own gets a deployment, so all of the API refetches. */
 export function useCreateApiStage(instance: string, apiId: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (stage: { name: string; autoDeploy: boolean }) =>
+  return useChange(
+    (stage: { name: string; autoDeploy: boolean }) =>
       apiGateway.createStage(instance, apiId, stage),
-    onSettled: () => qc.invalidateQueries({ queryKey: apiGatewayKeys.api(instance, apiId) }),
-  })
+    apiGatewayKeys.api(instance, apiId),
+  )
 }
 
 /** Deletes a stage; all of the API refetches. */
 export function useDeleteApiStage(instance: string, apiId: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (stage: string) => apiGateway.deleteStage(instance, apiId, stage),
-    onSettled: () => qc.invalidateQueries({ queryKey: apiGatewayKeys.api(instance, apiId) }),
-  })
+  return useChange(
+    (stage: string) => apiGateway.deleteStage(instance, apiId, stage),
+    apiGatewayKeys.api(instance, apiId),
+  )
 }
 
 /** Every deployment of an API. */
@@ -175,10 +164,9 @@ export function useApiDeployments(instance: string, apiId: string) {
 
 /** Deploys the API as it is now to a stage; all of the API refetches. */
 export function useDeployApiStage(instance: string, apiId: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: ({ stage, description }: { stage: string; description?: string }) =>
+  return useChange(
+    ({ stage, description }: { stage: string; description?: string }) =>
       apiGateway.deployStage(instance, apiId, stage, description),
-    onSettled: () => qc.invalidateQueries({ queryKey: apiGatewayKeys.api(instance, apiId) }),
-  })
+    apiGatewayKeys.api(instance, apiId),
+  )
 }

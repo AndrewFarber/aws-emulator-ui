@@ -1,6 +1,7 @@
 // VPC: TanStack Query hooks for its console, and their query keys.
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query"
+import { useChange } from "../queries"
 import { type VpcDeleteStep, type VpcNewRule, vpc } from "./client"
 
 const vpcKeys = {
@@ -19,18 +20,6 @@ const vpcKeys = {
     ["vpc", instance, "securityGroup", groupId] as const,
   rules: (instance: string, groupId: string) =>
     ["vpc", instance, "securityGroup", groupId, "rules"] as const,
-}
-
-/**
- * A VPC change. Subnets, routes, gateways and groups show up in several
- * views (counts, pickers), so every change refetches all of VPC.
- */
-function useVpcMutation<I, O>(instance: string, mutationFn: (input: I) => Promise<O>) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn,
-    onSettled: () => qc.invalidateQueries({ queryKey: vpcKeys.all(instance) }),
-  })
 }
 
 /** Every VPC on an instance, with its DNS settings. */
@@ -107,128 +96,152 @@ export function useSecurityGroupRules(instance: string, groupId: string) {
 
 /** Creates a VPC; resolves to its ID. */
 export function useCreateVpc(instance: string) {
-  return useVpcMutation(instance, (input: { cidr: string; name: string; dnsHostnames: boolean }) =>
-    vpc.createVpc(instance, input),
+  return useChange(
+    (input: { cidr: string; name: string; dnsHostnames: boolean }) =>
+      vpc.createVpc(instance, input),
+    vpcKeys.all(instance),
   )
 }
 
 /** Turns a VPC's DNS hostnames on or off. */
 export function useSetVpcDnsHostnames(instance: string, vpcId: string) {
-  return useVpcMutation(instance, (enabled: boolean) =>
-    vpc.setDnsHostnames(instance, vpcId, enabled),
+  return useChange(
+    (enabled: boolean) => vpc.setDnsHostnames(instance, vpcId, enabled),
+    vpcKeys.all(instance),
   )
 }
 
 /** Sets or removes an EC2 resource's Name tag. */
 export function useSetEc2Name(instance: string) {
-  return useVpcMutation(instance, ({ resourceId, name }: { resourceId: string; name: string }) =>
-    vpc.setName(instance, resourceId, name),
+  return useChange(
+    ({ resourceId, name }: { resourceId: string; name: string }) =>
+      vpc.setName(instance, resourceId, name),
+    vpcKeys.all(instance),
   )
 }
 
 /** Deletes a VPC, and with cleanup its contents first, reporting each step. */
 export function useDeleteVpc(instance: string) {
-  return useVpcMutation(
-    instance,
+  return useChange(
     (input: { vpcId: string; cleanup: boolean; onStep: (step: VpcDeleteStep) => void }) =>
       vpc.deleteVpc(instance, input.vpcId, input.cleanup, input.onStep),
+    vpcKeys.all(instance),
   )
 }
 
 /** Creates a subnet; resolves to its ID. */
 export function useCreateSubnet(instance: string) {
-  return useVpcMutation(
-    instance,
+  return useChange(
     (input: { vpcId: string; cidr: string; availabilityZone: string; name: string }) =>
       vpc.createSubnet(instance, input),
+    vpcKeys.all(instance),
   )
 }
 
 /** Deletes a subnet. */
 export function useDeleteSubnet(instance: string) {
-  return useVpcMutation(instance, (subnetId: string) => vpc.deleteSubnet(instance, subnetId))
+  return useChange(
+    (subnetId: string) => vpc.deleteSubnet(instance, subnetId),
+    vpcKeys.all(instance),
+  )
 }
 
 /** Creates a route table in a VPC; resolves to its ID. */
 export function useCreateRouteTable(instance: string, vpcId: string) {
-  return useVpcMutation(instance, (name: string) => vpc.createRouteTable(instance, vpcId, name))
+  return useChange(
+    (name: string) => vpc.createRouteTable(instance, vpcId, name),
+    vpcKeys.all(instance),
+  )
 }
 
 /** Deletes a route table. */
 export function useDeleteRouteTable(instance: string) {
-  return useVpcMutation(instance, (routeTableId: string) =>
-    vpc.deleteRouteTable(instance, routeTableId),
+  return useChange(
+    (routeTableId: string) => vpc.deleteRouteTable(instance, routeTableId),
+    vpcKeys.all(instance),
   )
 }
 
 /** Adds a route to an internet gateway. */
 export function useCreateRoute(instance: string) {
-  return useVpcMutation(
-    instance,
+  return useChange(
     (input: { routeTableId: string; destination: string; gatewayId: string }) =>
       vpc.createRoute(instance, input),
+    vpcKeys.all(instance),
   )
 }
 
 /** Deletes a route by its IPv4 destination. */
 export function useDeleteRoute(instance: string) {
-  return useVpcMutation(
-    instance,
+  return useChange(
     ({ routeTableId, destination }: { routeTableId: string; destination: string }) =>
       vpc.deleteRoute(instance, routeTableId, destination),
+    vpcKeys.all(instance),
   )
 }
 
 /** Associates a subnet with a route table. */
 export function useAssociateRouteTable(instance: string) {
-  return useVpcMutation(
-    instance,
+  return useChange(
     ({ routeTableId, subnetId }: { routeTableId: string; subnetId: string }) =>
       vpc.associateRouteTable(instance, routeTableId, subnetId),
+    vpcKeys.all(instance),
   )
 }
 
 /** Ends a subnet's route table association. */
 export function useDisassociateRouteTable(instance: string) {
-  return useVpcMutation(instance, (associationId: string) =>
-    vpc.disassociateRouteTable(instance, associationId),
+  return useChange(
+    (associationId: string) => vpc.disassociateRouteTable(instance, associationId),
+    vpcKeys.all(instance),
   )
 }
 
 /** Creates an internet gateway and attaches it to a VPC; resolves to its ID. */
 export function useCreateInternetGateway(instance: string, vpcId: string) {
-  return useVpcMutation(instance, (name: string) =>
-    vpc.createInternetGateway(instance, vpcId, name),
+  return useChange(
+    (name: string) => vpc.createInternetGateway(instance, vpcId, name),
+    vpcKeys.all(instance),
   )
 }
 
 /** Detaches an internet gateway from a VPC and deletes it. */
 export function useDeleteInternetGateway(instance: string, vpcId: string) {
-  return useVpcMutation(instance, (gatewayId: string) =>
-    vpc.deleteInternetGateway(instance, gatewayId, vpcId),
+  return useChange(
+    (gatewayId: string) => vpc.deleteInternetGateway(instance, gatewayId, vpcId),
+    vpcKeys.all(instance),
   )
 }
 
 /** Creates a security group; resolves to its ID. */
 export function useCreateSecurityGroup(instance: string) {
-  return useVpcMutation(instance, (input: { name: string; description: string; vpcId: string }) =>
-    vpc.createSecurityGroup(instance, input),
+  return useChange(
+    (input: { name: string; description: string; vpcId: string }) =>
+      vpc.createSecurityGroup(instance, input),
+    vpcKeys.all(instance),
   )
 }
 
 /** Deletes a security group. */
 export function useDeleteSecurityGroup(instance: string) {
-  return useVpcMutation(instance, (groupId: string) => vpc.deleteSecurityGroup(instance, groupId))
+  return useChange(
+    (groupId: string) => vpc.deleteSecurityGroup(instance, groupId),
+    vpcKeys.all(instance),
+  )
 }
 
 /** Adds an inbound or outbound rule to a security group. */
 export function useAuthorizeSecurityGroupRule(instance: string, groupId: string) {
-  return useVpcMutation(instance, (rule: VpcNewRule) => vpc.authorizeRule(instance, groupId, rule))
+  return useChange(
+    (rule: VpcNewRule) => vpc.authorizeRule(instance, groupId, rule),
+    vpcKeys.all(instance),
+  )
 }
 
 /** Removes one rule from a security group. */
 export function useRevokeSecurityGroupRule(instance: string, groupId: string) {
-  return useVpcMutation(instance, (rule: { id: string; egress: boolean }) =>
-    vpc.revokeRule(instance, groupId, rule),
+  return useChange(
+    (rule: { id: string; egress: boolean }) => vpc.revokeRule(instance, groupId, rule),
+    vpcKeys.all(instance),
   )
 }

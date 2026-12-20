@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { apiGateway } from "../apigateway/client"
+import { useChange } from "../queries"
 import { type MethodCall, restApis } from "./client"
 
 const restKeys = {
@@ -59,20 +60,18 @@ export function useInvokeAllowed(instance: string, id: string, functionArn: stri
 }
 
 export function useAllowInvoke(instance: string, id: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (functionArn: string) => apiGateway.allowInvoke(instance, functionArn, id),
-    onSettled: () => qc.invalidateQueries({ queryKey: restKeys.api(instance, id) }),
-  })
+  return useChange(
+    (functionArn: string) => apiGateway.allowInvoke(instance, functionArn, id),
+    restKeys.api(instance, id),
+  )
 }
 
 export function useDeploy(instance: string, id: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: ({ stage, description }: { stage: string; description: string }) =>
+  return useChange(
+    ({ stage, description }: { stage: string; description: string }) =>
       restApis.deploy(instance, id, stage, description),
-    onSettled: () => qc.invalidateQueries({ queryKey: restKeys.api(instance, id) }),
-  })
+    restKeys.api(instance, id),
+  )
 }
 
 export function useExport(instance: string, id: string, stage: string | undefined) {
@@ -84,19 +83,14 @@ export function useExport(instance: string, id: string, stage: string | undefine
 }
 
 export function useDeleteRestApi(instance: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (id: string) => restApis.delete(instance, id),
-    onSettled: () => qc.invalidateQueries({ queryKey: restKeys.apis(instance) }),
-  })
+  return useChange((id: string) => restApis.delete(instance, id), restKeys.apis(instance))
 }
 
 export function useImportRestApi(instance: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (document: string) => restApis.import(instance, document),
-    onSettled: () => qc.invalidateQueries({ queryKey: restKeys.apis(instance) }),
-  })
+  return useChange(
+    (document: string) => restApis.import(instance, document),
+    restKeys.apis(instance),
+  )
 }
 
 export function useApiKeys(instance: string) {
@@ -137,9 +131,5 @@ export function useCreateApiKey(instance: string) {
 }
 
 export function useDeleteApiKey(instance: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (id: string) => restApis.deleteApiKey(instance, id),
-    onSettled: () => qc.invalidateQueries({ queryKey: restKeys.all(instance) }),
-  })
+  return useChange((id: string) => restApis.deleteApiKey(instance, id), restKeys.all(instance))
 }

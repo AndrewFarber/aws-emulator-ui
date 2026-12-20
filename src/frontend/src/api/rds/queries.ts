@@ -1,6 +1,7 @@
 // RDS: TanStack Query hooks for its console, and their query keys.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useChange } from "../queries"
 import {
   type DbDeletion,
   type DbModification,
@@ -100,15 +101,6 @@ export function useDbLogFile(
   })
 }
 
-/** Any change in RDS refreshes every RDS query of the instance. */
-function useRdsMutation<T, R>(instance: string, mutationFn: (variables: T) => Promise<R>) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn,
-    onSettled: () => qc.invalidateQueries({ queryKey: rdsKeys.all(instance) }),
-  })
-}
-
 /**
  * Creates a DB instance. Its variables can hold a typed password, so gcTime 0
  * drops them as soon as the form resets the mutation or unmounts.
@@ -124,61 +116,74 @@ export function useCreateDbInstance(instance: string) {
 
 /** Modifies a DB instance. */
 export function useModifyDbInstance(instance: string, identifier: string) {
-  return useRdsMutation(instance, (change: DbModification) =>
-    rds.modifyDbInstance(instance, identifier, change),
+  return useChange(
+    (change: DbModification) => rds.modifyDbInstance(instance, identifier, change),
+    rdsKeys.all(instance),
   )
 }
 
 /** Turns a DB instance's deletion protection off at once. */
 export function useTurnOffDeletionProtection(instance: string) {
-  return useRdsMutation(instance, (identifier: string) =>
-    rds.turnOffDeletionProtection(instance, identifier),
+  return useChange(
+    (identifier: string) => rds.turnOffDeletionProtection(instance, identifier),
+    rdsKeys.all(instance),
   )
 }
 
 /** Deletes a DB instance, with or without a final snapshot. */
 export function useDeleteDbInstance(instance: string) {
-  return useRdsMutation(
-    instance,
+  return useChange(
     ({ identifier, deletion }: { identifier: string; deletion: DbDeletion }) =>
       rds.deleteDbInstance(instance, identifier, deletion),
+    rdsKeys.all(instance),
   )
 }
 
 /** Stops a DB instance. */
 export function useStopDbInstance(instance: string) {
-  return useRdsMutation(instance, (identifier: string) => rds.stopDbInstance(instance, identifier))
+  return useChange(
+    (identifier: string) => rds.stopDbInstance(instance, identifier),
+    rdsKeys.all(instance),
+  )
 }
 
 /** Starts a stopped DB instance. */
 export function useStartDbInstance(instance: string) {
-  return useRdsMutation(instance, (identifier: string) => rds.startDbInstance(instance, identifier))
+  return useChange(
+    (identifier: string) => rds.startDbInstance(instance, identifier),
+    rdsKeys.all(instance),
+  )
 }
 
 /** Reboots a DB instance. */
 export function useRebootDbInstance(instance: string) {
-  return useRdsMutation(instance, (identifier: string) =>
-    rds.rebootDbInstance(instance, identifier),
+  return useChange(
+    (identifier: string) => rds.rebootDbInstance(instance, identifier),
+    rdsKeys.all(instance),
   )
 }
 
 /** Takes a manual snapshot of a DB instance. */
 export function useCreateDbSnapshot(instance: string, identifier: string) {
-  return useRdsMutation(instance, (snapshot: string) =>
-    rds.createSnapshot(instance, identifier, snapshot),
+  return useChange(
+    (snapshot: string) => rds.createSnapshot(instance, identifier, snapshot),
+    rdsKeys.all(instance),
   )
 }
 
 /** Deletes a manual snapshot. */
 export function useDeleteDbSnapshot(instance: string) {
-  return useRdsMutation(instance, (snapshot: string) => rds.deleteSnapshot(instance, snapshot))
+  return useChange(
+    (snapshot: string) => rds.deleteSnapshot(instance, snapshot),
+    rdsKeys.all(instance),
+  )
 }
 
 /** Restores a snapshot to a new DB instance. */
 export function useRestoreDbSnapshot(instance: string) {
-  return useRdsMutation(
-    instance,
+  return useChange(
     ({ snapshot, identifier }: { snapshot: string; identifier: string }) =>
       rds.restoreSnapshot(instance, snapshot, identifier),
+    rdsKeys.all(instance),
   )
 }

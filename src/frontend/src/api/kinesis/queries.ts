@@ -3,6 +3,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import type { Pair } from "@/components/pairs"
+import { useChange } from "../queries"
 import { kinesis } from "./client"
 import { streamChanging } from "./map"
 
@@ -54,20 +55,18 @@ function useStreamChanged(instance: string, name: string) {
 }
 
 export function useCreateStream(instance: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: ({ name, onDemand, shards }: { name: string; onDemand: boolean; shards: number }) =>
+  return useChange(
+    ({ name, onDemand, shards }: { name: string; onDemand: boolean; shards: number }) =>
       kinesis.createStream(instance, name, onDemand, shards),
-    onSettled: () => qc.invalidateQueries({ queryKey: kinesisKeys.streams(instance) }),
-  })
+    kinesisKeys.streams(instance),
+  )
 }
 
 export function useDeleteStream(instance: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (name: string) => kinesis.deleteStream(instance, name),
-    onSettled: () => qc.invalidateQueries({ queryKey: kinesisKeys.streams(instance) }),
-  })
+  return useChange(
+    (name: string) => kinesis.deleteStream(instance, name),
+    kinesisKeys.streams(instance),
+  )
 }
 
 export function usePutRecords(instance: string, name: string) {
@@ -132,10 +131,9 @@ export function useStreamTags(instance: string, name: string) {
 }
 
 export function useSaveStreamTags(instance: string, name: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: ({ saved, next }: { saved: Pair[]; next: Pair[] }) =>
+  return useChange(
+    ({ saved, next }: { saved: Pair[]; next: Pair[] }) =>
       kinesis.saveTags(instance, name, saved, next),
-    onSettled: () => qc.invalidateQueries({ queryKey: kinesisKeys.tags(instance, name) }),
-  })
+    kinesisKeys.tags(instance, name),
+  )
 }

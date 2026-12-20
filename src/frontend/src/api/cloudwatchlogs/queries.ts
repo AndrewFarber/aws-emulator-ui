@@ -1,7 +1,8 @@
 // CloudWatch Logs: TanStack Query hooks for its console, and their query keys.
 
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query"
 import type { Pair } from "@/components/pairs"
+import { useChange } from "../queries"
 import { logs } from "./client"
 
 const logsKeys = {
@@ -60,18 +61,11 @@ export function useLogSearch(
   })
 }
 
-/** Any change in CloudWatch Logs refreshes every CloudWatch Logs query of the instance. */
-function useLogsMutation<T, R>(instance: string, mutationFn: (variables: T) => Promise<R>) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn,
-    onSettled: () => qc.invalidateQueries({ queryKey: logsKeys.all(instance) }),
-  })
-}
-
 export function useCreateLogGroup(instance: string) {
-  return useLogsMutation(instance, ({ name, retention }: { name: string; retention?: number }) =>
-    logs.createLogGroup(instance, name, retention),
+  return useChange(
+    ({ name, retention }: { name: string; retention?: number }) =>
+      logs.createLogGroup(instance, name, retention),
+    logsKeys.all(instance),
   )
 }
 
@@ -80,31 +74,29 @@ export function useCreateLogGroup(instance: string) {
  * page closes, and refetching its queries would only fail.
  */
 export function useDeleteLogGroup(instance: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (name: string) => logs.deleteLogGroup(instance, name),
-    onSettled: () => qc.invalidateQueries({ queryKey: logsKeys.groups(instance) }),
-  })
+  return useChange((name: string) => logs.deleteLogGroup(instance, name), logsKeys.groups(instance))
 }
 
 /** Sets a group's retention in days; undefined keeps its events forever. */
 export function useSetRetention(instance: string, group: string) {
-  return useLogsMutation(instance, (days: number | undefined) =>
-    logs.setRetention(instance, group, days),
+  return useChange(
+    (days: number | undefined) => logs.setRetention(instance, group, days),
+    logsKeys.all(instance),
   )
 }
 
 export function useDeleteLogStream(instance: string, group: string) {
-  return useLogsMutation(instance, (stream: string) =>
-    logs.deleteLogStream(instance, group, stream),
+  return useChange(
+    (stream: string) => logs.deleteLogStream(instance, group, stream),
+    logsKeys.all(instance),
   )
 }
 
 export function useWriteLogEvent(instance: string, group: string) {
-  return useLogsMutation(
-    instance,
+  return useChange(
     (event: { stream: string; newStream: boolean; message: string }) =>
       logs.writeLogEvent(instance, group, event),
+    logsKeys.all(instance),
   )
 }
 
@@ -150,20 +142,17 @@ export function useLogGroupTags(instance: string, arn: string) {
 }
 
 export function useSaveLogGroupTags(instance: string, arn: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: ({ saved, next }: { saved: Pair[]; next: Pair[] }) =>
-      logs.saveTags(instance, arn, saved, next),
-    onSettled: () => qc.invalidateQueries({ queryKey: logsKeys.all(instance) }),
-  })
+  return useChange(
+    ({ saved, next }: { saved: Pair[]; next: Pair[] }) => logs.saveTags(instance, arn, saved, next),
+    logsKeys.all(instance),
+  )
 }
 
 export function useSetDeletionProtection(instance: string, group: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (enabled: boolean) => logs.setDeletionProtection(instance, group, enabled),
-    onSettled: () => qc.invalidateQueries({ queryKey: logsKeys.all(instance) }),
-  })
+  return useChange(
+    (enabled: boolean) => logs.setDeletionProtection(instance, group, enabled),
+    logsKeys.all(instance),
+  )
 }
 
 export function useMetricFilters(instance: string, group: string) {

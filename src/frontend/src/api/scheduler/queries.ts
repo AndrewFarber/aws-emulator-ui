@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { iam } from "../iam/client"
+import { useChange } from "../queries"
 import { type ScheduleForm, scheduler } from "./client"
 import type { Schedule } from "./map"
 import type { TargetKind } from "./targets"
@@ -117,9 +118,5 @@ export function useRoles(instance: string, enabled: boolean) {
 }
 
 export function useCreateRole(instance: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: () => scheduler.createRole(instance),
-    onSettled: () => qc.invalidateQueries({ queryKey: [...schedulerKeys.all(instance), "roles"] }),
-  })
+  return useChange(() => scheduler.createRole(instance), [...schedulerKeys.all(instance), "roles"])
 }

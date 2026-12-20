@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { logs } from "../cloudwatchlogs/client"
+import { useChange } from "../queries"
 import type { ECS, Jsonified } from "../sdk"
 import { ecs, type TaskRun } from "./client"
 import { taskChanging } from "./map"
@@ -181,9 +182,5 @@ export function useRegister(instance: string) {
 }
 
 export function useDeregister(instance: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (arn: string) => ecs.deregister(instance, arn),
-    onSettled: () => qc.invalidateQueries({ queryKey: ecsKeys.all(instance) }),
-  })
+  return useChange((arn: string) => ecs.deregister(instance, arn), ecsKeys.all(instance))
 }

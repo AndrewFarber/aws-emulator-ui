@@ -1,6 +1,7 @@
 // EKS: TanStack Query hooks for its console, and their query keys.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useChange } from "../queries"
 import { eks } from "./client"
 import { changing } from "./map"
 
@@ -120,9 +121,5 @@ export function useScale(instance: string, name: string) {
 }
 
 export function useDeleteCluster(instance: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (name: string) => eks.deleteCluster(instance, name),
-    onSettled: () => qc.invalidateQueries({ queryKey: eksKeys.all(instance) }),
-  })
+  return useChange((name: string) => eks.deleteCluster(instance, name), eksKeys.all(instance))
 }

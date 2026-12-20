@@ -1,9 +1,11 @@
 // SNS: TanStack Query hooks for its console, and their query keys.
 
-import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQueries, useQuery } from "@tanstack/react-query"
 import type { Pair } from "@/components/pairs"
 import { subscriptionRedrivePolicy } from "@/features/sns/subscription-settings"
+import { useChange } from "../queries"
 import { sqs } from "../sqs/client"
+import { sqsKeys } from "../sqs/queries"
 import {
   type NewSubscription,
   type NewTopic,
@@ -84,33 +86,27 @@ export function useSubscriptions(instance: string, arn: string) {
   })
 }
 
-/** Any change to a topic refreshes every topic view of the instance. */
-function useSnsMutation<T, R>(instance: string, mutationFn: (variables: T) => Promise<R>) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn,
-    onSettled: () => qc.invalidateQueries({ queryKey: snsKeys.all(instance) }),
-  })
-}
-
 export function useCreateTopic(instance: string) {
-  return useSnsMutation(instance, (topic: NewTopic) => sns.createTopic(instance, topic))
+  return useChange((topic: NewTopic) => sns.createTopic(instance, topic), snsKeys.all(instance))
 }
 
 export function useDeleteTopic(instance: string) {
-  return useSnsMutation(instance, (arn: string) => sns.deleteTopic(instance, arn))
+  return useChange((arn: string) => sns.deleteTopic(instance, arn), snsKeys.all(instance))
 }
 
 /** Subscribes an endpoint that isn't a queue: an address, a URL or a function's ARN. */
 export function useSubscribe(instance: string, arn: string) {
-  return useSnsMutation(instance, (subscription: NewSubscription) =>
-    sns.subscribe(instance, arn, subscription),
+  return useChange(
+    (subscription: NewSubscription) => sns.subscribe(instance, arn, subscription),
+    snsKeys.all(instance),
   )
 }
 
 export function useSetTopicAttribute(instance: string, arn: string) {
-  return useSnsMutation(instance, ({ name, value }: { name: TopicSetting; value: string }) =>
-    sns.setTopicAttribute(instance, arn, name, value),
+  return useChange(
+    ({ name, value }: { name: TopicSetting; value: string }) =>
+      sns.setTopicAttribute(instance, arn, name, value),
+    snsKeys.all(instance),
   )
 }
 
@@ -131,8 +127,7 @@ export type SubscriptionEdit = {
  * dead-letter queue can be changed but not removed here.
  */
 export function useEditSubscription(instance: string, subscriptionArn: string) {
-  return useSnsMutation(
-    instance,
+  return useChange(
     async ({ edit, current }: { edit: SubscriptionEdit; current: SubscriptionSettings }) => {
       const changes: { name: SubscriptionSetting; value: string }[] = []
       if (edit.filterPolicy !== (current.filterPolicy ?? "")) {
@@ -155,12 +150,14 @@ export function useEditSubscription(instance: string, subscriptionArn: string) {
         await sns.setSubscriptionAttribute(instance, subscriptionArn, change.name, change.value)
       }
     },
+    snsKeys.all(instance),
   )
 }
 
 export function useSaveTopicTags(instance: string, arn: string) {
-  return useSnsMutation(instance, ({ saved, next }: { saved: Pair[]; next: Pair[] }) =>
-    sns.saveTags(instance, arn, saved, next),
+  return useChange(
+    ({ saved, next }: { saved: Pair[]; next: Pair[] }) => sns.saveTags(instance, arn, saved, next),
+    snsKeys.all(instance),
   )
 }
 
@@ -169,8 +166,7 @@ export function useSaveTopicTags(instance: string, arn: string) {
  * lets the topic send to it through the queue's policy.
  */
 export function useSubscribeQueue(instance: string, arn: string) {
-  return useSnsMutation(
-    instance,
+  return useChange(
     async (queue: {
       url: string
       allowSend: boolean
@@ -190,20 +186,21 @@ export function useSubscribeQueue(instance: string, arn: string) {
         filterPolicyScope: queue.filterPolicyScope,
       })
     },
+    snsKeys.all(instance),
   )
 }
 
 export function useUnsubscribe(instance: string) {
-  return useSnsMutation(instance, (subscriptionArn: string) =>
-    sns.unsubscribe(instance, subscriptionArn),
+  return useChange(
+    (subscriptionArn: string) => sns.unsubscribe(instance, subscriptionArn),
+    snsKeys.all(instance),
   )
 }
 
 /** Publishing reaches subscribed queues, so it refreshes their views too. */
 export function usePublish(instance: string, arn: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (message: OutgoingMessage) => sns.publish(instance, arn, message),
-    onSettled: () => qc.invalidateQueries({ queryKey: ["sqs", instance] }),
-  })
+  return useChange(
+    (message: OutgoingMessage) => sns.publish(instance, arn, message),
+    sqsKeys.all(instance),
+  )
 }

@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import type { Pair } from "@/components/pairs"
 import { iam } from "../iam/client"
+import { useChange } from "../queries"
 import { type NewStateMachine, stepFunctions } from "./client"
 import { executionEnded } from "./map"
 
@@ -83,19 +84,17 @@ function useExecutionChanged(instance: string) {
 }
 
 export function useCreateStateMachine(instance: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (m: NewStateMachine) => stepFunctions.createStateMachine(instance, m),
-    onSettled: () => qc.invalidateQueries({ queryKey: sfnKeys.machines(instance) }),
-  })
+  return useChange(
+    (m: NewStateMachine) => stepFunctions.createStateMachine(instance, m),
+    sfnKeys.machines(instance),
+  )
 }
 
 export function useUpdateDefinition(instance: string, arn: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (definition: string) => stepFunctions.updateDefinition(instance, arn, definition),
-    onSettled: () => qc.invalidateQueries({ queryKey: sfnKeys.machine(instance, arn) }),
-  })
+  return useChange(
+    (definition: string) => stepFunctions.updateDefinition(instance, arn, definition),
+    sfnKeys.machine(instance, arn),
+  )
 }
 
 /** Checks a definition as it's typed, once it settles: ValidateStateMachineDefinition. */
@@ -110,11 +109,10 @@ export function useValidation(instance: string, definition: string, type: string
 }
 
 export function useDeleteStateMachine(instance: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (arn: string) => stepFunctions.deleteStateMachine(instance, arn),
-    onSettled: () => qc.invalidateQueries({ queryKey: sfnKeys.machines(instance) }),
-  })
+  return useChange(
+    (arn: string) => stepFunctions.deleteStateMachine(instance, arn),
+    sfnKeys.machines(instance),
+  )
 }
 
 export function useStartExecution(instance: string, arn: string) {
@@ -172,12 +170,11 @@ export function useMachineTags(instance: string, arn: string) {
 }
 
 export function useSaveMachineTags(instance: string, arn: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: ({ saved, next }: { saved: Pair[]; next: Pair[] }) =>
+  return useChange(
+    ({ saved, next }: { saved: Pair[]; next: Pair[] }) =>
       stepFunctions.saveTags(instance, arn, saved, next),
-    onSettled: () => qc.invalidateQueries({ queryKey: sfnKeys.tags(instance, arn) }),
-  })
+    sfnKeys.tags(instance, arn),
+  )
 }
 
 /** Every IAM role, for picking a state machine's execution role. */
@@ -186,9 +183,5 @@ export function useRoles(instance: string) {
 }
 
 export function useCreateExecutionRole(instance: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: () => stepFunctions.createExecutionRole(instance),
-    onSettled: () => qc.invalidateQueries({ queryKey: sfnKeys.roles(instance) }),
-  })
+  return useChange(() => stepFunctions.createExecutionRole(instance), sfnKeys.roles(instance))
 }

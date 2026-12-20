@@ -132,8 +132,10 @@ files before writing new ones, so names, structure and comments match. In order:
 2. **Calls.** `src/frontend/src/api/<folder>/client.ts`: each call through
    `sdkCall<Svc.XInput, Svc.XOutput>` with `Jsonified` inputs, mapping outputs to the console's
    own types (as `api/acm/client.ts` does). Member names as the model has them.
-   `queries.ts` beside it: query keys `["<folder>", instance, …]`, one hook per read, mutations
-   that invalidate what they change, polling only while a state is transitional.
+   `queries.ts` beside it: a key factory (`<folder>Keys`, with `all: ["<folder>", instance]`),
+   one hook per read, mutations through `useChange(fn, …keys)` (`api/queries.ts`) naming what
+   they make stale, polling only while a state is transitional. Another service's queries are
+   refreshed through its exported key factory, never a key typed out by hand.
 3. **Pages.** `src/frontend/src/features/<folder>/`: every page opens with `PageBreadcrumb`,
    then a heading and its actions. Lists show `ListSkeleton` (`components/list-skeleton.tsx`)
    while pending, `<CallFailed error={…}>Couldn't list …</CallFailed>`
