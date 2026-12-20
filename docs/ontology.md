@@ -34,7 +34,7 @@ CloudFormation resource is a **stack resource** (CloudFormation's own API says `
 | Deployment | One run that bootstraps an instance if needed, then deploys an assembly onto it through the CDK's toolkit |
 | Console    | The app's pages for one service, as in "the S3 console": **generic** (built from its model) until a **custom** one replaces it |
 | Category   | The group AWS's console puts a service in: Compute, Storage, Database, Networking & Content Delivery, … Slipwork's own data, since AWS's models don't carry it |
-| Enabled service | A service the person chose to see. The left panel shows only enabled services, by category, each with its generic console, its operations and its custom pages if any. None is enabled until the person picks it |
+| Enabled service | A service the person chose to see. The left panel shows only enabled services, by category, each with its operations and its custom pages if any, and its generic console (listed when it has no custom one; otherwise reached from its operations). None is enabled until the person picks it |
 | Engine     | Slipwork's core, in the app's main process: runs instances, calls and deployments for the app |
 | App        | The Electron desktop app; the only way people use Slipwork                                   |
 

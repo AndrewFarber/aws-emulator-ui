@@ -44,3 +44,34 @@ export function catalogIsCurrent(pathname: string, listed: readonly string[]): b
   const onListedService = listed.some((service) => onCatalogPageOf(pathname, service))
   return isUnder(pathname, "/catalog") && !onListedService
 }
+
+/** One of a service's catalog entries under its name in the left panel. */
+export type CatalogEntry = { label: "Console" | "Operations"; path: string; current: boolean }
+
+/**
+ * A service's catalog entries in the left panel. A service with a custom
+ * console lists only Operations: its generic console stays a click away
+ * there (Open the generic console), and Operations is current while it shows.
+ * A service without one lists its generic console first.
+ */
+export function catalogEntries(
+  service: string,
+  hasCustomPages: boolean,
+  pathname: string,
+): CatalogEntry[] {
+  const operations = operationsPath(service)
+  const console = consolePath(service)
+  if (hasCustomPages) {
+    return [
+      {
+        label: "Operations",
+        path: operations,
+        current: pathname === operations || pathname === console,
+      },
+    ]
+  }
+  return [
+    { label: "Console", path: console, current: pathname === console },
+    { label: "Operations", path: operations, current: pathname === operations },
+  ]
+}

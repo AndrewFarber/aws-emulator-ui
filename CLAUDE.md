@@ -101,10 +101,12 @@ ontology first.
     instance, and the Choose services button beside it opens `/services`; the left panel
     (`components/side-nav.tsx`, scrolling on its own below the sticky header) lists the catalog,
     Choose services, then only the enabled services, under their categories in the protocol's
-    order (`categories`, from the engine). Each has Console (generic), Operations, then its
-    custom console's pages from `features/service-views.ts`, which also gives its label and
-    icon. Enabling changes only what the person sees (ontology rule 12): the catalog lists
-    every service either way. Every page opens with `PageBreadcrumb`. Give a service's pages
+    order (`categories`, from the engine). Each has Operations, then its custom console's pages
+    from `features/service-views.ts`, which also gives its label and icon; a service without a
+    custom console has Console (generic) first, and one with a custom console reaches its generic
+    console from Operations (Open the generic console), so Operations is current there. Enabling
+    changes only what the person sees (ontology rule 12): the catalog lists every service either
+    way. Every page opens with `PageBreadcrumb`. Give a service's pages
     sibling paths (`/ses/identities`, `/ses/sent`): a page counts as current for every route
     under its path
   - `src/features/s3/settings/`: bucket settings. `specs.ts` describes each one as data (its

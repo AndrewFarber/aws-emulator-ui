@@ -3,7 +3,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { catalogIsCurrent, listedServices } from "../src/components/nav-paths.ts"
+import { catalogEntries, catalogIsCurrent, listedServices } from "../src/components/nav-paths.ts"
 
 test("Catalog is current for the list and for services the panel doesn't list", () => {
   assert.equal(catalogIsCurrent("/catalog", ["sqs"]), true)
@@ -29,4 +29,17 @@ test("while the catalog's services are unknown, every enabled service counts as 
 
 test("once known, the listed services are the enabled ones the catalog has", () => {
   assert.deepEqual(listedServices(["sqs", "gone"], ["s3", "sqs"]), ["sqs"])
+})
+
+test("a service with a custom console lists Operations only, current on its generic console too", () => {
+  assert.deepEqual(catalogEntries("sqs", true, "/catalog/sqs/console"), [
+    { label: "Operations", path: "/catalog/sqs", current: true },
+  ])
+  assert.deepEqual(
+    catalogEntries("athena", false, "/catalog/athena/console").map((e) => [e.label, e.current]),
+    [
+      ["Console", true],
+      ["Operations", false],
+    ],
+  )
 })

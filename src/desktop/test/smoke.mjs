@@ -344,7 +344,8 @@ for (const service of usedServices) {
   await category.getByRole("button", { name: service.label, exact: true }).waitFor()
   await mainNav.getByRole("button", { name: `Expand ${service.label}`, exact: true }).click()
   const pages = mainNav.locator(`#nav-${service.id}-pages`).getByRole("button")
-  assert.deepEqual(await pages.allTextContents(), ["Console", "Operations", ...service.pages])
+  // A service with a custom console reaches its generic console through Operations.
+  assert.deepEqual(await pages.allTextContents(), ["Operations", ...service.pages])
   await mainNav.getByRole("button", { name: `Collapse ${service.label}`, exact: true }).click()
 }
 await shot("2-nav-enabled")
@@ -764,8 +765,9 @@ await mainNav.getByRole("button", { name: "Collapse SQS", exact: true }).waitFor
 console.log("SQS's generic console shows a queue it creates at once, then deletes it")
 await mainNav
   .locator("#nav-sqs-pages")
-  .getByRole("button", { name: "Console", exact: true })
+  .getByRole("button", { name: "Operations", exact: true })
   .click()
+await window.getByRole("button", { name: "Open the generic console" }).click()
 await window.getByRole("heading", { name: "sqs console" }).waitFor()
 await window
   .getByRole("navigation", { name: "Things" })
@@ -1369,8 +1371,9 @@ await shot("20-cognito")
 console.log("Cognito's generic console lists pools, then a pool's clients, given their input")
 await mainNav
   .locator("#nav-cognitoidentityprovider-pages")
-  .getByRole("button", { name: "Console", exact: true })
+  .getByRole("button", { name: "Operations", exact: true })
   .click()
+await window.getByRole("button", { name: "Open the generic console" }).click()
 await window.getByRole("heading", { name: "cognitoidentityprovider console" }).waitFor()
 const things = window.getByRole("navigation", { name: "Things" })
 await things.getByRole("button", { name: "UserPool", exact: true }).click()
@@ -2360,10 +2363,11 @@ const allBucketDocs = bucketDocs.getByText(/Returns a list of all buckets/)
 assert.equal(await allBucketDocs.count(), 0)
 await bucketDocs.getByRole("button", { name: "Show all of ListBuckets's documentation" }).click()
 await allBucketDocs.waitFor()
-// The left panel shows it under S3, not Catalog.
+// The left panel shows it under S3's Operations, where its link is, not Catalog.
 const s3Pages = mainNav.locator("#nav-s3-pages")
-const s3Console = s3Pages.getByRole("button", { name: "Console", exact: true })
-assert.equal(await s3Console.getAttribute("aria-current"), "page")
+const s3Operations = s3Pages.getByRole("button", { name: "Operations", exact: true })
+assert.equal(await s3Operations.getAttribute("aria-current"), "page")
+assert.equal(await s3Pages.getByRole("button", { name: "Console", exact: true }).count(), 0)
 assert.equal(await catalogEntry.getAttribute("aria-current"), null)
 await shot("37-generic-console")
 
@@ -2393,11 +2397,12 @@ await shot("9-nav-collapsed")
 await mainNav.getByRole("button", { name: "Expand SQS" }).click()
 await queuesEntry.waitFor()
 
-console.log("open SQS's generic console from the left panel")
+console.log("open SQS's generic console through Operations in the left panel")
 await mainNav
   .locator("#nav-sqs-pages")
-  .getByRole("button", { name: "Console", exact: true })
+  .getByRole("button", { name: "Operations", exact: true })
   .click()
+await window.getByRole("button", { name: "Open the generic console" }).click()
 await window.getByRole("heading", { name: "sqs console" }).waitFor()
 await shot("38-generic-console-from-nav")
 

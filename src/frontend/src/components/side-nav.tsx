@@ -18,12 +18,11 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { type ServicePage, serviceViews } from "@/features/service-views"
 import { useEnabledServices } from "@/features/services/enabled-services"
 import {
+  catalogEntries,
   catalogIsCurrent,
-  consolePath,
   isUnder,
   listedServices,
   onCatalogPageOf,
-  operationsPath,
 } from "./nav-paths"
 
 /** One enabled service as the left panel lists it. */
@@ -59,8 +58,9 @@ function navServices(enabled: readonly string[], summaries: ServiceSummary[]): N
  * The left panel: the catalog, the way to choose services, then each enabled
  * service under its category (in the protocol's order). A service opens out to
  * its pages while one of them is showing; its chevron collapses or expands it,
- * so every service can be collapsed. Every service lists its generic console
- * and its operations, then its custom console's pages if it has one.
+ * so every service can be collapsed. A service lists its operations, then its
+ * custom console's pages; one without a custom console lists its generic
+ * console first.
  * Navigation uses Buttons, not links: the agent bridge only sees ui-sdk
  * components, so this keeps every route reachable by an agent too.
  */
@@ -210,16 +210,18 @@ function ServiceEntry({ entry, pathname }: { entry: NavService; pathname: string
       </div>
       {open && (
         <div id={pagesId} className="ml-4 flex flex-col gap-0.5 border-l pl-2">
-          <NavButton
-            label="Console"
-            current={pathname === consolePath(service)}
-            onClick={openConsole}
-          />
-          <NavButton
-            label="Operations"
-            current={pathname === operationsPath(service)}
-            onClick={() => navigate({ to: "/catalog/$service", params: { service } })}
-          />
+          {catalogEntries(service, entry.pages.length > 0, pathname).map((e) => (
+            <NavButton
+              key={e.label}
+              label={e.label}
+              current={e.current}
+              onClick={() =>
+                e.label === "Console"
+                  ? openConsole()
+                  : navigate({ to: "/catalog/$service", params: { service } })
+              }
+            />
+          ))}
           {entry.pages.map((page) => (
             <NavButton
               key={page.path}
