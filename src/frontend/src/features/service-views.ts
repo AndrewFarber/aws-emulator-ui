@@ -22,6 +22,7 @@ import {
   ShieldBanIcon,
   ShieldIcon,
   SlidersHorizontalIcon,
+  TableIcon,
   UsersIcon,
   WaypointsIcon,
   WorkflowIcon,
@@ -49,6 +50,8 @@ export interface ServicePage {
     | "/cloudfront/functions"
     | "/cloudfront/kvs"
     | "/rds/databases"
+    | "/dynamodb/tables"
+    | "/dynamodb/partiql"
     | "/vpc/vpcs"
     | "/vpc/security-groups"
     | "/cloudformation/stacks"
@@ -268,6 +271,15 @@ export const serviceViews: ServiceView[] = [
     label: "RDS",
     icon: ServerIcon,
     pages: [{ label: "Databases", path: "/rds/databases" }],
+  },
+  {
+    service: "dynamodb",
+    label: "DynamoDB",
+    icon: TableIcon,
+    pages: [
+      { label: "Tables", path: "/dynamodb/tables" },
+      { label: "PartiQL editor", path: "/dynamodb/partiql" },
+    ],
   },
   {
     service: "ec2",

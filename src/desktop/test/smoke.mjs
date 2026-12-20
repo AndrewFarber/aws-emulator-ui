@@ -239,6 +239,7 @@ const usedServices = [
     pages: ["Key value stores"],
   },
   { id: "rds", label: "RDS", category: "Database", pages: ["Databases"] },
+  { id: "dynamodb", label: "DynamoDB", category: "Database", pages: ["Tables", "PartiQL editor"] },
   { id: "ec2", label: "VPC", category: "Compute", pages: ["VPCs", "Security groups"] },
   {
     id: "cloudformation",
@@ -560,17 +561,17 @@ await catalogSearch.fill("")
 await s3Row.waitFor()
 
 console.log("rule 12: a service that isn't enabled stays in the catalog, with its consoles")
-const dynamoRow = window
+const athenaRow = window
   .getByRole("row")
-  .filter({ has: window.getByText("dynamodb", { exact: true }) })
-await dynamoRow.waitFor()
-assert.equal(await mainNav.getByRole("button", { name: /DynamoDB/ }).count(), 0)
-await dynamoRow.getByRole("button").click()
+  .filter({ has: window.getByText("athena", { exact: true }) })
+await athenaRow.waitFor()
+assert.equal(await mainNav.getByRole("button", { name: /Athena/ }).count(), 0)
+await athenaRow.getByRole("button").click()
 await window.getByText("Choose an operation", { exact: true }).waitFor()
 // It isn't in the panel, so its pages count as the catalog's.
 assert.equal(await catalogEntry.getAttribute("aria-current"), "page")
 await window.getByRole("button", { name: "Open the generic console" }).click()
-await window.getByRole("heading", { name: "dynamodb console" }).waitFor()
+await window.getByRole("heading", { name: "athena console" }).waitFor()
 assert.equal(await catalogEntry.getAttribute("aria-current"), "page")
 await catalogEntry.click()
 
@@ -1751,6 +1752,79 @@ await window
   .getByText(/created with engine postgres/)
   .first()
   .waitFor()
+
+console.log(
+  "DynamoDB: a table; items as plain and DynamoDB JSON; a query filtered on a reserved word; PartiQL",
+)
+await mainNav.getByRole("button", { name: "DynamoDB", exact: true }).click()
+await window.getByRole("heading", { name: "DynamoDB tables" }).waitFor()
+await window.getByRole("button", { name: "Create table" }).click()
+const tableDialog = window.getByRole("dialog")
+await tableDialog.getByLabel("Table name").fill("smoke-table")
+await tableDialog.getByLabel("Sort key", { exact: true }).fill("sk")
+await tableDialog.getByRole("button", { name: "Create", exact: true }).click()
+await window.getByRole("heading", { name: "smoke-table", exact: true }).waitFor()
+await window.getByText("ACTIVE", { exact: true }).first().waitFor()
+const itemDialog = window.getByRole("dialog")
+await window.getByRole("button", { name: "Create item" }).click()
+await itemDialog
+  .getByLabel("Attributes")
+  .fill('{"pk": "CUST#1", "sk": "ORDER#1", "status": "open", "total": 42}')
+await itemDialog.getByRole("button", { name: "Save", exact: true }).click()
+await window.getByRole("region", { name: "Notifications" }).getByText("Created the item").waitFor()
+await closeAllToasts()
+// A string set has no plain JSON form, so this one is written as DynamoDB JSON.
+await window.getByRole("button", { name: "Create item" }).click()
+await itemDialog.getByRole("switch", { name: "DynamoDB JSON" }).click()
+await itemDialog
+  .getByLabel("Attributes")
+  .fill(
+    '{"pk": {"S": "CUST#1"}, "sk": {"S": "ORDER#2"}, "status": {"S": "shipped"}, "tags": {"SS": ["a", "b"]}}',
+  )
+await itemDialog.getByRole("button", { name: "Save", exact: true }).click()
+await window.getByRole("region", { name: "Notifications" }).getByText("Created the item").waitFor()
+await itemDialog.waitFor({ state: "hidden" })
+// "status" is a reserved word: the explorer names it through a placeholder.
+await window.getByRole("combobox", { name: "Scan or query" }).click()
+await window.getByRole("option", { name: "Query", exact: true }).click()
+await window.getByLabel("pk (S)").fill("CUST#1")
+await window.getByRole("button", { name: "Add filter" }).click()
+await window.getByLabel("Filter 1 attribute").fill("status")
+await window.getByLabel("Filter 1 value").fill("shipped")
+await window.getByRole("button", { name: "Run", exact: true }).click()
+await window.getByText("1 item returned of 2 read; filters dropped the rest.").waitFor()
+const dynamoItems = window.getByRole("table", { name: "Items" })
+await dynamoItems.getByText("{a, b}").waitFor()
+await shot("34-dynamodb")
+// The item with a set opens as DynamoDB JSON, which holds it exactly.
+await dynamoItems.getByRole("button", { name: "Open item CUST#1" }).click()
+await itemDialog.getByText('"SS"', { exact: false }).waitFor()
+assert.equal(
+  await itemDialog.getByRole("switch", { name: "DynamoDB JSON" }).getAttribute("aria-checked"),
+  "true",
+)
+await window.keyboard.press("Escape")
+await itemDialog.waitFor({ state: "hidden" })
+await window.getByRole("tab", { name: "Settings" }).click()
+await window.getByRole("button", { name: "Turn on" }).click()
+await window.getByText(/^On \(ENABL/).waitFor()
+await window.getByRole("button", { name: "Delete all items" }).click()
+await window.getByRole("alertdialog").getByRole("button", { name: "Delete items" }).click()
+await window.getByRole("region", { name: "Notifications" }).getByText("2 items deleted").waitFor()
+await mainNav.getByRole("button", { name: "PartiQL editor", exact: true }).click()
+await window.getByRole("heading", { name: "PartiQL editor" }).waitFor()
+const statement = window.getByLabel("Statement")
+await statement.fill(`INSERT INTO "smoke-table" VALUE {'pk': 'P', 'sk': '1', 'v': 5}`)
+await window.getByRole("button", { name: "Run", exact: true }).click()
+await window.getByText("Done.", { exact: true }).waitFor()
+await statement.fill(`SELECT * FROM "smoke-table" WHERE pk = 'P'`)
+await window.getByRole("button", { name: "Run", exact: true }).click()
+await window.getByText("1 item returned.").waitFor()
+await window
+  .getByRole("table", { name: "Statement items" })
+  .getByText("5", { exact: true })
+  .waitFor()
+await shot("34-dynamodb-partiql")
 
 console.log(
   "VPC: create a VPC with a subnet, an internet gateway and a default route; a security group rule",

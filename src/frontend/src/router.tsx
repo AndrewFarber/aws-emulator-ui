@@ -27,6 +27,10 @@ import { LogGroupsPage } from "@/features/cloudwatchlogs/log-groups-page"
 import { UserPoolPage } from "@/features/cognito/user-pool-page"
 import { UserPoolsPage } from "@/features/cognito/user-pools-page"
 import { GenericConsolePage } from "@/features/console/generic-console"
+import { PartiqlPage } from "@/features/dynamodb/partiql-page"
+import { TablePage } from "@/features/dynamodb/table-page"
+import { tableSearch } from "@/features/dynamodb/table-tabs"
+import { TablesPage } from "@/features/dynamodb/tables-page"
 import { RepositoriesPage } from "@/features/ecr/repositories-page"
 import { RepositoryPage } from "@/features/ecr/repository-page"
 import { BusPage } from "@/features/eventbridge/bus-page"
@@ -555,6 +559,26 @@ const rdsDatabaseRoute = createRoute({
   component: DatabasePage,
 })
 
+const dynamodbTablesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/dynamodb/tables",
+  component: TablesPage,
+})
+
+/** A table's page: its tab (?tab=settings), and an index to read (?index=byStatus). */
+const dynamodbTableRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/dynamodb/tables/$table",
+  validateSearch: tableSearch,
+  component: TablePage,
+})
+
+const dynamodbPartiqlRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/dynamodb/partiql",
+  component: PartiqlPage,
+})
+
 const vpcsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/vpc/vpcs",
@@ -691,6 +715,9 @@ const routeTree = rootRoute.addChildren([
   kvStoreRoute,
   rdsDatabasesRoute,
   rdsDatabaseRoute,
+  dynamodbTablesRoute,
+  dynamodbTableRoute,
+  dynamodbPartiqlRoute,
   vpcsRoute,
   vpcRoute,
   securityGroupsRoute,
