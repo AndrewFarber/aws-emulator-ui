@@ -4,6 +4,7 @@ import assert from "node:assert/strict"
 import { describe, test } from "node:test"
 import { fileURLToPath } from "node:url"
 
+import { CatalogStore } from "../src/catalog/store.ts"
 import { Engine } from "../src/engine.ts"
 import type { InstanceLog } from "../src/protocol.ts"
 import {
@@ -27,10 +28,12 @@ function newEngine(notifications: InstanceLog[] = []): Engine {
 }
 
 describe("engine", () => {
-  test("hello lists the methods with their flags, and whether it can start instances", async () => {
+  test("hello lists the methods with their flags, whether it can start instances, and the catalogs", async () => {
     const hello = await newEngine().request("engine.hello", {})
     assert.ok(hello.ok)
     assert.equal(hello.result.canManage, true)
+    assert.deepEqual(hello.result.catalogs, new CatalogStore(catalogs).releases())
+    assert.ok(hello.result.catalogs.length > 0)
     const stop = hello.result.methods.find((m) => m.name === "instances.stop")
     assert.equal(stop?.destructive, true)
   })

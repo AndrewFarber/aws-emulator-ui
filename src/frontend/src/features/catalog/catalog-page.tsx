@@ -2,7 +2,7 @@ import { useNavigate } from "@tanstack/react-router"
 import { ListChecksIcon } from "lucide-react"
 import { useState } from "react"
 
-import { useServices } from "@/api/queries"
+import { useHello, useServices } from "@/api/queries"
 import type { ServiceSummary } from "@/api/types"
 import { useHealthyInstance, useInstanceChoice } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
@@ -22,6 +22,7 @@ import {
 import { matchesSearch } from "@/features/services/search"
 import { errorMessage } from "@/lib/format"
 import { notImplementedDescription, notImplementedText, releaseText } from "./coverage"
+import { catalogsText } from "./releases"
 
 /** The catalog: each service the instance's release covers, with its coverage counts. */
 export function CatalogPage() {
@@ -41,6 +42,7 @@ export function CatalogPage() {
 function ServiceTable({ instance }: { instance: string }) {
   const services = useServices(instance)
   const release = useInstanceChoice().current?.release
+  const catalogs = useHello().data?.catalogs ?? []
   const navigate = useNavigate()
   const [search, setSearch] = useState("")
 
@@ -65,7 +67,8 @@ function ServiceTable({ instance }: { instance: string }) {
       <p className="text-sm text-muted-foreground">
         {instance} runs {releaseText(release, catalog)}.
         {assumed &&
-          " Slipwork has no catalog for its release, so it uses the newest catalog it has."}
+          " Slipwork has no catalog for its release, so it uses the newest catalog it has."}{" "}
+        {catalogsText(catalogs)}
       </p>
       {all.length > 0 && (
         <Input

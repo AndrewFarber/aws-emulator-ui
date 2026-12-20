@@ -35,7 +35,9 @@ export class Caller {
     const input = toSdkInput(call.input, operation.input, model.shapes) as object
     const client = await this.client(instance, call.service)
     const started = Date.now()
-    const output = await send(client, call.operation, input)
+    const output = await send(client, call.operation, input).catch((error: unknown) => {
+      throw namingRelease(error, instance.release, call)
+    })
     const metadata = output.$metadata as { requestId?: string } | undefined
     return {
       output: fromSdkOutput(output),
@@ -66,6 +68,19 @@ export async function send(
   } catch (error) {
     throw toEngineError(error)
   }
+}
+
+/**
+ * A 501 says which release doesn't implement the operation, since people may
+ * run any release: "AWS Emulator 1.0.1325 doesn't implement s3 SelectObjectContent".
+ */
+function namingRelease(error: unknown, release: string | undefined, call: Call): unknown {
+  if (!(error instanceof EngineError) || error.kind !== "unsupported") {
+    return error
+  }
+  const emulator = release ? `AWS Emulator ${release}` : "This AWS Emulator"
+  const message = `${emulator} doesn't implement ${call.service} ${call.operation}: ${error.message}`
+  return new EngineError("unsupported", message, error.code)
 }
 
 /** The fields of an SDK error the engine reads. */

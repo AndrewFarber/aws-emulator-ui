@@ -427,6 +427,8 @@ export interface HelloResult {
   version: string
   /** Whether an aws-emulator binary is here, so the app can start instances. */
   canManage: boolean
+  /** The releases Slipwork has a catalog for, oldest first: ["1.0.1296", "1.0.1325"]. */
+  catalogs: string[]
   methods: MethodInfo[]
 }
 

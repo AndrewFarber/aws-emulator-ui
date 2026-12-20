@@ -573,6 +573,8 @@ const s3Row = window.getByRole("row", { name: /Amazon Simple Storage Service/ })
 await s3Row.getByRole("cell", { name: "115", exact: true }).waitFor()
 const sqsRow = window.getByRole("row", { name: /Amazon Simple Queue Service/ })
 await sqsRow.getByRole("cell", { name: "23", exact: true }).waitFor()
+// Every release Slipwork has a catalog for, the instance's among them.
+await window.getByText(/Slipwork has (a catalog|catalogs) for AWS Emulator .*\d/).waitFor()
 await shot("6-catalog")
 
 console.log("find a service in the catalog by name or ID")
@@ -658,6 +660,11 @@ await window.getByRole("button", { name: "Call DeleteCustomKeyStore" }).click()
 const confirmCall = window.getByRole("alertdialog")
 await confirmCall.getByRole("button", { name: "Call DeleteCustomKeyStore" }).click()
 await window.getByText("The instance doesn't implement this (501)").waitFor()
+// The message names the release, since people may run any.
+await window
+  .getByText(/AWS Emulator [\d.]+ doesn't implement kms DeleteCustomKeyStore/)
+  .first()
+  .waitFor()
 if (await confirmCall.isVisible()) await window.keyboard.press("Escape")
 await confirmCall.waitFor({ state: "hidden" })
 

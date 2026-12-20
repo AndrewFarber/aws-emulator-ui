@@ -101,6 +101,7 @@ export class Engine {
       "engine.hello": async () => ({
         version: this.options.version,
         canManage: this.registry.canManage(),
+        catalogs: this.store.releases(),
         methods: methodInfos(),
       }),
       subscribe: async (topic) => {

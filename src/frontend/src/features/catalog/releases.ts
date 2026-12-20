@@ -1,0 +1,19 @@
+// The releases Slipwork has catalogs for, in words. Plain functions, no
+// React, so they test under plain Node.
+
+/** "1.0.1296", "1.0.1296 and 1.0.1325", "1.0.1046, 1.0.1296 and 1.0.1325". */
+export function listInWords(items: string[]): string {
+  if (items.length <= 1) {
+    return items.join("")
+  }
+  return `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`
+}
+
+/** The Catalog page's line about which releases have catalogs. */
+export function catalogsText(catalogs: string[]): string {
+  if (catalogs.length === 0) {
+    return "Slipwork has no catalogs."
+  }
+  const noun = catalogs.length === 1 ? "a catalog" : "catalogs"
+  return `Slipwork has ${noun} for AWS Emulator ${listInWords(catalogs)}.`
+}

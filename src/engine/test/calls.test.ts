@@ -333,6 +333,13 @@ describe("calls to a real emulator", { skip: skipWithoutEmulator }, () => {
           continue // a JSON call can't send it at all
         }
         assert.equal(error.kind, "unsupported", `${operation.name}: ${error.message}`)
+        // Its message names the release, so a console's alert says whose it is.
+        assert.ok(
+          error.message.startsWith(
+            `AWS Emulator ${emulator.instance.release} doesn't implement s3 ${operation.name}`,
+          ),
+          error.message,
+        )
         checked += 1
       }
     }
