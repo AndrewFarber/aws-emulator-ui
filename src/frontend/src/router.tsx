@@ -33,6 +33,12 @@ import { tableSearch } from "@/features/dynamodb/table-tabs"
 import { TablesPage } from "@/features/dynamodb/tables-page"
 import { RepositoriesPage } from "@/features/ecr/repositories-page"
 import { RepositoryPage } from "@/features/ecr/repository-page"
+import { ClusterPage } from "@/features/ecs/cluster-page"
+import { clusterSearch } from "@/features/ecs/cluster-tabs"
+import { ClustersPage } from "@/features/ecs/clusters-page"
+import { definitionsSearch } from "@/features/ecs/run"
+import { TaskDefinitionsPage } from "@/features/ecs/task-definitions-page"
+import { TaskPage } from "@/features/ecs/task-page"
 import { BusPage } from "@/features/eventbridge/bus-page"
 import { BusesPage } from "@/features/eventbridge/buses-page"
 import { PoliciesPage } from "@/features/iam/policies-page"
@@ -622,6 +628,34 @@ const streamRoute = createRoute({
   component: StreamPage,
 })
 
+const ecsClustersRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/ecs/clusters",
+  component: ClustersPage,
+})
+
+/** A cluster's page: its tab (?tab=tasks), Services when unset. */
+const ecsClusterRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/ecs/clusters/$cluster",
+  validateSearch: clusterSearch,
+  component: ClusterPage,
+})
+
+const ecsTaskRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/ecs/clusters/$cluster/tasks/$task",
+  component: TaskPage,
+})
+
+/** Task definitions: a family (?family=web) and one of its revisions (?revision=web:3). */
+const ecsTaskDefinitionsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/ecs/task-definitions",
+  validateSearch: definitionsSearch,
+  component: TaskDefinitionsPage,
+})
+
 const vpcsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/vpc/vpcs",
@@ -766,6 +800,10 @@ const routeTree = rootRoute.addChildren([
   executionRoute,
   streamsRoute,
   streamRoute,
+  ecsClustersRoute,
+  ecsClusterRoute,
+  ecsTaskRoute,
+  ecsTaskDefinitionsRoute,
   vpcsRoute,
   vpcRoute,
   securityGroupsRoute,

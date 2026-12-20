@@ -6,7 +6,7 @@ runs in the app's main process and calls the emulator through the AWS SDK for Ja
 with one client built from each service's Smithy model. It catalogs every service the release
 ships (459 in 1.0.1296). Custom consoles exist for S3, SQS, SNS, Secrets Manager, SSM (Parameter
 Store in the app), KMS, EventBridge, CloudWatch Logs, X-Ray, CloudWatch (alarms and metrics),
-Route 53, IAM, STS, Cognito User Pools, SES (v2), ECR, CloudTrail, Lambda, API Gateway v2 (HTTP
+Route 53, IAM, STS, Cognito User Pools, SES (v2), ECR, ECS, CloudTrail, Lambda, API Gateway v2 (HTTP
 APIs), ACM, WAF v2, CloudFront, CloudFront KeyValueStore, RDS, DynamoDB, Step Functions, Kinesis
 Data Streams, EC2 (VPC networking in the app) and CloudFormation.
 

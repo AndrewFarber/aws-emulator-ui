@@ -3,6 +3,7 @@ import {
   AlarmClockIcon,
   BadgeCheckIcon,
   BellIcon,
+  BoxesIcon,
   CloudIcon,
   ContainerIcon,
   DatabaseIcon,
@@ -56,6 +57,8 @@ export interface ServicePage {
     | "/dynamodb/partiql"
     | "/stepfunctions/state-machines"
     | "/kinesis/streams"
+    | "/ecs/clusters"
+    | "/ecs/task-definitions"
     | "/vpc/vpcs"
     | "/vpc/security-groups"
     | "/cloudformation/stacks"
@@ -223,6 +226,15 @@ export const serviceViews: ServiceView[] = [
       { label: "Sending", path: "/ses/sent" },
       { label: "Templates", path: "/ses/templates" },
       { label: "Configuration sets", path: "/ses/configuration-sets" },
+    ],
+  },
+  {
+    service: "ecs",
+    label: "ECS",
+    icon: BoxesIcon,
+    pages: [
+      { label: "Clusters", path: "/ecs/clusters" },
+      { label: "Task definitions", path: "/ecs/task-definitions" },
     ],
   },
   {

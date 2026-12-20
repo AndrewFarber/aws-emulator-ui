@@ -208,6 +208,7 @@ const usedServices = [
     pages: ["Identities", "Sending", "Templates", "Configuration sets"],
   },
   { id: "ecr", label: "ECR", category: "Containers", pages: ["Repositories"] },
+  { id: "ecs", label: "ECS", category: "Containers", pages: ["Clusters", "Task definitions"] },
   {
     id: "cloudtrail",
     label: "CloudTrail",
@@ -1947,6 +1948,45 @@ await shot("36-kinesis-shards")
 await window.getByRole("tab", { name: "Data viewer" }).click()
 await window.getByRole("button", { name: "Read", exact: true }).click()
 await window.getByText("3 records from 4 shards.").waitFor()
+
+console.log("ECS: a cluster, a task definition from the starter, a task run; why it stopped")
+await mainNav.getByRole("button", { name: "ECS", exact: true }).click()
+await window.getByRole("heading", { name: "ECS clusters" }).waitFor()
+await window.getByRole("button", { name: "Create cluster" }).click()
+await window.getByRole("dialog").getByLabel("Cluster name").fill("smoke-cluster")
+await window.getByRole("dialog").getByRole("button", { name: "Create", exact: true }).click()
+await window.getByRole("heading", { name: "smoke-cluster", exact: true }).waitFor()
+await mainNav.getByRole("button", { name: "Task definitions", exact: true }).click()
+await window.getByRole("button", { name: "Register task definition" }).click()
+const registerDialog = window.getByRole("dialog")
+const starter = await registerDialog.getByLabel("Task definition JSON").inputValue()
+await registerDialog
+  .getByLabel("Task definition JSON")
+  .fill(starter.replace('"family": "hello"', '"family": "smoke-hello"'))
+await registerDialog.getByRole("button", { name: "Register", exact: true }).click()
+await window
+  .getByRole("region", { name: "Revision smoke-hello:1" })
+  .getByRole("cell", { name: "node:24-alpine" })
+  .waitFor()
+await shot("37-ecs-task-definition")
+await mainNav.getByRole("button", { name: "Clusters", exact: true }).click()
+await window.getByRole("button", { name: "smoke-cluster", exact: true }).click()
+await window.getByRole("button", { name: "Run task" }).click()
+const runDialog = window.getByRole("dialog")
+await runDialog.getByRole("combobox", { name: "Task definition" }).click()
+await window.getByRole("option", { name: "smoke-hello", exact: true }).click()
+await runDialog.getByText("Revision 1, the latest.").waitFor()
+await runDialog.getByRole("button", { name: "Run", exact: true }).click()
+await window.getByRole("table", { name: "Containers" }).waitFor()
+// Whether its image runs here (Docker) or can't be pulled, it stops, and the page says why.
+await window
+  .getByRole("alert")
+  .getByText(/^(EssentialContainerExited|TaskFailedToStart)$/)
+  .waitFor({ timeout: 120_000 })
+await shot("37-ecs")
+await window.getByRole("main").getByRole("button", { name: "smoke-cluster", exact: true }).click()
+await window.getByRole("tab", { name: "Tasks" }).click()
+await window.getByRole("table", { name: "Tasks" }).getByText("smoke-hello:1").waitFor()
 
 console.log(
   "VPC: create a VPC with a subnet, an internet gateway and a default route; a security group rule",
