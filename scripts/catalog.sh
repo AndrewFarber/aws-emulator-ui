@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Extract the catalog of an AWS Emulator release from that release's own
-# source, into src/engine/catalogs: the release of the aws-emulator on PATH
-# (the dev shell's, from the aws-emulator flake input), or a release given
-# as the first argument, to keep a catalog for people on another release.
+# Extract the catalog of the aws-emulator on PATH (the dev shell's, from the
+# aws-emulator flake input) from that release's own source, into
+# src/engine/catalogs, replacing the catalog there: Slipwork ships only the
+# release the flake pins.
 #
 # It checks out only what the extractor (src/engine/extract) reads, at the
 # release's tag: every service folder's Smithy model and top-level handlers,
@@ -16,14 +16,11 @@ out=src/engine/catalogs
 root="$(git rev-parse --show-toplevel)"
 cd "$root"
 
-if [ $# -gt 0 ] && [ -n "$1" ]; then
-  version="$1"
-elif command -v aws-emulator >/dev/null; then
-  version="$(aws-emulator --version | awk '/^Version:/ {print $2}')"
-else
-  echo "catalog: no aws-emulator on PATH; name a release: just catalog 1.0.1325" >&2
+if ! command -v aws-emulator >/dev/null; then
+  echo "catalog: no aws-emulator on PATH; run it in the dev shell" >&2
   exit 1
 fi
+version="$(aws-emulator --version | awk '/^Version:/ {print $2}')"
 tag="v$version"
 cache=".slipwork/catalog/$version"
 
@@ -41,17 +38,11 @@ git -C "$cache" sparse-checkout set --no-cone "${paths[@]}"
 git -C "$cache" checkout --quiet
 commit="$(git -C "$cache" rev-parse HEAD)"
 
-# When the binary on PATH is this release, the tag must be its source.
-report="$(aws-emulator --version 2>/dev/null || true)"
-binary_version="$(awk '/^Version:/ {print $2}' <<<"$report")"
-binary_commit="$(awk '/^Commit:/ {print $2}' <<<"$report")"
-if [ "$binary_version" = "$version" ]; then
-  if [ "$binary_commit" != "$commit" ]; then
-    echo "catalog: $tag is $commit, but aws-emulator $version reports $binary_commit" >&2
-    exit 1
-  fi
-else
-  echo "catalog: aws-emulator on PATH isn't $version; not checking $tag against a binary" >&2
+# The tag must be the source of the binary on PATH.
+binary_commit="$(aws-emulator --version | awk '/^Commit:/ {print $2}')"
+if [ "$binary_commit" != "$commit" ]; then
+  echo "catalog: $tag is $commit, but aws-emulator $version reports $binary_commit" >&2
+  exit 1
 fi
 
 node src/engine/extract/main.ts extract "$version" "$commit" "$cache" "$out"

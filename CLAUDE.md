@@ -172,7 +172,6 @@ just build              # nix build .#slipwork-desktop .#aws-cdk
 just desktop            # build the UI and the app with its engine, then run it (real ~/.aws/emulator)
 just ui-add tabs        # add shadcn components with the pinned CLI
 just catalog            # extract the dev shell's emulator release's catalog (needs network)
-just catalog 1.0.1296   # or a named release's, for people still running it
 just dev-desktop        # the desktop app on Vite's dev server, with hot reload for the UI
 just smoke-desktop      # drive the built app end to end under Xvfb (ports 9481 and 9482)
 just smoke-desktop-package   # the same against the Nix package, as CI runs it
@@ -259,13 +258,15 @@ When reporting, list which checks ran and their results. Never claim a check you
   setting removed). They refuse an external instance, and stop to ask before updating stacks that
   exist (error code `UpdateNeedsConfirmation`). The toolkit reads files next to its code, so it
   isn't bundled.
-- **AWS Emulator releases**: people install `aws-emulator` themselves, any release; Slipwork
-  ships a catalog per release in `src/engine/catalogs/`, and an instance of a release without one
-  uses the newest (ontology rule 4). Old catalogs stay until removed by hand. The dev shell's
-  release comes from the `aws-emulator` flake input: `nix flake update aws-emulator` moves it,
-  then `just catalog` in a fresh dev shell (the script checks the release's tag is the binary's
-  commit) writes `src/engine/catalogs/<release>/` beside the others; a test fails while the dev
-  shell's release has no catalog. The weekly `update-lock.yml` bot does both. Check the smoke
+- **AWS Emulator releases**: people install `aws-emulator` themselves, any release. Slipwork
+  supports the release the `aws-emulator` flake input (aws-emulator-nix, the newest LTS release)
+  pins, on the platforms it packages (x86_64-linux, aarch64-linux), and ships that release's
+  catalog only; an instance of another release uses it, assumed (ontology rule 4).
+  `nix flake update aws-emulator` moves it, then `just catalog` in a fresh dev shell (the script
+  checks the release's tag is the binary's commit) replaces `src/engine/catalogs/<release>/`; a
+  test fails unless the catalogs folder holds exactly the dev shell's release. The weekly
+  `update-lock.yml` bot does both. A direnv shell from before the move still has the old
+  binary: reload it. Check the smoke
   test against the new release: 1.0.1296 changed which S3 operations are stubs, and where API
   Gateway serves APIs.
 - **Coverage comes from the release's source** (`src/engine/extract`), per service folder: a

@@ -315,16 +315,14 @@ describe("extractor", () => {
     ])
   })
 
-  test("writing replaces its release's catalog and keeps every other release's", () => {
+  test("writing replaces other releases' catalogs, and nothing else", () => {
     const dir = tempDir()
     mkdirSync(join(dir, "1.0.0"))
     writeFileSync(join(dir, "1.0.0", "catalog.json"), "{}")
-    mkdirSync(join(dir, "9.9.9"))
-    writeFileSync(join(dir, "9.9.9", "gone.json.gz"), "stale")
+    mkdirSync(join(dir, "notes"))
     writeFileSync(join(dir, "README.md"), "kept")
     writeCatalog(extractFixture(), dir)
-    assert.deepEqual(readdirSync(dir).sort(), ["1.0.0", "9.9.9", "README.md"])
-    assert.deepEqual(readdirSync(join(dir, "1.0.0")), ["catalog.json"])
+    assert.deepEqual(readdirSync(dir).sort(), ["9.9.9", "README.md", "notes"])
     assert.deepEqual(readdirSync(join(dir, "9.9.9")).sort(), ["catalog.json", "thing.json.gz"])
     const model = JSON.parse(
       gunzipSync(readFileSync(join(dir, "9.9.9", "thing.json.gz"))).toString(),
@@ -459,6 +457,10 @@ describe("the shipped catalogs", () => {
   const releases = store.releases()
   const newest = releases.at(-1) ?? "none"
 
+  test("hold one release only", () => {
+    assert.equal(releases.length, 1, releases.join(", "))
+  })
+
   test("hold the release of the dev shell's aws-emulator; run `just catalog` otherwise", async (t) => {
     const bin = findBinary()
     if (bin === undefined) {
@@ -467,7 +469,7 @@ describe("the shipped catalogs", () => {
     }
     const release = await readVersion(bin)
     assert.ok(release !== undefined, "aws-emulator --version names no release")
-    assert.ok(releases.includes(release), `no catalog for ${release}; run \`just catalog\``)
+    assert.deepEqual(releases, [release], `run \`just catalog\` for ${release}`)
   })
 
   test("S3: 115 operations, two stubs and one unwired", async () => {

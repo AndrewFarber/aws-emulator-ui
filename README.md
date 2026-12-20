@@ -25,8 +25,9 @@ release that is. Install it from [AWS's releases](https://github.com/aws/aws-emu
 or with Nix from [aws-emulator-nix](https://github.com/AndrewFarber/aws-emulator-nix), which the
 dev shell and CI use. AWS ships `aws-emulator` natively for Linux (x86_64, arm64) only.
 
-Slipwork ships a catalog for each release it knows (`src/engine/catalogs/`). An instance of a
-release without one uses the newest catalog, and the app says which it assumed.
+Slipwork ships the catalog of one release: the one aws-emulator-nix packages, the newest LTS
+release (`src/engine/catalogs/`). An instance of any other release uses that catalog, and the app
+says it's assumed.
 
 ## Instances
 

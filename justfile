@@ -71,13 +71,13 @@ fmt-check-engine:
 lint-engine: engine-deps
     cd {{ engine_pkg }} && biome lint {{ biome_config }} . {{ engine_extra }} && npx tsc --noEmit -p .
 
-# Extract an AWS Emulator release's catalog from its own source (needs network;
-# see scripts/catalog.sh): the release of the aws-emulator on PATH, or the one
-# named, e.g. `just catalog 1.0.1296` for people still on it.
-[doc("Extract a release's catalog: aws-emulator's on PATH, or the one named (needs network)")]
+# Extract the catalog of the dev shell's AWS Emulator release (the aws-emulator
+# flake input's) from its own source, replacing the shipped one (needs network;
+# see scripts/catalog.sh). Run after `nix flake update aws-emulator`.
+[doc("Extract the dev shell's AWS Emulator release's catalog (needs network)")]
 [group('engine')]
-catalog release="":
-    scripts/catalog.sh "$1"
+catalog:
+    scripts/catalog.sh
 
 # Engine tests (node:test, plain Node); pass extra flags, e.g. `just test-engine --test-name-pattern strip`
 [group('engine')]
