@@ -256,6 +256,12 @@ const usedServices = [
   { id: "dynamodb", label: "DynamoDB", category: "Database", pages: ["Tables", "PartiQL editor"] },
   { id: "ec2", label: "VPC", category: "Compute", pages: ["VPCs", "Security groups"] },
   {
+    id: "elasticloadbalancingv2",
+    label: "ELB",
+    category: "Compute",
+    pages: ["Load balancers", "Target groups"],
+  },
+  {
     id: "cloudformation",
     label: "CloudFormation",
     category: "Management & Governance",
@@ -1676,6 +1682,8 @@ await window
   .getByText(/curl -i --cacert .*\/ca\.pem .*\/photos\/cat\.jpg/)
   .first()
   .waitFor()
+// A toast can sit over the button; the steps before leave a few.
+await closeAllToasts()
 await window.getByRole("button", { name: "Show JSON" }).click()
 await window.getByText(/"DefaultCacheBehavior"/).waitFor()
 await shot("30-cloudfront")
@@ -2021,6 +2029,81 @@ await window.getByRole("button", { name: "Create API key" }).click()
 await window.getByRole("dialog").getByLabel("Name").fill("smoke-key")
 await window.getByRole("dialog").getByRole("button", { name: "Create", exact: true }).click()
 await window.getByRole("table", { name: "API keys" }).getByText("smoke-key").waitFor()
+
+console.log("Load balancers: one a stack would make; its rules, the route tester, target health")
+// The console reads load balancers; a stack makes them. These calls stand in for one.
+async function callService(service, operation, input) {
+  const envelope = await window.evaluate((params) => window.slipwork.invoke("call", params), {
+    instance: port,
+    service,
+    operation,
+    input,
+  })
+  assert.ok(envelope.ok, `${operation} failed: ${JSON.stringify(envelope.error)}`)
+  return envelope.result.output
+}
+const smokeVpc = (await callService("ec2", "DescribeVpcs", {})).Vpcs[0].VpcId
+const smokeSubnets = (
+  await callService("ec2", "DescribeSubnets", { Filters: [{ Name: "vpc-id", Values: [smokeVpc] }] })
+).Subnets.slice(0, 2).map((s) => s.SubnetId)
+const smokeAlb = (
+  await callService("elasticloadbalancingv2", "CreateLoadBalancer", {
+    Name: "smoke-alb",
+    Subnets: smokeSubnets,
+  })
+).LoadBalancers[0].LoadBalancerArn
+const smokeGroup = (
+  await callService("elasticloadbalancingv2", "CreateTargetGroup", {
+    Name: "smoke-targets",
+    Protocol: "HTTP",
+    Port: 8080,
+    VpcId: smokeVpc,
+    TargetType: "ip",
+  })
+).TargetGroups[0].TargetGroupArn
+await callService("elasticloadbalancingv2", "RegisterTargets", {
+  TargetGroupArn: smokeGroup,
+  Targets: [{ Id: "172.31.0.10", Port: 8080 }],
+})
+const smokeListener = (
+  await callService("elasticloadbalancingv2", "CreateListener", {
+    LoadBalancerArn: smokeAlb,
+    Protocol: "HTTP",
+    Port: 80,
+    DefaultActions: [
+      {
+        Type: "fixed-response",
+        FixedResponseConfig: { StatusCode: "404", MessageBody: "no route" },
+      },
+    ],
+  })
+).Listeners[0].ListenerArn
+await callService("elasticloadbalancingv2", "CreateRule", {
+  ListenerArn: smokeListener,
+  Priority: 10,
+  Conditions: [{ Field: "path-pattern", PathPatternConfig: { Values: ["/api/*"] } }],
+  Actions: [{ Type: "forward", TargetGroupArn: smokeGroup }],
+})
+await mainNav.getByRole("button", { name: "ELB", exact: true }).click()
+await window.getByRole("button", { name: "smoke-alb", exact: true }).click()
+await window.getByRole("heading", { name: "smoke-alb", exact: true }).waitFor()
+const smokeRules = window.getByRole("table", { name: "Rules of HTTP 80" })
+await smokeRules.getByText("path is /api/*").waitFor()
+await smokeRules.getByText(/fixed response 404/).waitFor()
+await shot("39-elb")
+// The route tester checks the rules in order and marks the one that acts.
+await window.getByRole("tab", { name: "Route tester" }).click()
+await window.getByLabel("Path").fill("/api/orders")
+const checked = window.getByRole("list", { name: "Rules, in the order they're checked" })
+const acting = checked.locator("li[aria-current=true]")
+await acting.getByText("10", { exact: true }).waitFor()
+await acting.getByText(/forward to/).waitFor()
+await shot("39-elb-tester")
+await mainNav.getByRole("button", { name: "Target groups", exact: true }).click()
+await window
+  .getByRole("table", { name: "Targets of smoke-targets" })
+  .getByText("172.31.0.10:8080")
+  .waitFor()
 
 console.log(
   "VPC: create a VPC with a subnet, an internet gateway and a default route; a security group rule",

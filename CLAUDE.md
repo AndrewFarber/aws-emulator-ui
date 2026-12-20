@@ -8,7 +8,8 @@ ships (459 in 1.0.1296). Custom consoles exist for S3, SQS, SNS, Secrets Manager
 Store in the app), KMS, EventBridge, CloudWatch Logs, X-Ray, CloudWatch (alarms and metrics),
 Route 53, IAM, STS, Cognito User Pools, SES (v2), ECR, ECS, CloudTrail, Lambda, API Gateway (REST
 APIs, and v2: HTTP APIs), ACM, WAF v2, CloudFront, CloudFront KeyValueStore, RDS, DynamoDB, Step
-Functions, Kinesis Data Streams, EC2 (VPC networking in the app) and CloudFormation.
+Functions, Kinesis Data Streams, Elastic Load Balancing v2 (ELB in the app), EC2 (VPC networking
+in the app) and CloudFormation.
 
 Adding a service: `just catalog` catalogs every service folder the release ships, and the
 engine calls each from its model; a test fails if a model offers no protocol the engine speaks.

@@ -24,6 +24,7 @@ import {
   ShieldBanIcon,
   ShieldIcon,
   SlidersHorizontalIcon,
+  SplitIcon,
   TableIcon,
   UsersIcon,
   WavesIcon,
@@ -62,6 +63,8 @@ export interface ServicePage {
     | "/ecs/task-definitions"
     | "/apigateway-rest/apis"
     | "/apigateway-rest/keys"
+    | "/elb/load-balancers"
+    | "/elb/target-groups"
     | "/vpc/vpcs"
     | "/vpc/security-groups"
     | "/cloudformation/stacks"
@@ -319,6 +322,15 @@ export const serviceViews: ServiceView[] = [
     pages: [
       { label: "Tables", path: "/dynamodb/tables" },
       { label: "PartiQL editor", path: "/dynamodb/partiql" },
+    ],
+  },
+  {
+    service: "elasticloadbalancingv2",
+    label: "ELB",
+    icon: SplitIcon,
+    pages: [
+      { label: "Load balancers", path: "/elb/load-balancers" },
+      { label: "Target groups", path: "/elb/target-groups" },
     ],
   },
   {

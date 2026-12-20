@@ -43,6 +43,10 @@ import { ClustersPage } from "@/features/ecs/clusters-page"
 import { definitionsSearch } from "@/features/ecs/run"
 import { TaskDefinitionsPage } from "@/features/ecs/task-definitions-page"
 import { TaskPage } from "@/features/ecs/task-page"
+import { lbSearch } from "@/features/elb/lb-tabs"
+import { LoadBalancerPage } from "@/features/elb/load-balancer-page"
+import { LoadBalancersPage } from "@/features/elb/load-balancers-page"
+import { TargetGroupsPage } from "@/features/elb/target-groups-page"
 import { BusPage } from "@/features/eventbridge/bus-page"
 import { BusesPage } from "@/features/eventbridge/buses-page"
 import { PoliciesPage } from "@/features/iam/policies-page"
@@ -680,6 +684,26 @@ const restApiKeysRoute = createRoute({
   component: ApiKeysPage,
 })
 
+const loadBalancersRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/elb/load-balancers",
+  component: LoadBalancersPage,
+})
+
+/** A load balancer's page: its tab (?tab=tester), Listeners and rules when unset. */
+const loadBalancerRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/elb/load-balancers/$lb",
+  validateSearch: lbSearch,
+  component: LoadBalancerPage,
+})
+
+const targetGroupsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/elb/target-groups",
+  component: TargetGroupsPage,
+})
+
 const vpcsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/vpc/vpcs",
@@ -831,6 +855,9 @@ const routeTree = rootRoute.addChildren([
   restApisRoute,
   restApiRoute,
   restApiKeysRoute,
+  loadBalancersRoute,
+  loadBalancerRoute,
+  targetGroupsRoute,
   vpcsRoute,
   vpcRoute,
   securityGroupsRoute,
