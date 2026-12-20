@@ -208,6 +208,7 @@ const usedServices = [
     pages: ["Identities", "Sending", "Templates", "Configuration sets"],
   },
   { id: "ecr", label: "ECR", category: "Containers", pages: ["Repositories"] },
+  { id: "eks", label: "EKS", category: "Containers", pages: ["Clusters"] },
   { id: "ecs", label: "ECS", category: "Containers", pages: ["Clusters", "Task definitions"] },
   {
     id: "cloudtrail",
@@ -1961,7 +1962,8 @@ await shot("36-kinesis-shards")
 // Read again from the oldest: the closed parents still hold the records, then their children go on.
 await window.getByRole("tab", { name: "Data viewer" }).click()
 await window.getByRole("button", { name: "Read", exact: true }).click()
-await window.getByText("3 records from 4 shards.").waitFor()
+// How many shards it still reads depends on whether the parents were read to their ends yet.
+await window.getByText(/^3 records from [4-6] shards\.$/).waitFor()
 
 console.log("ECS: a cluster, a task definition from the starter, a task run; why it stopped")
 await mainNav.getByRole("button", { name: "ECS", exact: true }).click()
@@ -2104,6 +2106,59 @@ await window
   .getByRole("table", { name: "Targets of smoke-targets" })
   .getByText("172.31.0.10:8080")
   .waitFor()
+
+console.log(
+  "EKS: a cluster with a node group a stack would make; how to connect, scaling, its update",
+)
+const eksTrust = (service) =>
+  JSON.stringify({
+    Version: "2012-10-17",
+    Statement: [{ Effect: "Allow", Principal: { Service: service }, Action: "sts:AssumeRole" }],
+  })
+const eksRole = (
+  await callService("iam", "CreateRole", {
+    RoleName: "smoke-eks-cluster",
+    AssumeRolePolicyDocument: eksTrust("eks.amazonaws.com"),
+  })
+).Role.Arn
+const nodeRole = (
+  await callService("iam", "CreateRole", {
+    RoleName: "smoke-eks-node",
+    AssumeRolePolicyDocument: eksTrust("ec2.amazonaws.com"),
+  })
+).Role.Arn
+await callService("eks", "CreateCluster", {
+  name: "smoke-eks",
+  roleArn: eksRole,
+  resourcesVpcConfig: { subnetIds: smokeSubnets },
+})
+await mainNav.getByRole("button", { name: "EKS", exact: true }).click()
+await window.getByRole("heading", { name: "EKS clusters" }).waitFor()
+const eksRow = window.getByRole("row", { name: /smoke-eks/ })
+await eksRow.getByText("ACTIVE", { exact: true }).waitFor()
+await callService("eks", "CreateNodegroup", {
+  clusterName: "smoke-eks",
+  nodegroupName: "smoke-nodes",
+  nodeRole,
+  subnets: smokeSubnets,
+  scalingConfig: { minSize: 1, desiredSize: 2, maxSize: 3 },
+})
+await eksRow.getByRole("button", { name: "smoke-eks", exact: true }).click()
+await window.getByRole("heading", { name: "smoke-eks", exact: true }).waitFor()
+await window.getByText(/aws eks update-kubeconfig --name smoke-eks --kubeconfig/).waitFor()
+await shot("40-eks")
+await window.getByRole("tab", { name: "Compute" }).click()
+const smokeNodes = window.getByRole("region", { name: "Node group smoke-nodes" })
+await smokeNodes.getByText("ACTIVE", { exact: true }).waitFor()
+await smokeNodes.getByLabel("Desired").fill("3")
+await smokeNodes.getByRole("button", { name: "Save scaling" }).click()
+await window
+  .getByRole("region", { name: "Notifications" })
+  .getByText("Scaling smoke-nodes")
+  .waitFor()
+await window.getByRole("tab", { name: "Updates" }).click()
+await window.getByRole("table", { name: "Updates" }).getByText("ConfigUpdate").waitFor()
+await shot("40-eks-updates")
 
 console.log(
   "VPC: create a VPC with a subnet, an internet gateway and a default route; a security group rule",

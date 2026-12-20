@@ -43,6 +43,9 @@ import { ClustersPage } from "@/features/ecs/clusters-page"
 import { definitionsSearch } from "@/features/ecs/run"
 import { TaskDefinitionsPage } from "@/features/ecs/task-definitions-page"
 import { TaskPage } from "@/features/ecs/task-page"
+import { EksClusterPage } from "@/features/eks/cluster-page"
+import { eksSearch } from "@/features/eks/cluster-tabs"
+import { EksClustersPage } from "@/features/eks/clusters-page"
 import { lbSearch } from "@/features/elb/lb-tabs"
 import { LoadBalancerPage } from "@/features/elb/load-balancer-page"
 import { LoadBalancersPage } from "@/features/elb/load-balancers-page"
@@ -704,6 +707,20 @@ const targetGroupsRoute = createRoute({
   component: TargetGroupsPage,
 })
 
+const eksClustersRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/eks/clusters",
+  component: EksClustersPage,
+})
+
+/** An EKS cluster's page: its tab (?tab=compute), Overview when unset. */
+const eksClusterRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/eks/clusters/$cluster",
+  validateSearch: eksSearch,
+  component: EksClusterPage,
+})
+
 const vpcsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/vpc/vpcs",
@@ -858,6 +875,8 @@ const routeTree = rootRoute.addChildren([
   loadBalancersRoute,
   loadBalancerRoute,
   targetGroupsRoute,
+  eksClustersRoute,
+  eksClusterRoute,
   vpcsRoute,
   vpcRoute,
   securityGroupsRoute,

@@ -23,6 +23,7 @@ import {
   ServerIcon,
   ShieldBanIcon,
   ShieldIcon,
+  ShipWheelIcon,
   SlidersHorizontalIcon,
   SplitIcon,
   TableIcon,
@@ -65,6 +66,7 @@ export interface ServicePage {
     | "/apigateway-rest/keys"
     | "/elb/load-balancers"
     | "/elb/target-groups"
+    | "/eks/clusters"
     | "/vpc/vpcs"
     | "/vpc/security-groups"
     | "/cloudformation/stacks"
@@ -242,6 +244,12 @@ export const serviceViews: ServiceView[] = [
       { label: "Clusters", path: "/ecs/clusters" },
       { label: "Task definitions", path: "/ecs/task-definitions" },
     ],
+  },
+  {
+    service: "eks",
+    label: "EKS",
+    icon: ShipWheelIcon,
+    pages: [{ label: "Clusters", path: "/eks/clusters" }],
   },
   {
     service: "ecr",
