@@ -1,6 +1,7 @@
 // Lambda: TanStack Query hooks for its console, and their query keys.
 
 import { useMutation, useQuery } from "@tanstack/react-query"
+import { arnName } from "../../lib/arn.ts"
 import { iam } from "../iam/client"
 import { iamKeys } from "../iam/queries"
 import { useChange } from "../queries"
@@ -14,7 +15,6 @@ import {
   lambdaIsSettling,
   lambdaSqsExecutionPolicy,
 } from "./client"
-import { lambdaRoleName } from "./map"
 
 const lambdaKeys = {
   all: (instance: string) => ["lambda", instance] as const,
@@ -170,7 +170,7 @@ export function useGrantLambdaSqsAccess(instance: string) {
     (roleArn: string) =>
       iam.attachPolicy(
         instance,
-        { type: "role", name: lambdaRoleName(roleArn) },
+        { type: "role", name: arnName(roleArn) },
         lambdaSqsExecutionPolicy,
       ),
     iamKeys.all(instance),

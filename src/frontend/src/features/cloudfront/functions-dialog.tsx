@@ -25,15 +25,11 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { toast } from "@/components/ui/toast"
+import { arnName } from "@/lib/arn"
 import { errorMessage } from "@/lib/format"
 
 /** The select's value for "no function on this event". */
 const noFunction = "none"
-
-/** A function's name: the last part of its ARN (arn:aws:cloudfront::<account>:function/<name>). */
-export function functionName(arn: string): string {
-  return arn.slice(arn.lastIndexOf("/") + 1)
-}
 
 /** The function ARN picked for each event, or noFunction. */
 type Picks = Record<DistributionFunctionEvent, string>
@@ -79,7 +75,7 @@ export function FunctionsDialog({
   const options = (functions.data ?? []).map((f) => ({ arn: f.arn, name: f.name }))
   for (const association of current) {
     if (!options.some((o) => o.arn === association.functionArn)) {
-      options.push({ arn: association.functionArn, name: functionName(association.functionArn) })
+      options.push({ arn: association.functionArn, name: arnName(association.functionArn) })
     }
   }
 

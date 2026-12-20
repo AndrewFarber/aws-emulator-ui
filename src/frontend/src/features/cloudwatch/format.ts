@@ -1,4 +1,5 @@
 import type { Alarm, Dimension, Metric } from "@/api/cloudwatch/client"
+import { arnName } from "../../lib/arn.ts"
 
 /** The statistics a metric alarm or a chart can aggregate datapoints by. */
 export const statistics = ["Average", "Sum", "Minimum", "Maximum", "SampleCount"] as const
@@ -99,7 +100,7 @@ export function conditionText(alarm: Alarm): string {
 /** An action's ARN, shortened to its resource's name for an SNS topic. */
 export function actionLabel(arn: string): string {
   if (arn.startsWith("arn:aws:sns:")) {
-    return `SNS topic ${arn.slice(arn.lastIndexOf(":") + 1)}`
+    return `SNS topic ${arnName(arn)}`
   }
   return arn
 }

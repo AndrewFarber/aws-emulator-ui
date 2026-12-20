@@ -4,6 +4,7 @@
 // no React, so `just test-web` tests them under plain Node.
 
 import type { TargetSettings } from "../../api/eventbridge/client.ts"
+import { arnName } from "../../lib/arn.ts"
 
 /** What the Put events form holds. */
 export type DraftEvent = { source: string; detailType: string; detail: string }
@@ -77,7 +78,7 @@ export function deliveryOf(target: TargetSettings): string | undefined {
   if (target.maxAttempts !== undefined) parts.push(`${target.maxAttempts} retries`)
   if (target.maxAgeSeconds !== undefined) parts.push(`for ${target.maxAgeSeconds} s`)
   if (target.deadLetterArn) {
-    parts.push(`then to ${target.deadLetterArn.slice(target.deadLetterArn.lastIndexOf(":") + 1)}`)
+    parts.push(`then to ${arnName(target.deadLetterArn)}`)
   }
   if (target.messageGroupId) parts.push(`group ${target.messageGroupId}`)
   return parts.length > 0 ? parts.join(", ") : undefined

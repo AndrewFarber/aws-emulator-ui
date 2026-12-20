@@ -1,7 +1,6 @@
 import { useNavigate } from "@tanstack/react-router"
 import { PlayIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { Method, Resource } from "@/api/apigateway-rest/map"
 import {
   useAllowInvoke,
@@ -18,6 +17,7 @@ import {
   queryString,
   stageUrl,
 } from "@/api/apigateway-rest/requests"
+import { lambdaFunctionName } from "@/api/lambda/map"
 import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
 import { useInstanceChoice } from "@/components/instance-provider"
@@ -29,7 +29,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
 import { errorMessage } from "@/lib/format"
 import { parseHeaders } from "@/lib/headers"
-import { functionArnOf, functionNameOf } from "../../api/lambda/invoke-permission"
+import { functionArnOf } from "../../api/lambda/invoke-permission"
 
 /**
  * An API's resources as a tree, each method a button; the chosen method's
@@ -149,7 +149,7 @@ function LambdaTarget({
   const allowed = useInvokeAllowed(instance, apiId, functionArn)
   const allow = useAllowInvoke(instance, apiId)
   const navigate = useNavigate()
-  const name = functionNameOf(functionArn)
+  const name = lambdaFunctionName(functionArn) ?? functionArn
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
       <span>Lambda</span>

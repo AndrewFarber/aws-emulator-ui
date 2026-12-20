@@ -2,6 +2,7 @@
 // its console works with. Plain functions, no React, so `just test-web` tests
 // them under plain Node.
 
+import { lambdaFunctionName } from "../lambda/map.ts"
 import type { Jsonified, Kinesis, Lambda } from "../sdk"
 
 /** A stream; times as ISO 8601. Only DescribeStreamSummary fills the counts and settings. */
@@ -65,7 +66,7 @@ export function streamTrigger(m: Jsonified<Lambda.EventSourceMappingConfiguratio
   const arn = m.FunctionArn ?? ""
   return {
     uuid: m.UUID ?? "",
-    functionName: arn.slice(arn.lastIndexOf(":") + 1),
+    functionName: lambdaFunctionName(arn) ?? arn,
     state: m.State ?? "",
     ...(m.StartingPosition && { startingPosition: m.StartingPosition }),
     ...(m.BatchSize !== undefined && { batchSize: m.BatchSize }),

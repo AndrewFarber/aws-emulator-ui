@@ -1,6 +1,6 @@
 import { PencilIcon, PlusIcon } from "lucide-react"
 import { useState } from "react"
-
+import { trustsService } from "@/api/iam/policies"
 import type { ScheduleForm } from "@/api/scheduler/client"
 import { describe, knownTimeZone, nextRuns, parseExpression } from "@/api/scheduler/expressions"
 import { type Schedule, wallLabel } from "@/api/scheduler/map"
@@ -35,7 +35,6 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
-import { trustsService } from "../stepfunctions/roles"
 
 const kinds = [
   { value: "sqs", label: "SQS queue" },

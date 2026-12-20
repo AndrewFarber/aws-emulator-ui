@@ -41,6 +41,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
 import { toast } from "@/components/ui/toast"
+import { arnName } from "@/lib/arn"
 import { errorMessage } from "@/lib/format"
 
 /** The events a destination can publish, as SES names them. */
@@ -162,7 +163,7 @@ function SetCard({ instance, set }: { instance: string; set: SesConfigurationSet
 /** One destination: where it sends (an SNS topic links to its page), and which events. */
 function Destination({ destination: d }: { destination: SesEventDestination }) {
   const navigate = useNavigate()
-  const topic = d.kind === "SNS" ? d.target.slice(d.target.lastIndexOf(":") + 1) : undefined
+  const topic = d.kind === "SNS" ? arnName(d.target) : undefined
   return (
     <li className="flex flex-wrap items-center gap-2">
       <span className="font-medium">{d.name}</span>

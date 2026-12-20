@@ -1,12 +1,13 @@
 import { EyeIcon, XIcon } from "lucide-react"
 
 import type { QueueState, ReceivedMessage } from "@/api/sqs/client"
-import { jsonBody, queueNameFromArn } from "@/api/sqs/map"
+import { jsonBody } from "@/api/sqs/map"
 import { useDeleteMessage, useMakeVisible } from "@/api/sqs/queries"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { CopyButton } from "@/components/copy-button"
 import { Button } from "@/components/ui/button"
 import { toast } from "@/components/ui/toast"
+import { arnName } from "@/lib/arn"
 import { errorMessage, formatFileSize } from "@/lib/format"
 import type { Reading } from "./messages-tab"
 import { ResendDialog } from "./resend-dialog"
@@ -143,9 +144,9 @@ export function MessagePanel({
                   variant="link"
                   size="xs"
                   className="h-auto px-0 font-mono"
-                  onClick={() => onOpenQueue(queueNameFromArn(message.deadLetterSourceArn ?? ""))}
+                  onClick={() => onOpenQueue(arnName(message.deadLetterSourceArn ?? ""))}
                 >
-                  {queueNameFromArn(message.deadLetterSourceArn)}
+                  {arnName(message.deadLetterSourceArn)}
                 </Button>
               </dd>
             </div>

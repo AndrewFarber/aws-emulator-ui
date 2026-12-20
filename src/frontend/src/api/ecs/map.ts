@@ -2,12 +2,8 @@
 // with. Plain functions, no React, so `just test-web` tests them under plain Node.
 
 import type { Pair } from "../../components/pairs"
+import { arnName } from "../../lib/arn.ts"
 import type { ECS, Jsonified } from "../sdk"
-
-/** The last part of an ARN: a task's ID, a cluster's or service's name. */
-export function arnName(arn: string): string {
-  return arn.slice(arn.lastIndexOf("/") + 1)
-}
 
 /** A task definition revision as people name it: "web:3". */
 export function revisionLabel(arn: string): string {

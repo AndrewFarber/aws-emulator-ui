@@ -2,12 +2,7 @@ import { useNavigate } from "@tanstack/react-router"
 import { PlusIcon, SendIcon, XIcon } from "lucide-react"
 import { useState } from "react"
 import { type AttributeRow, type AttributeType, attributeTypes } from "@/api/sns/attributes"
-import {
-  pendingConfirmation,
-  type Subscription,
-  type TopicDetails,
-  topicName,
-} from "@/api/sns/client"
+import { pendingConfirmation, type Subscription, type TopicDetails } from "@/api/sns/client"
 import { usePublish, useSubscriptionSettings, useSubscriptions } from "@/api/sns/queries"
 import { Button } from "@/components/ui/button"
 import {
@@ -31,6 +26,7 @@ import {
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
+import { arnName } from "@/lib/arn"
 import { errorMessage } from "@/lib/format"
 import { filterOutcome, type PublishedAttribute } from "./filter-policy"
 import {
@@ -327,7 +323,7 @@ function DeliveryLine({
   const navigate = useNavigate()
   const pending = subscription.arn === pendingConfirmation
   const settings = useSubscriptionSettings(instance, subscription.arn, !pending)
-  const queue = subscription.protocol === "sqs" ? topicName(subscription.endpoint) : undefined
+  const queue = subscription.protocol === "sqs" ? arnName(subscription.endpoint) : undefined
   const name = queue ?? subscription.endpoint
 
   let outcome: React.ReactNode

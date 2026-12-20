@@ -1,6 +1,8 @@
 // SQS: its outputs, as they cross in a call, in the shapes its console works
 // with. Plain functions, no React, so `just test-web` tests them under plain Node.
 
+import { arnName } from "../../lib/arn.ts"
+import { lambdaFunctionName } from "../lambda/map.ts"
 import type { Jsonified, Lambda, SQS } from "../sdk"
 import type { Subscription } from "../sns/client"
 import type {
@@ -47,11 +49,6 @@ export function message(m: Jsonified<SQS.Message>): Message {
   }
 }
 
-/** A queue's name, from its ARN: the part after the last colon. */
-export function queueNameFromArn(arn: string): string {
-  return arn.slice(arn.lastIndexOf(":") + 1)
-}
-
 /** An epoch time as SQS gives it (a string or a number, in seconds or milliseconds), as ISO. */
 function isoTime(value: string | number | undefined, unit: "s" | "ms"): string | undefined {
   if (value === undefined || value === "") return undefined
@@ -78,7 +75,7 @@ export function deadLetter(text: string | undefined): DeadLetter | undefined {
   if (typeof deadLetterTargetArn !== "string" || deadLetterTargetArn === "") return undefined
   return {
     arn: deadLetterTargetArn,
-    name: queueNameFromArn(deadLetterTargetArn),
+    name: arnName(deadLetterTargetArn),
     maxReceiveCount: Number(maxReceiveCount ?? 0),
   }
 }
@@ -196,7 +193,7 @@ export function queueTrigger(m: Jsonified<Lambda.EventSourceMappingConfiguration
   const functionArn = m.FunctionArn ?? ""
   return {
     uuid: m.UUID ?? "",
-    functionName: functionArn.slice(functionArn.lastIndexOf(":") + 1),
+    functionName: lambdaFunctionName(functionArn) ?? functionArn,
     state: m.State ?? "",
     batchSize: m.BatchSize ?? 0,
   }
@@ -209,5 +206,5 @@ export function queueSubscriptions(
 ): QueueSubscription[] {
   return subscriptions
     .filter((s) => s.protocol === "sqs" && s.endpoint === queueArn)
-    .map((s) => ({ arn: s.arn, topicName: queueNameFromArn(s.topicArn) }))
+    .map((s) => ({ arn: s.arn, topicName: arnName(s.topicArn) }))
 }

@@ -10,7 +10,6 @@ import {
   useGrantLambdaSqsAccess,
   useSetMappingEnabled,
 } from "@/api/lambda/queries"
-import { queueNameFromArn } from "@/api/sqs/map"
 import { useQueues } from "@/api/sqs/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
@@ -36,6 +35,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { toast } from "@/components/ui/toast"
+import { arnName } from "@/lib/arn"
 import { errorMessage, formatDate } from "@/lib/format"
 import { isWithin } from "./settings-fields"
 
@@ -115,7 +115,7 @@ function MappingTable({
       <TableBody>
         {mappings.map((m) => {
           const sqs = m.sourceArn.startsWith(sqsArnPrefix)
-          const source = sqs ? queueNameFromArn(m.sourceArn) : m.sourceArn
+          const source = sqs ? arnName(m.sourceArn) : m.sourceArn
           const label = sqs ? `queue "${source}"` : source
           const enabled = m.state === "Enabled" || m.state === "Enabling"
           return (

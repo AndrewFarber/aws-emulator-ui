@@ -19,6 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
+import { arnAccount } from "@/lib/arn"
 import { errorMessage } from "@/lib/format"
 import { eventTemplates, readReport } from "./test-events"
 
@@ -63,7 +64,7 @@ export function TestFunction({ instance, fn }: { instance: string; fn: LambdaFun
   const logGroups = useLogGroups(instance, fn.logGroup)
   const { current } = useInstanceChoice()
   // The function's ARN names its account: arn:aws:lambda:<region>:<account>:function:<name>.
-  const place = { region: current?.region ?? "us-east-1", account: fn.arn.split(":")[4] ?? "" }
+  const place = { region: current?.region ?? "us-east-1", account: arnAccount(fn.arn) }
   const report = invoke.data?.logTail ? readReport(invoke.data.logTail) : undefined
 
   async function submit(e: React.FormEvent) {

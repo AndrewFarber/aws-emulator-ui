@@ -3,7 +3,12 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { type PolicyStatement, withStatements } from "../src/api/iam/policies.ts"
+import {
+  type PolicyStatement,
+  parseStatements,
+  stringList,
+  withStatements,
+} from "../src/api/iam/policies.ts"
 
 const send: PolicyStatement = {
   Sid: "topic-subscription-orders",
@@ -49,4 +54,20 @@ test("only the statements missing are added", () => {
     read,
     write,
   ])
+})
+
+test("a document's statements, one or a list; none when it isn't a policy", () => {
+  const one = { Effect: "Allow", Action: "s3:GetObject" }
+  assert.deepEqual(parseStatements(JSON.stringify({ Statement: one })), [one])
+  assert.deepEqual(parseStatements(JSON.stringify({ Statement: [one, "junk", null] })), [one])
+  assert.deepEqual(parseStatements("not json"), [])
+  assert.deepEqual(parseStatements(JSON.stringify({ Version: "2012-10-17" })), [])
+  assert.deepEqual(parseStatements(undefined), [])
+})
+
+test("one string or a list of them, as a list; anything else none", () => {
+  assert.deepEqual(stringList("s3:*"), ["s3:*"])
+  assert.deepEqual(stringList(["a", 1, "b"]), ["a", "b"])
+  assert.deepEqual(stringList(undefined), [])
+  assert.deepEqual(stringList({ AWS: "x" }), [])
 })

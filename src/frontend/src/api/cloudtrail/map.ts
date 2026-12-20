@@ -1,6 +1,7 @@
 // CloudTrail: its outputs, as they cross in a call, in the shapes its console
 // works with. Plain functions, no React, so `just test-web` tests them under plain Node.
 
+import { arnName } from "../../lib/arn.ts"
 import type { CloudTrail, Jsonified } from "../sdk"
 import type {
   CloudTrailEvent,
@@ -135,11 +136,6 @@ export function toCloudTrailEvent(e: Jsonified<CloudTrail.Event>): CloudTrailEve
   }
 }
 
-/** The last part of an ARN's path: a user's name from its ARN. */
-function lastPathPart(arn: string | undefined): string | undefined {
-  return arn?.split("/").at(-1) || undefined
-}
-
 /** One event from a trail's log file, where each record stands alone. */
 export function recordToEvent(value: unknown): CloudTrailEvent {
   const record = asObject(value)
@@ -150,7 +146,9 @@ export function recordToEvent(value: unknown): CloudTrailEvent {
     time: textOf(record, "eventTime") ?? "",
     name: textOf(record, "eventName") ?? "",
     source: textOf(record, "eventSource") ?? "",
-    username: shared.identity?.userName ?? lastPathPart(shared.identity?.arn),
+    username:
+      shared.identity?.userName ??
+      (shared.identity?.arn ? arnName(shared.identity.arn) : undefined),
     accessKeyId: shared.identity?.accessKeyId,
     readOnly: readOnlyOf(record?.readOnly),
     resources: recordResources(record),

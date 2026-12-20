@@ -26,6 +26,7 @@ import {
 import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
+import { arnName } from "@/lib/arn"
 import { errorMessage } from "@/lib/format"
 import { isBase64 } from "./kms-data"
 import { CallError, Output } from "./try-key"
@@ -146,7 +147,7 @@ function DecryptAny({ instance }: { instance: string }) {
 /** The key that made the ciphertext (a link), and the plaintext in the forms it reads best. */
 function DecryptedView({ decrypted }: { decrypted: Decrypted }) {
   const navigate = useNavigate()
-  const keyId = decrypted.keyId.slice(decrypted.keyId.lastIndexOf("/") + 1)
+  const keyId = arnName(decrypted.keyId)
   const { text, base64 } = decrypted.plaintext
   let json: string | undefined
   if (text !== undefined) {

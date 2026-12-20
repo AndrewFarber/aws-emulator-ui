@@ -4,19 +4,14 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import type { Jsonified, SNS } from "../src/api/sdk.ts"
-import {
-  subscription,
-  topic,
-  topicDetails,
-  topicName,
-  topicSendStatement,
-} from "../src/api/sns/map.ts"
+import { subscription, topic, topicDetails, topicSendStatement } from "../src/api/sns/map.ts"
+import { arnName } from "../src/lib/arn.ts"
 
 const topicArn = "arn:aws:sns:us-east-1:000000000000:orders"
 const queueArn = "arn:aws:sqs:us-east-1:000000000000:orders-queue"
 
 test("a topic's name is the last part of its ARN", () => {
-  assert.equal(topicName(topicArn), "orders")
+  assert.equal(arnName(topicArn), "orders")
   const listed: Jsonified<SNS.Topic> = { TopicArn: topicArn }
   assert.deepEqual(topic(listed), { name: "orders", arn: topicArn })
 })

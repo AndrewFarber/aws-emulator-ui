@@ -4,6 +4,7 @@
 
 import assert from "node:assert/strict"
 import { test } from "node:test"
+import { lambdaFunctionName } from "../src/api/lambda/map.ts"
 
 import type { Secret } from "../src/api/secretsmanager/client.ts"
 import {
@@ -17,7 +18,6 @@ import {
 import { passwordOptionsProblem } from "../src/features/secretsmanager/password-options.ts"
 import { getValueCommand, resolveReference } from "../src/features/secretsmanager/references.ts"
 import {
-  lambdaFunctionName,
   rotationForm,
   rotationFormProblem,
   rotationPolling,

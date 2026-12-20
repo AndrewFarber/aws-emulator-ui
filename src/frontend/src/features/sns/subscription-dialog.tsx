@@ -1,7 +1,7 @@
 import { PencilIcon } from "lucide-react"
 import { useState } from "react"
 
-import { type Subscription, type SubscriptionSettings, topicName } from "@/api/sns/client"
+import type { Subscription, SubscriptionSettings } from "@/api/sns/client"
 import { useEditSubscription } from "@/api/sns/queries"
 import { useQueues } from "@/api/sqs/queries"
 import { useFormDialog } from "@/components/form-dialog"
@@ -26,6 +26,7 @@ import {
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
+import { arnName } from "@/lib/arn"
 import { errorMessage } from "@/lib/format"
 import {
   filterPolicyProblem,
@@ -50,7 +51,7 @@ export function EditSubscriptionDialog({
   const edit = useEditSubscription(instance, subscription.arn)
   const queues = useQueues(instance)
   const name =
-    subscription.protocol === "sqs" ? topicName(subscription.endpoint) : subscription.endpoint
+    subscription.protocol === "sqs" ? arnName(subscription.endpoint) : subscription.endpoint
 
   const dialog = useFormDialog({
     mutation: edit,
@@ -64,7 +65,7 @@ export function EditSubscriptionDialog({
   })
 
   const problem = filterPolicyProblem(filterPolicy)
-  const currentQueue = settings.deadLetterArn ? topicName(settings.deadLetterArn) : undefined
+  const currentQueue = settings.deadLetterArn ? arnName(settings.deadLetterArn) : undefined
 
   async function save() {
     // A policy saved as it was formatted here is the same policy; compare without the spaces.

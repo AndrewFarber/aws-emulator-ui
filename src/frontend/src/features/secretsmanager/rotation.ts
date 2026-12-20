@@ -14,16 +14,6 @@ export function rotationSchedule(rotation: SecretRotation): string | undefined {
   return rotation.duration ? `${every}, within ${rotation.duration}` : every
 }
 
-/**
- * A Lambda function's name from its ARN (arn:aws:lambda:…:function:name, with
- * or without a version or alias after it), or undefined for anything else.
- */
-export function lambdaFunctionName(arn: string): string | undefined {
-  const parts = arn.split(":")
-  if (parts[0] !== "arn" || parts[2] !== "lambda" || parts[5] !== "function") return undefined
-  return parts[6] || undefined
-}
-
 /** The rotation form as typed: days or an expression, and an optional window. */
 export type RotationForm = {
   lambdaArn: string

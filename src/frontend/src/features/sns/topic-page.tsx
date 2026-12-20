@@ -2,12 +2,7 @@ import { useNavigate, useParams } from "@tanstack/react-router"
 import { PencilIcon, UnplugIcon, UsersIcon } from "lucide-react"
 import { useState } from "react"
 
-import {
-  pendingConfirmation,
-  type Subscription,
-  type TopicDetails,
-  topicName,
-} from "@/api/sns/client"
+import { pendingConfirmation, type Subscription, type TopicDetails } from "@/api/sns/client"
 import {
   useSaveTopicTags,
   useSetTopicAttribute,
@@ -56,6 +51,7 @@ import {
 } from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
+import { arnName } from "@/lib/arn"
 import { errorMessage } from "@/lib/format"
 import { formattedPolicy } from "../../api/sns/subscription-settings"
 import { PublishDialog } from "./publish-dialog"
@@ -351,7 +347,7 @@ function SubscriptionRow({
       </TableCell>
       <TableCell>{data ? (data.rawMessageDelivery ? "on" : "off") : "—"}</TableCell>
       <TableCell className="font-mono text-xs">
-        {data?.deadLetterArn ? topicName(data.deadLetterArn) : "—"}
+        {data?.deadLetterArn ? arnName(data.deadLetterArn) : "—"}
       </TableCell>
       <TableCell>
         {pending ? (
@@ -385,7 +381,7 @@ function SubscriptionRow({
 function Endpoint({ subscription }: { subscription: Subscription }) {
   const navigate = useNavigate()
   if (subscription.protocol === "sqs") {
-    const queue = topicName(subscription.endpoint)
+    const queue = arnName(subscription.endpoint)
     return (
       <Button
         variant="link"
@@ -398,7 +394,7 @@ function Endpoint({ subscription }: { subscription: Subscription }) {
     )
   }
   if (subscription.protocol === "lambda") {
-    const name = topicName(subscription.endpoint)
+    const name = arnName(subscription.endpoint)
     return (
       <Button
         variant="link"

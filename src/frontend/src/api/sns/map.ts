@@ -1,19 +1,15 @@
 // SNS: its outputs, as they cross in a call, in the shapes its console works
 // with. Plain functions, no React, so `just test-web` tests them under plain Node.
 
+import { arnName } from "../../lib/arn.ts"
 import type { PolicyStatement } from "../iam/policies"
 import type { Jsonified, SNS } from "../sdk"
 import type { Subscription, SubscriptionSettings, Topic, TopicDetails } from "./client"
 
-/** A topic's (or a queue's) name is the last part of its ARN. */
-export function topicName(arn: string): string {
-  return arn.slice(arn.lastIndexOf(":") + 1)
-}
-
 /** One topic of ListTopics. */
 export function topic(t: Jsonified<SNS.Topic>): Topic {
   const arn = t.TopicArn ?? ""
-  return { name: topicName(arn), arn }
+  return { name: arnName(arn), arn }
 }
 
 /** A topic's settings and subscription counts, from the attributes GetTopicAttributes returns. */

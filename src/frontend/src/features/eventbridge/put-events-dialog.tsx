@@ -18,6 +18,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
+import { arnName } from "@/lib/arn"
 import { errorMessage } from "@/lib/format"
 import { type DraftEvent, envelope } from "./events"
 import { jsonObjectError } from "./json"
@@ -228,7 +229,7 @@ function RuleMatch({
   else if (!match.data) outcome = "didn't match"
   else if (!rule.enabled) outcome = "matched, but the rule is disabled"
   else {
-    const names = (targets.data ?? []).map((t) => t.arn.slice(t.arn.lastIndexOf(":") + 1))
+    const names = (targets.data ?? []).map((t) => arnName(t.arn))
     outcome =
       names.length > 0 ? `matched: sent to ${names.join(", ")}` : "matched, but it has no targets"
   }

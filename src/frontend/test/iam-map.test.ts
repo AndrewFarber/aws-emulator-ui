@@ -4,7 +4,6 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import {
-  arnAccount,
   readablePolicyDocument,
   toAccessKey,
   toAttachedPolicy,
@@ -16,6 +15,7 @@ import {
   toSimulationResult,
 } from "../src/api/iam/map.ts"
 import type { IAM, Jsonified } from "../src/api/sdk.ts"
+import { arnAccount } from "../src/lib/arn.ts"
 
 /** A trust policy as IAM returns it: URL-encoded JSON. */
 const encodedTrustPolicy = encodeURIComponent(

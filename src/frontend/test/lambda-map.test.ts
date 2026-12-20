@@ -5,7 +5,6 @@ import { test } from "node:test"
 
 import {
   lambdaIsSettling,
-  lambdaRoleName,
   toLambdaAlias,
   toLambdaEventSourceMapping,
   toLambdaFunction,
@@ -13,12 +12,13 @@ import {
   toLambdaVersion,
 } from "../src/api/lambda/map.ts"
 import type { Jsonified, Lambda } from "../src/api/sdk.ts"
+import { arnName } from "../src/lib/arn.ts"
 
 const functionArn = "arn:aws:lambda:us-east-1:000000000000:function:hello"
 
 test("a role's name is the last part of its ARN, after any path", () => {
   const arn = "arn:aws:iam::000000000000:role/service-role/slipwork-lambda-role"
-  assert.equal(lambdaRoleName(arn), "slipwork-lambda-role")
+  assert.equal(arnName(arn), "slipwork-lambda-role")
 })
 
 test("a function's configuration keeps its settings", () => {

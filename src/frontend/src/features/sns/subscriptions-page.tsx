@@ -2,7 +2,7 @@ import { useNavigate } from "@tanstack/react-router"
 import { UsersIcon } from "lucide-react"
 import { useId, useState } from "react"
 
-import { pendingConfirmation, topicName } from "@/api/sns/client"
+import { pendingConfirmation } from "@/api/sns/client"
 import { useAllSubscriptions } from "@/api/sns/queries"
 import { CallFailed } from "@/components/call-failed"
 import { useHealthyInstance } from "@/components/instance-provider"
@@ -21,6 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { arnName } from "@/lib/arn"
 
 /** Every subscription of every topic: what feeds each queue, function or endpoint. */
 export function SubscriptionsPage() {
@@ -96,7 +97,7 @@ function SubscriptionTable({ instance }: { instance: string }) {
         </TableHeader>
         <TableBody>
           {shown.map((s) => {
-            const topic = topicName(s.topicArn)
+            const topic = arnName(s.topicArn)
             return (
               <TableRow key={`${s.topicArn} ${s.protocol} ${s.endpoint}`}>
                 <TableCell>
@@ -115,10 +116,10 @@ function SubscriptionTable({ instance }: { instance: string }) {
                       variant="link"
                       className="h-auto px-0 font-mono text-xs"
                       onClick={() =>
-                        navigate({ to: "/sqs/$queue", params: { queue: topicName(s.endpoint) } })
+                        navigate({ to: "/sqs/$queue", params: { queue: arnName(s.endpoint) } })
                       }
                     >
-                      {topicName(s.endpoint)}
+                      {arnName(s.endpoint)}
                     </Button>
                   ) : (
                     s.endpoint

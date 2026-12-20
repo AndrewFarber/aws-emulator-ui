@@ -20,6 +20,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
+import { arnName } from "@/lib/arn"
 import { errorMessage } from "@/lib/format"
 
 /**
@@ -70,7 +71,7 @@ export function StartExecutionDialog({
     } catch {
       return // shown under the form
     }
-    const started = arn.slice(arn.lastIndexOf(":") + 1)
+    const started = arnName(arn)
     toast.success(`Started execution ${started}`)
     onOpenChange(false)
     onStarted(started)

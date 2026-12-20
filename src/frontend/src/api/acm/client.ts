@@ -2,13 +2,13 @@
 // the shapes its console works with.
 
 import { zonesToCreate } from "@/api/acm/acm-data"
+import { arnName } from "../../lib/arn.ts"
 import { sdkCall } from "../client"
 import { type HostedZone, route53 } from "../route53/client"
 import type { ACM } from "../sdk"
 import {
   acmCertificate,
   acmCertificateDetails,
-  acmCertificateId,
   acmTags,
   acmValidationRecords,
   acmZoneForRecord,
@@ -195,7 +195,7 @@ export const acm = {
           : {}),
       },
     )
-    return acmCertificateId(acmIssuedArn(output.CertificateArn, request.domain))
+    return arnName(acmIssuedArn(output.CertificateArn, request.domain))
   },
 
   /** Imports a certificate and its private key; resolves to its ID. */
@@ -211,7 +211,7 @@ export const acm = {
         ...(pems.arn ? { CertificateArn: pems.arn } : {}),
       },
     )
-    return acmCertificateId(acmIssuedArn(output.CertificateArn, "the imported certificate"))
+    return arnName(acmIssuedArn(output.CertificateArn, "the imported certificate"))
   },
 
   /** Deletes a certificate; ACM refuses while an AWS resource uses it. */

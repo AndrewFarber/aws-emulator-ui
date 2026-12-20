@@ -2,10 +2,10 @@
 // the shapes its console works with.
 
 import type { SourcedPolicy } from "@/api/iam/permissions"
+import { arnAccount } from "../../lib/arn.ts"
 import { sdkCall } from "../client"
 import type { IAM, Jsonified } from "../sdk"
 import {
-  arnAccount,
   readablePolicyDocument,
   toAccessKey,
   toAttachedPolicy,

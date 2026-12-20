@@ -15,9 +15,14 @@ import type {
 type LambdaFunctionJson = Jsonified<Lambda.FunctionConfiguration>
 type LambdaEventSourceMappingJson = Jsonified<Lambda.EventSourceMappingConfiguration>
 
-/** A role's name: the last part of its ARN (after any path). */
-export function lambdaRoleName(roleArn: string): string {
-  return roleArn.slice(roleArn.lastIndexOf("/") + 1)
+/**
+ * A Lambda function's name from its ARN (arn:aws:lambda:…:function:name, with
+ * or without a version or alias after it), or undefined for anything else.
+ */
+export function lambdaFunctionName(arn: string): string | undefined {
+  const parts = arn.split(":")
+  if (parts[0] !== "arn" || parts[2] !== "lambda" || parts[5] !== "function") return undefined
+  return parts[6] || undefined
 }
 
 /** A function's configuration, with Lambda's defaults for what it leaves out. */

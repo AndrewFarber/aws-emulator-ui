@@ -8,11 +8,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { FunctionsDialog, functionName } from "./functions-dialog"
+import { arnName } from "@/lib/arn"
+import { FunctionsDialog } from "./functions-dialog"
 
 /** The functions a behavior runs, one "event: name" per line; "None" when it runs none. */
 function functionsSummary(behavior: DistributionCacheBehavior): string {
-  const lines = behavior.functions.map((f) => `${f.event}: ${functionName(f.functionArn)}`)
+  const lines = behavior.functions.map((f) => `${f.event}: ${arnName(f.functionArn)}`)
   return lines.join("\n") || "None"
 }
 

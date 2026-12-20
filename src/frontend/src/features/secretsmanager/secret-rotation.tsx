@@ -2,6 +2,7 @@ import { useNavigate } from "@tanstack/react-router"
 import { RefreshCwIcon, SettingsIcon } from "lucide-react"
 import { useState } from "react"
 
+import { lambdaFunctionName } from "@/api/lambda/map"
 import { useFunctions } from "@/api/lambda/queries"
 import type { SecretRotation } from "@/api/secretsmanager/client"
 import { useCancelRotation, useRotateSecret } from "@/api/secretsmanager/queries"
@@ -24,7 +25,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { toast } from "@/components/ui/toast"
 import { errorMessage, formatDate } from "@/lib/format"
 import {
-  lambdaFunctionName,
   type RotationForm,
   rotationForm,
   rotationFormProblem,

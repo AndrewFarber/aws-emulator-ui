@@ -12,7 +12,6 @@ import {
   jsonBody,
   moveTask,
   moveTaskIsActive,
-  queueNameFromArn,
   queueSettings,
   queueSubscriptions,
   queueTrigger,
@@ -47,6 +46,7 @@ import {
   pollsCounts,
 } from "../src/features/sqs/queue-list.ts"
 import { queueSearch } from "../src/features/sqs/queue-tabs.ts"
+import { arnName } from "../src/lib/arn.ts"
 import { sizeLabel } from "../src/lib/format.ts"
 
 const queueArn = "arn:aws:sqs:us-east-1:000000000000:orders"
@@ -54,7 +54,7 @@ const dlqArn = "arn:aws:sqs:us-east-1:000000000000:orders-dlq"
 const url = "http://127.0.0.1:4566/000000000000/orders"
 
 test("a queue's name comes from its ARN too", () => {
-  assert.equal(queueNameFromArn(dlqArn), "orders-dlq")
+  assert.equal(arnName(dlqArn), "orders-dlq")
 })
 
 test("a redrive policy names the dead-letter queue; maxReceiveCount may be text", () => {
@@ -204,6 +204,12 @@ test("a trigger names its function; subscriptions are the sqs ones ending at the
       BatchSize: 10,
     }),
     { uuid: "u", functionName: "worker", state: "Enabled", batchSize: 10 },
+  )
+  // A mapping on an alias names the function, not the alias.
+  assert.equal(
+    queueTrigger({ FunctionArn: "arn:aws:lambda:us-east-1:000000000000:function:worker:live" })
+      .functionName,
+    "worker",
   )
   const subscriptions: Subscription[] = [
     {

@@ -9,8 +9,6 @@ import { sqs } from "../sqs/client"
 import type { AttributeRow } from "./attributes"
 import { subscription, subscriptionSettings, topic, topicDetails, topicSendStatement } from "./map"
 
-export { topicName } from "./map"
-
 /** A topic: its name, and the ARN every SNS call addresses it by. */
 export type Topic = { name: string; arn: string }
 

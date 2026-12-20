@@ -17,7 +17,6 @@ import {
   useRuleTargets,
   useSetRuleEnabled,
 } from "@/api/eventbridge/queries"
-import { topicName } from "@/api/sns/client"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { CopyButton } from "@/components/copy-button"
@@ -38,6 +37,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { toast } from "@/components/ui/toast"
+import { arnName } from "@/lib/arn"
 import { errorMessage } from "@/lib/format"
 import { AddTargetDialog } from "./add-target-dialog"
 import { Archives } from "./archives"
@@ -335,7 +335,7 @@ function Targets({ instance, bus, rule }: { instance: string; bus: string; rule:
 /** A queue or topic target opens its page, where the rule's events arrive. */
 function TargetArn({ arn }: { arn: string }) {
   const navigate = useNavigate()
-  const name = topicName(arn)
+  const name = arnName(arn)
   if (arn.startsWith("arn:aws:sqs:")) {
     return (
       <Button

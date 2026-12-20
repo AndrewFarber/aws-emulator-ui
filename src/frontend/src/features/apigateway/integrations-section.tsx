@@ -6,6 +6,8 @@ import {
   useDeleteApiIntegration,
   useInvokeAllowed,
 } from "@/api/apigateway/queries"
+import { lambdaFunctionName } from "@/api/lambda/map"
+
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { Badge } from "@/components/ui/badge"
@@ -21,7 +23,7 @@ import {
 } from "@/components/ui/table"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
-import { functionArnOf, functionNameOf } from "../../api/lambda/invoke-permission"
+import { functionArnOf } from "../../api/lambda/invoke-permission"
 import { CreateIntegrationDialog } from "./create-integration-dialog"
 import { integrationLabel } from "./labels"
 
@@ -55,7 +57,7 @@ function FunctionPermission({
 }) {
   const allowed = useInvokeAllowed(instance, apiId, functionArn)
   const allow = useAllowInvoke(instance, apiId)
-  const name = functionNameOf(functionArn)
+  const name = lambdaFunctionName(functionArn) ?? functionArn
 
   async function onAllow() {
     try {

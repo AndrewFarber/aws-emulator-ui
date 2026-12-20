@@ -1,6 +1,7 @@
 // ACM: its outputs, as they cross in a call, in the shapes its console works
 // with. Plain functions, no React, so `just test-web` tests them under plain Node.
 
+import { arnName } from "../../lib/arn.ts"
 import type { HostedZone } from "../route53/client"
 import type { ACM, Jsonified } from "../sdk"
 import type {
@@ -22,17 +23,12 @@ type AcmSummaryJson = Jsonified<
   >
 >
 
-/** A certificate's ID: the last part of its ARN. */
-export function acmCertificateId(arn: string): string {
-  return arn.slice(arn.lastIndexOf("/") + 1)
-}
-
 /** One list entry in the UI's shape. */
 export function acmCertificate(summary: AcmSummaryJson): AcmCertificate {
   const arn = summary.CertificateArn ?? ""
   return {
     arn: arn,
-    id: acmCertificateId(arn),
+    id: arnName(arn),
     domain: summary.DomainName ?? "",
     status: summary.Status ?? "",
     type: summary.Type ?? "",

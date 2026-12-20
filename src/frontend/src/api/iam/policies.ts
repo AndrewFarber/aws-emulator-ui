@@ -112,3 +112,39 @@ export function withStatements(
   if (missing.length === 0) return undefined
   return JSON.stringify({ ...policy, Statement: [...existing, ...missing] })
 }
+
+/** One string or a list of them, as a list, as policies write Action, Resource and principals. */
+export function stringList(value: unknown): string[] {
+  if (typeof value === "string") return [value]
+  if (Array.isArray(value)) return value.filter((item): item is string => typeof item === "string")
+  return []
+}
+
+/** A policy document's statements, one or a list; none when it isn't JSON or has none. */
+export function parseStatements(document: string | undefined): PolicyStatement[] {
+  if (!document) return []
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(document)
+  } catch {
+    return []
+  }
+  const statement = (parsed as PolicyDocument | null)?.Statement
+  if (statement === undefined) return []
+  return [statement]
+    .flat()
+    .filter((s): s is PolicyStatement => typeof s === "object" && s !== null && !Array.isArray(s))
+}
+
+/** Whether a trust policy (JSON) lets an AWS service (its principal) assume the role. */
+export function trustsService(trustPolicy: string, principal: string): boolean {
+  return parseStatements(trustPolicy).some((s) => {
+    const service = (s.Principal as { Service?: unknown } | undefined)?.Service
+    const actions = stringList(s.Action)
+    return (
+      s.Effect === "Allow" &&
+      stringList(service).includes(principal) &&
+      actions.some((a) => a === "sts:AssumeRole" || a === "sts:*" || a === "*")
+    )
+  })
+}

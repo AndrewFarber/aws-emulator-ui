@@ -1,13 +1,13 @@
 import { ArrowRightIcon } from "lucide-react"
 
 import type { MoveTask, Queue, QueueState } from "@/api/sqs/client"
-import { queueNameFromArn } from "@/api/sqs/map"
 import { useCancelRedrive, useDeadLetterSources, useMoveTasks } from "@/api/sqs/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
+import { arnName } from "@/lib/arn"
 import { messageTime } from "./message-panel"
 import { RedriveDialog } from "./redrive-dialog"
 
@@ -147,9 +147,7 @@ function LatestRedrive({ instance, queue, arn }: { instance: string; queue: stri
   if (!latest) {
     return <p className="text-sm text-muted-foreground">No redrive yet.</p>
   }
-  const destination = latest.destinationArn
-    ? queueNameFromArn(latest.destinationArn)
-    : "their source queues"
+  const destination = latest.destinationArn ? arnName(latest.destinationArn) : "their source queues"
   return (
     <section
       aria-label="Latest redrive"

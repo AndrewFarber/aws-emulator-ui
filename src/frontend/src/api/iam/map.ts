@@ -74,11 +74,6 @@ export function toIamPolicy(p: Jsonified<IAM.Policy>): IamPolicy {
   }
 }
 
-/** The account in an ARN: arn:partition:service:region:account:resource. */
-export function arnAccount(arn: string): string {
-  return arn.split(":")[4] ?? ""
-}
-
 /** One entry of ListAccessKeys. */
 export function toAccessKey(k: Jsonified<IAM.AccessKeyMetadata>): AccessKey {
   return {

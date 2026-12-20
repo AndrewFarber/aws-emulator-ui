@@ -7,18 +7,18 @@ import type { AcmDomainValidation } from "../src/api/acm/client.ts"
 import {
   acmCertificate,
   acmCertificateDetails,
-  acmCertificateId,
   acmTags,
   acmValidationRecords,
   acmZoneForRecord,
 } from "../src/api/acm/map.ts"
 import type { HostedZone } from "../src/api/route53/client.ts"
 import type { ACM, Jsonified } from "../src/api/sdk.ts"
+import { arnName } from "../src/lib/arn.ts"
 
 const arn = "arn:aws:acm:us-east-1:000000000000:certificate/9f2b6a1c-4e1d-4c3e-8d6b-2f1e0a9b7c5d"
 
 test("a certificate's ID is the last part of its ARN", () => {
-  assert.equal(acmCertificateId(arn), "9f2b6a1c-4e1d-4c3e-8d6b-2f1e0a9b7c5d")
+  assert.equal(arnName(arn), "9f2b6a1c-4e1d-4c3e-8d6b-2f1e0a9b7c5d")
 })
 
 test("a list entry keeps its domain, status, type and expiry", () => {

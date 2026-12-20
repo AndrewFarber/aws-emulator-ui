@@ -3,7 +3,8 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { allowsApi, functionArnOf, functionNameOf } from "../src/api/lambda/invoke-permission.ts"
+import { allowsApi, functionArnOf } from "../src/api/lambda/invoke-permission.ts"
+import { lambdaFunctionName } from "../src/api/lambda/map.ts"
 
 const fn = "arn:aws:lambda:us-east-1:000000000000:function:echo"
 
@@ -29,7 +30,7 @@ test("the function in an integration's URI, plain or in API Gateway's form", () 
     `${fn}:live`,
   )
   assert.equal(functionArnOf("https://example.com"), undefined)
-  assert.equal(functionNameOf(`${fn}:live`), "echo")
+  assert.equal(lambdaFunctionName(`${fn}:live`), "echo")
 })
 
 test("a statement for this API, for every API, or a route of it allows; another API's doesn't", () => {

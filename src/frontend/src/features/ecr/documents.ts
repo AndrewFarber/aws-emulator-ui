@@ -43,11 +43,6 @@ export function starterRepositoryPolicy(account: string): string {
   })
 }
 
-/** The account a repository belongs to, from its ARN: arn:aws:ecr:<region>:<account>:… */
-export function accountOf(repositoryArn: string): string {
-  return repositoryArn.split(":")[4] ?? ""
-}
-
 /** Stored JSON indented for reading; text that isn't JSON is shown as it is. */
 export function prettyJson(text: string): string {
   try {

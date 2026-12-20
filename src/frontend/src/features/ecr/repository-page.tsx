@@ -8,9 +8,9 @@ import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { arnAccount } from "@/lib/arn"
 import { formatDate } from "@/lib/format"
 import { DeleteRepositoryButton } from "./delete-repository-button"
-import { accountOf } from "./documents"
 import { encryptionLabel, mutabilityLabel } from "./image-refs"
 import { Images } from "./images"
 import { LifecyclePolicy } from "./lifecycle-policy"
@@ -95,7 +95,7 @@ function RepositoryView({
           <RepositoryPolicy
             instance={instance}
             repository={repository}
-            account={accountOf(details.data.arn)}
+            account={arnAccount(details.data.arn)}
           />
         </TabsContent>
       </Tabs>
