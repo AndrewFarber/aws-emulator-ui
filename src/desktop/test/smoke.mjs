@@ -147,6 +147,12 @@ const usedServices = [
     pages: ["Keys", "Encrypt and decrypt"],
   },
   {
+    id: "sfn",
+    label: "Step Functions",
+    category: "Application Integration",
+    pages: ["State machines"],
+  },
+  {
     id: "eventbridge",
     label: "EventBridge",
     category: "Application Integration",
@@ -1825,6 +1831,69 @@ await window
   .getByText("5", { exact: true })
   .waitFor()
 await shot("34-dynamodb-partiql")
+
+console.log(
+  "Step Functions: a state machine with a role made for it; an execution waits on a callback, answered here",
+)
+await mainNav.getByRole("button", { name: "Step Functions", exact: true }).click()
+await window.getByRole("heading", { name: "State machines", exact: true }).waitFor()
+await window.getByRole("button", { name: "Create state machine" }).click()
+const machineDialog = window.getByRole("dialog")
+await machineDialog.getByLabel("Name").fill("smoke-machine")
+await machineDialog.getByRole("button", { name: "Create a role for Step Functions" }).click()
+await machineDialog
+  .getByRole("combobox", { name: "Execution role" })
+  .getByText("slipwork-step-functions")
+  .waitFor()
+const smokeQueueUrl = `https://127.0.0.1:${port}/000000000000/smoke-queue`
+await machineDialog.getByRole("textbox", { name: "Definition" }).fill(
+  JSON.stringify({
+    StartAt: "Prepare",
+    States: {
+      Prepare: { Type: "Pass", Parameters: { "order.$": "$.order" }, Next: "Approve" },
+      Approve: {
+        Type: "Task",
+        Resource: "arn:aws:states:::sqs:sendMessage.waitForTaskToken",
+        Parameters: {
+          QueueUrl: smokeQueueUrl,
+          MessageBody: { "TaskToken.$": "$$.Task.Token", "order.$": "$.order" },
+        },
+        Next: "Done",
+      },
+      Done: { Type: "Succeed" },
+    },
+  }),
+)
+await machineDialog.getByText(/the definition checks out/).waitFor()
+await machineDialog.getByRole("button", { name: "Create", exact: true }).click()
+await window.getByRole("heading", { name: "smoke-machine", exact: true }).waitFor()
+await window.getByRole("button", { name: "Start execution" }).click()
+const startDialog = window.getByRole("dialog")
+await startDialog.getByLabel("Name").fill("smoke-run")
+await startDialog.getByLabel("Input").fill('{"order": "o-1"}')
+await startDialog.getByRole("button", { name: "Start", exact: true }).click()
+await window.getByRole("heading", { name: "smoke-run", exact: true }).waitFor()
+// The task token was found in the parameters the task sent to the queue.
+const callback = window.getByRole("region", { name: "Approve waits for a callback" })
+assert.ok((await callback.getByLabel("Task token").inputValue()).length > 20)
+await callback.getByLabel("Output").fill('{"approved": true}')
+await callback.getByRole("button", { name: "Send success" }).click()
+await callback.waitFor({ state: "detached" })
+await window.getByRole("main").getByText("SUCCEEDED", { exact: true }).waitFor()
+const steps = window.getByRole("table", { name: "Steps" })
+await steps.getByRole("row", { name: /Approve.*Succeeded/ }).waitFor()
+await shot("35-sfn")
+await window.getByRole("tab", { name: "Input and output" }).click()
+await window
+  .getByRole("region", { name: "Output" })
+  .getByText(/"approved": true/)
+  .waitFor()
+await window.getByRole("main").getByRole("button", { name: "smoke-machine", exact: true }).click()
+await window.getByRole("tab", { name: "Definition" }).click()
+await window.getByRole("list", { name: "States" }).getByText("Approve", { exact: true }).waitFor()
+await window.getByRole("tab", { name: "Executions" }).click()
+await window.getByRole("table", { name: "Executions" }).getByText("smoke-run").waitFor()
+await shot("35-sfn-executions")
 
 console.log(
   "VPC: create a VPC with a subnet, an internet gateway and a default route; a security group rule",

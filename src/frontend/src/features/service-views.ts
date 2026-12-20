@@ -17,6 +17,7 @@ import {
   type LucideIcon,
   MailIcon,
   NetworkIcon,
+  RouteIcon,
   ScrollTextIcon,
   ServerIcon,
   ShieldBanIcon,
@@ -52,6 +53,7 @@ export interface ServicePage {
     | "/rds/databases"
     | "/dynamodb/tables"
     | "/dynamodb/partiql"
+    | "/stepfunctions/state-machines"
     | "/vpc/vpcs"
     | "/vpc/security-groups"
     | "/cloudformation/stacks"
@@ -144,6 +146,12 @@ export const serviceViews: ServiceView[] = [
     label: "EventBridge",
     icon: WorkflowIcon,
     pages: [{ label: "Event buses", path: "/eventbridge" }],
+  },
+  {
+    service: "sfn",
+    label: "Step Functions",
+    icon: RouteIcon,
+    pages: [{ label: "State machines", path: "/stepfunctions/state-machines" }],
   },
   {
     service: "cloudwatchlogs",

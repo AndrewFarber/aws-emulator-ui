@@ -70,6 +70,10 @@ import { QueuePage } from "@/features/sqs/queue-page"
 import { queueSearch } from "@/features/sqs/queue-tabs"
 import { QueuesPage } from "@/features/sqs/queues-page"
 import { ParametersPage } from "@/features/ssm/parameters-page"
+import { ExecutionPage } from "@/features/stepfunctions/execution-page"
+import { StateMachinePage } from "@/features/stepfunctions/state-machine-page"
+import { StateMachinesPage } from "@/features/stepfunctions/state-machines-page"
+import { executionSearch, machineSearch } from "@/features/stepfunctions/tabs"
 import { IdentityPage } from "@/features/sts/identity-page"
 import { SecurityGroupPage } from "@/features/vpc/security-group-page"
 import { SecurityGroupsPage } from "@/features/vpc/security-groups-page"
@@ -579,6 +583,28 @@ const dynamodbPartiqlRoute = createRoute({
   component: PartiqlPage,
 })
 
+const stateMachinesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/stepfunctions/state-machines",
+  component: StateMachinesPage,
+})
+
+/** A state machine's page: its tab (?tab=definition), Executions when unset. */
+const stateMachineRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/stepfunctions/state-machines/$machine",
+  validateSearch: machineSearch,
+  component: StateMachinePage,
+})
+
+/** An execution's page, by its name under its state machine: its tab, Steps when unset. */
+const executionRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/stepfunctions/state-machines/$machine/executions/$execution",
+  validateSearch: executionSearch,
+  component: ExecutionPage,
+})
+
 const vpcsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/vpc/vpcs",
@@ -718,6 +744,9 @@ const routeTree = rootRoute.addChildren([
   dynamodbTablesRoute,
   dynamodbTableRoute,
   dynamodbPartiqlRoute,
+  stateMachinesRoute,
+  stateMachineRoute,
+  executionRoute,
   vpcsRoute,
   vpcRoute,
   securityGroupsRoute,
