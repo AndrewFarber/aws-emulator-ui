@@ -4,6 +4,7 @@ import {
   BadgeCheckIcon,
   BellIcon,
   BoxesIcon,
+  CalendarClockIcon,
   CloudIcon,
   ContainerIcon,
   DatabaseIcon,
@@ -67,6 +68,8 @@ export interface ServicePage {
     | "/elb/load-balancers"
     | "/elb/target-groups"
     | "/eks/clusters"
+    | "/scheduler/schedules"
+    | "/scheduler/groups"
     | "/vpc/vpcs"
     | "/vpc/security-groups"
     | "/cloudformation/stacks"
@@ -165,6 +168,15 @@ export const serviceViews: ServiceView[] = [
     label: "Kinesis",
     icon: WavesIcon,
     pages: [{ label: "Data streams", path: "/kinesis/streams" }],
+  },
+  {
+    service: "scheduler",
+    label: "Scheduler",
+    icon: CalendarClockIcon,
+    pages: [
+      { label: "Schedules", path: "/scheduler/schedules" },
+      { label: "Schedule groups", path: "/scheduler/groups" },
+    ],
   },
   {
     service: "sfn",

@@ -148,6 +148,12 @@ const usedServices = [
     pages: ["Keys", "Encrypt and decrypt"],
   },
   {
+    id: "scheduler",
+    label: "Scheduler",
+    category: "Application Integration",
+    pages: ["Schedules", "Schedule groups"],
+  },
+  {
     id: "sfn",
     label: "Step Functions",
     category: "Application Integration",
@@ -2159,6 +2165,55 @@ await window
 await window.getByRole("tab", { name: "Updates" }).click()
 await window.getByRole("table", { name: "Updates" }).getByText("ConfigUpdate").waitFor()
 await shot("40-eks-updates")
+
+console.log(
+  "Scheduler: a schedule into a queue, made here; its next runs; it fires; Run now; paused",
+)
+const scheduledQueue = (await callService("sqs", "CreateQueue", { QueueName: "smoke-scheduled" }))
+  .QueueUrl
+await mainNav.getByRole("button", { name: "Scheduler", exact: true }).click()
+await window.getByRole("heading", { name: "Schedules", exact: true }).waitFor()
+await window.getByRole("button", { name: "Create schedule" }).click()
+const scheduleDialog = window.getByRole("dialog")
+await scheduleDialog.getByLabel("Name").fill("smoke-schedule")
+await scheduleDialog.getByRole("button", { name: "Every minute" }).click()
+await scheduleDialog.getByText(/^every minute; next /).waitFor()
+await scheduleDialog.getByRole("combobox", { name: "Target", exact: true }).click()
+await window.getByRole("option", { name: "smoke-scheduled", exact: true }).click()
+await scheduleDialog.getByLabel("Input").fill('{"from": "smoke"}')
+await scheduleDialog.getByRole("button", { name: "Create a role for Scheduler" }).click()
+await scheduleDialog
+  .getByRole("combobox", { name: "Role" })
+  .getByText("slipwork-scheduler")
+  .waitFor()
+await scheduleDialog.getByRole("button", { name: "Create", exact: true }).click()
+await window.getByRole("table", { name: "Schedules" }).getByText("queue smoke-scheduled").waitFor()
+await window.getByRole("button", { name: "smoke-schedule", exact: true }).click()
+await window.getByRole("heading", { name: "smoke-schedule", exact: true }).waitFor()
+assert.equal(
+  await window.getByRole("list", { name: "Next runs" }).getByRole("listitem").count(),
+  10,
+)
+await shot("41-scheduler")
+// This release fires a rate schedule when it's made, then every period: the queue gets it.
+const deadline = Date.now() + 90_000
+let delivered = 0
+while (delivered === 0 && Date.now() < deadline) {
+  const attributes = await callService("sqs", "GetQueueAttributes", {
+    QueueUrl: scheduledQueue,
+    AttributeNames: ["ApproximateNumberOfMessages"],
+  })
+  delivered = Number(attributes.Attributes.ApproximateNumberOfMessages)
+  if (delivered === 0) await new Promise((resolve) => setTimeout(resolve, 2000))
+}
+assert.ok(delivered > 0, "the schedule delivered nothing to smoke-scheduled in 90 s")
+await window.getByRole("button", { name: "Run now" }).click()
+await window
+  .getByRole("region", { name: "Notifications" })
+  .getByText("Sent the input to queue smoke-scheduled")
+  .waitFor()
+await window.getByRole("switch", { name: "Enabled" }).click()
+await window.getByText("DISABLED", { exact: true }).waitFor()
 
 console.log(
   "VPC: create a VPC with a subnet, an internet gateway and a default route; a security group rule",

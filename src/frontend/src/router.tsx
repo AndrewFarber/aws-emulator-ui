@@ -74,6 +74,9 @@ import { HostedZonesPage } from "@/features/route53/hosted-zones-page"
 import { BucketsPage } from "@/features/s3/buckets-page"
 import { ObjectsPage } from "@/features/s3/objects-page"
 import { SettingsPage } from "@/features/s3/settings/settings-page"
+import { GroupsPage } from "@/features/scheduler/groups-page"
+import { SchedulePage } from "@/features/scheduler/schedule-page"
+import { SchedulesPage } from "@/features/scheduler/schedules-page"
 import { SecretPage } from "@/features/secretsmanager/secret-page"
 import { SecretsPage } from "@/features/secretsmanager/secrets-page"
 import { enabledServices } from "@/features/services/enabled-services"
@@ -721,6 +724,25 @@ const eksClusterRoute = createRoute({
   component: EksClusterPage,
 })
 
+const schedulesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/scheduler/schedules",
+  component: SchedulesPage,
+})
+
+/** A schedule's page, by its group and name. */
+const scheduleRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/scheduler/schedules/$group/$schedule",
+  component: SchedulePage,
+})
+
+const scheduleGroupsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/scheduler/groups",
+  component: GroupsPage,
+})
+
 const vpcsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/vpc/vpcs",
@@ -877,6 +899,9 @@ const routeTree = rootRoute.addChildren([
   targetGroupsRoute,
   eksClustersRoute,
   eksClusterRoute,
+  schedulesRoute,
+  scheduleRoute,
+  scheduleGroupsRoute,
   vpcsRoute,
   vpcRoute,
   securityGroupsRoute,

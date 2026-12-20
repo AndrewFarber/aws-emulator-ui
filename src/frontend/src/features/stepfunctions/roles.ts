@@ -13,6 +13,11 @@ type Statement = { Effect?: string; Principal?: unknown; Action?: unknown }
  * checks it on every Task, so a role without it fails them all.
  */
 export function trustsStepFunctions(trustPolicy: string): boolean {
+  return trustsService(trustPolicy, statesPrincipal)
+}
+
+/** Whether a trust policy (JSON) lets an AWS service (its principal) assume the role. */
+export function trustsService(trustPolicy: string, principal: string): boolean {
   let parsed: { Statement?: Statement | Statement[] }
   try {
     parsed = JSON.parse(trustPolicy)
@@ -26,7 +31,7 @@ export function trustsStepFunctions(trustPolicy: string): boolean {
     const actions = list(s.Action)
     return (
       s.Effect === "Allow" &&
-      list(service).includes(statesPrincipal) &&
+      list(service).includes(principal) &&
       actions.some((a) => a === "sts:AssumeRole" || a === "sts:*" || a === "*")
     )
   })
