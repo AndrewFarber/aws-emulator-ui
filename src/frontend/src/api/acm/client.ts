@@ -1,7 +1,7 @@
 // ACM: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console works with.
 
-import { zonesToCreate } from "@/features/acm/acm-data"
+import { zonesToCreate } from "@/api/acm/acm-data"
 import { sdkCall } from "../client"
 import { type HostedZone, route53 } from "../route53/client"
 import type { ACM } from "../sdk"

@@ -41,9 +41,14 @@ import {
 } from "@/components/ui/table"
 import { toast } from "@/components/ui/toast"
 import { errorMessage, formatDate, formatFileSize } from "@/lib/format"
+import {
+  exportKeys,
+  formattedJson,
+  matchesFilter,
+  maxStoreBytes,
+} from "../../api/cloudfront-functions/kvs-data"
 import { ImportKeysDialog } from "./import-keys-dialog"
 import { KeyDialog } from "./key-dialog"
-import { exportKeys, formattedJson, matchesFilter, maxStoreBytes } from "./kvs-data"
 import { StoreStatusBadge } from "./labels"
 
 /** One key value store: its details and its keys; add, edit and delete keys. */

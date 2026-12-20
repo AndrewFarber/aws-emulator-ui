@@ -1,7 +1,7 @@
 import { useNavigate } from "@tanstack/react-router"
 import { PlusIcon, SendIcon, XIcon } from "lucide-react"
 import { useState } from "react"
-
+import { type AttributeRow, type AttributeType, attributeTypes } from "@/api/sns/attributes"
 import {
   pendingConfirmation,
   type Subscription,
@@ -34,10 +34,7 @@ import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
 import { filterOutcome, type PublishedAttribute } from "./filter-policy"
 import {
-  type AttributeRow,
-  type AttributeType,
   attributeProblem,
-  attributeTypes,
   formattedBody,
   messageFor,
   perProtocolProblem,

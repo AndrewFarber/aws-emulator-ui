@@ -13,7 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { effectiveStatements, sourceLabel } from "./permissions"
+import { effectiveStatements, sourceLabel } from "../../api/iam/permissions"
 
 /**
  * Every statement that applies to a user or role, from all its policies (and

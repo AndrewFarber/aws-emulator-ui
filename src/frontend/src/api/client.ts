@@ -85,10 +85,6 @@ export const services = {
     invoke("call", { instance, service, operation, input }),
 }
 
-/** An IAM policy document, parsed from the JSON a service keeps it in. */
-export type PolicyDocument = { Version?: string; Statement?: PolicyStatement | PolicyStatement[] }
-export type PolicyStatement = { Sid?: string } & Record<string, unknown>
-
 /** Text as base64 of its UTF-8 bytes, the way the engine takes a blob. */
 export function textToBase64(text: string): string {
   const bytes = new TextEncoder().encode(text)

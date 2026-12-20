@@ -2,7 +2,8 @@
 // the shapes its console works with.
 
 import type { DownloadOutcome } from "../bridge"
-import { invoke, sdkCall, unwrap } from "../client"
+import { hasCode, invoke, sdkCall, unwrap } from "../client"
+import { type PolicyStatement, withStatements } from "../iam/policies"
 import type { S3 } from "../sdk"
 import type { ObjectStart } from "../types"
 import { batches, copySource, type VersionRow, versionRows } from "./objects"
@@ -46,6 +47,46 @@ export type VersionPage = {
 export type KeyVersion = { key: string; versionId?: string }
 
 export const s3 = {
+  /** A bucket's region; a bucket in us-east-1 has no location constraint. */
+  bucketRegion: async (instance: string, bucket: string): Promise<string> => {
+    const output = await sdkCall<S3.GetBucketLocationRequest, S3.GetBucketLocationOutput>(
+      instance,
+      "s3",
+      "GetBucketLocation",
+      { Bucket: bucket },
+    )
+    return output.LocationConstraint || "us-east-1"
+  },
+
+  /**
+   * Adds statements to a bucket's policy, each only once; the policy's other
+   * statements are kept (see withStatements). A bucket without one gets one.
+   */
+  addBucketPolicyStatements: async (
+    instance: string,
+    bucket: string,
+    statements: PolicyStatement[],
+  ) => {
+    let current: string | undefined
+    try {
+      const output = await sdkCall<S3.GetBucketPolicyRequest, S3.GetBucketPolicyOutput>(
+        instance,
+        "s3",
+        "GetBucketPolicy",
+        { Bucket: bucket },
+      )
+      current = output.Policy
+    } catch (err) {
+      if (!hasCode(err, "NoSuchBucketPolicy")) throw err
+    }
+    const policy = withStatements(current, statements)
+    if (policy === undefined) return
+    await sdkCall<S3.PutBucketPolicyRequest, object>(instance, "s3", "PutBucketPolicy", {
+      Bucket: bucket,
+      Policy: policy,
+    })
+  },
+
   listBuckets: async (instance: string): Promise<Bucket[]> => {
     const output = await sdkCall<S3.ListBucketsRequest, S3.ListBucketsOutput>(
       instance,

@@ -1,7 +1,7 @@
 // WAF: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console works with.
 
-import { moved, withAction } from "@/features/waf/rule-order"
+import { moved, withAction } from "@/api/waf/rule-order"
 import { sdkCall } from "../client"
 import type { Jsonified, WAFV2 } from "../sdk"
 import {

@@ -9,7 +9,7 @@ import {
   switchActions,
   switchValue,
   withAction,
-} from "../src/features/waf/rule-order.ts"
+} from "../src/api/waf/rule-order.ts"
 
 const ipRule = { Name: "block-ips", Priority: 0, Action: { Block: {} }, Statement: {} }
 const groupRule = {

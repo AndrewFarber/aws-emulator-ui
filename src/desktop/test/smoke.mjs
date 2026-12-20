@@ -1235,6 +1235,8 @@ await window.getByRole("dialog").getByLabel("Values", { exact: true }).fill("192
 await window.getByRole("dialog").getByRole("button", { name: "Save record" }).click()
 const records = window.getByRole("table", { name: "Records" })
 await records.getByText("www.smoke.example.com.", { exact: true }).waitFor()
+// The zone's and the record's toasts would cover Look up (they never leave on their own here).
+await closeAllToasts()
 await window.getByLabel("Name to look up").fill("www")
 await window.getByRole("button", { name: "Look up" }).click()
 await window.getByText("NOERROR").waitFor()

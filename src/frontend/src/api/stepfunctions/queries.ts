@@ -3,8 +3,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import type { Pair } from "@/components/pairs"
 import { iam } from "../iam/client"
+import { iamKeys } from "../iam/queries"
 import { useChange } from "../queries"
-import { type NewStateMachine, stepFunctions } from "./client"
+import { executionRole, type NewStateMachine, stepFunctions } from "./client"
 import { executionEnded } from "./map"
 
 const sfnKeys = {
@@ -183,5 +184,9 @@ export function useRoles(instance: string) {
 }
 
 export function useCreateExecutionRole(instance: string) {
-  return useChange(() => stepFunctions.createExecutionRole(instance), sfnKeys.roles(instance))
+  return useChange(
+    () => iam.createServiceRole(instance, executionRole),
+    sfnKeys.roles(instance),
+    iamKeys.all(instance),
+  )
 }

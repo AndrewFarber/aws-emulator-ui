@@ -21,8 +21,8 @@ import {
 } from "@/components/ui/table"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
+import { functionArnOf, functionNameOf } from "../../api/lambda/invoke-permission"
 import { CreateIntegrationDialog } from "./create-integration-dialog"
-import { functionArnOf, functionNameOf } from "./invoke-permission"
 import { integrationLabel } from "./labels"
 
 /**

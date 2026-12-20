@@ -6,7 +6,7 @@ import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { toast } from "@/components/ui/toast"
-import { policyDocumentProblem, starterPolicy } from "./documents"
+import { policyDocumentProblem, starterPolicy } from "../../api/iam/policies"
 import { PolicyDocumentField } from "./policy-document-field"
 
 /** Creates a customer managed policy from a JSON document, then opens it. */

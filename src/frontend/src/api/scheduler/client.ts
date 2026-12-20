@@ -1,10 +1,12 @@
 // EventBridge Scheduler: its calls through the engine, with the AWS SDK's own
 // types; and Run now, which calls a schedule's target itself.
 
-import { sdkCall, textToBase64 } from "../client"
+import { sdkCall } from "../client"
 import { eventBridge } from "../eventbridge/client"
+import type { ServiceRole } from "../iam/client"
+import { anyActionPolicy } from "../iam/policies"
 import { lambda } from "../lambda/client"
-import type { EventBridge, IAM, Jsonified, Lambda, Scheduler, SFN, SNS, SQS } from "../sdk"
+import type { Jsonified, Scheduler } from "../sdk"
 import { sns } from "../sns/client"
 import { sqs } from "../sqs/client"
 import { stepFunctions } from "../stepfunctions/client"
@@ -22,6 +24,14 @@ function schedulerCall<Input, Output>(
 
 /** The role the console creates for schedules, when asked. */
 export const schedulerRoleName = "slipwork-scheduler"
+
+/** The console's role for schedules: Scheduler may assume it, and call any service here. */
+export const schedulerRole: ServiceRole = {
+  name: schedulerRoleName,
+  service: schedulerPrincipal,
+  description: "Lets EventBridge Scheduler call any service on this instance (made by Slipwork)",
+  permissions: { inlinePolicy: "call-any-service", document: anyActionPolicy },
+}
 
 /** A queue, function, topic, state machine or bus a schedule can target: its kind, name and ARN. */
 export type Candidate = { kind: TargetKind["kind"]; name: string; arn: string }
@@ -189,111 +199,37 @@ export const scheduler = {
    * deliver, sent now. Not a Scheduler invocation: the API has none.
    */
   async runNow(instance: string, s: Schedule, target: TargetKind): Promise<string> {
-    const input = s.target.input ?? ""
+    const input = s.target.input || "{}"
     switch (target.kind) {
       case "sqs": {
         const url = await sqs.queueUrl(instance, target.name)
-        await sdkCall<SQS.SendMessageRequest, SQS.SendMessageResult>(
-          instance,
-          "sqs",
-          "SendMessage",
-          {
-            QueueUrl: url,
-            MessageBody: input || "{}",
-            ...(s.target.sqsGroupId && { MessageGroupId: s.target.sqsGroupId }),
-          },
-        )
+        await sqs.sendMessage(instance, url, { body: input, groupId: s.target.sqsGroupId })
         return `Sent the input to queue ${target.name}`
       }
-      case "lambda": {
-        await sdkCall<Lambda.InvocationRequest, Lambda.InvocationResponse>(
-          instance,
-          "lambda",
-          "Invoke",
-          {
-            FunctionName: target.name,
-            InvocationType: "Event",
-            Payload: textToBase64(input || "{}"),
-          },
-        )
+      case "lambda":
+        await lambda.invokeAsync(instance, target.name, input)
         return `Invoked function ${target.name} with the input`
-      }
       case "sns":
-        await sdkCall<SNS.PublishInput, SNS.PublishResponse>(instance, "sns", "Publish", {
-          TopicArn: s.target.arn,
-          Message: input || "{}",
+        await sns.publish(instance, s.target.arn, {
+          body: input,
+          attributes: [],
+          perProtocol: false,
         })
         return `Published the input to topic ${target.name}`
       case "stepfunctions":
-        await sdkCall<SFN.StartExecutionInput, SFN.StartExecutionOutput>(
-          instance,
-          "sfn",
-          "StartExecution",
-          {
-            stateMachineArn: s.target.arn,
-            input: input || "{}",
-          },
-        )
+        await stepFunctions.startExecution(instance, s.target.arn, input, undefined)
         return `Started an execution of ${target.name}`
       case "eventbridge":
-        await sdkCall<EventBridge.PutEventsRequest, EventBridge.PutEventsResponse>(
-          instance,
-          "eventbridge",
-          "PutEvents",
-          {
-            Entries: [
-              {
-                EventBusName: s.target.arn,
-                Source: s.target.eventSource ?? "slipwork.scheduler",
-                DetailType: s.target.eventDetailType ?? "Scheduled Event",
-                Detail: input || "{}",
-              },
-            ],
-          },
-        )
+        await eventBridge.putEvent(instance, s.target.arn, {
+          source: s.target.eventSource ?? "slipwork.scheduler",
+          detailType: s.target.eventDetailType ?? "Scheduled Event",
+          detail: input,
+        })
         return `Put an event on bus ${target.name}`
       default:
         throw new Error(
           "Run now calls queues, functions, topics, state machines and event buses only.",
         )
     }
-  },
-
-  /**
-   * Creates the console's role for schedules: one Scheduler may assume, with
-   * an inline policy allowing every action on this instance. Returns its ARN.
-   */
-  async createRole(instance: string): Promise<string> {
-    const out = await sdkCall<IAM.CreateRoleRequest, IAM.CreateRoleResponse>(
-      instance,
-      "iam",
-      "CreateRole",
-      {
-        RoleName: schedulerRoleName,
-        AssumeRolePolicyDocument: JSON.stringify({
-          Version: "2012-10-17",
-          Statement: [
-            {
-              Effect: "Allow",
-              Principal: { Service: schedulerPrincipal },
-              Action: "sts:AssumeRole",
-            },
-          ],
-        }),
-        Description:
-          "Lets EventBridge Scheduler call any service on this instance (made by Slipwork)",
-      },
-    )
-    const roleArn = out.Role?.Arn
-    if (!roleArn) throw new Error(`IAM returned no ARN for the new role ${schedulerRoleName}`)
-    await sdkCall<IAM.PutRolePolicyRequest, object>(instance, "iam", "PutRolePolicy", {
-      RoleName: schedulerRoleName,
-      PolicyName: "call-any-service",
-      PolicyDocument: JSON.stringify({
-        Version: "2012-10-17",
-        Statement: [{ Effect: "Allow", Action: "*", Resource: "*" }],
-      }),
-    })
-    return roleArn
   },
 }

@@ -32,7 +32,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { formatDate } from "@/lib/format"
-import { certificateMatches, isLeftover } from "./acm-data"
+import { certificateMatches, isLeftover } from "../../api/acm/acm-data"
 import { ImportCertificateDialog } from "./import-certificate-dialog"
 import { StatusBadge, statusLabel, typeLabel, yesNo } from "./labels"
 import { RequestCertificateDialog } from "./request-certificate-dialog"

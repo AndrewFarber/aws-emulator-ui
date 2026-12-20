@@ -34,7 +34,7 @@ import {
 } from "@/components/ui/table"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
-import { policyDocumentProblem, starterPolicy } from "./documents"
+import { policyDocumentProblem, starterPolicy } from "../../api/iam/policies"
 import { PolicyDocumentField } from "./policy-document-field"
 
 /** A user's or role's inline policies: add, edit or delete one. */

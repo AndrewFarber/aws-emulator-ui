@@ -6,7 +6,7 @@ import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { toast } from "@/components/ui/toast"
-import { policyDocumentProblem, serviceTrustPolicy, trustedServices } from "./documents"
+import { policyDocumentProblem, serviceTrustPolicy, trustedServices } from "../../api/iam/policies"
 import { PolicyDocumentField } from "./policy-document-field"
 import { TrustPresets } from "./trust-presets"
 

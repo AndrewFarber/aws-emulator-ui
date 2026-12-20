@@ -13,7 +13,7 @@ import {
   serviceTrustPolicy,
   type TrustedService,
   trustedServices,
-} from "./documents"
+} from "../../api/iam/policies"
 
 /**
  * Fills a trust policy in from a preset: an AWS service, or any principal in

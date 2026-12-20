@@ -1,6 +1,6 @@
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Textarea } from "@/components/ui/textarea"
-import { policyDocumentProblem } from "./documents"
+import { policyDocumentProblem } from "../../api/iam/policies"
 
 /** A JSON policy document being typed, with what's wrong with it shown underneath. */
 export function PolicyDocumentField({

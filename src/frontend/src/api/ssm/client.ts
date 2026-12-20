@@ -1,9 +1,9 @@
 // SSM: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console (Parameter Store) works with.
 
-import { batches, tagChanges } from "@/features/ssm/values"
 import { sdkCall } from "../client"
 import type { SSM } from "../sdk"
+import { batches, tagChanges } from "./changes"
 import {
   listedValues,
   parameterDetails,

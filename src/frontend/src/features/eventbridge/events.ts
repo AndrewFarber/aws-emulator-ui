@@ -3,6 +3,8 @@
 // from, and a target's input and delivery settings in words. Plain functions,
 // no React, so `just test-web` tests them under plain Node.
 
+import type { TargetSettings } from "../../api/eventbridge/client.ts"
+
 /** What the Put events form holds. */
 export type DraftEvent = { source: string; detailType: string; detail: string }
 
@@ -60,17 +62,6 @@ export const eventTemplates: { name: string; event: DraftEvent }[] = [
     event: { source: "aws.events", detailType: "Scheduled Event", detail: "{}" },
   },
 ]
-
-/** A target's settings as ListTargetsByRule returns them, in the console's shape. */
-export type TargetSettings = {
-  input?: string
-  inputPath?: string
-  inputTransformer?: { paths?: Record<string, string>; template: string }
-  maxAttempts?: number
-  maxAgeSeconds?: number
-  deadLetterArn?: string
-  messageGroupId?: string
-}
 
 /** What a target sends: the whole event, a part of it, a constant, or a transformed shape. */
 export function inputOf(target: TargetSettings): string {

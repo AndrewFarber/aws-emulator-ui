@@ -3,7 +3,7 @@
 
 import { type WafRule, wafVisibility } from "@/api/waf/client"
 import { errorMessage } from "@/lib/format"
-import { ruleActions } from "./rule-order"
+import { ruleActions } from "../../api/waf/rule-order"
 
 /** The rule kinds the form offers; json takes any rule WAF accepts. */
 export type RuleKind = "ipSet" | "rate" | "geo" | "string" | "managed" | "json"

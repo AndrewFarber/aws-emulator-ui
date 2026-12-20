@@ -1,8 +1,8 @@
 // SNS: TanStack Query hooks for its console, and their query keys.
 
 import { useQueries, useQuery } from "@tanstack/react-query"
+import { subscriptionRedrivePolicy } from "@/api/sns/subscription-settings"
 import type { Pair } from "@/components/pairs"
-import { subscriptionRedrivePolicy } from "@/features/sns/subscription-settings"
 import { useChange } from "../queries"
 import { sqs } from "../sqs/client"
 import { sqsKeys } from "../sqs/queries"

@@ -20,7 +20,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { formatDate } from "@/lib/format"
-import { isServiceLinked, nameMatches } from "./arns"
+import { isServiceLinked, nameMatches } from "../../api/iam/arns"
 import { CreateRoleDialog } from "./create-role-dialog"
 import { cleanups, DeleteWithCleanupButton } from "./delete-with-cleanup-button"
 

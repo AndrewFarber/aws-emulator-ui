@@ -2,16 +2,12 @@
 // the shapes its console works with.
 
 import type { Pair } from "@/components/pairs"
-import type { AttributeRow } from "@/features/sns/message"
 import { sdkCall } from "../client"
-import type { SNS, SQS } from "../sdk"
-import {
-  queuePolicyAllowingTopic,
-  subscription,
-  subscriptionSettings,
-  topic,
-  topicDetails,
-} from "./map"
+import { type PolicyStatement, withStatements } from "../iam/policies"
+import type { SNS } from "../sdk"
+import { sqs } from "../sqs/client"
+import type { AttributeRow } from "./attributes"
+import { subscription, subscriptionSettings, topic, topicDetails, topicSendStatement } from "./map"
 
 export { topicName } from "./map"
 
@@ -131,6 +127,21 @@ export const sns = {
     return topic.arn
   },
 
+  /**
+   * Adds statements to a topic's policy, each only once; the policy's other
+   * statements are kept (see withStatements).
+   */
+  addPolicyStatements: async (instance: string, arn: string, statements: PolicyStatement[]) => {
+    const output = await sdkCall<SNS.GetTopicAttributesInput, SNS.GetTopicAttributesResponse>(
+      instance,
+      "sns",
+      "GetTopicAttributes",
+      { TopicArn: arn },
+    )
+    const policy = withStatements(output.Attributes?.Policy, statements)
+    if (policy !== undefined) await sns.setTopicAttribute(instance, arn, "Policy", policy)
+  },
+
   details: async (instance: string, arn: string): Promise<TopicDetails> => {
     const output = await sdkCall<SNS.GetTopicAttributesInput, SNS.GetTopicAttributesResponse>(
       instance,
@@ -203,20 +214,7 @@ export const sns = {
     topicArn: string,
     queue: { url: string; arn: string },
   ) => {
-    const output = await sdkCall<SQS.GetQueueAttributesRequest, SQS.GetQueueAttributesResult>(
-      instance,
-      "sqs",
-      "GetQueueAttributes",
-      { QueueUrl: queue.url, AttributeNames: ["Policy"] },
-    )
-    const policy = queuePolicyAllowingTopic(output.Attributes?.Policy, topicArn, queue.arn)
-    if (policy === undefined) {
-      return
-    }
-    await sdkCall<SQS.SetQueueAttributesRequest, object>(instance, "sqs", "SetQueueAttributes", {
-      QueueUrl: queue.url,
-      Attributes: { Policy: policy },
-    })
+    await sqs.addPolicyStatements(instance, queue.url, [topicSendStatement(topicArn, queue.arn)])
   },
 
   unsubscribe: (instance: string, subscriptionArn: string) =>

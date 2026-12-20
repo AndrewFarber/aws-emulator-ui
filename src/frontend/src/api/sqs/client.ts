@@ -2,7 +2,10 @@
 // the shapes its console works with.
 
 import { sdkCall } from "../client"
-import type { Jsonified, Lambda, SNS, SQS } from "../sdk"
+import { type PolicyStatement, withStatements } from "../iam/policies"
+import { lambda } from "../lambda/client"
+import type { Jsonified, SQS } from "../sdk"
+import { sns } from "../sns/client"
 import {
   moveTask,
   queueDetails,
@@ -201,6 +204,16 @@ export const sqs = {
       Attributes: attributes,
     }),
 
+  /**
+   * Adds statements to a queue's policy, each only once; the policy's other
+   * statements are kept (see withStatements).
+   */
+  addPolicyStatements: async (instance: string, url: string, statements: PolicyStatement[]) => {
+    const current = (await sqs.attributes(instance, url)).Policy
+    const policy = withStatements(current, statements)
+    if (policy !== undefined) await sqs.setAttributes(instance, url, { Policy: policy })
+  },
+
   deleteQueue: (instance: string, url: string) =>
     sdkCall<SQS.DeleteQueueRequest, object>(instance, "sqs", "DeleteQueue", { QueueUrl: url }),
 
@@ -381,37 +394,10 @@ export const sqs = {
     ),
 
   /** The Lambda functions reading a queue: event source mappings whose source is its ARN. */
-  triggers: async (instance: string, queueArn: string): Promise<QueueTrigger[]> => {
-    const triggers: QueueTrigger[] = []
-    let marker: string | undefined
-    do {
-      const output = await sdkCall<
-        Lambda.ListEventSourceMappingsRequest,
-        Lambda.ListEventSourceMappingsResponse
-      >(instance, "lambda", "ListEventSourceMappings", {
-        EventSourceArn: queueArn,
-        ...(marker ? { Marker: marker } : {}),
-      })
-      triggers.push(...(output.EventSourceMappings ?? []).map(queueTrigger))
-      marker = output.NextMarker ?? undefined
-    } while (marker)
-    return triggers
-  },
+  triggers: async (instance: string, queueArn: string): Promise<QueueTrigger[]> =>
+    (await lambda.mappings(instance, { EventSourceArn: queueArn })).map(queueTrigger),
 
   /** The SNS topics delivering to a queue: every subscription, kept where it ends at the queue. */
-  subscriptions: async (instance: string, queueArn: string): Promise<QueueSubscription[]> => {
-    const all: Jsonified<SNS.Subscription>[] = []
-    let token: string | undefined
-    do {
-      const output = await sdkCall<SNS.ListSubscriptionsInput, SNS.ListSubscriptionsResponse>(
-        instance,
-        "sns",
-        "ListSubscriptions",
-        token ? { NextToken: token } : {},
-      )
-      all.push(...(output.Subscriptions ?? []))
-      token = output.NextToken
-    } while (token)
-    return queueSubscriptions(all, queueArn)
-  },
+  subscriptions: async (instance: string, queueArn: string): Promise<QueueSubscription[]> =>
+    queueSubscriptions(await sns.listAllSubscriptions(instance), queueArn),
 }

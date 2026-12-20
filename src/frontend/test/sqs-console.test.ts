@@ -4,7 +4,8 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import type { Jsonified, SNS, SQS } from "../src/api/sdk.ts"
+import type { Jsonified, SQS } from "../src/api/sdk.ts"
+import type { Subscription } from "../src/api/sns/client.ts"
 import {
   deadLetter,
   indentedJson,
@@ -204,15 +205,15 @@ test("a trigger names its function; subscriptions are the sqs ones ending at the
     }),
     { uuid: "u", functionName: "worker", state: "Enabled", batchSize: 10 },
   )
-  const subscriptions: Jsonified<SNS.Subscription>[] = [
+  const subscriptions: Subscription[] = [
     {
-      SubscriptionArn: "s1",
-      Protocol: "sqs",
-      Endpoint: queueArn,
-      TopicArn: "arn:aws:sns:us-east-1:000000000000:orders-topic",
+      arn: "s1",
+      protocol: "sqs",
+      endpoint: queueArn,
+      topicArn: "arn:aws:sns:us-east-1:000000000000:orders-topic",
     },
-    { SubscriptionArn: "s2", Protocol: "sqs", Endpoint: dlqArn, TopicArn: "t" },
-    { SubscriptionArn: "s3", Protocol: "email", Endpoint: queueArn, TopicArn: "t" },
+    { arn: "s2", protocol: "sqs", endpoint: dlqArn, topicArn: "t" },
+    { arn: "s3", protocol: "email", endpoint: queueArn, topicArn: "t" },
   ]
   assert.deepEqual(queueSubscriptions(subscriptions, queueArn), [
     { arn: "s1", topicName: "orders-topic" },

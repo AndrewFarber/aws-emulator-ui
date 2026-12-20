@@ -1,6 +1,7 @@
 // API Gateway: TanStack Query hooks for its console, and their query keys.
 
 import { useQuery } from "@tanstack/react-query"
+import { lambda } from "../lambda/client"
 import { useChange } from "../queries"
 import {
   type ApiRouteInput,
@@ -117,14 +118,14 @@ export function useDeleteApiIntegration(instance: string, apiId: string) {
 export function useInvokeAllowed(instance: string, apiId: string, functionArn: string) {
   return useQuery({
     queryKey: [...apiGatewayKeys.api(instance, apiId), "invoke-allowed", functionArn],
-    queryFn: () => apiGateway.invokeAllowed(instance, functionArn, apiId),
+    queryFn: () => lambda.apiInvokeAllowed(instance, functionArn, apiId),
   })
 }
 
 /** Lets the API invoke the function; all of the API refetches. */
 export function useAllowInvoke(instance: string, apiId: string) {
   return useChange(
-    (functionArn: string) => apiGateway.allowInvoke(instance, functionArn, apiId),
+    (functionArn: string) => lambda.allowApiInvoke(instance, functionArn, apiId),
     apiGatewayKeys.api(instance, apiId),
   )
 }

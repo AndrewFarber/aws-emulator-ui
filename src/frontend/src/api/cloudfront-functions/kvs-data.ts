@@ -3,7 +3,7 @@
 // so code tested here would still fail on AWS. Plain functions, no React, so
 // `just test-web` tests them under plain Node.
 
-import type { KvsKey } from "../../api/cloudfront-functions/client.ts"
+import type { KvsKey } from "./client.ts"
 
 /** AWS's longest key, in bytes. */
 export const maxKeyBytes = 512

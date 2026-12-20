@@ -3,8 +3,8 @@
 import assert from "node:assert/strict"
 import { describe, test } from "node:test"
 
+import { batches, tagChanges } from "../src/api/ssm/changes.ts"
 import {
-  batches,
   cliCommand,
   defaultKey,
   keyChoice,
@@ -14,7 +14,6 @@ import {
   pasteFormat,
   resolveReference,
   showValue,
-  tagChanges,
   toEnvLines,
   toJsonObject,
 } from "../src/features/ssm/values.ts"

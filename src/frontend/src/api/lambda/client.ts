@@ -1,11 +1,13 @@
 // Lambda: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console works with.
 
-import { bytesToBase64, sdkCall, textToBase64 } from "../client"
-import type { IAM, Jsonified, Lambda, SQS } from "../sdk"
+import { bytesToBase64, EngineError, sdkCall, textToBase64 } from "../client"
+import type { ServiceRole } from "../iam/client"
+import type { Jsonified, Lambda } from "../sdk"
+import { sqs } from "../sqs/client"
+import { allowsApi } from "./invoke-permission"
 import {
   lambdaIsSettling,
-  lambdaRoleName,
   toLambdaAlias,
   toLambdaEventSourceMapping,
   toLambdaFunction,
@@ -112,21 +114,15 @@ export type LambdaSqsMappingRequest = { queueUrl: string; batchSize: number }
 /** The basic execution role the create form offers when the account has no roles. */
 export const lambdaBasicRoleName = "slipwork-lambda-role"
 
-/** The trust policy that lets Lambda assume a role. */
-const lambdaTrustPolicy = JSON.stringify({
-  Version: "2012-10-17",
-  Statement: [
-    {
-      Effect: "Allow",
-      Principal: { Service: "lambda.amazonaws.com" },
-      Action: "sts:AssumeRole",
-    },
-  ],
-})
-
-/** The AWS managed policy that lets a function write its logs to CloudWatch Logs. */
-const lambdaBasicExecutionPolicy =
-  "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+/** The basic execution role: Lambda may assume it, and it lets a function write its logs. */
+export const lambdaBasicRole: ServiceRole = {
+  name: lambdaBasicRoleName,
+  service: "lambda.amazonaws.com",
+  description: "Lets Lambda functions run and write their logs (made by Slipwork)",
+  permissions: {
+    managedPolicyArn: "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
+  },
+}
 
 /** The AWS managed policy that lets Lambda read an SQS queue for a function (and write logs). */
 export const lambdaSqsExecutionPolicy =
@@ -149,7 +145,72 @@ type LambdaCodeMembers = Pick<
   "PackageType" | "Runtime" | "Handler" | "Code"
 >
 
+/**
+ * The execute-api ARN that covers every route of an API, for a Lambda
+ * permission's SourceArn. Region and account come from the function's ARN
+ * (arn:aws:lambda:<region>:<account>:function:<name>), which the API shares.
+ */
+function apiSourceArn(functionArn: string, apiId: string): string {
+  const parts = functionArn.split(":")
+  const region = parts[3]
+  const account = parts[4]
+  return `arn:aws:execute-api:${region}:${account}:${apiId}/*`
+}
+
+/** Whether an error is Lambda answering with this error code. */
+function isLambdaError(err: unknown, code: string): boolean {
+  return err instanceof EngineError && err.code === code
+}
+
 export const lambda = {
+  /**
+   * Whether a function's resource policy lets an API Gateway API (HTTP or
+   * REST) invoke it (GetPolicy); a function with no policy at all doesn't.
+   */
+  apiInvokeAllowed: async (
+    instance: string,
+    functionArn: string,
+    apiId: string,
+  ): Promise<boolean> => {
+    try {
+      const output = await sdkCall<Lambda.GetPolicyRequest, Lambda.GetPolicyResponse>(
+        instance,
+        "lambda",
+        "GetPolicy",
+        { FunctionName: functionArn },
+      )
+      return allowsApi(output.Policy ?? "", functionArn, apiId)
+    } catch (err) {
+      if (isLambdaError(err, "ResourceNotFoundException")) return false
+      throw err
+    }
+  },
+
+  /**
+   * Lets an API Gateway API invoke a function, with a statement in the
+   * function's resource policy (AddPermission). A statement already there for
+   * this API is kept.
+   */
+  allowApiInvoke: async (instance: string, functionArn: string, apiId: string) => {
+    try {
+      await sdkCall<Lambda.AddPermissionRequest, Lambda.AddPermissionResponse>(
+        instance,
+        "lambda",
+        "AddPermission",
+        {
+          FunctionName: functionArn,
+          StatementId: `apigateway-${apiId}`,
+          Action: "lambda:InvokeFunction",
+          Principal: "apigateway.amazonaws.com",
+          SourceArn: apiSourceArn(functionArn, apiId),
+        },
+      )
+    } catch (err) {
+      // An earlier integration of this API already added the statement.
+      if (!isLambdaError(err, "ResourceConflictException")) throw err
+    }
+  },
+
   /** Every function, following NextMarker. */
   listFunctions: async (instance: string): Promise<LambdaFunction[]> => {
     const functions: LambdaFunction[] = []
@@ -332,6 +393,19 @@ export const lambda = {
     return toLambdaInvocation(output)
   },
 
+  /** Invokes a function asynchronously with an event (JSON text), as a schedule does: no answer. */
+  invokeAsync: (instance: string, name: string, event: string) =>
+    sdkCall<Lambda.InvocationRequest, Lambda.InvocationResponse>(
+      instance,
+      lambdaService,
+      "Invoke",
+      {
+        FunctionName: name,
+        InvocationType: "Event",
+        Payload: textToBase64(event),
+      },
+    ),
+
   /** Every version of a function, $LATEST first, following NextMarker. */
   listVersions: async (instance: string, name: string): Promise<LambdaVersion[]> => {
     const versions: LambdaVersion[] = []
@@ -402,36 +476,40 @@ export const lambda = {
       Name: alias,
     }),
 
-  /** The event source mappings that invoke a function, following NextMarker. */
-  listEventSourceMappings: async (
+  /**
+   * The event source mappings of a function (FunctionName) or of a queue or
+   * stream (EventSourceArn), as Lambda returns them, following NextMarker.
+   */
+  mappings: async (
     instance: string,
-    name: string,
-  ): Promise<LambdaEventSourceMapping[]> => {
-    const mappings: LambdaEventSourceMapping[] = []
+    of: { FunctionName: string } | { EventSourceArn: string },
+  ): Promise<Jsonified<Lambda.EventSourceMappingConfiguration>[]> => {
+    const mappings: Jsonified<Lambda.EventSourceMappingConfiguration>[] = []
     let marker: string | undefined
     do {
       const output = await sdkCall<
         Lambda.ListEventSourceMappingsRequest,
         Lambda.ListEventSourceMappingsResponse
       >(instance, lambdaService, "ListEventSourceMappings", {
-        FunctionName: name,
+        ...of,
         ...(marker ? { Marker: marker } : {}),
       })
-      mappings.push(...(output.EventSourceMappings ?? []).map(toLambdaEventSourceMapping))
+      mappings.push(...(output.EventSourceMappings ?? []))
       marker = output.NextMarker ?? undefined
     } while (marker)
     return mappings
   },
 
+  /** The event source mappings that invoke a function. */
+  listEventSourceMappings: async (
+    instance: string,
+    name: string,
+  ): Promise<LambdaEventSourceMapping[]> =>
+    (await lambda.mappings(instance, { FunctionName: name })).map(toLambdaEventSourceMapping),
+
   /** Makes an SQS queue (by URL) invoke a function with batches of up to batchSize messages. */
   createSqsMapping: async (instance: string, name: string, queueUrl: string, batchSize: number) => {
-    const attributes = await sdkCall<SQS.GetQueueAttributesRequest, SQS.GetQueueAttributesResult>(
-      instance,
-      "sqs",
-      "GetQueueAttributes",
-      { QueueUrl: queueUrl, AttributeNames: ["QueueArn"] },
-    )
-    const queueArn = attributes.Attributes?.QueueArn
+    const queueArn = (await sqs.attributes(instance, queueUrl)).QueueArn
     if (!queueArn) {
       throw new Error(`Couldn't find the ARN of queue ${queueUrl}`)
     }
@@ -459,37 +537,4 @@ export const lambda = {
       "DeleteEventSourceMapping",
       { UUID: uuid },
     ),
-
-  /**
-   * Creates the basic execution role: one Lambda may assume, with the AWS
-   * managed policy that lets a function write its logs. Returns its ARN.
-   */
-  createBasicRole: async (instance: string): Promise<string> => {
-    const output = await sdkCall<IAM.CreateRoleRequest, IAM.CreateRoleResponse>(
-      instance,
-      "iam",
-      "CreateRole",
-      {
-        RoleName: lambdaBasicRoleName,
-        AssumeRolePolicyDocument: lambdaTrustPolicy,
-        Description: "Lets Lambda functions run and write their logs (made by Slipwork)",
-      },
-    )
-    const roleArn = output.Role?.Arn
-    if (!roleArn) {
-      throw new Error(`IAM returned no ARN for the new role ${lambdaBasicRoleName}`)
-    }
-    await sdkCall<IAM.AttachRolePolicyRequest, object>(instance, "iam", "AttachRolePolicy", {
-      RoleName: lambdaBasicRoleName,
-      PolicyArn: lambdaBasicExecutionPolicy,
-    })
-    return roleArn
-  },
-
-  /** Attaches the AWS managed policy that lets Lambda read SQS queues to a function's role. */
-  grantSqsAccess: (instance: string, roleArn: string) =>
-    sdkCall<IAM.AttachRolePolicyRequest, object>(instance, "iam", "AttachRolePolicy", {
-      RoleName: lambdaRoleName(roleArn),
-      PolicyArn: lambdaSqsExecutionPolicy,
-    }),
 }

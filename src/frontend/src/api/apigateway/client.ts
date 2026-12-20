@@ -1,9 +1,9 @@
 // API Gateway: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console works with.
 
-import { allowsApi } from "@/features/apigateway/invoke-permission"
-import { EngineError, sdkCall } from "../client"
-import type { ApiGatewayV2, Lambda } from "../sdk"
+import { sdkCall } from "../client"
+import { lambda } from "../lambda/client"
+import type { ApiGatewayV2 } from "../sdk"
 import {
   apiDefaultStage,
   apiIntegrationPrefix,
@@ -108,12 +108,6 @@ export const apiRouteMethods = [
 /** One page of an API Gateway list operation, as it crosses in a call. */
 type ApiPageJson<Item> = { Items?: Item[]; NextToken?: string }
 
-/** The Lambda permission API Gateway needs to invoke a function. */
-const apiInvokeAction = "lambda:InvokeFunction"
-
-/** Who invokes the function: API Gateway. */
-const apiGatewayPrincipal = "apigateway.amazonaws.com"
-
 /** Every item of one API Gateway list operation: fetchPage gets the page after a token. */
 async function listApiGatewayPages<Item>(
   fetchPage: (token: string | undefined) => Promise<ApiPageJson<Item>>,
@@ -138,73 +132,7 @@ function routeTarget(integrationId: string | undefined): string | undefined {
   return integrationId ? `${apiIntegrationPrefix}${integrationId}` : undefined
 }
 
-/**
- * The execute-api ARN that covers every route of an API, for a Lambda
- * permission's SourceArn. Region and account come from the function's ARN
- * (arn:aws:lambda:<region>:<account>:function:<name>), which the API shares.
- */
-function apiSourceArn(functionArn: string, apiId: string): string {
-  const parts = functionArn.split(":")
-  const region = parts[3]
-  const account = parts[4]
-  return `arn:aws:execute-api:${region}:${account}:${apiId}/*`
-}
-
-/** Whether an error is the instance answering with this error code. */
-function isApiGatewayError(err: unknown, code: string): boolean {
-  return err instanceof EngineError && err.code === code
-}
-
-/**
- * Lets API Gateway invoke a function for one API, with a statement in the
- * function's resource policy. A statement already there for this API is kept.
- */
-async function allowApiToInvoke(instance: string, functionArn: string, apiId: string) {
-  try {
-    await sdkCall<Lambda.AddPermissionRequest, Lambda.AddPermissionResponse>(
-      instance,
-      "lambda",
-      "AddPermission",
-      {
-        FunctionName: functionArn,
-        StatementId: `apigateway-${apiId}`,
-        Action: apiInvokeAction,
-        Principal: apiGatewayPrincipal,
-        SourceArn: apiSourceArn(functionArn, apiId),
-      },
-    )
-  } catch (err) {
-    // An earlier integration of this API already added the statement.
-    if (!isApiGatewayError(err, "ResourceConflictException")) {
-      throw err
-    }
-  }
-}
-
 export const apiGateway = {
-  /**
-   * Whether a function's resource policy lets this API invoke it (Lambda's
-   * GetPolicy); a function with no policy at all doesn't.
-   */
-  invokeAllowed: async (instance: string, functionArn: string, apiId: string): Promise<boolean> => {
-    try {
-      const output = await sdkCall<Lambda.GetPolicyRequest, Lambda.GetPolicyResponse>(
-        instance,
-        "lambda",
-        "GetPolicy",
-        { FunctionName: functionArn },
-      )
-      return allowsApi(output.Policy ?? "", functionArn, apiId)
-    } catch (err) {
-      if (isApiGatewayError(err, "ResourceNotFoundException")) return false
-      throw err
-    }
-  },
-
-  /** Adds the statement that lets this API invoke the function. */
-  allowInvoke: (instance: string, functionArn: string, apiId: string) =>
-    allowApiToInvoke(instance, functionArn, apiId),
-
   /** Every API, sorted by name. */
   listApis: async (instance: string): Promise<ApiGatewayApi[]> => {
     const items = await listApiGatewayPages((token) =>
@@ -338,7 +266,7 @@ export const apiGateway = {
   createIntegration: async (instance: string, apiId: string, integration: NewApiIntegration) => {
     if (integration.type === "lambda") {
       if (integration.allowInvoke) {
-        await allowApiToInvoke(instance, integration.functionArn, apiId)
+        await lambda.allowApiInvoke(instance, integration.functionArn, apiId)
       }
       return sdkCall<ApiGatewayV2.CreateIntegrationRequest, ApiGatewayV2.CreateIntegrationResult>(
         instance,

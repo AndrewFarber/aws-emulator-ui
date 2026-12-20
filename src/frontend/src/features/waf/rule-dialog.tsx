@@ -26,8 +26,8 @@ import {
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
+import { ruleActions } from "../../api/waf/rule-order"
 import { wafErrorMessage } from "./errors"
-import { ruleActions } from "./rule-order"
 import {
   buildRule,
   newRuleForm,

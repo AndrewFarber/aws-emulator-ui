@@ -27,7 +27,7 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
-import { filterPolicyProblem, filterScopes } from "./subscription-settings"
+import { filterPolicyProblem, filterScopes } from "../../api/sns/subscription-settings"
 
 /** What each protocol's endpoint looks like, as a hint in the endpoint field. */
 const endpointHints: Record<string, string> = {

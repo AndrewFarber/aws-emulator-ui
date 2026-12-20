@@ -18,7 +18,13 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
-import { byteLength, keyProblem, maxKeyBytes, maxValueBytes, valueProblem } from "./kvs-data"
+import {
+  byteLength,
+  keyProblem,
+  maxKeyBytes,
+  maxValueBytes,
+  valueProblem,
+} from "../../api/cloudfront-functions/kvs-data"
 
 /**
  * Adds a key, or (given an existing one) changes its value. Each save reads

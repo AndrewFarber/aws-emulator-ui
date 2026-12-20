@@ -34,7 +34,7 @@ import {
 } from "@/components/ui/table"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
-import { isAwsManaged, nameMatches } from "./arns"
+import { isAwsManaged, nameMatches } from "../../api/iam/arns"
 
 /** How many matching policies the picker lists at once. */
 const pickerLimit = 25

@@ -35,7 +35,7 @@ import {
 } from "@/components/ui/table"
 import { toast } from "@/components/ui/toast"
 import { errorMessage, formatDate } from "@/lib/format"
-import { policyDocumentProblem } from "./documents"
+import { policyDocumentProblem } from "../../api/iam/policies"
 import { PolicyDocumentField, PolicyDocumentView } from "./policy-document-field"
 
 /** AWS keeps at most this many versions of a managed policy. */

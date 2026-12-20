@@ -15,7 +15,7 @@ import {
 import { FieldError } from "@/components/ui/field"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
-import { policyDocumentProblem } from "./documents"
+import { policyDocumentProblem } from "../../api/iam/policies"
 import { PolicyDocumentField, PolicyDocumentView } from "./policy-document-field"
 import { TrustPresets } from "./trust-presets"
 

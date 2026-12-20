@@ -10,7 +10,12 @@ import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
-import { changesOf, keysMissingFrom, maxKeysPerChange, parseKeys } from "./kvs-data"
+import {
+  changesOf,
+  keysMissingFrom,
+  maxKeysPerChange,
+  parseKeys,
+} from "../../api/cloudfront-functions/kvs-data"
 
 /** One key per line, as keys to delete. */
 function parseDeletes(text: string): string[] {

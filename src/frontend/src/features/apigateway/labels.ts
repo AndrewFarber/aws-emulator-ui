@@ -1,5 +1,5 @@
 import type { ApiIntegration } from "@/api/apigateway/client"
-import { functionNameOf } from "./invoke-permission"
+import { functionNameOf } from "../../api/lambda/invoke-permission"
 
 /** An integration as people read it: "Lambda my-fn", "HTTP https://…", or its type and URI. */
 export function integrationLabel(integration: ApiIntegration): string {

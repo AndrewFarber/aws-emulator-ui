@@ -3,8 +3,8 @@
 
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { nameMatches } from "../src/features/iam/arns.ts"
-import { effectiveStatements, sourceLabel, statementsOf } from "../src/features/iam/permissions.ts"
+import { nameMatches } from "../src/api/iam/arns.ts"
+import { effectiveStatements, sourceLabel, statementsOf } from "../src/api/iam/permissions.ts"
 
 const inline = { kind: "inline" as const, policy: "DefaultPolicy" }
 

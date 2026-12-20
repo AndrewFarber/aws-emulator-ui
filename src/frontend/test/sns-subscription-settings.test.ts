@@ -8,7 +8,7 @@ import {
   filterPolicyProblem,
   formattedPolicy,
   subscriptionRedrivePolicy,
-} from "../src/features/sns/subscription-settings.ts"
+} from "../src/api/sns/subscription-settings.ts"
 
 test("a filter policy is an object of lists, as SNS refuses otherwise", () => {
   assert.equal(filterPolicyProblem(""), undefined)

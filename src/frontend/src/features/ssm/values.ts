@@ -3,7 +3,7 @@
 // back out, and calls in SSM's batches. Plain functions, no React, so
 // `just test-web` tests them under plain Node.
 
-import type { ParameterTag, ParameterType, ReadParameter } from "../../api/ssm/client.ts"
+import type { ParameterType, ReadParameter } from "../../api/ssm/client.ts"
 import { runFolderEnv, shellQuote } from "../../lib/shell.ts"
 import { baseName } from "./paths.ts"
 
@@ -165,33 +165,6 @@ function envKey(relative: string): string {
 
 function envValue(value: string): string {
   return /[\s"'#\\]/.test(value) ? JSON.stringify(value) : value
-}
-
-/** GetParameters and DeleteParameters take at most this many names at once. */
-export const nameBatch = 10
-
-/** The items in batches of at most size. */
-export function batches<T>(items: T[], size: number = nameBatch): T[][] {
-  const out: T[][] = []
-  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size))
-  return out
-}
-
-/**
- * What saving edited tags calls: the keys to remove (RemoveTagsFromResource),
- * and the tags that are new or changed (AddTagsToResource, which overwrites).
- */
-export function tagChanges(
-  saved: ParameterTag[],
-  edited: ParameterTag[],
-): { add: ParameterTag[]; remove: string[] } {
-  const before = new Map(saved.map((t) => [t.key, t.value]))
-  const after = new Map(edited.map((t) => [t.key.trim(), t.value]))
-  const remove = [...before.keys()].filter((key) => !after.has(key))
-  const add = [...after.entries()]
-    .filter(([key, value]) => before.get(key) !== value)
-    .map(([key, value]) => ({ key, value }))
-  return { add, remove }
 }
 
 /** The key picker's choice for SSM's default key (alias/aws/ssm): no KeyId in the call. */

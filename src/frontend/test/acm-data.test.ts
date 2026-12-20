@@ -2,15 +2,14 @@
 
 import assert from "node:assert/strict"
 import { test } from "node:test"
-
-import type { AcmCertificate } from "../src/api/acm/client.ts"
-import type { HostedZone } from "../src/api/route53/client.ts"
 import {
   certificateMatches,
   inUseLink,
   isLeftover,
   zonesToCreate,
-} from "../src/features/acm/acm-data.ts"
+} from "../src/api/acm/acm-data.ts"
+import type { AcmCertificate } from "../src/api/acm/client.ts"
+import type { HostedZone } from "../src/api/route53/client.ts"
 
 const certificate = (domain: string, status: string): AcmCertificate => ({
   arn: `arn:aws:acm:us-east-1:000000000000:certificate/${domain}`,

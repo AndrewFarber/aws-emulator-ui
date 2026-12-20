@@ -27,9 +27,9 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { toast } from "@/components/ui/toast"
+import { switchActions, switchValue } from "../../api/waf/rule-order"
 import { wafErrorMessage } from "./errors"
 import { RuleDialog } from "./rule-dialog"
-import { switchActions, switchValue } from "./rule-order"
 import { describeStatement } from "./rules"
 
 /** A web ACL's rules in the order they run, with add, edit and delete. */

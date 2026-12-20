@@ -1,8 +1,8 @@
 // IAM: its outputs, as they cross in a call, in the shapes its console works
 // with. Plain functions, no React, so `just test-web` tests them under plain Node.
 
-import { isAwsManaged } from "../../features/iam/arns.ts"
 import type { IAM, Jsonified } from "../sdk"
+import { isAwsManaged } from "./arns.ts"
 import type {
   AccessKey,
   AttachedPolicy,

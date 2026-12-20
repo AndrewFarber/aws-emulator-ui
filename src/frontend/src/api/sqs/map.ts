@@ -1,7 +1,8 @@
 // SQS: its outputs, as they cross in a call, in the shapes its console works
 // with. Plain functions, no React, so `just test-web` tests them under plain Node.
 
-import type { Jsonified, Lambda, SNS, SQS } from "../sdk"
+import type { Jsonified, Lambda, SQS } from "../sdk"
+import type { Subscription } from "../sns/client"
 import type {
   DeadLetter,
   Message,
@@ -203,13 +204,10 @@ export function queueTrigger(m: Jsonified<Lambda.EventSourceMappingConfiguration
 
 /** The SNS subscriptions that deliver to a queue: protocol sqs, endpoint the queue's ARN. */
 export function queueSubscriptions(
-  subscriptions: Jsonified<SNS.Subscription>[],
+  subscriptions: Subscription[],
   queueArn: string,
 ): QueueSubscription[] {
   return subscriptions
-    .filter((s) => s.Protocol === "sqs" && s.Endpoint === queueArn)
-    .map((s) => ({
-      arn: s.SubscriptionArn ?? "",
-      topicName: queueNameFromArn(s.TopicArn ?? ""),
-    }))
+    .filter((s) => s.protocol === "sqs" && s.endpoint === queueArn)
+    .map((s) => ({ arn: s.arn, topicName: queueNameFromArn(s.topicArn) }))
 }

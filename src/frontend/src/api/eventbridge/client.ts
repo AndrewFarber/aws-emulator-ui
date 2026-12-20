@@ -1,9 +1,11 @@
 // EventBridge: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console works with.
 
-import type { TargetSettings } from "@/features/eventbridge/events"
-import { type PolicyDocument, sdkCall } from "../client"
-import type { EventBridge, SNS, SQS } from "../sdk"
+import { sdkCall } from "../client"
+import type { PolicyStatement } from "../iam/policies"
+import type { EventBridge } from "../sdk"
+import { sns } from "../sns/client"
+import { sqs } from "../sqs/client"
 import { toArchive, toEventBus, toPutEventsResult, toRule, toRuleTarget } from "./map"
 
 export { targetId } from "./map"
@@ -25,6 +27,17 @@ export type Rule = {
 }
 
 /** One of a rule's targets (EventBridge's term): where matching events go, and how. */
+/** A target's settings as ListTargetsByRule returns them, in the console's shape. */
+export type TargetSettings = {
+  input?: string
+  inputPath?: string
+  inputTransformer?: { paths?: Record<string, string>; template: string }
+  maxAttempts?: number
+  maxAgeSeconds?: number
+  deadLetterArn?: string
+  messageGroupId?: string
+}
+
 export type RuleTarget = { id: string; arn: string; settings?: TargetSettings }
 
 /** An archive of a bus's events, and how many it holds. */
@@ -39,6 +52,18 @@ export type Replay = { name: string; state: string; reason?: string; endedAt?: s
 
 /** One event's outcome in PutEvents: its ID, or why it wasn't accepted. */
 export type PutEventsEntry = { eventId?: string; errorCode?: string; errorMessage?: string }
+
+/** The statement a queue's or topic's policy needs to let a rule send to it; its Sid names the rule. */
+function ruleTargetStatement(ruleArn: string, action: string, resource: string): PolicyStatement {
+  return {
+    Sid: `rule-target-${ruleArn}`,
+    Effect: "Allow",
+    Principal: { Service: "events.amazonaws.com" },
+    Action: action,
+    Resource: resource,
+    Condition: { ArnEquals: { "aws:SourceArn": ruleArn } },
+  }
+}
 
 export const eventBridge = {
   listEventBuses: async (instance: string): Promise<EventBus[]> => {
@@ -280,31 +305,9 @@ export const eventBridge = {
     ruleArn: string,
     queue: { url: string; arn: string },
   ) => {
-    const output = await sdkCall<SQS.GetQueueAttributesRequest, SQS.GetQueueAttributesResult>(
-      instance,
-      "sqs",
-      "GetQueueAttributes",
-      { QueueUrl: queue.url, AttributeNames: ["Policy"] },
-    )
-    const current = output.Attributes?.Policy
-    const policy: PolicyDocument = current ? JSON.parse(current) : { Version: "2012-10-17" }
-    const statements = [policy.Statement ?? []].flat()
-    const sid = `rule-target-${ruleArn}`
-    if (statements.some((s) => s.Sid === sid)) {
-      return
-    }
-    statements.push({
-      Sid: sid,
-      Effect: "Allow",
-      Principal: { Service: "events.amazonaws.com" },
-      Action: "sqs:SendMessage",
-      Resource: queue.arn,
-      Condition: { ArnEquals: { "aws:SourceArn": ruleArn } },
-    })
-    await sdkCall<SQS.SetQueueAttributesRequest, object>(instance, "sqs", "SetQueueAttributes", {
-      QueueUrl: queue.url,
-      Attributes: { Policy: JSON.stringify({ ...policy, Statement: statements }) },
-    })
+    await sqs.addPolicyStatements(instance, queue.url, [
+      ruleTargetStatement(ruleArn, "sqs:SendMessage", queue.arn),
+    ])
   },
 
   /**
@@ -314,32 +317,9 @@ export const eventBridge = {
    * queue's statement.
    */
   allowRuleToPublishToTopic: async (instance: string, ruleArn: string, topicArn: string) => {
-    const output = await sdkCall<SNS.GetTopicAttributesInput, SNS.GetTopicAttributesResponse>(
-      instance,
-      "sns",
-      "GetTopicAttributes",
-      { TopicArn: topicArn },
-    )
-    const current = output.Attributes?.Policy
-    const policy: PolicyDocument = current ? JSON.parse(current) : { Version: "2012-10-17" }
-    const statements = [policy.Statement ?? []].flat()
-    const sid = `rule-target-${ruleArn}`
-    if (statements.some((s) => s.Sid === sid)) {
-      return
-    }
-    statements.push({
-      Sid: sid,
-      Effect: "Allow",
-      Principal: { Service: "events.amazonaws.com" },
-      Action: "sns:Publish",
-      Resource: topicArn,
-      Condition: { ArnEquals: { "aws:SourceArn": ruleArn } },
-    })
-    await sdkCall<SNS.SetTopicAttributesInput, object>(instance, "sns", "SetTopicAttributes", {
-      TopicArn: topicArn,
-      AttributeName: "Policy",
-      AttributeValue: JSON.stringify({ ...policy, Statement: statements }),
-    })
+    await sns.addPolicyStatements(instance, topicArn, [
+      ruleTargetStatement(ruleArn, "sns:Publish", topicArn),
+    ])
   },
 
   /**

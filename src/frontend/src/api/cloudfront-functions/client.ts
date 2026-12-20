@@ -1,7 +1,7 @@
 // CloudFront Functions and KeyValueStore: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console works with.
 
-import { changesOf } from "@/features/cloudfront-functions/kvs-data"
+import { changesOf } from "@/api/cloudfront-functions/kvs-data"
 import { base64ToText, hasCode, sdkCall, textToBase64 } from "../client"
 import type { CloudFront, CloudFrontKeyValueStore } from "../sdk"
 import {

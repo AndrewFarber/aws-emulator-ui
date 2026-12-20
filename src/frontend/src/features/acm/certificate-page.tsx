@@ -30,7 +30,7 @@ import {
 } from "@/components/ui/table"
 import { toast } from "@/components/ui/toast"
 import { errorMessage, formatDate } from "@/lib/format"
-import { inUseLink, zonesToCreate } from "./acm-data"
+import { inUseLink, zonesToCreate } from "../../api/acm/acm-data"
 import { CertificateTags } from "./certificate-tags"
 import { ExportCertificateDialog } from "./export-dialog"
 import { ImportCertificateDialog } from "./import-certificate-dialog"

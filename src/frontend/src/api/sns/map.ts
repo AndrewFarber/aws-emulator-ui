@@ -1,7 +1,7 @@
 // SNS: its outputs, as they cross in a call, in the shapes its console works
 // with. Plain functions, no React, so `just test-web` tests them under plain Node.
 
-import type { PolicyDocument } from "../client"
+import type { PolicyStatement } from "../iam/policies"
 import type { Jsonified, SNS } from "../sdk"
 import type { Subscription, SubscriptionSettings, Topic, TopicDetails } from "./client"
 
@@ -63,29 +63,14 @@ export function subscription(s: Jsonified<SNS.Subscription>): Subscription {
   }
 }
 
-/**
- * A queue's policy (its Policy attribute, if it has one) with a statement that
- * lets a topic send to the queue, as JSON text; undefined when the policy has
- * that statement already. The statement's Sid names the topic.
- */
-export function queuePolicyAllowingTopic(
-  current: string | undefined,
-  topicArn: string,
-  queueArn: string,
-): string | undefined {
-  const policy: PolicyDocument = current ? JSON.parse(current) : { Version: "2012-10-17" }
-  const statements = [policy.Statement ?? []].flat()
-  const sid = `topic-subscription-${topicArn}`
-  if (statements.some((s) => s.Sid === sid)) {
-    return undefined
-  }
-  statements.push({
-    Sid: sid,
+/** The statement a queue's policy needs to let a topic send to it; its Sid names the topic. */
+export function topicSendStatement(topicArn: string, queueArn: string): PolicyStatement {
+  return {
+    Sid: `topic-subscription-${topicArn}`,
     Effect: "Allow",
     Principal: { Service: "sns.amazonaws.com" },
     Action: "sqs:SendMessage",
     Resource: queueArn,
     Condition: { ArnLike: { "aws:SourceArn": topicArn } },
-  })
-  return JSON.stringify({ ...policy, Statement: statements })
+  }
 }

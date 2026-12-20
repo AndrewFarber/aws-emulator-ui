@@ -1,7 +1,7 @@
 // API Gateway's REST APIs: TanStack Query hooks for its console, and their query keys.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { apiGateway } from "../apigateway/client"
+import { lambda } from "../lambda/client"
 import { useChange } from "../queries"
 import { type MethodCall, restApis } from "./client"
 
@@ -54,14 +54,14 @@ export function useTestMethod(instance: string, id: string) {
 export function useInvokeAllowed(instance: string, id: string, functionArn: string | undefined) {
   return useQuery({
     queryKey: [...restKeys.api(instance, id), "invoke-allowed", functionArn] as const,
-    queryFn: () => apiGateway.invokeAllowed(instance, functionArn ?? "", id),
+    queryFn: () => lambda.apiInvokeAllowed(instance, functionArn ?? "", id),
     enabled: functionArn !== undefined,
   })
 }
 
 export function useAllowInvoke(instance: string, id: string) {
   return useChange(
-    (functionArn: string) => apiGateway.allowInvoke(instance, functionArn, id),
+    (functionArn: string) => lambda.allowApiInvoke(instance, functionArn, id),
     restKeys.api(instance, id),
   )
 }

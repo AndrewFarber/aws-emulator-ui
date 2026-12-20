@@ -1,9 +1,9 @@
 // CloudTrail: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console works with.
 
-import { hasCode, invoke, type PolicyDocument, type PolicyStatement, sdkCall } from "../client"
+import { hasCode, invoke, sdkCall } from "../client"
 import { type S3Object, s3 } from "../s3/client"
-import type { CloudTrail, Jsonified, S3 } from "../sdk"
+import type { CloudTrail, Jsonified } from "../sdk"
 import { lookupTimes } from "./events"
 import { base64ToBytes, groupDays, type LogFileDay, logFileRecords, logFileText } from "./log-files"
 import {
@@ -253,27 +253,10 @@ export const cloudTrail = {
   /**
    * Adds the statements CloudTrail needs to a bucket's policy: checking the
    * bucket's ACL, and writing log files under [prefix/]AWSLogs/. Each is added
-   * only once, by its action and resource; the policy's other statements are kept.
+   * only once; the policy's other statements are kept (s3.addBucketPolicyStatements).
    */
-  allowTrailDelivery: async (instance: string, bucket: string, keyPrefix: string) => {
-    let current: string | undefined
-    try {
-      const output = await sdkCall<S3.GetBucketPolicyRequest, S3.GetBucketPolicyOutput>(
-        instance,
-        "s3",
-        "GetBucketPolicy",
-        { Bucket: bucket },
-      )
-      current = output.Policy
-    } catch (err) {
-      if (!hasCode(err, "NoSuchBucketPolicy")) {
-        throw err
-      }
-    }
-    const policy: PolicyDocument = current ? JSON.parse(current) : { Version: "2012-10-17" }
-    const statements = [policy.Statement ?? []].flat()
-    const logFiles = `arn:aws:s3:::${bucket}/${trailLogsFolder(keyPrefix)}*`
-    const wanted: PolicyStatement[] = [
+  allowTrailDelivery: (instance: string, bucket: string, keyPrefix: string) =>
+    s3.addBucketPolicyStatements(instance, bucket, [
       {
         Effect: "Allow",
         Principal: { Service: "cloudtrail.amazonaws.com" },
@@ -284,21 +267,10 @@ export const cloudTrail = {
         Effect: "Allow",
         Principal: { Service: "cloudtrail.amazonaws.com" },
         Action: "s3:PutObject",
-        Resource: logFiles,
+        Resource: `arn:aws:s3:::${bucket}/${trailLogsFolder(keyPrefix)}*`,
         Condition: { StringEquals: { "s3:x-amz-acl": "bucket-owner-full-control" } },
       },
-    ]
-    const missing = wanted.filter(
-      (w) => !statements.some((s) => s.Action === w.Action && s.Resource === w.Resource),
-    )
-    if (missing.length === 0) {
-      return
-    }
-    await sdkCall<S3.PutBucketPolicyRequest, object>(instance, "s3", "PutBucketPolicy", {
-      Bucket: bucket,
-      Policy: JSON.stringify({ ...policy, Statement: [...statements, ...missing] }),
-    })
-  },
+    ]),
 
   /** Creates a trail, first letting it write to its bucket when allowDelivery is set. */
   createTrail: async (instance: string, trail: NewTrail) => {

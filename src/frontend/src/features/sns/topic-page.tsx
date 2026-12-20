@@ -57,10 +57,10 @@ import {
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
+import { formattedPolicy } from "../../api/sns/subscription-settings"
 import { PublishDialog } from "./publish-dialog"
 import { SubscribeDialog } from "./subscribe-dialog"
 import { EditSubscriptionDialog } from "./subscription-dialog"
-import { formattedPolicy } from "./subscription-settings"
 
 /** One topic: its settings, its subscriptions, subscribing and publishing, its tags. */
 export function TopicPage() {

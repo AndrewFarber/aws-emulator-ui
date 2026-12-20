@@ -1,8 +1,9 @@
 // CloudFront: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console works with.
 
-import { hasCode, type PolicyDocument, type PolicyStatement, sdkCall } from "../client"
-import type { CloudFront, Jsonified, S3 } from "../sdk"
+import { sdkCall } from "../client"
+import { s3 } from "../s3/client"
+import type { CloudFront, Jsonified } from "../sdk"
 import {
   distributionItems,
   toDistributionCachePolicy,
@@ -217,14 +218,7 @@ async function managedCachePolicyId(instance: string, name: string): Promise<str
 
 /** A bucket's regional domain name, which a distribution fetches its objects from. */
 async function bucketOriginDomain(instance: string, bucket: string): Promise<string> {
-  const output = await sdkCall<S3.GetBucketLocationRequest, S3.GetBucketLocationOutput>(
-    instance,
-    "s3",
-    "GetBucketLocation",
-    { Bucket: bucket },
-  )
-  // A bucket in us-east-1 has no location constraint.
-  const region = output.LocationConstraint || "us-east-1"
+  const region = await s3.bucketRegion(instance, bucket)
   return `${bucket}.s3.${region}.amazonaws.com`
 }
 
@@ -391,39 +385,16 @@ export const cloudFront = {
    * cloudfront.amazonaws.com may call s3:GetObject when AWS:SourceArn is the
    * distribution. Added only once; the policy's other statements are kept.
    */
-  allowDistributionRead: async (instance: string, bucket: string, distributionArn: string) => {
-    let current: string | undefined
-    try {
-      const output = await sdkCall<S3.GetBucketPolicyRequest, S3.GetBucketPolicyOutput>(
-        instance,
-        "s3",
-        "GetBucketPolicy",
-        { Bucket: bucket },
-      )
-      current = output.Policy
-    } catch (err) {
-      if (!hasCode(err, "NoSuchBucketPolicy")) {
-        throw err
-      }
-    }
-    const policy: PolicyDocument = current ? JSON.parse(current) : { Version: "2012-10-17" }
-    const statements = [policy.Statement ?? []].flat()
-    const wanted: PolicyStatement = {
-      Effect: "Allow",
-      Principal: { Service: "cloudfront.amazonaws.com" },
-      Action: "s3:GetObject",
-      Resource: `arn:aws:s3:::${bucket}/*`,
-      Condition: { StringEquals: { "AWS:SourceArn": distributionArn } },
-    }
-    const present = statements.some((s) => JSON.stringify(s) === JSON.stringify(wanted))
-    if (present) {
-      return
-    }
-    await sdkCall<S3.PutBucketPolicyRequest, object>(instance, "s3", "PutBucketPolicy", {
-      Bucket: bucket,
-      Policy: JSON.stringify({ ...policy, Statement: [...statements, wanted] }),
-    })
-  },
+  allowDistributionRead: (instance: string, bucket: string, distributionArn: string) =>
+    s3.addBucketPolicyStatements(instance, bucket, [
+      {
+        Effect: "Allow",
+        Principal: { Service: "cloudfront.amazonaws.com" },
+        Action: "s3:GetObject",
+        Resource: `arn:aws:s3:::${bucket}/*`,
+        Condition: { StringEquals: { "AWS:SourceArn": distributionArn } },
+      },
+    ]),
 
   /** Enables or disables a distribution; a disabled one serves nothing. */
   setEnabled: (instance: string, id: string, enabled: boolean) =>

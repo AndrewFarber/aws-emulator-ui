@@ -21,7 +21,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { formatDate } from "@/lib/format"
-import { nameMatches } from "./arns"
+import { nameMatches } from "../../api/iam/arns"
 import { CreatePolicyDialog } from "./create-policy-dialog"
 import { cleanups, DeleteWithCleanupButton } from "./delete-with-cleanup-button"
 

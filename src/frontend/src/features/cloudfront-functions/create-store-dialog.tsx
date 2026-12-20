@@ -18,7 +18,7 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
-import { parseKeys } from "./kvs-data"
+import { parseKeys } from "../../api/cloudfront-functions/kvs-data"
 
 /** A store name CloudFront accepts: 1 to 64 letters, numbers, hyphens and underscores. */
 const namePattern = /^[a-zA-Z0-9_-]{1,64}$/

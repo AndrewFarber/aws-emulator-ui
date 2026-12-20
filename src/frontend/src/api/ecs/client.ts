@@ -1,7 +1,8 @@
 // ECS: its calls through the engine, with the AWS SDK's own types.
 
 import { sdkCall } from "../client"
-import type { EC2, ECS, Jsonified } from "../sdk"
+import type { ECS, Jsonified } from "../sdk"
+import { vpc } from "../vpc/client"
 import {
   type Cluster,
   cluster,
@@ -264,17 +265,8 @@ export const ecs = {
 
   /** The instance's subnets, for running awsvpc tasks. */
   async subnets(instance: string): Promise<Subnet[]> {
-    const out = await sdkCall<EC2.DescribeSubnetsRequest, EC2.DescribeSubnetsResult>(
-      instance,
-      "ec2",
-      "DescribeSubnets",
-      {},
-    )
-    return (out.Subnets ?? []).map((s) => ({
-      id: s.SubnetId ?? "",
-      cidr: s.CidrBlock ?? "",
-      zone: s.AvailabilityZone ?? "",
-    }))
+    const subnets = await vpc.listSubnets(instance)
+    return subnets.map((s) => ({ id: s.id, cidr: s.cidr, zone: s.availabilityZone }))
   },
 }
 

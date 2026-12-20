@@ -27,7 +27,11 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
-import { filterPolicyProblem, filterScopes, formattedPolicy } from "./subscription-settings"
+import {
+  filterPolicyProblem,
+  filterScopes,
+  formattedPolicy,
+} from "../../api/sns/subscription-settings"
 
 /** Changes a subscription's filter policy, raw delivery and dead-letter queue. */
 export function EditSubscriptionDialog({

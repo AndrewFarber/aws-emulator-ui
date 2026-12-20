@@ -314,13 +314,14 @@ export const vpc = {
   },
 
   /** A VPC's subnets, sorted by CIDR block. */
-  listSubnets: async (instance: string, vpcId: string): Promise<VpcSubnet[]> => {
+  /** A VPC's subnets, or with no VPC every subnet of the instance, by CIDR block. */
+  listSubnets: async (instance: string, vpcId?: string): Promise<VpcSubnet[]> => {
     const items = await describeAll(async (next) => {
       const page = await sdkCall<EC2.DescribeSubnetsRequest, EC2.DescribeSubnetsResult>(
         instance,
         ec2Service,
         "DescribeSubnets",
-        { Filters: [ec2Filter("vpc-id", vpcId)], ...next },
+        { ...(vpcId ? { Filters: [ec2Filter("vpc-id", vpcId)] } : {}), ...next },
       )
       return { items: page.Subnets, nextToken: page.NextToken }
     })

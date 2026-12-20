@@ -29,7 +29,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
 import { errorMessage } from "@/lib/format"
 import { parseHeaders } from "@/lib/headers"
-import { functionArnOf, functionNameOf } from "../apigateway/invoke-permission"
+import { functionArnOf, functionNameOf } from "../../api/lambda/invoke-permission"
 
 /**
  * An API's resources as a tree, each method a button; the chosen method's

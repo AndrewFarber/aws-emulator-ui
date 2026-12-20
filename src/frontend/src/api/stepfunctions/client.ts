@@ -2,7 +2,9 @@
 
 import type { Pair } from "@/components/pairs"
 import { sdkCall } from "../client"
-import type { IAM, Jsonified, SFN } from "../sdk"
+import type { ServiceRole } from "../iam/client"
+import { anyActionPolicy } from "../iam/policies"
+import type { Jsonified, SFN } from "../sdk"
 import type { HistoryEvent } from "./history"
 import {
   type Execution,
@@ -28,6 +30,14 @@ const executionsLimit = 5_000
 
 /** The role the console creates for state machines, when asked. */
 export const executionRoleName = "slipwork-step-functions"
+
+/** The console's execution role: Step Functions may assume it, and call any service here. */
+export const executionRole: ServiceRole = {
+  name: executionRoleName,
+  service: statesPrincipal,
+  description: "Lets Step Functions call any service on this instance (made by Slipwork)",
+  permissions: { inlinePolicy: "call-any-service", document: anyActionPolicy },
+}
 
 /** One Step Functions call, its input and output typed by the SDK. */
 function sfn<Input, Output>(instance: string, operation: string, input: Jsonified<Input>) {
@@ -233,42 +243,5 @@ export const stepFunctions = {
         tags: set,
       })
     }
-  },
-
-  /**
-   * Creates the console's execution role: one Step Functions may assume, with
-   * an inline policy allowing every action on this instance. Returns its ARN.
-   */
-  async createExecutionRole(instance: string): Promise<string> {
-    const out = await sdkCall<IAM.CreateRoleRequest, IAM.CreateRoleResponse>(
-      instance,
-      "iam",
-      "CreateRole",
-      {
-        RoleName: executionRoleName,
-        AssumeRolePolicyDocument: JSON.stringify({
-          Version: "2012-10-17",
-          Statement: [
-            {
-              Effect: "Allow",
-              Principal: { Service: statesPrincipal },
-              Action: "sts:AssumeRole",
-            },
-          ],
-        }),
-        Description: "Lets Step Functions call any service on this instance (made by Slipwork)",
-      },
-    )
-    const roleArn = out.Role?.Arn
-    if (!roleArn) throw new Error(`IAM returned no ARN for the new role ${executionRoleName}`)
-    await sdkCall<IAM.PutRolePolicyRequest, object>(instance, "iam", "PutRolePolicy", {
-      RoleName: executionRoleName,
-      PolicyName: "call-any-service",
-      PolicyDocument: JSON.stringify({
-        Version: "2012-10-17",
-        Statement: [{ Effect: "Allow", Action: "*", Resource: "*" }],
-      }),
-    })
-    return roleArn
   },
 }

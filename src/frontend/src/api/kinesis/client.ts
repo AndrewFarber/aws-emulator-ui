@@ -2,7 +2,8 @@
 
 import type { Pair } from "@/components/pairs"
 import { sdkCall } from "../client"
-import type { Jsonified, Kinesis, Lambda } from "../sdk"
+import { lambda } from "../lambda/client"
+import type { Jsonified, Kinesis } from "../sdk"
 import {
   type Consumer,
   consumer,
@@ -230,20 +231,7 @@ export const kinesis = {
 
   /** The Lambda functions reading the stream: event source mappings on its ARN, all pages. */
   async triggers(instance: string, arn: string): Promise<StreamTrigger[]> {
-    const triggers: StreamTrigger[] = []
-    let marker: string | undefined
-    do {
-      const out = await sdkCall<
-        Lambda.ListEventSourceMappingsRequest,
-        Lambda.ListEventSourceMappingsResponse
-      >(instance, "lambda", "ListEventSourceMappings", {
-        EventSourceArn: arn,
-        ...(marker ? { Marker: marker } : {}),
-      })
-      triggers.push(...(out.EventSourceMappings ?? []).map(streamTrigger))
-      marker = out.NextMarker ?? undefined
-    } while (marker)
-    return triggers
+    return (await lambda.mappings(instance, { EventSourceArn: arn })).map(streamTrigger)
   },
 
   async tags(instance: string, name: string): Promise<Pair[]> {

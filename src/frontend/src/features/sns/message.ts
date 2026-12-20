@@ -2,15 +2,8 @@
 // checks them, and a message per protocol. Plain functions, no React, so
 // `just test-web` tests them under plain Node.
 
+import type { AttributeRow } from "../../api/sns/attributes.ts"
 import type { PublishedAttribute } from "./filter-policy.ts"
-
-/** The data types a message attribute may have. */
-export const attributeTypes = ["String", "Number", "String.Array", "Binary"] as const
-
-export type AttributeType = (typeof attributeTypes)[number]
-
-/** One message attribute, as a row of the form. */
-export type AttributeRow = { name: string; type: AttributeType; value: string }
 
 /** Why an attribute can't be sent, or undefined when it can. */
 export function attributeProblem(row: AttributeRow): string | undefined {

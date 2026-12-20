@@ -3,9 +3,9 @@
 // validation still needs. Plain functions, no React, so `just test-web` tests
 // them under plain Node.
 
-import type { AcmCertificate, AcmValidationRecord } from "../../api/acm/client.ts"
-import { acmZoneForRecord } from "../../api/acm/map.ts"
-import type { HostedZone } from "../../api/route53/client.ts"
+import type { HostedZone } from "../route53/client.ts"
+import type { AcmCertificate, AcmValidationRecord } from "./client.ts"
+import { acmZoneForRecord } from "./map.ts"
 
 /** Whether a certificate matches the filter text (a name) and the status chosen ("" for any). */
 export function certificateMatches(

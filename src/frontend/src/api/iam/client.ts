@@ -1,7 +1,7 @@
 // IAM: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console works with.
 
-import type { SourcedPolicy } from "@/features/iam/permissions"
+import type { SourcedPolicy } from "@/api/iam/permissions"
 import { sdkCall } from "../client"
 import type { IAM, Jsonified } from "../sdk"
 import {
@@ -16,6 +16,7 @@ import {
   toPolicyVersion,
   toSimulationResult,
 } from "./map"
+import { serviceTrustPolicy } from "./policies"
 
 /** A user, as the list and its page show it. */
 export type IamUser = {
@@ -167,7 +168,43 @@ function getUserOutput(output: Jsonified<IAM.GetUserResponse>): Jsonified<IAM.Us
   return output.User
 }
 
+/** A role for an AWS service, as the consoles make one for Lambda, Step Functions and Scheduler. */
+export type ServiceRole = {
+  name: string
+  /** The service principal that may assume it: "lambda.amazonaws.com". */
+  service: string
+  description: string
+  /** What it may do: an AWS managed policy to attach, or an inline policy to put. */
+  permissions: { managedPolicyArn: string } | { inlinePolicy: string; document: string }
+}
+
 export const iam = {
+  /**
+   * Creates a role an AWS service may assume (its trust policy names the
+   * service), with its permissions attached or put; resolves to its ARN.
+   */
+  createServiceRole: async (instance: string, role: ServiceRole): Promise<string> => {
+    const output = await iam.createRole(instance, {
+      name: role.name,
+      description: role.description,
+      trustPolicy: serviceTrustPolicy(role.service),
+    })
+    const arn = output.Role?.Arn
+    if (!arn) throw new Error(`IAM returned no ARN for the new role ${role.name}`)
+    const principal: IamPrincipal = { type: "role", name: role.name }
+    if ("managedPolicyArn" in role.permissions) {
+      await iam.attachPolicy(instance, principal, role.permissions.managedPolicyArn)
+    } else {
+      await iam.putInlinePolicy(
+        instance,
+        principal,
+        role.permissions.inlinePolicy,
+        role.permissions.document,
+      )
+    }
+    return arn
+  },
+
   /** The account the instance runs as, from the calling user's ARN. */
   accountId: async (instance: string): Promise<string> => {
     const output = await sdkCall<IAM.GetUserRequest, IAM.GetUserResponse>(

@@ -1,6 +1,7 @@
 // Lambda: TanStack Query hooks for its console, and their query keys.
 
 import { useMutation, useQuery } from "@tanstack/react-query"
+import { iam } from "../iam/client"
 import { iamKeys } from "../iam/queries"
 import { useChange } from "../queries"
 import {
@@ -9,8 +10,11 @@ import {
   type LambdaNewFunction,
   type LambdaSqsMappingRequest,
   lambda,
+  lambdaBasicRole,
   lambdaIsSettling,
+  lambdaSqsExecutionPolicy,
 } from "./client"
+import { lambdaRoleName } from "./map"
 
 const lambdaKeys = {
   all: (instance: string) => ["lambda", instance] as const,
@@ -157,13 +161,18 @@ export function useDeleteMapping(instance: string) {
 
 /** Creates the basic Lambda execution role; IAM's views are refreshed too. */
 export function useCreateLambdaBasicRole(instance: string) {
-  return useChange(() => lambda.createBasicRole(instance), iamKeys.all(instance))
+  return useChange(() => iam.createServiceRole(instance, lambdaBasicRole), iamKeys.all(instance))
 }
 
 /** Lets a function's role read SQS queues; IAM's views are refreshed too. */
 export function useGrantLambdaSqsAccess(instance: string) {
   return useChange(
-    (roleArn: string) => lambda.grantSqsAccess(instance, roleArn),
+    (roleArn: string) =>
+      iam.attachPolicy(
+        instance,
+        { type: "role", name: lambdaRoleName(roleArn) },
+        lambdaSqsExecutionPolicy,
+      ),
     iamKeys.all(instance),
   )
 }

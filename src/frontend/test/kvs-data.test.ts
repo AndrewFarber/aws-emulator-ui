@@ -13,7 +13,7 @@ import {
   matchesFilter,
   parseKeys,
   valueProblem,
-} from "../src/features/cloudfront-functions/kvs-data.ts"
+} from "../src/api/cloudfront-functions/kvs-data.ts"
 
 describe("AWS's quotas", () => {
   test("keys up to 512 bytes, values up to 1024, counted in UTF-8", () => {

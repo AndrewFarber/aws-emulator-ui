@@ -131,7 +131,10 @@ files before writing new ones, so names, structure and comments match. In order:
    (Nix reads the new lockfile as is). Add the namespace to `src/engine/src/sdk.ts`, sorted.
 2. **Calls.** `src/frontend/src/api/<folder>/client.ts`: each call through
    `sdkCall<Svc.XInput, Svc.XOutput>` with `Jsonified` inputs, mapping outputs to the console's
-   own types (as `api/acm/client.ts` does). Member names as the model has them.
+   own types (as `api/acm/client.ts` does). Member names as the model has them. A client calls
+   its own service only: what it needs of another (a queue's policy, a role, a function's
+   mappings) goes through that service's client, added there if missing, and pure helpers it
+   uses live under `api/`, never `features/`.
    `queries.ts` beside it: a key factory (`<folder>Keys`, with `all: ["<folder>", instance]`),
    one hook per read, mutations through `useChange(fn, …keys)` (`api/queries.ts`) naming what
    they make stale, polling only while a state is transitional. Another service's queries are

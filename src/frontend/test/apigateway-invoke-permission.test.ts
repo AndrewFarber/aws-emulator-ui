@@ -3,11 +3,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import {
-  allowsApi,
-  functionArnOf,
-  functionNameOf,
-} from "../src/features/apigateway/invoke-permission.ts"
+import { allowsApi, functionArnOf, functionNameOf } from "../src/api/lambda/invoke-permission.ts"
 
 const fn = "arn:aws:lambda:us-east-1:000000000000:function:echo"
 
