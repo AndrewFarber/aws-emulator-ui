@@ -42,6 +42,9 @@ import { RolesPage } from "@/features/iam/roles-page"
 import { UserPage } from "@/features/iam/user-page"
 import { UsersPage } from "@/features/iam/users-page"
 import { InstancesPage } from "@/features/instances/instances-page"
+import { StreamPage } from "@/features/kinesis/stream-page"
+import { streamSearch } from "@/features/kinesis/stream-tabs"
+import { StreamsPage } from "@/features/kinesis/streams-page"
 import { CryptoPage } from "@/features/kms/crypto-page"
 import { KeyPage } from "@/features/kms/key-page"
 import { KeysPage } from "@/features/kms/keys-page"
@@ -605,6 +608,20 @@ const executionRoute = createRoute({
   component: ExecutionPage,
 })
 
+const streamsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/kinesis/streams",
+  component: StreamsPage,
+})
+
+/** A stream's page: its tab (?tab=shards), the data viewer when unset. */
+const streamRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/kinesis/streams/$stream",
+  validateSearch: streamSearch,
+  component: StreamPage,
+})
+
 const vpcsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/vpc/vpcs",
@@ -747,6 +764,8 @@ const routeTree = rootRoute.addChildren([
   stateMachinesRoute,
   stateMachineRoute,
   executionRoute,
+  streamsRoute,
+  streamRoute,
   vpcsRoute,
   vpcRoute,
   securityGroupsRoute,

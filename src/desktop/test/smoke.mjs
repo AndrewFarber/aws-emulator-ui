@@ -125,6 +125,7 @@ assert.equal(scheme.colorScheme, scheme.dark ? "dark" : "light")
 // The services the steps below use: each custom console's service, with its
 // label and pages in the left panel and its category.
 const usedServices = [
+  { id: "kinesis", label: "Kinesis", category: "Analytics", pages: ["Data streams"] },
   { id: "s3", label: "S3", category: "Storage", pages: ["Buckets"] },
   { id: "sqs", label: "SQS", category: "Application Integration", pages: ["Queues"] },
   {
@@ -256,6 +257,7 @@ const usedServices = [
 ]
 // Their categories, in the protocol's order.
 const usedCategories = [
+  "Analytics",
   "Application Integration",
   "Business Applications",
   "Compute",
@@ -1894,6 +1896,57 @@ await window.getByRole("list", { name: "States" }).getByText("Approve", { exact:
 await window.getByRole("tab", { name: "Executions" }).click()
 await window.getByRole("table", { name: "Executions" }).getByText("smoke-run").waitFor()
 await shot("35-sfn-executions")
+
+console.log(
+  "Kinesis: a stream of 2 shards; records put and followed live from both; a reshard read through",
+)
+await mainNav.getByRole("button", { name: "Kinesis", exact: true }).click()
+await window.getByRole("heading", { name: "Data streams", exact: true }).waitFor()
+await window.getByRole("button", { name: "Create stream" }).click()
+const streamDialog = window.getByRole("dialog")
+await streamDialog.getByLabel("Stream name").fill("smoke-stream")
+await streamDialog.getByRole("switch", { name: "On demand" }).click()
+await streamDialog.getByLabel("Shards").fill("2")
+await streamDialog.getByRole("button", { name: "Create", exact: true }).click()
+await window.getByRole("heading", { name: "smoke-stream", exact: true }).waitFor()
+await window.getByText(/^No records/).waitFor()
+await window.getByRole("button", { name: "Follow", exact: true }).click()
+await window.getByRole("button", { name: "Put records" }).click()
+const recordsDialog = window.getByRole("dialog")
+await recordsDialog.getByLabel("Data").fill('{"event": "click"}')
+await recordsDialog.getByLabel("Times").fill("3")
+await recordsDialog.getByRole("switch", { name: "One key per record" }).click()
+await recordsDialog.getByRole("button", { name: "Put", exact: true }).click()
+await window
+  .getByRole("region", { name: "Notifications" })
+  .getByText(/^Put 3 records in (1 shard|\d shards)$/)
+  .waitFor()
+// Following reads every shard again every 2 s, so the records arrive on their own.
+await window.getByText("3 records from 2 shards, following.").waitFor()
+const streamRecords = window.getByRole("table", { name: "Records" })
+await streamRecords
+  .getByRole("button", { name: /^Open record / })
+  .first()
+  .click()
+await window
+  .getByRole("region", { name: /^Record / })
+  .getByText("JSON", { exact: true })
+  .waitFor()
+await shot("36-kinesis")
+await window.getByRole("button", { name: "Pause", exact: true }).click()
+await window.getByRole("tab", { name: "Shards" }).click()
+await window.getByLabel("Open shards").fill("4")
+await window.getByRole("button", { name: "Update shard count" }).click()
+await window
+  .getByRole("table", { name: "Shards" })
+  .getByText("Closed", { exact: true })
+  .first()
+  .waitFor()
+await shot("36-kinesis-shards")
+// Read again from the oldest: the closed parents still hold the records, then their children go on.
+await window.getByRole("tab", { name: "Data viewer" }).click()
+await window.getByRole("button", { name: "Read", exact: true }).click()
+await window.getByText("3 records from 4 shards.").waitFor()
 
 console.log(
   "VPC: create a VPC with a subnet, an internet gateway and a default route; a security group rule",

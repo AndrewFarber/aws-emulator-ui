@@ -25,6 +25,7 @@ import {
   SlidersHorizontalIcon,
   TableIcon,
   UsersIcon,
+  WavesIcon,
   WaypointsIcon,
   WorkflowIcon,
   ZapIcon,
@@ -54,6 +55,7 @@ export interface ServicePage {
     | "/dynamodb/tables"
     | "/dynamodb/partiql"
     | "/stepfunctions/state-machines"
+    | "/kinesis/streams"
     | "/vpc/vpcs"
     | "/vpc/security-groups"
     | "/cloudformation/stacks"
@@ -146,6 +148,12 @@ export const serviceViews: ServiceView[] = [
     label: "EventBridge",
     icon: WorkflowIcon,
     pages: [{ label: "Event buses", path: "/eventbridge" }],
+  },
+  {
+    service: "kinesis",
+    label: "Kinesis",
+    icon: WavesIcon,
+    pages: [{ label: "Data streams", path: "/kinesis/streams" }],
   },
   {
     service: "sfn",
