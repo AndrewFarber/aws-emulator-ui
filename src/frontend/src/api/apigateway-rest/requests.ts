@@ -3,6 +3,8 @@
 // command for a stage. Plain functions, no React, so `just test-web` tests
 // them under plain Node.
 
+import { shellQuote } from "../../lib/shell.ts"
+
 /** A path parameter: its name, and whether it's greedy ({proxy+}: slashes allowed). */
 export type PathParameter = { name: string; greedy: boolean }
 
@@ -41,11 +43,6 @@ export function stageUrl(endpoint: string, apiId: string, stage: string): string
   return `${endpoint.replace(/\/$/, "")}/_aws/execute-api/${apiId}/${stage}`
 }
 
-/** A shell word, single-quoted. */
-function quote(word: string): string {
-  return `'${word.replaceAll("'", "'\\''")}'`
-}
-
 /** A curl command for a request to a stage; -k, since the instance's certificate is its own. */
 export function curlCommand(
   method: string,
@@ -55,8 +52,9 @@ export function curlCommand(
 ): string {
   const parts = ["curl", "-k"]
   if (method !== "GET") parts.push("-X", method)
-  for (const [name, value] of Object.entries(headers)) parts.push("-H", quote(`${name}: ${value}`))
-  if (body !== "") parts.push("--data", quote(body))
-  parts.push(quote(url))
+  for (const [name, value] of Object.entries(headers))
+    parts.push("-H", shellQuote(`${name}: ${value}`))
+  if (body !== "") parts.push("--data", shellQuote(body))
+  parts.push(shellQuote(url))
   return parts.join(" ")
 }

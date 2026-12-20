@@ -1,7 +1,9 @@
 // ECR images and repositories as the console names, copies and reads them:
-// image references and pull commands, a manifest's parts, tag mutability in
-// words, encryption in words, and the images filter. Plain functions, no
-// React, so `just test-web` tests them under plain Node.
+// image references, pull and push commands, a manifest's parts, tag
+// mutability in words, encryption in words, and the images filter. Plain
+// functions, no React, so `just test-web` tests them under plain Node.
+
+import { runFolderEnv, shellQuote } from "../../lib/shell.ts"
 
 /** How a repository is encrypted, in words; a KMS repository naming no key uses ECR's own. */
 export function encryptionLabel(encryptionType: string, kmsKey: string | undefined): string {
@@ -35,6 +37,41 @@ export function exclusionFilters(typed: string): { filterType: "WILDCARD"; filte
     .map((line) => line.trim())
     .filter((line) => line !== "")
     .map((filter) => ({ filterType: "WILDCARD" as const, filter }))
+}
+
+/** Where push commands send an image: the instance's registry, and its run folder for the keys. */
+export type PushTarget = {
+  /** The instance's endpoint as a registry host: "127.0.0.1:9297". */
+  registry: string
+  repository: string
+  region: string
+  /** The instance's run folder, or a placeholder when it isn't known. */
+  runDir: string
+}
+
+/**
+ * The commands that push an image with Docker: trust the instance's
+ * certificate once, log in with the instance's own keys and endpoint, tag,
+ * push. The registry is the instance's endpoint, where it serves Docker's
+ * registry API.
+ */
+export function pushCommands(t: PushTarget): string {
+  const certs = `/etc/docker/certs.d/${t.registry}`
+  const image = `${t.registry}/${t.repository}:latest`
+  return [
+    "# Once: let Docker trust the instance's certificate",
+    `sudo mkdir -p ${shellQuote(certs)}`,
+    `sudo cp ${shellQuote(`${t.runDir}/ca.pem`)} ${shellQuote(`${certs}/ca.crt`)}`,
+    "",
+    "# Log in, with the instance's own keys and endpoint",
+    `${runFolderEnv(t.runDir).join(" ")} \\`,
+    `  aws ecr get-login-password --region ${shellQuote(t.region)} \\`,
+    `  | docker login --username AWS --password-stdin ${shellQuote(t.registry)}`,
+    "",
+    "# Tag a local image and push it",
+    `docker tag my-image:latest ${shellQuote(image)}`,
+    `docker push ${shellQuote(image)}`,
+  ].join("\n")
 }
 
 /** The ways to name one image: by tag (when it has one) and by digest, and how to pull it. */

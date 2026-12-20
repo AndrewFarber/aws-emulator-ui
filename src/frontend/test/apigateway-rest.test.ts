@@ -72,10 +72,10 @@ test("headers are read one a line, name and value trimmed", () => {
 test("a stage is served under /_aws/execute-api; curl quotes what it sends", () => {
   const url = `${stageUrl("https://127.0.0.1:9297/", "qj5umjfpzp", "dev")}/items/42`
   assert.equal(url, "https://127.0.0.1:9297/_aws/execute-api/qj5umjfpzp/dev/items/42")
-  assert.equal(curlCommand("GET", url, {}, ""), `curl -k '${url}'`)
+  assert.equal(curlCommand("GET", url, {}, ""), `curl -k ${url}`)
   assert.equal(
-    curlCommand("POST", url, { "x-api-key": "k" }, `{"it's": 1}`),
-    `curl -k -X POST -H 'x-api-key: k' --data '{"it'\\''s": 1}' '${url}'`,
+    curlCommand("POST", `${url}?a=1&b=2`, { "x-api-key": "k" }, `{"it's": 1}`),
+    `curl -k -X POST -H 'x-api-key: k' --data '{"it'\\''s": 1}' '${url}?a=1&b=2'`,
   )
 })
 

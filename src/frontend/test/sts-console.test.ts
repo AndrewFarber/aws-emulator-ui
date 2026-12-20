@@ -155,6 +155,10 @@ describe("credentials to paste", () => {
       ].join("\n"),
     )
     assert.doesNotMatch(exportLines(keys, { ...instance, caBundle: undefined }), /AWS_CA_BUNDLE/)
+    assert.match(
+      exportLines(keys, { ...instance, caBundle: "/home/my name/ca.pem" }),
+      /^export AWS_CA_BUNDLE='\/home\/my name\/ca\.pem'$/m,
+    )
   })
 
   test("a profile has the keys for credentials and the instance for config", () => {

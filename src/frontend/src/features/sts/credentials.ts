@@ -3,6 +3,8 @@
 // CA and its region), so the pasted shell calls this instance, not AWS.
 // Plain functions, no React, so `just test-web` tests them under plain Node.
 
+import { exportLine } from "../../lib/shell.ts"
+
 /** The keys of credentials: temporary ones have a session token, an IAM user's access key none. */
 export type CredentialKeys = {
   accessKeyId: string
@@ -21,13 +23,13 @@ export type InstanceEndpoint = {
 /** The credentials and the instance as shell export lines. */
 export function exportLines(keys: CredentialKeys, instance: InstanceEndpoint): string {
   const lines = [
-    `export AWS_ACCESS_KEY_ID=${keys.accessKeyId}`,
-    `export AWS_SECRET_ACCESS_KEY=${keys.secretAccessKey}`,
-    ...(keys.sessionToken ? [`export AWS_SESSION_TOKEN=${keys.sessionToken}`] : []),
-    `export AWS_ENDPOINT_URL=${instance.endpoint}`,
-    `export AWS_REGION=${instance.region}`,
+    exportLine("AWS_ACCESS_KEY_ID", keys.accessKeyId),
+    exportLine("AWS_SECRET_ACCESS_KEY", keys.secretAccessKey),
+    ...(keys.sessionToken ? [exportLine("AWS_SESSION_TOKEN", keys.sessionToken)] : []),
+    exportLine("AWS_ENDPOINT_URL", instance.endpoint),
+    exportLine("AWS_REGION", instance.region),
   ]
-  if (instance.caBundle) lines.push(`export AWS_CA_BUNDLE=${instance.caBundle}`)
+  if (instance.caBundle) lines.push(exportLine("AWS_CA_BUNDLE", instance.caBundle))
   return `${lines.join("\n")}\n`
 }
 

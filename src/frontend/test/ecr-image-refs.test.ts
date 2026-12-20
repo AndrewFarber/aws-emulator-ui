@@ -11,6 +11,7 @@ import {
   lifecycleRules,
   manifestSummary,
   mutabilityLabel,
+  pushCommands,
   tagProblem,
   takesExclusions,
 } from "../src/features/ecr/image-refs.ts"
@@ -147,4 +148,22 @@ test("lifecycle rules read in words, by priority", () => {
     },
   ])
   assert.deepEqual(lifecycleRules("nope"), [])
+})
+
+test("the push commands quote the run folder, and log in through it", () => {
+  const commands = pushCommands({
+    registry: "127.0.0.1:9297",
+    repository: "shop/web",
+    region: "us-east-1",
+    runDir: "/home/my name/.aws/emulator/9297",
+  })
+  assert.match(
+    commands,
+    /^sudo cp '\/home\/my name\/\.aws\/emulator\/9297\/ca\.pem' \/etc\/docker\/certs\.d\/127\.0\.0\.1:9297\/ca\.crt$/m,
+  )
+  assert.match(
+    commands,
+    /^AWS_CONFIG_FILE='\/home\/my name\/\.aws\/emulator\/9297\/config' AWS_SHARED_CREDENTIALS_FILE=.* \\$/m,
+  )
+  assert.match(commands, /^docker push 127\.0\.0\.1:9297\/shop\/web:latest$/m)
 })

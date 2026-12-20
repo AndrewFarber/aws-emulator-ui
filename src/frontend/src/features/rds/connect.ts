@@ -5,6 +5,7 @@
 
 import type { DbInstance } from "../../api/rds/client.ts"
 import { dbConnectionUri } from "../../api/rds/map.ts"
+import { exportLine } from "../../lib/shell.ts"
 
 /** The connection URI with the password filled in, or its placeholder when it isn't known. */
 export function uriWithPassword(db: DbInstance, password: string | undefined): string {
@@ -22,24 +23,20 @@ export function envLines(db: DbInstance, password: string | undefined): string {
   const lines =
     db.engine === "postgres"
       ? [
-          `export PGHOST=${host}`,
-          `export PGPORT=${port}`,
-          `export PGUSER=${db.masterUsername}`,
-          `export PGDATABASE=${db.databaseName ?? "postgres"}`,
-          "export PGSSLMODE=require",
-          ...(password === undefined
-            ? []
-            : [`export PGPASSWORD='${password.replace(/'/g, "'\\''")}'`]),
+          exportLine("PGHOST", host),
+          exportLine("PGPORT", port),
+          exportLine("PGUSER", db.masterUsername),
+          exportLine("PGDATABASE", db.databaseName ?? "postgres"),
+          exportLine("PGSSLMODE", "require"),
+          ...(password === undefined ? [] : [exportLine("PGPASSWORD", password)]),
         ]
       : [
-          `export MYSQL_HOST=${host}`,
-          `export MYSQL_TCP_PORT=${port}`,
-          `export MYSQL_USER=${db.masterUsername}`,
-          ...(password === undefined
-            ? []
-            : [`export MYSQL_PWD='${password.replace(/'/g, "'\\''")}'`]),
+          exportLine("MYSQL_HOST", host),
+          exportLine("MYSQL_TCP_PORT", port),
+          exportLine("MYSQL_USER", db.masterUsername),
+          ...(password === undefined ? [] : [exportLine("MYSQL_PWD", password)]),
         ]
-  lines.push(`export DATABASE_URL='${uriWithPassword(db, password)}'`)
+  lines.push(exportLine("DATABASE_URL", uriWithPassword(db, password)))
   return `${lines.join("\n")}\n`
 }
 

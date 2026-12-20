@@ -4,7 +4,7 @@
 // `just test-web` tests them under plain Node.
 
 import type { ParameterTag, ParameterType, ReadParameter } from "../../api/ssm/client.ts"
-import { shellQuote } from "../secretsmanager/references.ts"
+import { runFolderEnv, shellQuote } from "../../lib/shell.ts"
 import { baseName } from "./paths.ts"
 
 /** How a value shows: formatted when it is a JSON object or array, else as written. */
@@ -31,18 +31,22 @@ export function resolveReference(name: string, type: ParameterType, version?: nu
   return `{{resolve:${kind}:${name}${pin}}}`
 }
 
-/** The AWS CLI command that reads a parameter from the instance; a SecureString decrypted. */
-export function cliCommand(
-  name: string,
-  type: ParameterType,
-  endpoint: string,
-  region: string | undefined,
-): string {
-  const words = ["aws", "ssm", "get-parameter", "--name", shellQuote(name)]
-  if (type === "SecureString") words.push("--with-decryption")
-  words.push("--endpoint-url", endpoint)
-  if (region) words.push("--region", region)
-  return words.join(" ")
+/** Where the CLI command reaches the instance: its run folder when known, else its endpoint. */
+export type CliTarget = { endpoint: string; region?: string; runDir?: string }
+
+/**
+ * The AWS CLI command that reads a parameter from the instance; a SecureString
+ * decrypted. With the run folder it uses the instance's own profile (endpoint,
+ * region, CA and keys), as Secrets Manager's command does; an external
+ * instance gets its endpoint and region instead.
+ */
+export function cliCommand(name: string, type: ParameterType, target: CliTarget): string {
+  const command = ["aws", "ssm", "get-parameter", "--name", shellQuote(name)]
+  if (type === "SecureString") command.push("--with-decryption")
+  if (target.runDir) return [...runFolderEnv(target.runDir), ...command].join(" ")
+  command.push("--endpoint-url", shellQuote(target.endpoint))
+  if (target.region) command.push("--region", shellQuote(target.region))
+  return command.join(" ")
 }
 
 /** One parameter to write, from pasted text. */

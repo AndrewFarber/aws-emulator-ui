@@ -46,8 +46,8 @@ test("PG* lines for psql, and DATABASE_URL; the password only when known", () =>
 test("MYSQL_* lines for a MySQL DB instance", () => {
   const lines = envLines({ ...postgres, engine: "mysql" }, "pw")
   assert.match(lines, /^export MYSQL_HOST=127\.0\.0\.1$/m)
-  assert.match(lines, /^export MYSQL_PWD='pw'$/m)
-  assert.match(lines, /^export DATABASE_URL='mysql:\/\//m)
+  assert.match(lines, /^export MYSQL_PWD=pw$/m)
+  assert.match(lines, /^export DATABASE_URL=mysql:\/\//m)
 })
 
 test("an RDS-managed secret's password", () => {

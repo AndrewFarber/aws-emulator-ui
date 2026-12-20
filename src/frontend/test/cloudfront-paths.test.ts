@@ -35,4 +35,8 @@ test("typed paths start with / and curl trusts the instance's CA", () => {
     "curl -i --cacert /run/ca.pem https://127.0.0.1:9297/_aws/cloudfront/E1/x",
   )
   assert.equal(curlLine("https://h", "/", undefined), "curl -i -k https://h/")
+  assert.equal(
+    curlLine("https://h", "/a b", "/home/my name/ca.pem"),
+    "curl -i --cacert '/home/my name/ca.pem' 'https://h/a b'",
+  )
 })

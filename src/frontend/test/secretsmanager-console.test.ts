@@ -15,11 +15,7 @@ import {
   shownSecrets,
 } from "../src/features/secretsmanager/list.ts"
 import { passwordOptionsProblem } from "../src/features/secretsmanager/password-options.ts"
-import {
-  getValueCommand,
-  resolveReference,
-  shellQuote,
-} from "../src/features/secretsmanager/references.ts"
+import { getValueCommand, resolveReference } from "../src/features/secretsmanager/references.ts"
 import {
   lambdaFunctionName,
   rotationForm,
@@ -115,13 +111,16 @@ test("a CloudFormation reference names the secret, and a field of its JSON value
 })
 
 test("the CLI command reads the instance's run folder and quotes what it's given", () => {
-  assert.equal(shellQuote("it's"), `'it'\\''s'`)
   assert.equal(
     getValueCommand("/home/me/.aws/emulator/9481", "app/dev/db"),
-    "AWS_CONFIG_FILE='/home/me/.aws/emulator/9481/config' " +
-      "AWS_SHARED_CREDENTIALS_FILE='/home/me/.aws/emulator/9481/emulator_credentials' " +
-      "aws secretsmanager get-secret-value --secret-id 'app/dev/db' " +
+    "AWS_CONFIG_FILE=/home/me/.aws/emulator/9481/config " +
+      "AWS_SHARED_CREDENTIALS_FILE=/home/me/.aws/emulator/9481/emulator_credentials " +
+      "aws secretsmanager get-secret-value --secret-id app/dev/db " +
       "--query SecretString --output text",
+  )
+  assert.match(
+    getValueCommand("/home/my name/.aws/emulator/9481", "it's"),
+    /^AWS_CONFIG_FILE='\/home\/my name\/.*--secret-id 'it'\\''s' /,
   )
 })
 

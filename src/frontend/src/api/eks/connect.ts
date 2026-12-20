@@ -2,6 +2,8 @@
 // this instance, a kubeconfig of its own for the cluster, then kubectl. Plain
 // functions, no React, so `just test-web` tests them under plain Node.
 
+import { exportLine, runFolderEnv, shellQuote } from "../../lib/shell.ts"
+
 /** Where the cluster is and how to reach its instance. */
 export type ConnectTarget = {
   cluster: string
@@ -20,16 +22,14 @@ export type ConnectTarget = {
  * kubeconfig goes to a file of its own, so ~/.kube/config stays as it is.
  */
 export function connectLines(t: ConnectTarget): string {
+  // Left unquoted on purpose, so the shell expands ~; the port is digits only.
   const kubeconfig = `~/.kube/slipwork-${t.port}`
   const cli = t.runDir
-    ? [
-        `export AWS_CONFIG_FILE=${t.runDir}/config`,
-        `export AWS_SHARED_CREDENTIALS_FILE=${t.runDir}/emulator_credentials`,
-      ]
-    : [`export AWS_ENDPOINT_URL=${t.endpoint}`, `export AWS_REGION=${t.region}`]
+    ? runFolderEnv(t.runDir).map((assignment) => `export ${assignment}`)
+    : [exportLine("AWS_ENDPOINT_URL", t.endpoint), exportLine("AWS_REGION", t.region)]
   return [
     ...cli,
-    `aws eks update-kubeconfig --name ${t.cluster} --kubeconfig ${kubeconfig}`,
+    `aws eks update-kubeconfig --name ${shellQuote(t.cluster)} --kubeconfig ${kubeconfig}`,
     `export KUBECONFIG=${kubeconfig}`,
     "kubectl get namespaces",
   ].join("\n")

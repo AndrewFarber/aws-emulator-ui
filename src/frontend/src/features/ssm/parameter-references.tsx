@@ -31,7 +31,11 @@ export function ParameterReferences({
           {
             label: "CLI",
             what: "CLI command",
-            text: cliCommand(parameter.name, parameter.type, instance.endpoint, instance.region),
+            text: cliCommand(parameter.name, parameter.type, {
+              endpoint: instance.endpoint,
+              region: instance.region,
+              runDir: instance.runDir,
+            }),
           },
         ]
       : []),

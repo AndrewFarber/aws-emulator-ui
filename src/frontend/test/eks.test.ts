@@ -25,6 +25,16 @@ test("the connect lines use the instance's own profile and a kubeconfig of their
       "kubectl get namespaces",
     ].join("\n"),
   )
+  assert.match(
+    connectLines({
+      cluster: "shop",
+      region: "us-east-1",
+      endpoint: "https://127.0.0.1:9297",
+      port: "9297",
+      runDir: "/home/my name/.aws/emulator/9297",
+    }),
+    /^export AWS_CONFIG_FILE='\/home\/my name\/\.aws\/emulator\/9297\/config'$/m,
+  )
   // An external instance: no run folder here, so the endpoint and region instead.
   assert.match(
     connectLines({

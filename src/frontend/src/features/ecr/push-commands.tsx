@@ -1,35 +1,21 @@
 import { useInstanceChoice } from "@/components/instance-provider"
+import { pushCommands } from "./image-refs"
 
 /** The region the commands use when the instance doesn't report one. */
 const defaultRegion = "us-east-1"
 
-/**
- * The commands that push an image with Docker: log in with the instance's own
- * keys and endpoint, tag, push. They use the instance's endpoint as the
- * registry, since that is where it serves Docker's registry API.
- */
+/** The commands that push an image with Docker, to copy. */
 export function PushCommands({ repository }: { repository: string }) {
   const { current } = useInstanceChoice()
   if (!current?.endpoint) return null
 
   const registry = new URL(current.endpoint).host
-  const runDir = current.runDir ?? "<run folder>"
-  const region = current.region ?? defaultRegion
-  const image = `${registry}/${repository}:latest`
-  const commands = [
-    "# Once: let Docker trust the instance's certificate",
-    `sudo mkdir -p /etc/docker/certs.d/${registry}`,
-    `sudo cp ${runDir}/ca.pem /etc/docker/certs.d/${registry}/ca.crt`,
-    "",
-    "# Log in, with the instance's own keys and endpoint",
-    `AWS_CONFIG_FILE=${runDir}/config AWS_SHARED_CREDENTIALS_FILE=${runDir}/emulator_credentials \\`,
-    `  aws ecr get-login-password --region ${region} \\`,
-    `  | docker login --username AWS --password-stdin ${registry}`,
-    "",
-    "# Tag a local image and push it",
-    `docker tag my-image:latest ${image}`,
-    `docker push ${image}`,
-  ].join("\n")
+  const commands = pushCommands({
+    registry,
+    repository,
+    region: current.region ?? defaultRegion,
+    runDir: current.runDir ?? "<run folder>",
+  })
 
   return (
     <section aria-labelledby="push-commands-title" className="flex flex-col gap-3">

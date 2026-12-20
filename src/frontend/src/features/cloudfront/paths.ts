@@ -2,6 +2,8 @@
 // and the curl line that fetches the path from the instance. Plain
 // functions, no React, so `just test-web` tests them under plain Node.
 
+import { shellQuote } from "../../lib/shell.ts"
+
 /**
  * Whether a path matches a behavior's path pattern: case-sensitive, "*" for
  * any characters (slashes too), "?" for one. A pattern without a leading "/"
@@ -33,6 +35,6 @@ export function normalizedPath(typed: string): string {
 
 /** The curl line that fetches a path from the instance, trusting its CA when its file is known. */
 export function curlLine(baseUrl: string, path: string, caBundle?: string): string {
-  const trust = caBundle ? `--cacert ${caBundle}` : "-k"
-  return `curl -i ${trust} ${baseUrl}${path}`
+  const trust = caBundle ? `--cacert ${shellQuote(caBundle)}` : "-k"
+  return `curl -i ${trust} ${shellQuote(`${baseUrl}${path}`)}`
 }

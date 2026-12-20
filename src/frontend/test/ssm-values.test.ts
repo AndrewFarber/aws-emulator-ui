@@ -39,15 +39,25 @@ describe("copying", () => {
     assert.equal(resolveReference("/app/host", "StringList"), "{{resolve:ssm:/app/host}}")
   })
 
-  test("the CLI command reads from the instance, decrypting a SecureString", () => {
+  test("the CLI command reads through the run folder, decrypting a SecureString", () => {
+    // The run folder's config names the endpoint and the CA, and its keys sign the call.
     assert.equal(
-      cliCommand("/app/pw", "SecureString", "https://127.0.0.1:9297", "us-east-1"),
-      "aws ssm get-parameter --name '/app/pw' --with-decryption" +
-        " --endpoint-url https://127.0.0.1:9297 --region us-east-1",
+      cliCommand("/app/pw", "SecureString", {
+        endpoint: "https://127.0.0.1:9297",
+        runDir: "/home/my name/.aws/emulator/9297",
+      }),
+      "AWS_CONFIG_FILE='/home/my name/.aws/emulator/9297/config'" +
+        " AWS_SHARED_CREDENTIALS_FILE='/home/my name/.aws/emulator/9297/emulator_credentials'" +
+        " aws ssm get-parameter --name /app/pw --with-decryption",
     )
+    // An external instance: no run folder here, so its endpoint and region.
     assert.equal(
-      cliCommand("/app/host", "String", "https://127.0.0.1:9297", undefined),
-      "aws ssm get-parameter --name '/app/host' --endpoint-url https://127.0.0.1:9297",
+      cliCommand("/app/my host", "String", {
+        endpoint: "https://127.0.0.1:4566",
+        region: "us-east-1",
+      }),
+      "aws ssm get-parameter --name '/app/my host' --endpoint-url https://127.0.0.1:4566" +
+        " --region us-east-1",
     )
   })
 })
