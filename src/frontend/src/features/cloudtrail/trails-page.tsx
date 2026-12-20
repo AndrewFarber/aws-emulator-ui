@@ -4,8 +4,10 @@ import { FootprintsIcon } from "lucide-react"
 import { useResourceTypeCoverage } from "@/api/cloudformation/queries"
 import type { Trail } from "@/api/cloudtrail/client"
 import { useDeleteTrail, useTrailStatus, useTrails } from "@/api/cloudtrail/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
+import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -72,20 +74,10 @@ function TrailTable({ instance, onOpen }: { instance: string; onOpen: (name: str
   const trails = useTrails(instance)
 
   if (trails.isPending) {
-    return (
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-8" />
-        <Skeleton className="h-8" />
-      </div>
-    )
+    return <ListSkeleton />
   }
   if (trails.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list trails</AlertTitle>
-        <AlertDescription>{errorMessage(trails.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={trails.error}>Couldn't list trails</CallFailed>
   }
   if (trails.data.length === 0) {
     return (

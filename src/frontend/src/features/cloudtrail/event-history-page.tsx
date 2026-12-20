@@ -16,9 +16,10 @@ import {
   rangeProblem,
 } from "@/api/cloudtrail/events"
 import { useCloudTrailEvents, useFollowedEvents } from "@/api/cloudtrail/queries"
+import { CallFailed } from "@/components/call-failed"
 import { useHealthyInstance } from "@/components/instance-provider"
+import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -32,7 +33,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
   TableBody,
@@ -41,7 +41,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage } from "@/lib/format"
 import { EventPanel } from "./event-panel"
 import { formatEventTime } from "./labels"
 
@@ -397,19 +396,9 @@ function EventsWithPanel({
 
   let body: React.ReactNode
   if (pending) {
-    body = (
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-8" />
-        <Skeleton className="h-8" />
-      </div>
-    )
+    body = <ListSkeleton />
   } else if (error) {
-    body = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't look up events</AlertTitle>
-        <AlertDescription>{errorMessage(error)}</AlertDescription>
-      </Alert>
-    )
+    body = <CallFailed error={error}>Couldn't look up events</CallFailed>
   } else if (shown.length === 0) {
     body = (
       <Empty className="border">

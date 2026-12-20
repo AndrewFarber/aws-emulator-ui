@@ -10,11 +10,11 @@ import {
   useRevision,
   useRevisions,
 } from "@/api/ecs/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { CopyButton } from "@/components/copy-button"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -167,12 +167,7 @@ function RevisionView({
   const deregister = useDeregister(instance)
   if (revision.isPending) return <Skeleton className="h-40" />
   if (revision.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn&apos;t read {revisionLabel(arn)}</AlertTitle>
-        <AlertDescription>{errorMessage(revision.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={revision.error}>Couldn&apos;t read {revisionLabel(arn)}</CallFailed>
   }
   const { definition: d, json } = revision.data
   return (

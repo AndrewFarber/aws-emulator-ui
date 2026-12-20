@@ -4,9 +4,9 @@ import { useId, useState } from "react"
 
 import { pendingConfirmation, topicName } from "@/api/sns/client"
 import { useAllSubscriptions } from "@/api/sns/queries"
+import { CallFailed } from "@/components/call-failed"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
@@ -21,7 +21,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage } from "@/lib/format"
 
 /** Every subscription of every topic: what feeds each queue, function or endpoint. */
 export function SubscriptionsPage() {
@@ -50,12 +49,7 @@ function SubscriptionTable({ instance }: { instance: string }) {
     return <Skeleton className="h-24" />
   }
   if (subscriptions.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list subscriptions</AlertTitle>
-        <AlertDescription>{errorMessage(subscriptions.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={subscriptions.error}>Couldn't list subscriptions</CallFailed>
   }
   if (subscriptions.data.length === 0) {
     return (

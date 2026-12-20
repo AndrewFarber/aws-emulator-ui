@@ -6,7 +6,7 @@ import {
   useStackResources,
   useStackTemplate,
 } from "@/api/cloudformation/queries"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { CallFailed } from "@/components/call-failed"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { Input } from "@/components/ui/input"
@@ -19,7 +19,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage } from "@/lib/format"
 import { coverageOf, ResourceTypeCoverageBadge, StackStatusBadge } from "./labels"
 import { resourcePages } from "./resource-pages"
 import { constructPaths, resourceMatches } from "./stack-data"
@@ -48,12 +47,7 @@ export function StackResources({
     return <Skeleton className="h-24" />
   }
   if (resources.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list resources</AlertTitle>
-        <AlertDescription>{errorMessage(resources.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={resources.error}>Couldn't list resources</CallFailed>
   }
   if (resources.data.length === 0) {
     return (

@@ -3,13 +3,13 @@ import { useState } from "react"
 
 import type { PasswordPolicy, UserPoolDetails } from "@/api/cognito/client"
 import { useUserPool } from "@/api/cognito/queries"
+import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
 import { useHealthyInstance, useInstanceChoice } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { errorMessage, formatDate } from "@/lib/format"
+import { formatDate } from "@/lib/format"
 import { AppClientsTab } from "./app-clients-tab"
 import { issuerUrls } from "./cognito-data"
 import { GroupsTab } from "./groups-tab"
@@ -47,12 +47,7 @@ function UserPoolView({ instance, pool }: { instance: string; pool: string }) {
     return <Skeleton className="h-32" />
   }
   if (details.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't open user pool {pool}</AlertTitle>
-        <AlertDescription>{errorMessage(details.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={details.error}>Couldn't open user pool {pool}</CallFailed>
   }
   return (
     <div className="flex flex-col gap-4">

@@ -2,13 +2,13 @@ import { useNavigate } from "@tanstack/react-router"
 import { DatabaseIcon } from "lucide-react"
 
 import { useDeleteKeyValueStore, useKeyValueStores } from "@/api/cloudfront-functions/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
+import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
-import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
   TableBody,
@@ -17,7 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage, formatDate } from "@/lib/format"
+import { formatDate } from "@/lib/format"
 import { CreateStoreDialog } from "./create-store-dialog"
 import { StoreStatusBadge } from "./labels"
 
@@ -47,20 +47,10 @@ function StoreTable({ instance, onOpen }: { instance: string; onOpen: (store: st
   const deleteStore = useDeleteKeyValueStore(instance)
 
   if (stores.isPending) {
-    return (
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-8" />
-        <Skeleton className="h-8" />
-      </div>
-    )
+    return <ListSkeleton />
   }
   if (stores.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list key value stores</AlertTitle>
-        <AlertDescription>{errorMessage(stores.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={stores.error}>Couldn't list key value stores</CallFailed>
   }
   if (stores.data.length === 0) {
     return (

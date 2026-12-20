@@ -20,6 +20,7 @@ import {
   useRedriveExecution,
   useStopExecution,
 } from "@/api/stepfunctions/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { CopyButton } from "@/components/copy-button"
 import { useHealthyInstance } from "@/components/instance-provider"
@@ -115,12 +116,7 @@ function ExecutionView({
 
   if (described.isPending) return <Skeleton className="h-32" />
   if (described.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn&apos;t open execution {name}</AlertTitle>
-        <AlertDescription>{errorMessage(described.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={described.error}>Couldn&apos;t open execution {name}</CallFailed>
   }
   const execution = described.data
   const steps = history.data ? executionSteps(history.data, machine.definition) : undefined
@@ -156,10 +152,7 @@ function ExecutionView({
         </TabsList>
         <TabsContent value="steps" className="pt-3">
           {history.isError ? (
-            <Alert variant="destructive">
-              <AlertTitle>Couldn&apos;t read the history</AlertTitle>
-              <AlertDescription>{errorMessage(history.error)}</AlertDescription>
-            </Alert>
+            <CallFailed error={history.error}>Couldn&apos;t read the history</CallFailed>
           ) : steps ? (
             <StepsTab steps={steps} started={execution.started} />
           ) : (

@@ -2,6 +2,7 @@ import { ScanSearchIcon } from "lucide-react"
 
 import type { StackDetails } from "@/api/cloudformation/client"
 import { useDetectStackDrift, useStackResourceDrifts } from "@/api/cloudformation/queries"
+import { CallFailed } from "@/components/call-failed"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -14,7 +15,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage } from "@/lib/format"
 
 /** A drift status: IN_SYNC, MODIFIED, DELETED, DRIFTED or NOT_CHECKED. */
 function DriftBadge({ status }: { status: string }) {
@@ -60,12 +60,7 @@ export function StackDrift({
           {detect.isPending ? "Detecting…" : "Detect drift"}
         </Button>
       </div>
-      {detect.isError && (
-        <Alert variant="destructive">
-          <AlertTitle>Couldn't detect drift</AlertTitle>
-          <AlertDescription>{errorMessage(detect.error)}</AlertDescription>
-        </Alert>
-      )}
+      {detect.isError && <CallFailed error={detect.error}>Couldn't detect drift</CallFailed>}
       {detect.data?.status === "DETECTION_FAILED" && (
         <Alert variant="destructive">
           <AlertTitle>Drift detection failed</AlertTitle>
@@ -73,12 +68,7 @@ export function StackDrift({
         </Alert>
       )}
       {drifts.isPending && <Skeleton className="h-16" />}
-      {drifts.isError && (
-        <Alert variant="destructive">
-          <AlertTitle>Couldn't read drift results</AlertTitle>
-          <AlertDescription>{errorMessage(drifts.error)}</AlertDescription>
-        </Alert>
-      )}
+      {drifts.isError && <CallFailed error={drifts.error}>Couldn't read drift results</CallFailed>}
       {drifts.data?.length === 0 && (
         <p className="text-sm text-muted-foreground">
           No drift results yet. Detect drift to compare each stack resource with the template.

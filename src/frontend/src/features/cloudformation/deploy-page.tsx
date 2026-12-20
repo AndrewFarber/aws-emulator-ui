@@ -9,6 +9,7 @@ import { useEffect, useState } from "react"
 import { assemblies, updateNeedsConfirmation } from "@/api/assemblies"
 import { EngineError } from "@/api/client"
 import type { CheckedResource, DeploymentProgress, DeployResult } from "@/api/types"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
@@ -93,12 +94,7 @@ function AssemblySteps({
     return <Skeleton className="h-24" />
   }
   if (check.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't read the assembly</AlertTitle>
-        <AlertDescription>{errorMessage(check.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={check.error}>Couldn't read the assembly</CallFailed>
   }
   const custom = check.data.resources.filter((r) => r.custom)
   const notCreated = check.data.resources.filter((r) => r.created === false && !r.custom)
@@ -187,12 +183,7 @@ function StripButton({
           Strip custom resources
         </Button>
       </div>
-      {strip.isError && (
-        <Alert variant="destructive">
-          <AlertTitle>Couldn't strip it</AlertTitle>
-          <AlertDescription>{errorMessage(strip.error)}</AlertDescription>
-        </Alert>
-      )}
+      {strip.isError && <CallFailed error={strip.error}>Couldn't strip it</CallFailed>}
     </div>
   )
 }

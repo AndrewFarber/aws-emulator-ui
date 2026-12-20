@@ -8,8 +8,8 @@ import {
   useInlinePolicyDocument,
   usePutInlinePolicy,
 } from "@/api/iam/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -51,12 +51,7 @@ export function InlinePolicies({
   if (names.isPending) {
     body = <Skeleton className="h-16" />
   } else if (names.isError) {
-    body = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list inline policies</AlertTitle>
-        <AlertDescription>{errorMessage(names.error)}</AlertDescription>
-      </Alert>
-    )
+    body = <CallFailed error={names.error}>Couldn't list inline policies</CallFailed>
   } else if (names.data.length === 0) {
     body = <p className="text-sm text-muted-foreground">No inline policies.</p>
   } else {
@@ -252,12 +247,7 @@ function EditInlinePolicyForm({
   if (current.isPending) {
     field = <Skeleton className="h-40" />
   } else if (current.isError) {
-    field = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't read the policy</AlertTitle>
-        <AlertDescription>{errorMessage(current.error)}</AlertDescription>
-      </Alert>
-    )
+    field = <CallFailed error={current.error}>Couldn't read the policy</CallFailed>
   } else {
     field = (
       <PolicyDocumentField

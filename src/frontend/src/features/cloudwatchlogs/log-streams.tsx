@@ -1,11 +1,11 @@
 import { ScrollTextIcon } from "lucide-react"
 
 import { useDeleteLogStream, useLogStreams } from "@/api/cloudwatchlogs/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { ListSkeleton } from "@/components/list-skeleton"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
-import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
   TableBody,
@@ -14,7 +14,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage } from "@/lib/format"
 import { formatMillis } from "./format"
 import { StreamEvents } from "./stream-events"
 
@@ -34,20 +33,10 @@ export function LogStreams({
   const deleteStream = useDeleteLogStream(instance, group)
 
   if (streams.isPending) {
-    return (
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-8" />
-        <Skeleton className="h-8" />
-      </div>
-    )
+    return <ListSkeleton />
   }
   if (streams.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list log streams</AlertTitle>
-        <AlertDescription>{errorMessage(streams.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={streams.error}>Couldn't list log streams</CallFailed>
   }
   if (streams.data.length === 0) {
     return (

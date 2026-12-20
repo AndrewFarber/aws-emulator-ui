@@ -7,9 +7,9 @@ import {
   useCallerIdentity,
   useRecordSession,
 } from "@/api/sts/queries"
+import { CallFailed } from "@/components/call-failed"
 import { type Pair, pairsProblem } from "@/components/pairs"
 import { PairsEditor } from "@/components/pairs-editor"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -24,7 +24,6 @@ import {
 } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
-import { errorMessage } from "@/lib/format"
 import { CallError } from "./call-error"
 import { profileName } from "./credentials"
 import {
@@ -86,12 +85,7 @@ export function AssumeRole({ instance, initialRole }: { instance: string; initia
     return <Skeleton className="h-32" />
   }
   if (roles.isError || identity.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn&apos;t list roles</AlertTitle>
-        <AlertDescription>{errorMessage(roles.error ?? identity.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={roles.error ?? identity.error}>Couldn&apos;t list roles</CallFailed>
   }
   if (roles.data.length === 0) {
     return (

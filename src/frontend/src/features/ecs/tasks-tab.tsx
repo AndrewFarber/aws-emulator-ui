@@ -1,7 +1,7 @@
 import { byNewest } from "@/api/ecs/map"
 import { useStopTask, useTasks } from "@/api/ecs/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -12,7 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage, formatDate } from "@/lib/format"
+import { formatDate } from "@/lib/format"
 import { TaskStatusBadge } from "./task-status"
 
 /**
@@ -32,12 +32,7 @@ export function TasksTab({
   const stop = useStopTask(instance, cluster)
   if (tasks.isPending) return <Skeleton className="h-24" />
   if (tasks.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn&apos;t list tasks</AlertTitle>
-        <AlertDescription>{errorMessage(tasks.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={tasks.error}>Couldn&apos;t list tasks</CallFailed>
   }
   if (tasks.data.length === 0) {
     return <p className="text-sm text-muted-foreground">No tasks. Run task starts one.</p>

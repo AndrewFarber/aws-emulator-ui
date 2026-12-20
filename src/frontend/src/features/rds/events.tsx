@@ -1,5 +1,5 @@
 import { useDbEvents } from "@/api/rds/queries"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { CallFailed } from "@/components/call-failed"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -10,7 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage, formatDate } from "@/lib/format"
+import { formatDate } from "@/lib/format"
 
 /** What RDS recorded for a DB instance over the last day, newest first. */
 export function Events({ instance, identifier }: { instance: string; identifier: string }) {
@@ -20,12 +20,7 @@ export function Events({ instance, identifier }: { instance: string; identifier:
   if (events.isPending) {
     body = <Skeleton className="h-16" />
   } else if (events.isError) {
-    body = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list events</AlertTitle>
-        <AlertDescription>{errorMessage(events.error)}</AlertDescription>
-      </Alert>
-    )
+    body = <CallFailed error={events.error}>Couldn't list events</CallFailed>
   } else if (events.data.length === 0) {
     body = <p className="text-sm text-muted-foreground">No events in the last day.</p>
   } else {

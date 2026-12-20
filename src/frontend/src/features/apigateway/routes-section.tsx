@@ -1,7 +1,7 @@
 import type { ApiIntegration, ApiRoute } from "@/api/apigateway/client"
 import { useApiIntegrations, useApiRoutes, useDeleteApiRoute } from "@/api/apigateway/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
@@ -11,7 +11,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage } from "@/lib/format"
 import { integrationLabel } from "./labels"
 import { RouteDialog } from "./route-dialog"
 
@@ -25,12 +24,7 @@ export function RoutesSection({ instance, apiId }: { instance: string; apiId: st
   if (routes.isPending) {
     body = <Skeleton className="h-8" />
   } else if (routes.isError) {
-    body = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list routes</AlertTitle>
-        <AlertDescription>{errorMessage(routes.error)}</AlertDescription>
-      </Alert>
-    )
+    body = <CallFailed error={routes.error}>Couldn't list routes</CallFailed>
   } else if (routes.data.length === 0) {
     body = (
       <p className="text-sm text-muted-foreground">

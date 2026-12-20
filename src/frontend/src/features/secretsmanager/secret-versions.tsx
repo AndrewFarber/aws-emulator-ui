@@ -10,8 +10,8 @@ import {
 } from "@/api/secretsmanager/changes"
 import type { SecretVersion } from "@/api/secretsmanager/client"
 import { useMoveStage, useRevealSecretValue } from "@/api/secretsmanager/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -56,12 +56,7 @@ export function SecretVersions({
   if (versions.isPending) {
     body = <Skeleton className="h-16" />
   } else if (versions.isError || versions.data === undefined) {
-    body = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list versions</AlertTitle>
-        <AlertDescription>{errorMessage(versions.error)}</AlertDescription>
-      </Alert>
-    )
+    body = <CallFailed error={versions.error}>Couldn't list versions</CallFailed>
   } else if (versions.data.length === 0) {
     body = <p className="text-sm text-muted-foreground">No versions: the secret has no value.</p>
   } else {
@@ -211,10 +206,7 @@ function VersionRow({
         ))}
       </div>
       {reveal.isError && (
-        <Alert variant="destructive">
-          <AlertTitle>Couldn't read this version's value</AlertTitle>
-          <AlertDescription>{errorMessage(reveal.error)}</AlertDescription>
-        </Alert>
+        <CallFailed error={reveal.error}>Couldn't read this version's value</CallFailed>
       )}
       {reveal.data && (
         <ValueView value={reveal.data} label={`Value of version ${shortId(version.id)}`} />

@@ -2,9 +2,9 @@ import { useState } from "react"
 
 import { useQueueTags, useSaveTags } from "@/api/sqs/queries"
 import { type Pair, tagPairs } from "@/api/sqs/settings"
+import { CallFailed } from "@/components/call-failed"
 import { pairsProblem } from "@/components/pairs"
 import { PairsEditor } from "@/components/pairs-editor"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { FieldError } from "@/components/ui/field"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -24,12 +24,7 @@ export function TagsTab({
   const tags = useQueueTags(instance, url)
   if (tags.isPending) return <Skeleton className="h-24" />
   if (tags.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn&apos;t read the queue&apos;s tags</AlertTitle>
-        <AlertDescription>{errorMessage(tags.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={tags.error}>Couldn&apos;t read the queue&apos;s tags</CallFailed>
   }
   const saved = tagPairs(tags.data)
   // Keyed by what was read, so the form starts over when the tags change.

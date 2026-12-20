@@ -18,9 +18,11 @@ import {
   useSetRuleEnabled,
 } from "@/api/eventbridge/queries"
 import { topicName } from "@/api/sns/client"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { CopyButton } from "@/components/copy-button"
 import { useHealthyInstance } from "@/components/instance-provider"
+import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -76,12 +78,7 @@ function BusView({ instance, bus }: { instance: string; bus: string }) {
     return <Skeleton className="h-32" />
   }
   if (buses.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't open event bus {bus}</AlertTitle>
-        <AlertDescription>{errorMessage(buses.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={buses.error}>Couldn't open event bus {bus}</CallFailed>
   }
   const details = buses.data.find((b) => b.name === bus)
   if (!details) {
@@ -133,20 +130,10 @@ function Rules({ instance, bus }: { instance: string; bus: string }) {
   const [opened, setOpened] = useState<string | undefined>(undefined)
 
   if (rules.isPending) {
-    return (
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-8" />
-        <Skeleton className="h-8" />
-      </div>
-    )
+    return <ListSkeleton />
   }
   if (rules.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list rules</AlertTitle>
-        <AlertDescription>{errorMessage(rules.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={rules.error}>Couldn't list rules</CallFailed>
   }
   if (rules.data.length === 0) {
     return (
@@ -301,12 +288,7 @@ function Targets({ instance, bus, rule }: { instance: string; bus: string; rule:
         <AddTargetDialog instance={instance} bus={bus} rule={rule} />
       </div>
       {targets.isPending && <Skeleton className="h-8" />}
-      {targets.isError && (
-        <Alert variant="destructive">
-          <AlertTitle>Couldn't list targets</AlertTitle>
-          <AlertDescription>{errorMessage(targets.error)}</AlertDescription>
-        </Alert>
-      )}
+      {targets.isError && <CallFailed error={targets.error}>Couldn't list targets</CallFailed>}
       {targets.isSuccess && targets.data.length === 0 && (
         <p className="text-sm text-muted-foreground">
           No targets: events this rule matches go nowhere.

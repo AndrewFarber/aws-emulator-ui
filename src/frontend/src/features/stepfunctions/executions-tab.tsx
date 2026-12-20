@@ -3,7 +3,7 @@ import { useState } from "react"
 import { durationLabel, millisBetween } from "@/api/stepfunctions/history"
 import { type StateMachine, statusCounts } from "@/api/stepfunctions/map"
 import { useExecutions } from "@/api/stepfunctions/queries"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { CallFailed } from "@/components/call-failed"
 import { Button } from "@/components/ui/button"
 import {
   Select,
@@ -21,7 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage, formatDate } from "@/lib/format"
+import { formatDate } from "@/lib/format"
 import { ExecutionStatusBadge } from "./status"
 
 /** The Select's value for every status. */
@@ -53,12 +53,7 @@ export function ExecutionsTab({
   }
   if (executions.isPending) return <Skeleton className="h-32" />
   if (executions.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn&apos;t list executions</AlertTitle>
-        <AlertDescription>{errorMessage(executions.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={executions.error}>Couldn&apos;t list executions</CallFailed>
   }
   if (executions.data.length === 0) {
     return <p className="text-sm text-muted-foreground">No executions yet.</p>

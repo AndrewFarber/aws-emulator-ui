@@ -3,8 +3,8 @@ import { useState } from "react"
 
 import type { Pair, XRaySamplingRule } from "@/api/xray/client"
 import { useCreateSamplingRule, useUpdateSamplingRule, useXRayTags } from "@/api/xray/queries"
+import { CallFailed } from "@/components/call-failed"
 import { PairsEditor } from "@/components/pairs-editor"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -106,12 +106,7 @@ export function EditSamplingRuleDialog({
   if (tags.isPending) {
     body = <Skeleton className="h-60" />
   } else if (tags.isError) {
-    body = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't read the rule's tags</AlertTitle>
-        <AlertDescription>{errorMessage(tags.error)}</AlertDescription>
-      </Alert>
-    )
+    body = <CallFailed error={tags.error}>Couldn't read the rule's tags</CallFailed>
   } else {
     body = (
       <RuleFormFields

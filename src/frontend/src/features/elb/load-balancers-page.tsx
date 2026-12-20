@@ -2,11 +2,11 @@ import { useNavigate } from "@tanstack/react-router"
 import { SplitIcon } from "lucide-react"
 
 import { useDeleteLoadBalancer, useLoadBalancers } from "@/api/elb/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { CopyButton } from "@/components/copy-button"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
@@ -19,7 +19,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage } from "@/lib/format"
 
 export function LoadBalancersPage() {
   const instance = useHealthyInstance()
@@ -48,12 +47,7 @@ function LoadBalancerList({
   const remove = useDeleteLoadBalancer(instance)
   if (lbs.isPending) return <Skeleton className="h-16" />
   if (lbs.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn&apos;t list load balancers</AlertTitle>
-        <AlertDescription>{errorMessage(lbs.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={lbs.error}>Couldn&apos;t list load balancers</CallFailed>
   }
   if (lbs.data.length === 0) {
     return (

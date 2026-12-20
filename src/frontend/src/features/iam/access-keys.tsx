@@ -8,9 +8,9 @@ import {
   useDeleteAccessKey,
   useUpdateAccessKey,
 } from "@/api/iam/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { CopyButton } from "@/components/copy-button"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -46,12 +46,7 @@ export function AccessKeys({ instance, user }: { instance: string; user: string 
   if (keys.isPending) {
     body = <Skeleton className="h-16" />
   } else if (keys.isError) {
-    body = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list access keys</AlertTitle>
-        <AlertDescription>{errorMessage(keys.error)}</AlertDescription>
-      </Alert>
-    )
+    body = <CallFailed error={keys.error}>Couldn't list access keys</CallFailed>
   } else if (keys.data.length === 0) {
     body = <p className="text-sm text-muted-foreground">No access keys.</p>
   } else {

@@ -3,14 +3,14 @@ import { FileTextIcon } from "lucide-react"
 import { useState } from "react"
 
 import { useDeleteIamPolicy, useIamPolicies } from "@/api/iam/queries"
+import { CallFailed } from "@/components/call-failed"
 import { useHealthyInstance } from "@/components/instance-provider"
+import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Input } from "@/components/ui/input"
-import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
 import {
   Table,
@@ -20,7 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage, formatDate } from "@/lib/format"
+import { formatDate } from "@/lib/format"
 import { nameMatches } from "./arns"
 import { CreatePolicyDialog } from "./create-policy-dialog"
 import { cleanups, DeleteWithCleanupButton } from "./delete-with-cleanup-button"
@@ -87,20 +87,10 @@ function PolicyTable({
   const remove = useDeleteIamPolicy(instance)
 
   if (policies.isPending) {
-    return (
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-8" />
-        <Skeleton className="h-8" />
-      </div>
-    )
+    return <ListSkeleton />
   }
   if (policies.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list policies</AlertTitle>
-        <AlertDescription>{errorMessage(policies.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={policies.error}>Couldn't list policies</CallFailed>
   }
   if (policies.data.length === 0) {
     return (

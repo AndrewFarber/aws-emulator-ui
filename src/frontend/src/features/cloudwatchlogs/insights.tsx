@@ -6,7 +6,7 @@ import {
   useLogRecord,
   useStartInsightsQuery,
 } from "@/api/cloudwatchlogs/queries"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { CallFailed } from "@/components/call-failed"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import {
@@ -25,7 +25,6 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
-import { errorMessage } from "@/lib/format"
 import { defaultQuery, queryRanges, queryTable } from "./group-events"
 
 /**
@@ -110,12 +109,7 @@ export function Insights({ instance, group }: { instance: string; group: string 
           </span>
         )}
       </div>
-      {failure && (
-        <Alert variant="destructive">
-          <AlertTitle>The query didn&apos;t run</AlertTitle>
-          <AlertDescription>{errorMessage(failure)}</AlertDescription>
-        </Alert>
-      )}
+      {failure && <CallFailed error={failure}>The query didn&apos;t run</CallFailed>}
       {table && table.rows.length === 0 && status === "Complete" && (
         <p className="text-sm text-muted-foreground">No results in this range.</p>
       )}

@@ -2,10 +2,10 @@ import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
 import { useCreateGroup, useDeleteGroup, useGroups, useSchedules } from "@/api/scheduler/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { FieldError } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -42,12 +42,7 @@ function GroupList({ instance }: { instance: string }) {
   const [name, setName] = useState("")
   if (groups.isPending) return <Skeleton className="h-16" />
   if (groups.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn&apos;t list groups</AlertTitle>
-        <AlertDescription>{errorMessage(groups.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={groups.error}>Couldn&apos;t list groups</CallFailed>
   }
   const count = (group: string) => schedules.data?.filter((s) => s.group === group).length
   return (

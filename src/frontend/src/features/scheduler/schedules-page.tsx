@@ -5,9 +5,9 @@ import { useState } from "react"
 import { type Schedule, untilLabel } from "@/api/scheduler/map"
 import { useSchedules, useSetState } from "@/api/scheduler/queries"
 import { targetKind, targetLabel } from "@/api/scheduler/targets"
+import { CallFailed } from "@/components/call-failed"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Input } from "@/components/ui/input"
@@ -49,12 +49,7 @@ function ScheduleList({ instance }: { instance: string }) {
   const [filter, setFilter] = useState("")
   if (schedules.isPending) return <Skeleton className="h-16" />
   if (schedules.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn&apos;t list schedules</AlertTitle>
-        <AlertDescription>{errorMessage(schedules.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={schedules.error}>Couldn&apos;t list schedules</CallFailed>
   }
   if (schedules.data.length === 0) {
     return (

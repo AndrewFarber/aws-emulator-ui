@@ -1,6 +1,5 @@
 import { EngineError } from "@/api/client"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { errorMessage } from "@/lib/format"
+import { CallFailed } from "@/components/call-failed"
 
 /** What some of STS's error codes mean here, where the message alone says little. */
 const errorHints: Record<string, string> = {
@@ -16,13 +15,8 @@ export function CallError({ title, error }: { title: string; error: unknown }) {
   const code = error instanceof EngineError ? error.code : undefined
   const hint = code ? errorHints[code] : undefined
   return (
-    <Alert variant="destructive">
-      <AlertTitle>{title}</AlertTitle>
-      <AlertDescription>
-        {errorMessage(error)}
-        {code && code !== errorMessage(error) && ` (${code})`}
-        {hint && ` ${hint}`}
-      </AlertDescription>
-    </Alert>
+    <CallFailed error={error} hint={hint}>
+      {title}
+    </CallFailed>
   )
 }

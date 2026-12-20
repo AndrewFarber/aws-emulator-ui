@@ -3,6 +3,7 @@ import { SquareIcon } from "lucide-react"
 
 import { type ContainerDefinition, logStream, stoppedBadly, type Task } from "@/api/ecs/map"
 import { useRevision, useStopTask, useTask, useTaskLogs } from "@/api/ecs/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { CopyButton } from "@/components/copy-button"
 import { useHealthyInstance } from "@/components/instance-provider"
@@ -18,7 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage, formatDate } from "@/lib/format"
+import { formatDate } from "@/lib/format"
 import { TaskStatusBadge } from "./task-status"
 
 /** One task: why it stopped, its containers, and each container's logs. */
@@ -56,12 +57,7 @@ function TaskView({ instance, cluster, id }: { instance: string; cluster: string
   const stop = useStopTask(instance, cluster)
   if (described.isPending) return <Skeleton className="h-32" />
   if (described.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn&apos;t open task {id}</AlertTitle>
-        <AlertDescription>{errorMessage(described.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={described.error}>Couldn&apos;t open task {id}</CallFailed>
   }
   const t = described.data
   const running = t.lastStatus !== "STOPPED"

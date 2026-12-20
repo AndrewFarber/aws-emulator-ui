@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router"
 
 import type { IamPrincipal } from "@/api/iam/client"
 import { useEffectivePolicies } from "@/api/iam/queries"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { CallFailed } from "@/components/call-failed"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -13,7 +13,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage } from "@/lib/format"
 import { effectiveStatements, sourceLabel } from "./permissions"
 
 /**
@@ -35,12 +34,7 @@ export function EffectivePermissions({
   if (policies.isPending) {
     body = <Skeleton className="h-16" />
   } else if (policies.isError) {
-    body = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn&apos;t read the policies</AlertTitle>
-        <AlertDescription>{errorMessage(policies.error)}</AlertDescription>
-      </Alert>
-    )
+    body = <CallFailed error={policies.error}>Couldn&apos;t read the policies</CallFailed>
   } else {
     const statements = effectiveStatements(policies.data)
     body =

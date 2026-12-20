@@ -10,9 +10,10 @@ import {
   usePoolUsers,
   useRemoveUserFromGroup,
 } from "@/api/cognito/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { ListSkeleton } from "@/components/list-skeleton"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import {
@@ -48,19 +49,9 @@ export function GroupsTab({ instance, pool }: { instance: string; pool: string }
 
   let body: React.ReactNode
   if (groups.isPending) {
-    body = (
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-8" />
-        <Skeleton className="h-8" />
-      </div>
-    )
+    body = <ListSkeleton />
   } else if (groups.isError) {
-    body = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list groups</AlertTitle>
-        <AlertDescription>{errorMessage(groups.error)}</AlertDescription>
-      </Alert>
-    )
+    body = <CallFailed error={groups.error}>Couldn't list groups</CallFailed>
   } else if (groups.data.length === 0) {
     body = (
       <Empty className="border">
@@ -157,12 +148,7 @@ function Members({ instance, pool, group }: { instance: string; pool: string; gr
     return <Skeleton className="h-8" />
   }
   if (members.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list the members of {group.name}</AlertTitle>
-        <AlertDescription>{errorMessage(members.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={members.error}>Couldn't list the members of {group.name}</CallFailed>
   }
   const memberNames = new Set(members.data.map((member) => member.username))
   return (

@@ -4,13 +4,12 @@ import { useState } from "react"
 import { EngineError } from "@/api/client"
 import { useCallOperation, useShapes } from "@/api/queries"
 import type { OperationDescription, CallResult as Result } from "@/api/types"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { JsonField, type Shapes, StructureField } from "@/components/shape-field"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { errorMessage } from "@/lib/format"
 
 /** Operations that remove things ask first, as the engine's call says to. */
 const destructive = /^(Delete|Remove|Terminate|Purge)/
@@ -51,10 +50,7 @@ export function CallPanel({ instance, service, operation, onCalled }: Props) {
       ) : shapes.isPending ? (
         <Skeleton className="h-32" />
       ) : shapes.isError ? (
-        <Alert variant="destructive">
-          <AlertTitle>Couldn't read the input's shape</AlertTitle>
-          <AlertDescription>{errorMessage(shapes.error)}</AlertDescription>
-        </Alert>
+        <CallFailed error={shapes.error}>Couldn't read the input's shape</CallFailed>
       ) : (
         <Tabs defaultValue="form">
           <TabsList aria-label="Input">
@@ -119,12 +115,7 @@ function CallError({ error }: { error: unknown }) {
     kind === "unsupported"
       ? "The instance doesn't implement this (501)"
       : [kind, code].filter(Boolean).join(" · ") || "The call failed"
-  return (
-    <Alert variant="destructive">
-      <AlertTitle>{title}</AlertTitle>
-      <AlertDescription>{errorMessage(error)}</AlertDescription>
-    </Alert>
-  )
+  return <CallFailed error={error}>{title}</CallFailed>
 }
 
 function CallResult({ result }: { result: Result }) {

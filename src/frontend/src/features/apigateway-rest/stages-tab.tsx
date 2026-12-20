@@ -1,8 +1,8 @@
 import { useDeployments, useStages } from "@/api/apigateway-rest/queries"
 import { stageUrl } from "@/api/apigateway-rest/requests"
+import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
 import { useInstanceChoice } from "@/components/instance-provider"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
@@ -12,7 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage, formatDate } from "@/lib/format"
+import { formatDate } from "@/lib/format"
 
 /** An API's stages, each with its invoke URL and the deployment it serves; then every deployment. */
 export function StagesTab({ instance, apiId }: { instance: string; apiId: string }) {
@@ -22,12 +22,7 @@ export function StagesTab({ instance, apiId }: { instance: string; apiId: string
   if (stages.isPending || deployments.isPending) return <Skeleton className="h-24" />
   const error = stages.error ?? deployments.error
   if (error || !stages.data || !deployments.data) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn&apos;t read the stages</AlertTitle>
-        <AlertDescription>{errorMessage(error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={error}>Couldn&apos;t read the stages</CallFailed>
   }
   const latest = deployments.data[0]?.id
   const when = new Map(deployments.data.map((d) => [d.id, d.created]))

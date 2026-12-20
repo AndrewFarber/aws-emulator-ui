@@ -6,8 +6,8 @@ import {
   useDeleteApiIntegration,
   useInvokeAllowed,
 } from "@/api/apigateway/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -110,12 +110,7 @@ export function IntegrationsSection({ instance, apiId }: { instance: string; api
   if (integrations.isPending) {
     body = <Skeleton className="h-8" />
   } else if (integrations.isError) {
-    body = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list integrations</AlertTitle>
-        <AlertDescription>{errorMessage(integrations.error)}</AlertDescription>
-      </Alert>
-    )
+    body = <CallFailed error={integrations.error}>Couldn't list integrations</CallFailed>
   } else if (integrations.data.length === 0) {
     body = (
       <p className="text-sm text-muted-foreground">

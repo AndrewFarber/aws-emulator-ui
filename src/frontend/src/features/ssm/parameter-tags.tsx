@@ -2,9 +2,9 @@ import { useState } from "react"
 
 import type { ParameterTag } from "@/api/ssm/client"
 import { useParameterTags, useSaveParameterTags } from "@/api/ssm/queries"
+import { CallFailed } from "@/components/call-failed"
 import { pairsProblem } from "@/components/pairs"
 import { PairsEditor } from "@/components/pairs-editor"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { FieldError } from "@/components/ui/field"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -19,12 +19,7 @@ export function ParameterTags({ instance, name }: { instance: string; name: stri
   const tags = useParameterTags(instance, name)
   if (tags.isPending) return <Skeleton className="h-24" />
   if (tags.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't read the parameter's tags</AlertTitle>
-        <AlertDescription>{errorMessage(tags.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={tags.error}>Couldn't read the parameter's tags</CallFailed>
   }
   // Keyed by what was read, so the form starts over when the tags change.
   return (

@@ -1,9 +1,9 @@
 import { PlayIcon } from "lucide-react"
 import { useId, useState } from "react"
-import { EngineError } from "@/api/client"
 import { type DistributionFunctionEvent, distributionFunctionEvents } from "@/api/cloudfront/client"
 import type { CfFunctionDetails, CfFunctionStage } from "@/api/cloudfront-functions/client"
 import { useTestCfFunction } from "@/api/cloudfront-functions/queries"
+import { CallFailed } from "@/components/call-failed"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -99,7 +99,7 @@ export function TestFunction({ instance, fn }: { instance: string; fn: CfFunctio
           </Button>
         </div>
       </form>
-      {test.isError && <TestError error={test.error} />}
+      {test.isError && <CallFailed error={test.error}>Couldn't test the function</CallFailed>}
       {test.data && (
         <div className="flex flex-col gap-3" aria-live="polite">
           <p className="flex flex-wrap items-center gap-2 text-sm">
@@ -259,20 +259,6 @@ function StageSelect({
         </SelectContent>
       </Select>
     </Field>
-  )
-}
-
-/** A refused test: the instance's message and error code. */
-function TestError({ error }: { error: unknown }) {
-  const code = error instanceof EngineError ? error.code : undefined
-  return (
-    <Alert variant="destructive">
-      <AlertTitle>Couldn't test the function</AlertTitle>
-      <AlertDescription>
-        {errorMessage(error)}
-        {code && ` (${code})`}
-      </AlertDescription>
-    </Alert>
   )
 }
 

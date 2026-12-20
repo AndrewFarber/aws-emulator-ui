@@ -3,7 +3,7 @@ import { useState } from "react"
 import { behind, scalingProblem } from "@/api/eks/connect"
 import type { Cluster, Nodegroup } from "@/api/eks/map"
 import { useFargateProfiles, useNodegroups, useScale } from "@/api/eks/queries"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { CallFailed } from "@/components/call-failed"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
@@ -24,10 +24,7 @@ export function ComputeTab({ instance, cluster }: { instance: string; cluster: C
         </h2>
         {nodegroups.isPending && <Skeleton className="h-24" />}
         {nodegroups.isError && (
-          <Alert variant="destructive">
-            <AlertTitle>Couldn&apos;t read the node groups</AlertTitle>
-            <AlertDescription>{errorMessage(nodegroups.error)}</AlertDescription>
-          </Alert>
+          <CallFailed error={nodegroups.error}>Couldn&apos;t read the node groups</CallFailed>
         )}
         {nodegroups.data?.length === 0 && <p className="text-sm text-muted-foreground">None.</p>}
         {nodegroups.data?.map((n) => (

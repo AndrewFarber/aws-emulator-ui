@@ -3,6 +3,7 @@ import { useState } from "react"
 
 import type { Service } from "@/api/ecs/map"
 import { useDeleteService, useServices, useUpdateService } from "@/api/ecs/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -25,12 +26,7 @@ export function ServicesTab({ instance, cluster }: { instance: string; cluster: 
   const services = useServices(instance, cluster)
   if (services.isPending) return <Skeleton className="h-24" />
   if (services.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn&apos;t list services</AlertTitle>
-        <AlertDescription>{errorMessage(services.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={services.error}>Couldn&apos;t list services</CallFailed>
   }
   if (services.data.length === 0) {
     return (

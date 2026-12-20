@@ -1,6 +1,6 @@
 import type { Cluster } from "@/api/eks/map"
 import { useAccessEntries } from "@/api/eks/queries"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { CallFailed } from "@/components/call-failed"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
@@ -10,19 +10,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage } from "@/lib/format"
 
 /** Who may reach the cluster's API: each access entry, its Kubernetes identity and policies. */
 export function AccessTab({ instance, cluster }: { instance: string; cluster: Cluster }) {
   const entries = useAccessEntries(instance, cluster.name)
   if (entries.isPending) return <Skeleton className="h-24" />
   if (entries.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn&apos;t read the access entries</AlertTitle>
-        <AlertDescription>{errorMessage(entries.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={entries.error}>Couldn&apos;t read the access entries</CallFailed>
   }
   return (
     <div className="flex flex-col gap-2">

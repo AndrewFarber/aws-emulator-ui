@@ -3,14 +3,14 @@ import { useState } from "react"
 
 import type { LogGroup } from "@/api/cloudwatchlogs/client"
 import { useLogGroup, useSetRetention } from "@/api/cloudwatchlogs/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { errorMessage, formatFileSize } from "@/lib/format"
+import { formatFileSize } from "@/lib/format"
 import { formatMillis, retentionLabel } from "./format"
 import { GroupSettings } from "./group-settings"
 import { Insights } from "./insights"
@@ -57,12 +57,7 @@ function LogGroupView({ instance, group }: { instance: string; group: string }) 
     return <Skeleton className="h-32" />
   }
   if (details.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't open log group {group}</AlertTitle>
-        <AlertDescription>{errorMessage(details.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={details.error}>Couldn't open log group {group}</CallFailed>
   }
   return (
     <div className="flex flex-col gap-4">

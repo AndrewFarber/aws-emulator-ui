@@ -4,9 +4,9 @@ import { useState } from "react"
 
 import type { Secret } from "@/api/secretsmanager/client"
 import { useSecrets } from "@/api/secretsmanager/queries"
+import { CallFailed } from "@/components/call-failed"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -22,7 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage, formatDate } from "@/lib/format"
+import { formatDate } from "@/lib/format"
 import { CreateSecretDialog } from "./create-secret-dialog"
 import { DeleteSecretButton } from "./delete-secret-button"
 import { shownSecrets } from "./list"
@@ -122,12 +122,7 @@ function SecretTable({
     )
   }
   if (secrets.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list secrets</AlertTitle>
-        <AlertDescription>{errorMessage(secrets.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={secrets.error}>Couldn't list secrets</CallFailed>
   }
   if (secrets.data.length === 0) {
     return (

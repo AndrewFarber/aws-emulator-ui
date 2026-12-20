@@ -2,10 +2,10 @@ import { Link, useNavigate, useParams } from "@tanstack/react-router"
 
 import type { Vpc } from "@/api/vpc/client"
 import { useSetVpcDnsHostnames, useVpc } from "@/api/vpc/queries"
+import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
@@ -51,12 +51,7 @@ function VpcView({ instance, vpcId }: { instance: string; vpcId: string }) {
     return <Skeleton className="h-32" />
   }
   if (details.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't open VPC {vpcId}</AlertTitle>
-        <AlertDescription>{errorMessage(details.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={details.error}>Couldn't open VPC {vpcId}</CallFailed>
   }
   const v = details.data
   return (

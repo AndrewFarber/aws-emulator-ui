@@ -2,8 +2,8 @@ import { BookOpenIcon } from "lucide-react"
 import { useState } from "react"
 
 import { useReadPath } from "@/api/ssm/queries"
+import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -25,7 +25,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage } from "@/lib/format"
 import { baseName, normalizePath } from "./paths"
 import { parameterCount, toEnvLines, toJsonObject } from "./values"
 
@@ -101,12 +100,7 @@ function ReadPath({ instance, start }: { instance: string; start: string }) {
         </Button>
       </form>
 
-      {read.isError && (
-        <Alert variant="destructive">
-          <AlertTitle>Couldn't read {asRead?.path}</AlertTitle>
-          <AlertDescription>{errorMessage(read.error)}</AlertDescription>
-        </Alert>
-      )}
+      {read.isError && <CallFailed error={read.error}>Couldn't read {asRead?.path}</CallFailed>}
       {read.isSuccess && asRead && (
         <section aria-label="What code gets" className="flex min-w-0 flex-col gap-2">
           <div className="flex items-center justify-between gap-2">

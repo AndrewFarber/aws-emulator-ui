@@ -7,10 +7,10 @@ import {
   useSesAccount,
   useSesSuppressedDestinations,
 } from "@/api/ses/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -60,12 +60,7 @@ function AccountSection({ instance }: { instance: string }) {
     return <Skeleton className="h-32" />
   }
   if (account.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't read the account</AlertTitle>
-        <AlertDescription>{errorMessage(account.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={account.error}>Couldn't read the account</CallFailed>
   }
   const a = account.data
   const rows = [
@@ -151,10 +146,7 @@ function SuppressionSection({ instance }: { instance: string }) {
       </div>
       {destinations.isPending && <Skeleton className="h-16" />}
       {destinations.isError && (
-        <Alert variant="destructive">
-          <AlertTitle>Couldn't list suppressed addresses</AlertTitle>
-          <AlertDescription>{errorMessage(destinations.error)}</AlertDescription>
-        </Alert>
+        <CallFailed error={destinations.error}>Couldn't list suppressed addresses</CallFailed>
       )}
       {destinations.isSuccess && destinations.data.length === 0 && (
         <p className="text-sm text-muted-foreground">No suppressed addresses.</p>

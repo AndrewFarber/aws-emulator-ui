@@ -4,13 +4,13 @@ import { ExternalLinkIcon, SearchIcon, XIcon } from "lucide-react"
 import type { CloudTrailEvent, CloudTrailLookupKey } from "@/api/cloudtrail/client"
 import { eventLinks, lookupValues, prettyJson } from "@/api/cloudtrail/events"
 import { useCloudTrailEvent } from "@/api/cloudtrail/queries"
+import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { resourcePages } from "@/features/cloudformation/resource-pages"
-import { errorMessage } from "@/lib/format"
 import { formatEventTime, yesNo } from "./labels"
 
 /**
@@ -40,12 +40,7 @@ export function EventPanel({
   } else if (found.isPending) {
     body = <Skeleton className="h-32" />
   } else if (found.isError) {
-    body = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't look up event {id}</AlertTitle>
-        <AlertDescription>{errorMessage(found.error)}</AlertDescription>
-      </Alert>
-    )
+    body = <CallFailed error={found.error}>Couldn't look up event {id}</CallFailed>
   } else {
     body = (
       <p className="text-sm text-muted-foreground">

@@ -2,10 +2,10 @@ import { useNavigate } from "@tanstack/react-router"
 import { PlayIcon, ScrollTextIcon } from "lucide-react"
 import { useId, useState } from "react"
 
-import { EngineError } from "@/api/client"
 import { useLogGroups } from "@/api/cloudwatchlogs/queries"
 import { type LambdaFunction, lambdaIsSettling } from "@/api/lambda/client"
 import { useFunctionAliases, useFunctionVersions, useInvokeFunction } from "@/api/lambda/queries"
+import { CallFailed } from "@/components/call-failed"
 import { useInstanceChoice } from "@/components/instance-provider"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -149,7 +149,7 @@ export function TestFunction({ instance, fn }: { instance: string; fn: LambdaFun
           </p>
         )}
       </form>
-      {invoke.isError && <InvokeError error={invoke.error} />}
+      {invoke.isError && <CallFailed error={invoke.error}>Couldn't invoke the function</CallFailed>}
       {invoke.data && (
         <div className="flex flex-col gap-3" aria-live="polite">
           <p className="flex flex-wrap items-center gap-2 text-sm">
@@ -262,20 +262,6 @@ function LogGroupButton({ logGroup, exists }: { logGroup: string; exists: boolea
       <ScrollTextIcon data-icon="inline-start" />
       Open log group
     </Button>
-  )
-}
-
-/** A refused invocation: the instance's message and error code. */
-function InvokeError({ error }: { error: unknown }) {
-  const code = error instanceof EngineError ? error.code : undefined
-  return (
-    <Alert variant="destructive">
-      <AlertTitle>Couldn't invoke the function</AlertTitle>
-      <AlertDescription>
-        {errorMessage(error)}
-        {code && ` (${code})`}
-      </AlertDescription>
-    </Alert>
   )
 }
 

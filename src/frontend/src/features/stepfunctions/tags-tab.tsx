@@ -1,9 +1,9 @@
 import { useState } from "react"
 
 import { useMachineTags, useSaveMachineTags } from "@/api/stepfunctions/queries"
+import { CallFailed } from "@/components/call-failed"
 import { type Pair, pairsProblem } from "@/components/pairs"
 import { PairsEditor } from "@/components/pairs-editor"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { FieldError } from "@/components/ui/field"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -16,10 +16,7 @@ export function TagsTab({ instance, name, arn }: { instance: string; name: strin
   if (tags.isPending) return <Skeleton className="h-24" />
   if (tags.isError) {
     return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn&apos;t read the state machine&apos;s tags</AlertTitle>
-        <AlertDescription>{errorMessage(tags.error)}</AlertDescription>
-      </Alert>
+      <CallFailed error={tags.error}>Couldn&apos;t read the state machine&apos;s tags</CallFailed>
     )
   }
   // Keyed by what was read, so the form starts over when the tags change.

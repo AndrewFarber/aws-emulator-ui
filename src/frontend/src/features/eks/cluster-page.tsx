@@ -4,15 +4,14 @@ import { ArrowUpCircleIcon, Trash2Icon } from "lucide-react"
 import { nextMinor } from "@/api/eks/connect"
 import type { Cluster } from "@/api/eks/map"
 import { useCluster, useDeleteCluster, useUpgrade } from "@/api/eks/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { errorMessage } from "@/lib/format"
 import { AccessTab } from "./access-tab"
 import { AddonsTab } from "./addons-tab"
 import { type EksTab, eksTabs, isEksTab } from "./cluster-tabs"
@@ -72,12 +71,7 @@ function ClusterView({
   const cluster = useCluster(instance, name)
   if (cluster.isPending) return <Skeleton className="h-32" />
   if (cluster.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn&apos;t open cluster {name}</AlertTitle>
-        <AlertDescription>{errorMessage(cluster.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={cluster.error}>Couldn&apos;t open cluster {name}</CallFailed>
   }
   const c = cluster.data
   return (

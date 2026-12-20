@@ -11,17 +11,17 @@ import {
   useQueues,
   useRefreshQueueAttributes,
 } from "@/api/sqs/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { CopyButton } from "@/components/copy-button"
 import { useHealthyInstance } from "@/components/instance-provider"
+import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Input } from "@/components/ui/input"
-import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
   TableBody,
@@ -30,7 +30,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage } from "@/lib/format"
 import { CreateQueueDialog } from "./create-queue-dialog"
 import { countsPollLimit, deadLetterSources, filterQueues, pollsCounts } from "./queue-list"
 
@@ -59,20 +58,10 @@ function QueueTable({ instance, onOpen }: { instance: string; onOpen: (queue: st
   const [filter, setFilter] = useState("")
 
   if (queues.isPending) {
-    return (
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-8" />
-        <Skeleton className="h-8" />
-      </div>
-    )
+    return <ListSkeleton />
   }
   if (queues.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list queues</AlertTitle>
-        <AlertDescription>{errorMessage(queues.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={queues.error}>Couldn't list queues</CallFailed>
   }
   if (queues.data.length === 0) {
     return (

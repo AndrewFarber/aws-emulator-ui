@@ -3,15 +3,15 @@ import { RouteIcon } from "lucide-react"
 import { useState } from "react"
 
 import { useDeleteStateMachine, useStateMachines } from "@/api/stepfunctions/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
+import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Input } from "@/components/ui/input"
-import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
   TableBody,
@@ -20,7 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage, formatDate } from "@/lib/format"
+import { formatDate } from "@/lib/format"
 import { CreateStateMachineDialog } from "./create-state-machine-dialog"
 
 export function StateMachinesPage() {
@@ -50,20 +50,10 @@ function MachineList({ instance, onOpen }: { instance: string; onOpen: (name: st
   const [filter, setFilter] = useState("")
 
   if (machines.isPending) {
-    return (
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-8" />
-        <Skeleton className="h-8" />
-      </div>
-    )
+    return <ListSkeleton />
   }
   if (machines.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn&apos;t list state machines</AlertTitle>
-        <AlertDescription>{errorMessage(machines.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={machines.error}>Couldn&apos;t list state machines</CallFailed>
   }
   if (machines.data.length === 0) {
     return (

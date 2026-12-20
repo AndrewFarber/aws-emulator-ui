@@ -12,12 +12,12 @@ import { useState } from "react"
 import { services } from "@/api/client"
 import { useServiceDescription, useShapes } from "@/api/queries"
 import type { OperationDescription, Shape } from "@/api/types"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { consoleRoute, operationsRoute } from "@/components/nav-paths"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { type Shapes, StructureField } from "@/components/shape-field"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -30,7 +30,6 @@ import {
 } from "@/components/ui/table"
 import { CallPanel } from "@/features/catalog/call-panel"
 import { serviceViews } from "@/features/service-views"
-import { errorMessage } from "@/lib/format"
 import { type ConsoleGroup, consoleGroups, groupDocs } from "./groups"
 import { inputFor, type Row, sameInput, tableOf } from "./items"
 
@@ -69,10 +68,7 @@ function Console({ instance, service }: { instance: string; service: string }) {
   if (description.isPending) return <Skeleton className="h-24" />
   if (description.isError) {
     return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn&apos;t read the service&apos;s model</AlertTitle>
-        <AlertDescription>{errorMessage(description.error)}</AlertDescription>
-      </Alert>
+      <CallFailed error={description.error}>Couldn&apos;t read the service&apos;s model</CallFailed>
     )
   }
   const groups = consoleGroups(description.data)
@@ -325,12 +321,7 @@ function Items({
 
   if (items.isPending) return <Skeleton className="h-16" />
   if (items.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>{list.name} failed</AlertTitle>
-        <AlertDescription>{errorMessage(items.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={items.error}>{list.name} failed</CallFailed>
   }
   const { rows, columns, bare } = tableOf(items.data, list, byId)
   const readInput = group.read?.input ? byId.get(group.read.input) : undefined
@@ -428,12 +419,7 @@ function ItemDetail({
     <section aria-label={read.name} className="flex flex-col gap-2">
       <h3 className="text-sm font-medium">{read.name}</h3>
       {detail.isPending && <Skeleton className="h-16" />}
-      {detail.isError && (
-        <Alert variant="destructive">
-          <AlertTitle>{read.name} failed</AlertTitle>
-          <AlertDescription>{errorMessage(detail.error)}</AlertDescription>
-        </Alert>
-      )}
+      {detail.isError && <CallFailed error={detail.error}>{read.name} failed</CallFailed>}
       {detail.isSuccess && (
         <pre className="max-h-96 overflow-auto rounded-md bg-muted p-3 font-mono text-xs">
           {JSON.stringify(detail.data, null, 2)}

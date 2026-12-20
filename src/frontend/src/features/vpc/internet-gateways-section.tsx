@@ -6,8 +6,8 @@ import {
   useDeleteInternetGateway,
   useVpcInternetGateways,
 } from "@/api/vpc/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -53,12 +53,7 @@ function GatewayTable({ instance, vpcId }: { instance: string; vpcId: string }) 
     return <Skeleton className="h-16" />
   }
   if (gateways.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list internet gateways</AlertTitle>
-        <AlertDescription>{errorMessage(gateways.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={gateways.error}>Couldn't list internet gateways</CallFailed>
   }
   if (gateways.data.length === 0) {
     return (

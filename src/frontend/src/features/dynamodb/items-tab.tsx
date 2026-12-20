@@ -15,8 +15,8 @@ import {
   type SortOperator,
   sortOperators,
 } from "@/api/dynamodb/search"
+import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
@@ -30,7 +30,6 @@ import {
 } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
-import { errorMessage } from "@/lib/format"
 import { ItemDialog, type ItemEditing } from "./item-dialog"
 import { ItemGrid, itemsLabel } from "./item-grid"
 
@@ -376,12 +375,7 @@ function Results({
   const search = useSearch(instance, table, sent.mode, sent.input)
   if (search.isPending) return <Skeleton className="h-40" />
   if (search.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>The {sent.mode} failed</AlertTitle>
-        <AlertDescription>{errorMessage(search.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={search.error}>The {sent.mode} failed</CallFailed>
   }
   const pages = search.data.pages
   const items = pages.flatMap((p) => p.items)

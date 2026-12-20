@@ -4,10 +4,10 @@ import { useState } from "react"
 
 import { useServiceDescription } from "@/api/queries"
 import type { OperationDescription } from "@/api/types"
+import { CallFailed } from "@/components/call-failed"
 import { useHealthyInstance, useInstanceChoice } from "@/components/instance-provider"
 import { consoleRoute, operationsRoute } from "@/components/nav-paths"
 import { type Crumb, PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Input } from "@/components/ui/input"
@@ -21,7 +21,6 @@ import {
 import { Separator } from "@/components/ui/separator"
 import { Skeleton } from "@/components/ui/skeleton"
 import { serviceViews } from "@/features/service-views"
-import { errorMessage } from "@/lib/format"
 import { CallPanel } from "./call-panel"
 import {
   NotImplementedBadge,
@@ -73,12 +72,7 @@ function ServiceView({ instance, service }: { instance: string; service: string 
     return <Skeleton className="h-64" />
   }
   if (description.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't describe {service}</AlertTitle>
-        <AlertDescription>{errorMessage(description.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={description.error}>Couldn't describe {service}</CallFailed>
   }
 
   const data = description.data

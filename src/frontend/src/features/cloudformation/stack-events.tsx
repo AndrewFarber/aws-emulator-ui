@@ -1,7 +1,7 @@
 import { useState } from "react"
 
 import { useStackEvents } from "@/api/cloudformation/queries"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { CallFailed } from "@/components/call-failed"
 import { Badge } from "@/components/ui/badge"
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -14,7 +14,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage } from "@/lib/format"
 import { StackStatusBadge } from "./labels"
 import { firstFailure, isFailure } from "./stack-data"
 
@@ -46,12 +45,7 @@ export function StackEvents({
     return <Skeleton className="h-24" />
   }
   if (events.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list events</AlertTitle>
-        <AlertDescription>{errorMessage(events.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={events.error}>Couldn't list events</CallFailed>
   }
   const cause = firstFailure(events.data)
   const shown = failuresOnly ? events.data.filter((e) => isFailure(e.status)) : events.data

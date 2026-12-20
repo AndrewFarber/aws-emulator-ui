@@ -2,8 +2,8 @@ import { RocketIcon } from "lucide-react"
 
 import { type ApiGatewayApi, type ApiStage, apiInvokeUrl } from "@/api/apigateway/client"
 import { useApiStages, useDeleteApiStage, useDeployApiStage } from "@/api/apigateway/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -27,12 +27,7 @@ export function StagesSection({ instance, api }: { instance: string; api: ApiGat
   if (stages.isPending) {
     body = <Skeleton className="h-8" />
   } else if (stages.isError) {
-    body = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list stages</AlertTitle>
-        <AlertDescription>{errorMessage(stages.error)}</AlertDescription>
-      </Alert>
-    )
+    body = <CallFailed error={stages.error}>Couldn't list stages</CallFailed>
   } else if (stages.data.length === 0) {
     body = (
       <p className="text-sm text-muted-foreground">

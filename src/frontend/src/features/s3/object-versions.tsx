@@ -1,7 +1,7 @@
 import type { VersionRow } from "@/api/s3/objects"
 import { useCopyObject, useDeleteVersion, useObjectVersions } from "@/api/s3/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -36,12 +36,7 @@ export function ObjectVersions(props: {
 
   if (versions.isPending) return <Skeleton className="h-24" />
   if (versions.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list the versions</AlertTitle>
-        <AlertDescription>{errorMessage(versions.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={versions.error}>Couldn't list the versions</CallFailed>
   }
   if (versions.data.length <= 1 && versions.data[0]?.versionId === "null") {
     return (

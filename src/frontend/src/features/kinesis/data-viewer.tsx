@@ -8,8 +8,8 @@ import {
   type StartingPosition,
   type StreamRecord,
 } from "@/api/kinesis/records"
+import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
@@ -30,7 +30,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage, formatDate } from "@/lib/format"
+import { formatDate } from "@/lib/format"
 
 const positions: { value: StartingPosition; label: string }[] = [
   { value: "TRIM_HORIZON", label: "Oldest record (trim horizon)" },
@@ -117,10 +117,7 @@ export function DataViewer({ instance, stream }: { instance: string; stream: str
         </span>
       </div>
       {reading.error !== undefined && (
-        <Alert variant="destructive">
-          <AlertTitle>Couldn&apos;t read the stream</AlertTitle>
-          <AlertDescription>{errorMessage(reading.error)}</AlertDescription>
-        </Alert>
+        <CallFailed error={reading.error}>Couldn&apos;t read the stream</CallFailed>
       )}
       {!reading.ready ? (
         <Skeleton className="h-32" />

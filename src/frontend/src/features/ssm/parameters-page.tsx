@@ -4,13 +4,12 @@ import { useState } from "react"
 
 import type { ParameterSummary } from "@/api/ssm/client"
 import { useParameters } from "@/api/ssm/queries"
+import { CallFailed } from "@/components/call-failed"
 import { useHealthyInstance } from "@/components/instance-provider"
+import { ListSkeleton } from "@/components/list-skeleton"
 import { type Crumb, PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Input } from "@/components/ui/input"
-import { Skeleton } from "@/components/ui/skeleton"
-import { errorMessage } from "@/lib/format"
 import { CreateParameterDialog } from "./create-parameter-dialog"
 import { DeletePathDialog } from "./delete-path-dialog"
 import { ParameterList } from "./parameter-list"
@@ -115,20 +114,9 @@ function Browser({
 
   let body: React.ReactNode
   if (parameters.isPending) {
-    body = (
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-8" />
-        <Skeleton className="h-8" />
-        <Skeleton className="h-8" />
-      </div>
-    )
+    body = <ListSkeleton />
   } else if (parameters.isError) {
-    body = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list parameters</AlertTitle>
-        <AlertDescription>{errorMessage(parameters.error)}</AlertDescription>
-      </Alert>
-    )
+    body = <CallFailed error={parameters.error}>Couldn't list parameters</CallFailed>
   } else if (searching && matches.length === 0) {
     body = (
       <Empty className="border">

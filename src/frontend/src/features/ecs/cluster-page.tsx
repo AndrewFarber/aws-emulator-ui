@@ -2,15 +2,14 @@ import { useNavigate, useParams, useSearch } from "@tanstack/react-router"
 import { Trash2Icon } from "lucide-react"
 
 import { useCluster, useDeleteCluster } from "@/api/ecs/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { errorMessage } from "@/lib/format"
 import { type ClusterTab, clusterTabs, isClusterTab } from "./cluster-tabs"
 import { RunTaskDialog } from "./run-task-dialog"
 import { ServicesTab } from "./services-tab"
@@ -75,12 +74,7 @@ function ClusterView({
   const remove = useDeleteCluster(instance)
   if (cluster.isPending) return <Skeleton className="h-24" />
   if (cluster.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn&apos;t open cluster {name}</AlertTitle>
-        <AlertDescription>{errorMessage(cluster.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={cluster.error}>Couldn&apos;t open cluster {name}</CallFailed>
   }
   const c = cluster.data
   return (

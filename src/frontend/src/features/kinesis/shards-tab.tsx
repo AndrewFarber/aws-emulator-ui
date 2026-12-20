@@ -3,7 +3,7 @@ import { useState } from "react"
 import type { Stream } from "@/api/kinesis/map"
 import { useShards, useUpdateShardCount } from "@/api/kinesis/queries"
 import { hashShare, shardOpen } from "@/api/kinesis/records"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { CallFailed } from "@/components/call-failed"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
@@ -28,12 +28,7 @@ export function ShardsTab({ instance, stream }: { instance: string; stream: Stre
   const shards = useShards(instance, stream.name)
   if (shards.isPending) return <Skeleton className="h-24" />
   if (shards.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn&apos;t list shards</AlertTitle>
-        <AlertDescription>{errorMessage(shards.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={shards.error}>Couldn&apos;t list shards</CallFailed>
   }
   const open = shards.data.filter(shardOpen).length
   return (

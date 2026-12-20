@@ -3,14 +3,14 @@ import { Trash2Icon } from "lucide-react"
 
 import type { TrailStatus } from "@/api/cloudtrail/client"
 import { useDeleteTrail, useTrail, useTrailStatus } from "@/api/cloudtrail/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { errorMessage, formatDate } from "@/lib/format"
+import { formatDate } from "@/lib/format"
 import { LoggingButton } from "./logging-button"
 import { TrailEventsRecorded } from "./trail-events-recorded"
 import { TrailGeneral } from "./trail-general"
@@ -65,12 +65,7 @@ function TrailView({
     return <Skeleton className="h-32" />
   }
   if (details.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't open trail {name}</AlertTitle>
-        <AlertDescription>{errorMessage(details.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={details.error}>Couldn't open trail {name}</CallFailed>
   }
   const trail = details.data
   const logging = status.data?.logging ?? false
@@ -135,12 +130,7 @@ function Delivery({ time, error }: { time?: string; error?: string }) {
 function Status({ status, error }: { status?: TrailStatus; error?: Error }) {
   let body: React.ReactNode
   if (error) {
-    body = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't read the trail's status</AlertTitle>
-        <AlertDescription>{errorMessage(error)}</AlertDescription>
-      </Alert>
-    )
+    body = <CallFailed error={error}>Couldn't read the trail's status</CallFailed>
   } else if (!status) {
     body = <Skeleton className="h-16" />
   } else {

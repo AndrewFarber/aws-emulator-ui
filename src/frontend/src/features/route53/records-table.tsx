@@ -14,10 +14,11 @@ import {
   useResourceRecords,
   useTestDnsAnswer,
 } from "@/api/route53/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { CopyButton } from "@/components/copy-button"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { ListSkeleton } from "@/components/list-skeleton"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -30,7 +31,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
   TableBody,
@@ -94,19 +94,9 @@ export function RecordsTable({
 
   let body: React.ReactNode
   if (records.isPending) {
-    body = (
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-8" />
-        <Skeleton className="h-8" />
-      </div>
-    )
+    body = <ListSkeleton />
   } else if (records.isError) {
-    body = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list records</AlertTitle>
-        <AlertDescription>{errorMessage(records.error)}</AlertDescription>
-      </Alert>
-    )
+    body = <CallFailed error={records.error}>Couldn't list records</CallFailed>
   } else {
     body = (
       <Table aria-label="Records">

@@ -5,11 +5,11 @@ import { describe, parseExpression } from "@/api/scheduler/expressions"
 import { type Schedule, wallLabel } from "@/api/scheduler/map"
 import { useDeleteSchedule, useRunNow, useSchedule, useSetState } from "@/api/scheduler/queries"
 import { runnable, targetKind, targetLabel } from "@/api/scheduler/targets"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { CopyButton } from "@/components/copy-button"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -64,13 +64,12 @@ function ScheduleView({
   if (read.isPending) return <Skeleton className="h-32" />
   if (read.isError) {
     return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn&apos;t open schedule {name}</AlertTitle>
-        <AlertDescription>
-          {errorMessage(read.error)} A one-time schedule set to delete itself is gone once it has
-          run.
-        </AlertDescription>
-      </Alert>
+      <CallFailed
+        error={read.error}
+        hint="A one-time schedule set to delete itself is gone once it has run."
+      >
+        Couldn&apos;t open schedule {name}
+      </CallFailed>
     )
   }
   const s = read.data

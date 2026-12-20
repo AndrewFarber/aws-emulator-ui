@@ -3,16 +3,15 @@ import { Trash2Icon } from "lucide-react"
 
 import { retentionLabel, type Stream } from "@/api/kinesis/map"
 import { useDeleteStream, useStream } from "@/api/kinesis/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { CopyButton } from "@/components/copy-button"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { errorMessage } from "@/lib/format"
 import { ConfigurationTab } from "./configuration-tab"
 import { ConsumersTab } from "./consumers-tab"
 import { DataViewer } from "./data-viewer"
@@ -74,12 +73,7 @@ function StreamView({
   const described = useStream(instance, name)
   if (described.isPending) return <Skeleton className="h-32" />
   if (described.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn&apos;t open stream {name}</AlertTitle>
-        <AlertDescription>{errorMessage(described.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={described.error}>Couldn&apos;t open stream {name}</CallFailed>
   }
   const stream = described.data
   return (

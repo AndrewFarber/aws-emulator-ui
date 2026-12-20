@@ -2,9 +2,9 @@ import { useNavigate, useParams } from "@tanstack/react-router"
 
 import type { IamPolicy } from "@/api/iam/client"
 import { useDeleteIamPolicy, useIamPolicy, usePolicyEntities } from "@/api/iam/queries"
+import { CallFailed } from "@/components/call-failed"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -16,7 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage, formatDate } from "@/lib/format"
+import { formatDate } from "@/lib/format"
 import { cleanups, DeleteWithCleanupButton } from "./delete-with-cleanup-button"
 import { DetailsList } from "./details-list"
 import { PolicyVersions, VersionDocument } from "./policy-versions"
@@ -66,12 +66,7 @@ function PolicyView({
     return <Skeleton className="h-32" />
   }
   if (details.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't open policy {name}</AlertTitle>
-        <AlertDescription>{errorMessage(details.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={details.error}>Couldn't open policy {name}</CallFailed>
   }
   const p = details.data
 
@@ -136,12 +131,7 @@ function AttachedEntities({ instance, policy }: { instance: string; policy: IamP
   if (entities.isPending) {
     body = <Skeleton className="h-16" />
   } else if (entities.isError) {
-    body = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list who it's attached to</AlertTitle>
-        <AlertDescription>{errorMessage(entities.error)}</AlertDescription>
-      </Alert>
-    )
+    body = <CallFailed error={entities.error}>Couldn't list who it's attached to</CallFailed>
   } else {
     const { users, roles, groups } = entities.data
     if (users.length + roles.length + groups.length === 0) {

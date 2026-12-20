@@ -3,12 +3,11 @@ import { ArrowRightIcon } from "lucide-react"
 import type { MoveTask, Queue, QueueState } from "@/api/sqs/client"
 import { queueNameFromArn } from "@/api/sqs/map"
 import { useCancelRedrive, useDeadLetterSources, useMoveTasks } from "@/api/sqs/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { errorMessage } from "@/lib/format"
 import { messageTime } from "./message-panel"
 import { RedriveDialog } from "./redrive-dialog"
 
@@ -80,10 +79,7 @@ function Sources({
     body = <Skeleton className="h-12" />
   } else if (sources.isError) {
     body = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn&apos;t list the queues that use this one</AlertTitle>
-        <AlertDescription>{errorMessage(sources.error)}</AlertDescription>
-      </Alert>
+      <CallFailed error={sources.error}>Couldn&apos;t list the queues that use this one</CallFailed>
     )
   } else if (!isDeadLetterQueue) {
     body = (
@@ -145,12 +141,7 @@ function LatestRedrive({ instance, queue, arn }: { instance: string; queue: stri
 
   if (tasks.isPending) return <Skeleton className="h-12" />
   if (tasks.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn&apos;t read the redrives</AlertTitle>
-        <AlertDescription>{errorMessage(tasks.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={tasks.error}>Couldn&apos;t read the redrives</CallFailed>
   }
   const latest: MoveTask | undefined = tasks.data[0]
   if (!latest) {

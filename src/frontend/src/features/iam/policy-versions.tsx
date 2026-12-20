@@ -9,8 +9,8 @@ import {
   usePolicyVersions,
   useSetDefaultPolicyVersion,
 } from "@/api/iam/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -63,12 +63,7 @@ export function PolicyVersions({ instance, policy }: { instance: string; policy:
   if (versions.isPending) {
     body = <Skeleton className="h-16" />
   } else if (versions.isError) {
-    body = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list versions</AlertTitle>
-        <AlertDescription>{errorMessage(versions.error)}</AlertDescription>
-      </Alert>
-    )
+    body = <CallFailed error={versions.error}>Couldn't list versions</CallFailed>
   } else {
     body = (
       <Table aria-label="Versions">
@@ -188,12 +183,7 @@ export function VersionDocument({
     return <Skeleton className="h-32" />
   }
   if (document.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't read version {version}</AlertTitle>
-        <AlertDescription>{errorMessage(document.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={document.error}>Couldn't read version {version}</CallFailed>
   }
   return <PolicyDocumentView document={document.data} />
 }

@@ -4,15 +4,15 @@ import { useState } from "react"
 
 import { billingLabel, type Table as DynamoTable, keyLabel } from "@/api/dynamodb/map"
 import { useDeleteTable, useTableNames, useTables } from "@/api/dynamodb/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
+import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Input } from "@/components/ui/input"
-import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
   TableBody,
@@ -21,7 +21,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage } from "@/lib/format"
 import { CreateTableDialog } from "./create-table-dialog"
 
 export function TablesPage() {
@@ -50,20 +49,10 @@ function TableList({ instance, onOpen }: { instance: string; onOpen: (table: str
   const [filter, setFilter] = useState("")
 
   if (names.isPending) {
-    return (
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-8" />
-        <Skeleton className="h-8" />
-      </div>
-    )
+    return <ListSkeleton />
   }
   if (names.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn&apos;t list tables</AlertTitle>
-        <AlertDescription>{errorMessage(names.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={names.error}>Couldn&apos;t list tables</CallFailed>
   }
   if (names.data.length === 0) {
     return (

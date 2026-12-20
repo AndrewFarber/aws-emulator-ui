@@ -9,11 +9,11 @@ import {
   useRestApi,
   useStages,
 } from "@/api/apigateway-rest/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { CopyButton } from "@/components/copy-button"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -92,12 +92,7 @@ function ApiView({
   const remove = useDeleteRestApi(instance)
   if (api.isPending) return <Skeleton className="h-24" />
   if (api.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn&apos;t open REST API {id}</AlertTitle>
-        <AlertDescription>{errorMessage(api.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={api.error}>Couldn&apos;t open REST API {id}</CallFailed>
   }
   const a = api.data
   return (

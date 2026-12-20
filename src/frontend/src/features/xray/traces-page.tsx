@@ -23,8 +23,10 @@ import {
   useUpdateTraceDestination,
   useXRayGroups,
 } from "@/api/xray/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { useHealthyInstance } from "@/components/instance-provider"
+import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -171,12 +173,7 @@ function DestinationCard({ instance }: { instance: string }) {
     return <Skeleton className="h-16 sm:max-w-md" />
   }
   if (destination.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't read the segment destination</AlertTitle>
-        <AlertDescription>{errorMessage(destination.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={destination.error}>Couldn't read the segment destination</CallFailed>
   }
   const current = destination.data.destination
   const next = otherDestination(current)
@@ -421,12 +418,7 @@ function TraceList({
 
   let body: React.ReactNode
   if (list === undefined && traces.isPending) {
-    body = (
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-8" />
-        <Skeleton className="h-8" />
-      </div>
-    )
+    body = <ListSkeleton />
   } else if (list === undefined) {
     body = null // the error under the field says why
   } else if (list.length === 0) {
@@ -666,12 +658,7 @@ function ServicesInRange({
   } else if (graph.isPending) {
     body = <Skeleton className="h-16" />
   } else if (graph.isError) {
-    body = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't read the service graph</AlertTitle>
-        <AlertDescription>{errorMessage(graph.error)}</AlertDescription>
-      </Alert>
-    )
+    body = <CallFailed error={graph.error}>Couldn't read the service graph</CallFailed>
   } else if (graph.data.length === 0) {
     body = <p className="text-sm text-muted-foreground">No services in this time range.</p>
   } else {

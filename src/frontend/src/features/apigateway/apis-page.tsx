@@ -2,14 +2,14 @@ import { useNavigate } from "@tanstack/react-router"
 import { NetworkIcon } from "lucide-react"
 
 import { useApiGatewayApis, useDeleteApiGatewayApi } from "@/api/apigateway/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
+import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
-import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
   TableBody,
@@ -18,7 +18,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage, formatDate } from "@/lib/format"
+import { formatDate } from "@/lib/format"
 import { CreateApiDialog } from "./create-api-dialog"
 
 /** What deleting an API takes with it. */
@@ -51,20 +51,10 @@ function ApiTable({ instance, onOpen }: { instance: string; onOpen: (api: string
   const remove = useDeleteApiGatewayApi(instance)
 
   if (apis.isPending) {
-    return (
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-8" />
-        <Skeleton className="h-8" />
-      </div>
-    )
+    return <ListSkeleton />
   }
   if (apis.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list APIs</AlertTitle>
-        <AlertDescription>{errorMessage(apis.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={apis.error}>Couldn't list APIs</CallFailed>
   }
   if (apis.data.length === 0) {
     return (

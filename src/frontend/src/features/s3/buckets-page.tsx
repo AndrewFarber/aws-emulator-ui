@@ -2,13 +2,13 @@ import { useNavigate } from "@tanstack/react-router"
 import { DatabaseIcon } from "lucide-react"
 
 import { useBuckets, useDeleteBucket } from "@/api/s3/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
+import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
-import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
   TableBody,
@@ -17,7 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage, formatDate } from "@/lib/format"
+import { formatDate } from "@/lib/format"
 import { CreateBucketDialog } from "./create-bucket-dialog"
 import { EmptyBucketDialog } from "./empty-bucket-dialog"
 
@@ -46,21 +46,10 @@ function BucketTable({ instance, onOpen }: { instance: string; onOpen: (bucket: 
   const deleteBucket = useDeleteBucket(instance)
 
   if (buckets.isPending) {
-    return (
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-8" />
-        <Skeleton className="h-8" />
-        <Skeleton className="h-8" />
-      </div>
-    )
+    return <ListSkeleton />
   }
   if (buckets.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list buckets</AlertTitle>
-        <AlertDescription>{errorMessage(buckets.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={buckets.error}>Couldn't list buckets</CallFailed>
   }
   if (buckets.data.length === 0) {
     return (

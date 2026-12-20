@@ -2,9 +2,9 @@ import { useNavigate } from "@tanstack/react-router"
 import { ShipWheelIcon } from "lucide-react"
 
 import { useClusters } from "@/api/eks/queries"
+import { CallFailed } from "@/components/call-failed"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
@@ -17,7 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage, formatDate } from "@/lib/format"
+import { formatDate } from "@/lib/format"
 
 export function EksClustersPage() {
   const instance = useHealthyInstance()
@@ -39,12 +39,7 @@ function ClusterList({ instance, onOpen }: { instance: string; onOpen: (name: st
   const clusters = useClusters(instance)
   if (clusters.isPending) return <Skeleton className="h-16" />
   if (clusters.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn&apos;t list clusters</AlertTitle>
-        <AlertDescription>{errorMessage(clusters.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={clusters.error}>Couldn&apos;t list clusters</CallFailed>
   }
   if (clusters.data.length === 0) {
     return (

@@ -4,10 +4,10 @@ import { useState } from "react"
 
 import { useHello, useServices } from "@/api/queries"
 import type { ServiceSummary } from "@/api/types"
+import { CallFailed } from "@/components/call-failed"
 import { useHealthyInstance, useInstanceChoice } from "@/components/instance-provider"
 import { operationsRoute } from "@/components/nav-paths"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Input } from "@/components/ui/input"
@@ -21,7 +21,6 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { matchesSearch } from "@/features/services/search"
-import { errorMessage } from "@/lib/format"
 import { notImplementedDescription, notImplementedText, releaseText } from "./coverage"
 import { catalogsText } from "./releases"
 
@@ -51,12 +50,7 @@ function ServiceTable({ instance }: { instance: string }) {
     return <Skeleton className="h-24" />
   }
   if (services.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't read the coverage</AlertTitle>
-        <AlertDescription>{errorMessage(services.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={services.error}>Couldn't read the coverage</CallFailed>
   }
 
   const { catalog } = services.data

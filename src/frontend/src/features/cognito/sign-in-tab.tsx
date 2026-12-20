@@ -3,6 +3,7 @@ import { useState } from "react"
 
 import type { SignInOutcome, SignInTokens, UserPoolDetails } from "@/api/cognito/client"
 import { useAppClients, useCognitoNewPassword, useCognitoSignIn } from "@/api/cognito/queries"
+import { CallFailed } from "@/components/call-failed"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
@@ -15,7 +16,6 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
-import { errorMessage } from "@/lib/format"
 import { TokensView } from "./tokens-view"
 
 /** A NEW_PASSWORD_REQUIRED challenge waiting for its answer. */
@@ -51,12 +51,7 @@ export function SignInTab({
     return <Skeleton className="h-32" />
   }
   if (clients.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list app clients</AlertTitle>
-        <AlertDescription>{errorMessage(clients.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={clients.error}>Couldn't list app clients</CallFailed>
   }
   if (clients.data.length === 0) {
     return (
@@ -186,12 +181,7 @@ export function SignInTab({
             {signIn.isPending ? "Signing in…" : "Sign in"}
           </Button>
         </div>
-        {signIn.isError && (
-          <Alert variant="destructive">
-            <AlertTitle>Couldn't sign in</AlertTitle>
-            <AlertDescription>{errorMessage(signIn.error)}</AlertDescription>
-          </Alert>
-        )}
+        {signIn.isError && <CallFailed error={signIn.error}>Couldn't sign in</CallFailed>}
       </form>
 
       {challenge && (
@@ -230,10 +220,7 @@ export function SignInTab({
             </Button>
           </div>
           {newPassword.isError && (
-            <Alert variant="destructive">
-              <AlertTitle>Couldn't set the new password</AlertTitle>
-              <AlertDescription>{errorMessage(newPassword.error)}</AlertDescription>
-            </Alert>
+            <CallFailed error={newPassword.error}>Couldn't set the new password</CallFailed>
           )}
         </form>
       )}

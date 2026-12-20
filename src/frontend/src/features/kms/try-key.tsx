@@ -10,8 +10,8 @@ import {
   useKmsVerify,
   useKmsVerifyMac,
 } from "@/api/kms/queries"
+import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
@@ -24,7 +24,6 @@ import {
 } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
-import { errorMessage } from "@/lib/format"
 
 /** What some of KMS's error codes mean here, where the message alone says little. */
 const errorHints: Record<string, string> = {
@@ -406,13 +405,8 @@ export function CallError({
   const code = error instanceof EngineError ? error.code : undefined
   const hint = code ? hints[code] : undefined
   return (
-    <Alert variant="destructive">
-      <AlertTitle>{title}</AlertTitle>
-      <AlertDescription>
-        {errorMessage(error)}
-        {code && code !== errorMessage(error) && ` (${code})`}
-        {hint && ` ${hint}`}
-      </AlertDescription>
-    </Alert>
+    <CallFailed error={error} hint={hint}>
+      {title}
+    </CallFailed>
   )
 }

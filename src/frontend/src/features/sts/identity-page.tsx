@@ -1,12 +1,11 @@
 import { useSearch } from "@tanstack/react-router"
 
 import { useCallerIdentity } from "@/api/sts/queries"
+import { CallFailed } from "@/components/call-failed"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { errorMessage } from "@/lib/format"
 import { AssumeRole } from "./assume-role"
 import { AccessKeyInfo, DecodeMessage } from "./lookups"
 import { SessionToken } from "./session-token"
@@ -39,12 +38,7 @@ function CallerIdentity({ instance }: { instance: string }) {
     return <Skeleton className="h-20" />
   }
   if (identity.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't get the caller identity</AlertTitle>
-        <AlertDescription>{errorMessage(identity.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={identity.error}>Couldn't get the caller identity</CallFailed>
   }
   return (
     <div className="flex flex-col gap-2">

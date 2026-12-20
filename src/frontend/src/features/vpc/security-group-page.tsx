@@ -7,10 +7,10 @@ import {
   useSecurityGroup,
   useSecurityGroupRules,
 } from "@/api/vpc/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -22,7 +22,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage } from "@/lib/format"
 import { portsLabel, protocolLabel } from "./labels"
 import { RuleDialog } from "./rule-dialog"
 
@@ -60,12 +59,7 @@ function GroupView({ instance, groupId }: { instance: string; groupId: string })
     return <Skeleton className="h-32" />
   }
   if (details.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't open security group {groupId}</AlertTitle>
-        <AlertDescription>{errorMessage(details.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={details.error}>Couldn't open security group {groupId}</CallFailed>
   }
   const g = details.data
 
@@ -132,12 +126,7 @@ function RulesSection({ instance, group }: { instance: string; group: VpcSecurit
     return <Skeleton className="h-24" />
   }
   if (rules.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list rules</AlertTitle>
-        <AlertDescription>{errorMessage(rules.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={rules.error}>Couldn't list rules</CallFailed>
   }
   const inbound = rules.data.filter((r) => !r.egress)
   const outbound = rules.data.filter((r) => r.egress)

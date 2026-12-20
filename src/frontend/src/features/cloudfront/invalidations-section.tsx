@@ -5,7 +5,7 @@ import {
   useCreateDistributionInvalidation,
   useDistributionInvalidations,
 } from "@/api/cloudfront/queries"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { CallFailed } from "@/components/call-failed"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -45,12 +45,7 @@ export function InvalidationsSection({ instance, id }: { instance: string; id: s
   if (invalidations.isPending) {
     body = <Skeleton className="h-8" />
   } else if (invalidations.isError) {
-    body = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list invalidations</AlertTitle>
-        <AlertDescription>{errorMessage(invalidations.error)}</AlertDescription>
-      </Alert>
-    )
+    body = <CallFailed error={invalidations.error}>Couldn't list invalidations</CallFailed>
   } else if (invalidations.data.length === 0) {
     body = <p className="text-sm text-muted-foreground">No invalidations yet.</p>
   } else {

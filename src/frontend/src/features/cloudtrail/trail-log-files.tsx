@@ -5,7 +5,7 @@ import { useState } from "react"
 import type { CloudTrailEvent, TrailDetails } from "@/api/cloudtrail/client"
 import { fileName, folderOf, type LogFileDay } from "@/api/cloudtrail/log-files"
 import { useLogFile, useLogFileDays, useLogFiles } from "@/api/cloudtrail/queries"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { CallFailed } from "@/components/call-failed"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -24,7 +24,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage, formatDate, formatFileSize } from "@/lib/format"
+import { formatDate, formatFileSize } from "@/lib/format"
 import { formatEventTime } from "./labels"
 
 /**
@@ -50,12 +50,7 @@ export function TrailLogFiles({
   if (days.isPending) {
     body = <Skeleton className="h-16" />
   } else if (days.isError) {
-    body = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list the trail's log files</AlertTitle>
-        <AlertDescription>{errorMessage(days.error)}</AlertDescription>
-      </Alert>
-    )
+    body = <CallFailed error={days.error}>Couldn't list the trail's log files</CallFailed>
   } else if (!day) {
     body = (
       <p className="text-sm text-muted-foreground">
@@ -113,12 +108,7 @@ function DayFiles({
     return <Skeleton className="h-16" />
   }
   if (files.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list the log files of {day.day}</AlertTitle>
-        <AlertDescription>{errorMessage(files.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={files.error}>Couldn't list the log files of {day.day}</CallFailed>
   }
   return (
     <div className="flex flex-col gap-3">
@@ -214,12 +204,7 @@ function LogFileRecords({
   if (file.isPending) {
     body = <Skeleton className="h-16" />
   } else if (file.isError) {
-    body = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't read the log file</AlertTitle>
-        <AlertDescription>{errorMessage(file.error)}</AlertDescription>
-      </Alert>
-    )
+    body = <CallFailed error={file.error}>Couldn't read the log file</CallFailed>
   } else if (file.data.kind === "tooLarge") {
     body = (
       <div className="flex flex-wrap items-center gap-2 text-sm">

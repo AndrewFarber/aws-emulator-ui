@@ -8,8 +8,8 @@ import {
   useDeleteDbSnapshot,
   useRestoreDbSnapshot,
 } from "@/api/rds/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -53,12 +53,7 @@ export function Snapshots({
   if (snapshots.isPending) {
     body = <Skeleton className="h-16" />
   } else if (snapshots.isError) {
-    body = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list snapshots</AlertTitle>
-        <AlertDescription>{errorMessage(snapshots.error)}</AlertDescription>
-      </Alert>
-    )
+    body = <CallFailed error={snapshots.error}>Couldn't list snapshots</CallFailed>
   } else if (snapshots.data.length === 0) {
     body = <p className="text-sm text-muted-foreground">No snapshots yet.</p>
   } else {

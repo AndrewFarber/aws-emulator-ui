@@ -7,9 +7,9 @@ import { type ReactNode, useState } from "react"
 
 import { EngineError } from "@/api/client"
 import { useServiceDescription, useShapes } from "@/api/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { type Shapes, StructureField } from "@/components/shape-field"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -17,7 +17,6 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { NotImplementedBadge } from "@/features/catalog/coverage"
-import { errorMessage } from "@/lib/format"
 import {
   type CollectionSpec,
   type DocumentSpec,
@@ -48,10 +47,7 @@ export function SettingView({ instance, bucket, spec }: Where & { spec: SettingS
       {setting.isPending ? (
         <Skeleton className="h-24" />
       ) : setting.isError ? (
-        <Alert variant="destructive">
-          <AlertTitle>Couldn't read {spec.title.toLowerCase()}</AlertTitle>
-          <AlertDescription>{errorMessage(setting.error)}</AlertDescription>
-        </Alert>
+        <CallFailed error={setting.error}>Couldn't read {spec.title.toLowerCase()}</CallFailed>
       ) : (
         // A new reading starts the editor afresh.
         <KindView
@@ -172,12 +168,9 @@ function Actions({
 function Failure({ error }: { error: unknown }) {
   const unsupported = error instanceof EngineError && error.kind === "unsupported"
   return (
-    <Alert variant="destructive">
-      <AlertTitle>
-        {unsupported ? "The instance doesn't implement this (501)" : "S3 refused it"}
-      </AlertTitle>
-      <AlertDescription>{errorMessage(error)}</AlertDescription>
-    </Alert>
+    <CallFailed error={error}>
+      {unsupported ? "The instance doesn't implement this (501)" : "S3 refused it"}
+    </CallFailed>
   )
 }
 

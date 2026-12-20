@@ -4,9 +4,10 @@ import { useState } from "react"
 
 import { type Metric, metricKey } from "@/api/cloudwatch/client"
 import { useAlarms, useMetricData, useMetrics } from "@/api/cloudwatch/queries"
+import { CallFailed } from "@/components/call-failed"
 import { useHealthyInstance } from "@/components/instance-provider"
+import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Input } from "@/components/ui/input"
@@ -26,7 +27,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage } from "@/lib/format"
 import { AlarmStateBadge } from "./alarm-state-badge"
 import { alarmsOnMetric, metricMatches } from "./cloudwatch-data"
 import { dimensionsText, metricText, periods, statistics } from "./format"
@@ -152,12 +152,7 @@ function MetricPanel({
         </Select>
       </div>
       {data.isPending && <Skeleton className="h-52" />}
-      {data.isError && (
-        <Alert variant="destructive">
-          <AlertTitle>Couldn't read the metric</AlertTitle>
-          <AlertDescription>{errorMessage(data.error)}</AlertDescription>
-        </Alert>
-      )}
+      {data.isError && <CallFailed error={data.error}>Couldn't read the metric</CallFailed>}
       {data.data && (
         <MetricChart
           label={`${statistic} per ${period} s`}
@@ -245,18 +240,8 @@ function MetricList({
           onValueChange={(value) => setNameFilter(value)}
         />
       </div>
-      {metrics.isPending && (
-        <div className="flex flex-col gap-2">
-          <Skeleton className="h-8" />
-          <Skeleton className="h-8" />
-        </div>
-      )}
-      {metrics.isError && (
-        <Alert variant="destructive">
-          <AlertTitle>Couldn't list metrics</AlertTitle>
-          <AlertDescription>{errorMessage(metrics.error)}</AlertDescription>
-        </Alert>
-      )}
+      {metrics.isPending && <ListSkeleton />}
+      {metrics.isError && <CallFailed error={metrics.error}>Couldn't list metrics</CallFailed>}
       {metrics.isSuccess && shown.length === 0 && (
         <Empty className="border">
           <EmptyHeader>

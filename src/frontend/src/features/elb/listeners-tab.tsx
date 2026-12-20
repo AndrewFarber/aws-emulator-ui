@@ -4,9 +4,9 @@ import type { Listener, LoadBalancer, TargetGroup } from "@/api/elb/map"
 import { listenerUrl } from "@/api/elb/map"
 import { useDeleteRule, useRules, useSwapPriorities, useTargetGroups } from "@/api/elb/queries"
 import { conditionLabel, inPriorityOrder } from "@/api/elb/routing"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { CopyButton } from "@/components/copy-button"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -80,12 +80,7 @@ function ListenerRules({
         </span>
       </div>
       {rules.isPending && <Skeleton className="h-20" />}
-      {rules.isError && (
-        <Alert variant="destructive">
-          <AlertTitle>Couldn&apos;t read the rules</AlertTitle>
-          <AlertDescription>{errorMessage(rules.error)}</AlertDescription>
-        </Alert>
-      )}
+      {rules.isError && <CallFailed error={rules.error}>Couldn&apos;t read the rules</CallFailed>}
       {rules.data && (
         <Table aria-label={`Rules of ${listener.protocol} ${listener.port}`}>
           <TableHeader>

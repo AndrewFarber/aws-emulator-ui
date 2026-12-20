@@ -3,7 +3,7 @@ import { useState } from "react"
 
 import type { WafWebAcl } from "@/api/waf/client"
 import { useWafSampledRequests } from "@/api/waf/queries"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { CallFailed } from "@/components/call-failed"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -22,7 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage, formatDate } from "@/lib/format"
+import { formatDate } from "@/lib/format"
 
 /** A metric name samples can be read for: the web ACL's own (its default action) or a rule's. */
 type SampleSource = { metricName: string; label: string }
@@ -97,12 +97,7 @@ function SampleTable({ samples }: { samples: ReturnType<typeof useWafSampledRequ
     return <Skeleton className="h-16" />
   }
   if (samples.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't read sampled requests</AlertTitle>
-        <AlertDescription>{errorMessage(samples.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={samples.error}>Couldn't read sampled requests</CallFailed>
   }
   if (samples.data.length === 0) {
     return (

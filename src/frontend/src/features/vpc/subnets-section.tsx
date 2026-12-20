@@ -2,8 +2,8 @@ import { LayersIcon } from "lucide-react"
 
 import type { Vpc } from "@/api/vpc/client"
 import { useDeleteSubnet, useVpcSubnets } from "@/api/vpc/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -14,7 +14,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage } from "@/lib/format"
 import { CreateSubnetDialog } from "./create-subnet-dialog"
 import { onOff } from "./labels"
 import { NameDialog } from "./name-dialog"
@@ -39,12 +38,7 @@ function SubnetTable({ instance, vpcId }: { instance: string; vpcId: string }) {
     return <Skeleton className="h-16" />
   }
   if (subnets.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list subnets</AlertTitle>
-        <AlertDescription>{errorMessage(subnets.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={subnets.error}>Couldn't list subnets</CallFailed>
   }
   if (subnets.data.length === 0) {
     return (

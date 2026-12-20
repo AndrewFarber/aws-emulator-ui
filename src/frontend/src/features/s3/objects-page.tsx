@@ -12,11 +12,12 @@ import { useState } from "react"
 
 import { type ObjectRef, s3 } from "@/api/s3/client"
 import { useDeleteKeys, useDeleteObject, useObjects, useVersions } from "@/api/s3/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
+import { ListSkeleton } from "@/components/list-skeleton"
 import { type Crumb, PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -250,22 +251,13 @@ function ObjectList({ instance, bucket, prefix, shown, onOpenPrefix, onOpenObjec
   }
 
   if (objects.isPending) {
-    return (
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-8" />
-        <Skeleton className="h-8" />
-        <Skeleton className="h-8" />
-      </div>
-    )
+    return <ListSkeleton />
   }
   if (objects.isError) {
     return (
-      <Alert variant="destructive">
-        <AlertTitle>
-          Couldn't list s3://{bucket}/{prefix}
-        </AlertTitle>
-        <AlertDescription>{errorMessage(objects.error)}</AlertDescription>
-      </Alert>
+      <CallFailed error={objects.error}>
+        Couldn't list s3://{bucket}/{prefix}
+      </CallFailed>
     )
   }
   if (all.length === 0) {
@@ -411,12 +403,7 @@ function VersionList({ instance, bucket, prefix, shown, onOpenPrefix, onOpenObje
   const versions = useVersions(instance, bucket, prefix, true)
   if (versions.isPending) return <Skeleton className="h-24" />
   if (versions.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list the versions</AlertTitle>
-        <AlertDescription>{errorMessage(versions.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={versions.error}>Couldn't list the versions</CallFailed>
   }
   const pages = versions.data.pages
   const prefixes = pages.flatMap((p) => p.prefixes)

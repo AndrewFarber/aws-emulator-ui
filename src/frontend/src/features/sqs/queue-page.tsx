@@ -3,16 +3,15 @@ import { EraserIcon, Trash2Icon } from "lucide-react"
 
 import type { QueueState } from "@/api/sqs/client"
 import { useDeleteQueue, usePurgeQueue, useQueue } from "@/api/sqs/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { CopyButton } from "@/components/copy-button"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { errorMessage } from "@/lib/format"
 import { ConsumersTab } from "./consumers-tab"
 import { DeadLetterTab } from "./dead-letter-tab"
 import { EditSettingsDialog } from "./edit-settings-dialog"
@@ -85,12 +84,7 @@ function QueueView({
     return <Skeleton className="h-32" />
   }
   if (details.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't open queue {queue}</AlertTitle>
-        <AlertDescription>{errorMessage(details.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={details.error}>Couldn't open queue {queue}</CallFailed>
   }
   const state = details.data
   const { url, settings } = state

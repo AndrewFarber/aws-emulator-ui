@@ -3,12 +3,13 @@ import { PercentIcon } from "lucide-react"
 
 import type { SamplingStatistics, XRaySamplingRule } from "@/api/xray/client"
 import { useDeleteSamplingRule, useSamplingRules, useSamplingStatistics } from "@/api/xray/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
+import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
-import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
   TableBody,
@@ -58,20 +59,10 @@ function RuleTable({ instance }: { instance: string }) {
   const statistics = useSamplingStatistics(instance)
 
   if (rules.isPending) {
-    return (
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-8" />
-        <Skeleton className="h-8" />
-      </div>
-    )
+    return <ListSkeleton />
   }
   if (rules.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list sampling rules</AlertTitle>
-        <AlertDescription>{errorMessage(rules.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={rules.error}>Couldn't list sampling rules</CallFailed>
   }
   if (rules.data.length === 0) {
     return (

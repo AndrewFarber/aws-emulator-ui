@@ -9,8 +9,9 @@ import {
   useSetUserEnabled,
   useSignOutPoolUser,
 } from "@/api/cognito/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { ListSkeleton } from "@/components/list-skeleton"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
@@ -22,7 +23,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
   TableBody,
@@ -126,20 +126,10 @@ function UserTable({
   const [opened, setOpened] = useState<string | undefined>(undefined)
 
   if (users.isPending) {
-    return (
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-8" />
-        <Skeleton className="h-8" />
-      </div>
-    )
+    return <ListSkeleton />
   }
   if (users.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list users</AlertTitle>
-        <AlertDescription>{errorMessage(users.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={users.error}>Couldn't list users</CallFailed>
   }
   if (users.data.length === 0 && filter) {
     return <p className="text-sm text-muted-foreground">No user matches {filter}.</p>

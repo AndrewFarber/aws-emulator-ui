@@ -4,17 +4,16 @@ import { useState } from "react"
 
 import { billingLabel, keyLabel, keyNames, type Table } from "@/api/dynamodb/map"
 import { useDeleteMatching, useDeleteTable, useItemCount, useTable } from "@/api/dynamodb/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { CopyButton } from "@/components/copy-button"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { toast } from "@/components/ui/toast"
-import { errorMessage } from "@/lib/format"
 import { IndexesTab } from "./indexes-tab"
 import { itemsLabel } from "./item-grid"
 import { ItemsTab } from "./items-tab"
@@ -80,12 +79,7 @@ function TableView({
   const described = useTable(instance, name)
   if (described.isPending) return <Skeleton className="h-32" />
   if (described.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn&apos;t open table {name}</AlertTitle>
-        <AlertDescription>{errorMessage(described.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={described.error}>Couldn&apos;t open table {name}</CallFailed>
   }
   const table = described.data
   return (

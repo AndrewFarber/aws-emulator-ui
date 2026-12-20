@@ -3,14 +3,14 @@ import { ShieldIcon } from "lucide-react"
 import { useState } from "react"
 
 import { useDeleteRole, useRoles } from "@/api/iam/queries"
+import { CallFailed } from "@/components/call-failed"
 import { useHealthyInstance } from "@/components/instance-provider"
+import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Input } from "@/components/ui/input"
-import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
   TableBody,
@@ -19,7 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage, formatDate } from "@/lib/format"
+import { formatDate } from "@/lib/format"
 import { isServiceLinked, nameMatches } from "./arns"
 import { CreateRoleDialog } from "./create-role-dialog"
 import { cleanups, DeleteWithCleanupButton } from "./delete-with-cleanup-button"
@@ -67,20 +67,10 @@ function RoleTable({
   const remove = useDeleteRole(instance)
 
   if (roles.isPending) {
-    return (
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-8" />
-        <Skeleton className="h-8" />
-      </div>
-    )
+    return <ListSkeleton />
   }
   if (roles.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list roles</AlertTitle>
-        <AlertDescription>{errorMessage(roles.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={roles.error}>Couldn't list roles</CallFailed>
   }
   if (roles.data.length === 0) {
     return (

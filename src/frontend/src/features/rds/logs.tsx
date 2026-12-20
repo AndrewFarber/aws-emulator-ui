@@ -1,13 +1,13 @@
 import { useState } from "react"
 
 import { useDbLogFile, useDbLogFiles } from "@/api/rds/queries"
+import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
-import { errorMessage, formatDate, sizeLabel } from "@/lib/format"
+import { formatDate, sizeLabel } from "@/lib/format"
 
 /** A DB instance's log files: pick one to read its end, and follow it as it grows. */
 export function Logs({ instance, identifier }: { instance: string; identifier: string }) {
@@ -19,12 +19,7 @@ export function Logs({ instance, identifier }: { instance: string; identifier: s
 
   if (files.isPending) return <Skeleton className="h-16" />
   if (files.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn&apos;t list log files</AlertTitle>
-        <AlertDescription>{errorMessage(files.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={files.error}>Couldn&apos;t list log files</CallFailed>
   }
   if (files.data.length === 0) {
     return <p className="text-sm text-muted-foreground">This database has no log files yet.</p>
@@ -67,10 +62,7 @@ export function Logs({ instance, identifier }: { instance: string; identifier: s
           )}
         </div>
         {text.isError ? (
-          <Alert variant="destructive">
-            <AlertTitle>Couldn&apos;t read {name}</AlertTitle>
-            <AlertDescription>{errorMessage(text.error)}</AlertDescription>
-          </Alert>
+          <CallFailed error={text.error}>Couldn&apos;t read {name}</CallFailed>
         ) : text.isPending ? (
           <Skeleton className="h-32" />
         ) : (

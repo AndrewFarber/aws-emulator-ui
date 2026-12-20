@@ -1,7 +1,6 @@
 import { useStackTemplate } from "@/api/cloudformation/queries"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { CallFailed } from "@/components/call-failed"
 import { Skeleton } from "@/components/ui/skeleton"
-import { errorMessage } from "@/lib/format"
 
 /** A template shown read-only. */
 export function TemplateView({ body }: { body: string }) {
@@ -20,12 +19,7 @@ export function StackTemplateView({ instance, stack }: { instance: string; stack
     return <Skeleton className="h-48" />
   }
   if (template.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't read the template</AlertTitle>
-        <AlertDescription>{errorMessage(template.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={template.error}>Couldn't read the template</CallFailed>
   }
   const { original, processed } = template.data
   const showProcessed = processed !== undefined && processed !== original

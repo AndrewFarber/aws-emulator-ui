@@ -9,6 +9,7 @@ import {
   useKmsKey,
   useKmsKeyAliases,
 } from "@/api/kms/queries"
+import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
@@ -62,12 +63,7 @@ function KeyView({ instance, keyId }: { instance: string; keyId: string }) {
     return <Skeleton className="h-32" />
   }
   if (details.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't open key {keyId}</AlertTitle>
-        <AlertDescription>{errorMessage(details.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={details.error}>Couldn't open key {keyId}</CallFailed>
   }
   const key = details.data
   // The key's name for people: its first alias, or its ID.

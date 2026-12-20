@@ -2,14 +2,14 @@ import { useNavigate } from "@tanstack/react-router"
 import { MegaphoneIcon } from "lucide-react"
 
 import { useDeleteTopic, useTopics, useTopicsDetails } from "@/api/sns/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { CopyButton } from "@/components/copy-button"
 import { useHealthyInstance } from "@/components/instance-provider"
+import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
-import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
   TableBody,
@@ -18,7 +18,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage } from "@/lib/format"
 import { CreateTopicDialog } from "./create-topic-dialog"
 
 /** Every topic of the instance: open one, create one, delete one. */
@@ -48,20 +47,10 @@ function TopicTable({ instance, onOpen }: { instance: string; onOpen: (topic: st
   const details = useTopicsDetails(instance, topics.data ?? [])
 
   if (topics.isPending) {
-    return (
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-8" />
-        <Skeleton className="h-8" />
-      </div>
-    )
+    return <ListSkeleton />
   }
   if (topics.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list topics</AlertTitle>
-        <AlertDescription>{errorMessage(topics.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={topics.error}>Couldn't list topics</CallFailed>
   }
   if (topics.data.length === 0) {
     return (

@@ -3,8 +3,8 @@ import { useState } from "react"
 
 import type { ParameterDetails, ParameterSummary } from "@/api/ssm/client"
 import { useDecryptedValue, useDeleteParameter, useParameter } from "@/api/ssm/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -87,10 +87,7 @@ export function ParameterPanel({
       </div>
       {parameter.isPending && <Skeleton className="h-32" />}
       {parameter.isError && (
-        <Alert variant="destructive">
-          <AlertTitle>Couldn't open parameter {name}</AlertTitle>
-          <AlertDescription>{errorMessage(parameter.error)}</AlertDescription>
-        </Alert>
+        <CallFailed error={parameter.error}>Couldn't open parameter {name}</CallFailed>
       )}
       {parameter.data && (
         <>

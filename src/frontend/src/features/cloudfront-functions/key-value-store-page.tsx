@@ -12,12 +12,12 @@ import {
   useKvsKeys,
   useUpdateKvsComment,
 } from "@/api/cloudfront-functions/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { CopyButton } from "@/components/copy-button"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -83,12 +83,7 @@ function StoreView({
     return <Skeleton className="h-32" />
   }
   if (details.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't open key value store {name}</AlertTitle>
-        <AlertDescription>{errorMessage(details.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={details.error}>Couldn't open key value store {name}</CallFailed>
   }
   const store = details.data
   const ready = store.status === "READY"
@@ -182,10 +177,7 @@ function Details({
         ))}
       </dl>
       {contents.isError && (
-        <Alert variant="destructive">
-          <AlertTitle>Couldn't read the store's contents</AlertTitle>
-          <AlertDescription>{errorMessage(contents.error)}</AlertDescription>
-        </Alert>
+        <CallFailed error={contents.error}>Couldn't read the store's contents</CallFailed>
       )}
     </section>
   )
@@ -287,12 +279,7 @@ function Keys({ instance, arn }: { instance: string; arn: string }) {
         </div>
       </div>
       {keys.isPending && <Skeleton className="h-16" />}
-      {keys.isError && (
-        <Alert variant="destructive">
-          <AlertTitle>Couldn't list keys</AlertTitle>
-          <AlertDescription>{errorMessage(keys.error)}</AlertDescription>
-        </Alert>
-      )}
+      {keys.isError && <CallFailed error={keys.error}>Couldn't list keys</CallFailed>}
       {keys.data?.length === 0 && (
         <Empty className="border">
           <EmptyHeader>

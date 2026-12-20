@@ -2,12 +2,11 @@ import { useNavigate, useParams } from "@tanstack/react-router"
 
 import type { WafWebAcl } from "@/api/waf/client"
 import { useWafWebAcl } from "@/api/waf/queries"
+import { CallFailed } from "@/components/call-failed"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
-import { errorMessage } from "@/lib/format"
 import { AssociationsSection } from "./associations-section"
 import { DeleteWebAclButton } from "./delete-web-acl-button"
 import { RulesSection } from "./rules-section"
@@ -50,12 +49,7 @@ function AclView({
     return <Skeleton className="h-32" />
   }
   if (details.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't open web ACL {id}</AlertTitle>
-        <AlertDescription>{errorMessage(details.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={details.error}>Couldn't open web ACL {id}</CallFailed>
   }
   const acl = details.data
 

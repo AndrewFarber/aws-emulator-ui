@@ -2,13 +2,13 @@ import { useNavigate, useParams } from "@tanstack/react-router"
 
 import type { EcrRepository } from "@/api/ecr/client"
 import { useEcrRepository } from "@/api/ecr/queries"
+import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { errorMessage, formatDate } from "@/lib/format"
+import { formatDate } from "@/lib/format"
 import { DeleteRepositoryButton } from "./delete-repository-button"
 import { accountOf } from "./documents"
 import { encryptionLabel, mutabilityLabel } from "./image-refs"
@@ -56,12 +56,7 @@ function RepositoryView({
     return <Skeleton className="h-32" />
   }
   if (details.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't open repository {repository}</AlertTitle>
-        <AlertDescription>{errorMessage(details.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={details.error}>Couldn't open repository {repository}</CallFailed>
   }
 
   return (

@@ -3,7 +3,7 @@ import { useState } from "react"
 
 import type { CfFunctionDetails } from "@/api/cloudfront-functions/client"
 import { useCfFunctionCode, useUpdateCfFunction } from "@/api/cloudfront-functions/queries"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { CallFailed } from "@/components/call-failed"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -20,12 +20,7 @@ export function FunctionCode({ instance, fn }: { instance: string; fn: CfFunctio
     return <Skeleton className="h-48" />
   }
   if (code.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't read the code</AlertTitle>
-        <AlertDescription>{errorMessage(code.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={code.error}>Couldn't read the code</CallFailed>
   }
   // Keyed by version and code, so a saved change (or one made elsewhere) starts a
   // fresh draft whichever of the two refetches lands first.

@@ -5,13 +5,14 @@ import { useEffect, useState } from "react"
 import { rotationPending } from "@/api/secretsmanager/changes"
 import type { SecretDetails } from "@/api/secretsmanager/client"
 import { useRevealSecretValue, useSecret, useSecretVersions } from "@/api/secretsmanager/queries"
+import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
 import { useHealthyInstance, useInstanceChoice } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { errorMessage, formatDate } from "@/lib/format"
+import { formatDate } from "@/lib/format"
 import { DeleteSecretButton } from "./delete-secret-button"
 import { EditDetailsDialog } from "./edit-details-dialog"
 import { EditValueDialog } from "./edit-value-dialog"
@@ -101,10 +102,7 @@ function SecretView({ instance, secret }: { instance: string; secret: string }) 
     return (
       <>
         <SecretCrumbs label={secret} />
-        <Alert variant="destructive">
-          <AlertTitle>Couldn't open secret {secret}</AlertTitle>
-          <AlertDescription>{errorMessage(details.error)}</AlertDescription>
-        </Alert>
+        <CallFailed error={details.error}>Couldn't open secret {secret}</CallFailed>
       </>
     )
   }
@@ -170,10 +168,7 @@ function SecretView({ instance, secret }: { instance: string; secret: string }) 
               </p>
             )}
             {reveal.isError && (
-              <Alert variant="destructive">
-                <AlertTitle>Couldn't read the value</AlertTitle>
-                <AlertDescription>{errorMessage(reveal.error)}</AlertDescription>
-              </Alert>
+              <CallFailed error={reveal.error}>Couldn't read the value</CallFailed>
             )}
           </section>
         )}

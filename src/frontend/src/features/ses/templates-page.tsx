@@ -9,10 +9,10 @@ import {
   useSesTemplate,
   useSesTemplates,
 } from "@/api/ses/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -68,12 +68,7 @@ function TemplateList({ instance }: { instance: string }) {
 
   if (templates.isPending) return <Skeleton className="h-16" />
   if (templates.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn&apos;t list templates</AlertTitle>
-        <AlertDescription>{errorMessage(templates.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={templates.error}>Couldn&apos;t list templates</CallFailed>
   }
   if (templates.data.length === 0) {
     return (
@@ -123,12 +118,7 @@ function TemplateView({ instance, name }: { instance: string; name: string }) {
 
   if (template.isPending) return <Skeleton className="h-32" />
   if (template.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn&apos;t read template {name}</AlertTitle>
-        <AlertDescription>{errorMessage(template.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={template.error}>Couldn&apos;t read template {name}</CallFailed>
   }
   const t = template.data
   const variables = templateVariables(t.subject, t.text, t.html)
@@ -172,12 +162,7 @@ function TemplateView({ instance, name }: { instance: string; name: string }) {
           Render
         </Button>
       </div>
-      {render.isError && (
-        <Alert variant="destructive">
-          <AlertTitle>Couldn&apos;t render</AlertTitle>
-          <AlertDescription>{errorMessage(render.error)}</AlertDescription>
-        </Alert>
-      )}
+      {render.isError && <CallFailed error={render.error}>Couldn&apos;t render</CallFailed>}
       {rendered && (
         <section aria-label="Rendered message" className="flex flex-col gap-2">
           <h3 className="text-sm font-medium">Rendered message</h3>

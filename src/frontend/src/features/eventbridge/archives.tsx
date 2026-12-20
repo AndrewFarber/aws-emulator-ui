@@ -9,8 +9,8 @@ import {
   useReplay,
   useStartReplay,
 } from "@/api/eventbridge/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -79,10 +79,7 @@ export function Archives({ instance, bus }: { instance: string; bus: EventBus })
         <CreateArchiveDialog instance={instance} bus={bus} />
       </div>
       {archives.isError && (
-        <Alert variant="destructive">
-          <AlertTitle>Couldn&apos;t list archives</AlertTitle>
-          <AlertDescription>{errorMessage(archives.error)}</AlertDescription>
-        </Alert>
+        <CallFailed error={archives.error}>Couldn&apos;t list archives</CallFailed>
       )}
       {archives.data?.length === 0 && (
         <p className="text-sm text-muted-foreground">

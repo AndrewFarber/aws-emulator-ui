@@ -3,15 +3,15 @@ import { ListFilterIcon, RouteIcon } from "lucide-react"
 
 import type { XRayGroup } from "@/api/xray/client"
 import { useDeleteXRayGroup, useXRayGroups } from "@/api/xray/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { CopyButton } from "@/components/copy-button"
 import { useHealthyInstance } from "@/components/instance-provider"
+import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
-import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
   TableBody,
@@ -20,7 +20,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage } from "@/lib/format"
 import { CreateGroupDialog, EditGroupDialog } from "./group-dialogs"
 import { isDefaultGroup } from "./groups"
 
@@ -57,20 +56,10 @@ function GroupTable({ instance }: { instance: string }) {
   const groups = useXRayGroups(instance)
 
   if (groups.isPending) {
-    return (
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-8" />
-        <Skeleton className="h-8" />
-      </div>
-    )
+    return <ListSkeleton />
   }
   if (groups.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list groups</AlertTitle>
-        <AlertDescription>{errorMessage(groups.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={groups.error}>Couldn't list groups</CallFailed>
   }
   if (groups.data.length === 0) {
     return (

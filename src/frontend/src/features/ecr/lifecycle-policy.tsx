@@ -9,8 +9,8 @@ import {
   usePutEcrLifecyclePolicy,
   useStartEcrLifecyclePreview,
 } from "@/api/ecr/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { FieldError } from "@/components/ui/field"
@@ -43,12 +43,7 @@ export function LifecyclePolicy({
   if (policy.isPending) {
     body = <Skeleton className="h-48" />
   } else if (policy.isError) {
-    body = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't read the lifecycle policy</AlertTitle>
-        <AlertDescription>{errorMessage(policy.error)}</AlertDescription>
-      </Alert>
-    )
+    body = <CallFailed error={policy.error}>Couldn't read the lifecycle policy</CallFailed>
   } else {
     // Keyed by the saved text, so the editor starts over from each saved version.
     body = (
@@ -171,12 +166,7 @@ function LifecyclePreview({ instance, repository }: { instance: string; reposito
 
   if (preview.isPending || preview.data === null) return null
   if (preview.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't read the preview</AlertTitle>
-        <AlertDescription>{errorMessage(preview.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={preview.error}>Couldn't read the preview</CallFailed>
   }
   const { status, expiringCount, results } = preview.data
   if (status === "IN_PROGRESS") {

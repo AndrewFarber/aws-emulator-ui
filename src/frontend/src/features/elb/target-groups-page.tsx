@@ -8,11 +8,11 @@ import {
   useTargetGroups,
   useTargetHealth,
 } from "@/api/elb/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { FieldError } from "@/components/ui/field"
@@ -47,12 +47,7 @@ function GroupList({ instance }: { instance: string }) {
   const remove = useDeleteTargetGroup(instance)
   if (groups.isPending) return <Skeleton className="h-24" />
   if (groups.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn&apos;t list target groups</AlertTitle>
-        <AlertDescription>{errorMessage(groups.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={groups.error}>Couldn&apos;t list target groups</CallFailed>
   }
   if (groups.data.length === 0)
     return <p className="text-sm text-muted-foreground">No target groups.</p>

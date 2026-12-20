@@ -1,11 +1,11 @@
 import { AppWindowIcon } from "lucide-react"
 
 import { useAppClients, useDeleteAppClient } from "@/api/cognito/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { ListSkeleton } from "@/components/list-skeleton"
 import { Badge } from "@/components/ui/badge"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
-import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
   TableBody,
@@ -14,7 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage, formatDate } from "@/lib/format"
+import { formatDate } from "@/lib/format"
 import { CreateAppClientDialog } from "./create-app-client-dialog"
 
 /** A pool's app clients: what each allows, with creating and deleting them. */
@@ -24,19 +24,9 @@ export function AppClientsTab({ instance, pool }: { instance: string; pool: stri
 
   let body: React.ReactNode
   if (clients.isPending) {
-    body = (
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-8" />
-        <Skeleton className="h-8" />
-      </div>
-    )
+    body = <ListSkeleton />
   } else if (clients.isError) {
-    body = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list app clients</AlertTitle>
-        <AlertDescription>{errorMessage(clients.error)}</AlertDescription>
-      </Alert>
-    )
+    body = <CallFailed error={clients.error}>Couldn't list app clients</CallFailed>
   } else if (clients.data.length === 0) {
     body = (
       <Empty className="border">

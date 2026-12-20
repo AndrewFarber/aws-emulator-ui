@@ -1,6 +1,6 @@
 import type { Addon, Cluster } from "@/api/eks/map"
 import { useAddons, useAddonVersions } from "@/api/eks/queries"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { CallFailed } from "@/components/call-failed"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -11,19 +11,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage } from "@/lib/format"
 
 /** Installed add-ons, each with the versions that fit the cluster's Kubernetes version. */
 export function AddonsTab({ instance, cluster }: { instance: string; cluster: Cluster }) {
   const addons = useAddons(instance, cluster.name)
   if (addons.isPending) return <Skeleton className="h-24" />
   if (addons.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn&apos;t read the add-ons</AlertTitle>
-        <AlertDescription>{errorMessage(addons.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={addons.error}>Couldn&apos;t read the add-ons</CallFailed>
   }
   if (addons.data.length === 0)
     return <p className="text-sm text-muted-foreground">No add-ons installed.</p>

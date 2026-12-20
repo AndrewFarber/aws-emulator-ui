@@ -4,12 +4,12 @@ import { useState } from "react"
 
 import type { StackSummary } from "@/api/cloudformation/client"
 import { useStacks } from "@/api/cloudformation/queries"
+import { CallFailed } from "@/components/call-failed"
 import { useHealthyInstance } from "@/components/instance-provider"
+import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
-import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
 import {
   Table,
@@ -19,7 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage, formatDate } from "@/lib/format"
+import { formatDate } from "@/lib/format"
 import { CreateStackDialog } from "./create-stack-dialog"
 import { DeleteStackButton } from "./delete-stack-button"
 import { StackStatusBadge } from "./labels"
@@ -56,20 +56,10 @@ function StackTable({ instance, onOpen }: { instance: string; onOpen: (stack: st
   const [showDeleted, setShowDeleted] = useState(false)
 
   if (stacks.isPending) {
-    return (
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-8" />
-        <Skeleton className="h-8" />
-      </div>
-    )
+    return <ListSkeleton />
   }
   if (stacks.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list stacks</AlertTitle>
-        <AlertDescription>{errorMessage(stacks.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={stacks.error}>Couldn't list stacks</CallFailed>
   }
   const shown = stacks.data.filter((s) => showDeleted || s.status !== "DELETE_COMPLETE")
   return (

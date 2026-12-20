@@ -3,16 +3,16 @@ import { KeySquareIcon } from "lucide-react"
 import { useId, useState } from "react"
 
 import { useKmsKeys } from "@/api/kms/queries"
+import { CallFailed } from "@/components/call-failed"
 import { useHealthyInstance } from "@/components/instance-provider"
+import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
 import {
   Table,
@@ -22,7 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage, formatDate } from "@/lib/format"
+import { formatDate } from "@/lib/format"
 import { CreateKeyDialog } from "./create-key-dialog"
 import { KeyStateBadge, usageLabel } from "./key-labels"
 import { keyMatches } from "./kms-data"
@@ -55,20 +55,10 @@ function KeyTable({ instance, onOpen }: { instance: string; onOpen: (key: string
   const filterId = useId()
 
   if (keys.isPending) {
-    return (
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-8" />
-        <Skeleton className="h-8" />
-      </div>
-    )
+    return <ListSkeleton />
   }
   if (keys.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list keys</AlertTitle>
-        <AlertDescription>{errorMessage(keys.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={keys.error}>Couldn't list keys</CallFailed>
   }
   if (keys.data.length === 0) {
     return (

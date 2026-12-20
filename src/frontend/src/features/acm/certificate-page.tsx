@@ -11,6 +11,7 @@ import {
 } from "@/api/acm/queries"
 import { EngineError } from "@/api/client"
 import { useHostedZones } from "@/api/route53/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { CopyButton } from "@/components/copy-button"
 import { useHealthyInstance } from "@/components/instance-provider"
@@ -74,12 +75,7 @@ function CertificateView({
     return <Skeleton className="h-32" />
   }
   if (details.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't open certificate {id}</AlertTitle>
-        <AlertDescription>{errorMessage(details.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={details.error}>Couldn't open certificate {id}</CallFailed>
   }
   const c = details.data
 
@@ -451,10 +447,5 @@ function PemError({ error }: { error: Error }) {
       </p>
     )
   }
-  return (
-    <Alert variant="destructive">
-      <AlertTitle>Couldn't get the certificate</AlertTitle>
-      <AlertDescription>{errorMessage(error)}</AlertDescription>
-    </Alert>
-  )
+  return <CallFailed error={error}>Couldn't get the certificate</CallFailed>
 }

@@ -7,8 +7,8 @@ import {
   useDisassociateRouteTable,
   useVpcRouteTables,
 } from "@/api/vpc/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -32,12 +32,7 @@ export function RouteTablesSection({ instance, vpc }: { instance: string; vpc: V
   if (tables.isPending) {
     body = <Skeleton className="h-24" />
   } else if (tables.isError) {
-    body = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list route tables</AlertTitle>
-        <AlertDescription>{errorMessage(tables.error)}</AlertDescription>
-      </Alert>
-    )
+    body = <CallFailed error={tables.error}>Couldn't list route tables</CallFailed>
   } else {
     body = tables.data.map((table) => (
       <RouteTableView key={table.id} instance={instance} vpcId={vpc.id} table={table} />

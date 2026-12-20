@@ -2,9 +2,9 @@ import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
 import { useCreateKmsAlias, useDeleteKmsAlias, useKmsKeyAliases } from "@/api/kms/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { CopyButton } from "@/components/copy-button"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { FieldError } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -38,12 +38,7 @@ export function KeyAliases({
   if (aliases.isPending) {
     body = <Skeleton className="h-16" />
   } else if (aliases.isError) {
-    body = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list aliases</AlertTitle>
-        <AlertDescription>{errorMessage(aliases.error)}</AlertDescription>
-      </Alert>
-    )
+    body = <CallFailed error={aliases.error}>Couldn't list aliases</CallFailed>
   } else if (aliases.data.length === 0) {
     body = <p className="text-sm text-muted-foreground">No aliases.</p>
   } else {

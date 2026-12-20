@@ -3,13 +3,13 @@ import { useState } from "react"
 
 import type { WafIpSet, WafScope } from "@/api/waf/client"
 import { useDeleteWafIpSet, useSetWafIpSetAddresses, useWafIpSets } from "@/api/waf/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
+import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
-import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
   TableBody,
@@ -19,7 +19,6 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { toast } from "@/components/ui/toast"
-import { errorMessage } from "@/lib/format"
 import { wafErrorMessage } from "./errors"
 import { CreateIpSetDialog, EditIpSetDialog } from "./ip-set-dialogs"
 import { ScopeSelect, scopeLabel } from "./scope-select"
@@ -54,20 +53,10 @@ function IpSetTable({ instance, scope }: { instance: string; scope: WafScope }) 
   const ipSets = useWafIpSets(instance, scope)
 
   if (ipSets.isPending) {
-    return (
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-8" />
-        <Skeleton className="h-8" />
-      </div>
-    )
+    return <ListSkeleton />
   }
   if (ipSets.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list IP sets</AlertTitle>
-        <AlertDescription>{errorMessage(ipSets.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={ipSets.error}>Couldn't list IP sets</CallFailed>
   }
   if (ipSets.data.length === 0) {
     return (

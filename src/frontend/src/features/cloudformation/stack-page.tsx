@@ -1,12 +1,11 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
 
 import { stackIsSettling, useStack } from "@/api/cloudformation/queries"
+import { CallFailed } from "@/components/call-failed"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { errorMessage } from "@/lib/format"
 import { ChangeSets } from "./change-sets"
 import { CompletenessBanner } from "./completeness-banner"
 import { DeleteStackButton } from "./delete-stack-button"
@@ -62,12 +61,7 @@ function StackView({
     return <Skeleton className="h-32" />
   }
   if (details.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't open stack {nameOf(address)}</AlertTitle>
-        <AlertDescription>{errorMessage(details.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={details.error}>Couldn't open stack {nameOf(address)}</CallFailed>
   }
   const stack = details.data
   const deleted = stack.status === "DELETE_COMPLETE"

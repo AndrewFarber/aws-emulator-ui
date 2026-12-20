@@ -3,6 +3,7 @@ import { useState } from "react"
 
 import type { QueueState, ReceivedMessage } from "@/api/sqs/client"
 import { useDeleteMessage, useDeleteMessages, useReceiveMessages } from "@/api/sqs/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -10,7 +11,7 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Input } from "@/components/ui/input"
-import { errorMessage, formatFileSize } from "@/lib/format"
+import { formatFileSize } from "@/lib/format"
 import { MessagePanel, messageTime } from "./message-panel"
 
 /** How the last batch of messages was read. */
@@ -136,10 +137,7 @@ export function MessagesTab({
         </Alert>
       )}
       {receive.isError && (
-        <Alert variant="destructive">
-          <AlertTitle>Couldn&apos;t read messages</AlertTitle>
-          <AlertDescription>{errorMessage(receive.error)}</AlertDescription>
-        </Alert>
+        <CallFailed error={receive.error}>Couldn&apos;t read messages</CallFailed>
       )}
       {received?.length === 0 && (
         <Empty className="border">

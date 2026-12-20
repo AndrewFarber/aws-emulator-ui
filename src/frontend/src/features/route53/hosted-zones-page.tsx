@@ -2,13 +2,13 @@ import { useNavigate } from "@tanstack/react-router"
 import { GlobeIcon } from "lucide-react"
 
 import { useHostedZones } from "@/api/route53/queries"
+import { CallFailed } from "@/components/call-failed"
 import { useHealthyInstance } from "@/components/instance-provider"
+import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
-import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
   TableBody,
@@ -17,7 +17,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage } from "@/lib/format"
 import { CreateHostedZoneDialog } from "./create-hosted-zone-dialog"
 import { DeleteHostedZoneButton } from "./delete-hosted-zone-button"
 
@@ -46,20 +45,10 @@ function ZoneTable({ instance, onOpen }: { instance: string; onOpen: (zone: stri
   const zones = useHostedZones(instance)
 
   if (zones.isPending) {
-    return (
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-8" />
-        <Skeleton className="h-8" />
-      </div>
-    )
+    return <ListSkeleton />
   }
   if (zones.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list hosted zones</AlertTitle>
-        <AlertDescription>{errorMessage(zones.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={zones.error}>Couldn't list hosted zones</CallFailed>
   }
   if (zones.data.length === 0) {
     return (

@@ -3,7 +3,7 @@ import { useState } from "react"
 
 import { type ParameterSummary, type ParameterType, parameterTypes } from "@/api/ssm/client"
 import { useDecryptedValue, useOverwriteParameter } from "@/api/ssm/queries"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { CallFailed } from "@/components/call-failed"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -85,10 +85,7 @@ function CurrentValue({
   if (decrypt && decrypted.isPending) return <Skeleton className="h-64" />
   if (decrypt && decrypted.isError) {
     return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't decrypt {parameter.name} to edit it</AlertTitle>
-        <AlertDescription>{errorMessage(decrypted.error)}</AlertDescription>
-      </Alert>
+      <CallFailed error={decrypted.error}>Couldn't decrypt {parameter.name} to edit it</CallFailed>
     )
   }
   return (

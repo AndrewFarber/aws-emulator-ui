@@ -2,9 +2,9 @@ import { useState } from "react"
 
 import type { ObjectRef, Tag } from "@/api/s3/client"
 import { useObjectTags, usePutTags } from "@/api/s3/queries"
+import { CallFailed } from "@/components/call-failed"
 import { pairsProblem } from "@/components/pairs"
 import { PairsEditor } from "@/components/pairs-editor"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { FieldError } from "@/components/ui/field"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -16,12 +16,7 @@ export function ObjectTags({ instance, object }: { instance: string; object: Obj
   const tags = useObjectTags(instance, object)
   if (tags.isPending) return <Skeleton className="h-24" />
   if (tags.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't read the object's tags</AlertTitle>
-        <AlertDescription>{errorMessage(tags.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={tags.error}>Couldn't read the object's tags</CallFailed>
   }
   // Keyed by what was read, so the form starts over when the tags change.
   return (

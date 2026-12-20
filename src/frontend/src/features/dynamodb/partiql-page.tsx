@@ -3,10 +3,10 @@ import { useState } from "react"
 
 import { plainItem } from "@/api/dynamodb/attribute-values"
 import { useStatement, useTableNames } from "@/api/dynamodb/queries"
+import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import {
@@ -18,7 +18,6 @@ import {
 } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
-import { errorMessage } from "@/lib/format"
 import { ItemGrid, itemsLabel } from "./item-grid"
 
 /**
@@ -107,12 +106,7 @@ function Result({ instance, run }: { instance: string; run: { statement: string;
   const result = useStatement(instance, run)
   if (result.isPending) return <Skeleton className="h-32" />
   if (result.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>The statement failed</AlertTitle>
-        <AlertDescription>{errorMessage(result.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={result.error}>The statement failed</CallFailed>
   }
   const items = result.data.pages.flatMap((p) => p.items)
   const select = /^\s*select\b/i.test(run.statement)

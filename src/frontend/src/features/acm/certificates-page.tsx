@@ -4,12 +4,13 @@ import { useId, useState } from "react"
 
 import { acmStatuses } from "@/api/acm/client"
 import { useAcmCertificates, useDeleteAcmCertificate } from "@/api/acm/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { CopyButton } from "@/components/copy-button"
 import { useHealthyInstance } from "@/components/instance-provider"
+import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
@@ -22,7 +23,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
   TableBody,
@@ -31,7 +31,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage, formatDate } from "@/lib/format"
+import { formatDate } from "@/lib/format"
 import { certificateMatches, isLeftover } from "./acm-data"
 import { ImportCertificateDialog } from "./import-certificate-dialog"
 import { StatusBadge, statusLabel, typeLabel, yesNo } from "./labels"
@@ -79,20 +79,10 @@ function CertificateTable({
   const filterId = useId()
 
   if (certificates.isPending) {
-    return (
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-8" />
-        <Skeleton className="h-8" />
-      </div>
-    )
+    return <ListSkeleton />
   }
   if (certificates.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list certificates</AlertTitle>
-        <AlertDescription>{errorMessage(certificates.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={certificates.error}>Couldn't list certificates</CallFailed>
   }
   if (certificates.data.length === 0) {
     return (

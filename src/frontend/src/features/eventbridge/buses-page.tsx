@@ -3,13 +3,13 @@ import { WorkflowIcon } from "lucide-react"
 
 import { defaultEventBus } from "@/api/eventbridge/client"
 import { useDeleteEventBus, useEventBuses } from "@/api/eventbridge/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
+import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
-import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
   TableBody,
@@ -18,7 +18,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage } from "@/lib/format"
 import { CreateBusDialog } from "./create-bus-dialog"
 
 /** Every event bus of the instance: open one, create a custom one, delete one. */
@@ -47,20 +46,10 @@ function BusTable({ instance, onOpen }: { instance: string; onOpen: (bus: string
   const deleteBus = useDeleteEventBus(instance)
 
   if (buses.isPending) {
-    return (
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-8" />
-        <Skeleton className="h-8" />
-      </div>
-    )
+    return <ListSkeleton />
   }
   if (buses.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list event buses</AlertTitle>
-        <AlertDescription>{errorMessage(buses.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={buses.error}>Couldn't list event buses</CallFailed>
   }
   if (buses.data.length === 0) {
     return (

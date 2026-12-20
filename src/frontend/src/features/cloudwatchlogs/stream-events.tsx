@@ -1,9 +1,7 @@
 import { ChevronUpIcon } from "lucide-react"
-
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { CallFailed } from "@/components/call-failed"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { errorMessage } from "@/lib/format"
 import { LogEventLines } from "./log-event-lines"
 import { tailPollMs, useLogTail } from "./use-log-tail"
 
@@ -44,12 +42,7 @@ export function StreamEvents({
           {tail.loadingOlder ? "Loading…" : "Load older"}
         </Button>
       )}
-      {tail.error !== undefined && (
-        <Alert variant="destructive">
-          <AlertTitle>Couldn't read events</AlertTitle>
-          <AlertDescription>{errorMessage(tail.error)}</AlertDescription>
-        </Alert>
-      )}
+      {tail.error !== undefined && <CallFailed error={tail.error}>Couldn't read events</CallFailed>}
       {tail.loading ? (
         <Skeleton className="h-96" />
       ) : (

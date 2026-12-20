@@ -7,8 +7,8 @@ import {
   useDisassociateWafWebAcl,
   useWafAssociations,
 } from "@/api/waf/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -38,7 +38,6 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { toast } from "@/components/ui/toast"
-import { errorMessage } from "@/lib/format"
 import { wafErrorMessage } from "./errors"
 
 /** The name of a resource type AssociateWebACL takes. */
@@ -81,12 +80,7 @@ function RegionalAssociations({ instance, acl }: { instance: string; acl: WafWeb
     return <Skeleton className="h-16" />
   }
   if (associations.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list associations</AlertTitle>
-        <AlertDescription>{errorMessage(associations.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={associations.error}>Couldn't list associations</CallFailed>
   }
   return (
     <div className="flex flex-col gap-3">

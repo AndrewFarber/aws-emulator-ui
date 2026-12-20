@@ -15,10 +15,10 @@ import {
   useSetKmsKeyRotation,
   useUpdateKmsKeyDescription,
 } from "@/api/kms/queries"
+import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
 import { type Pair, pairsProblem } from "@/components/pairs"
 import { PairsEditor } from "@/components/pairs-editor"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -142,10 +142,7 @@ export function PublicKey({ instance, details }: { instance: string; details: Km
       </p>
       {publicKey.isPending && <Skeleton className="h-24" />}
       {publicKey.isError && (
-        <Alert variant="destructive">
-          <AlertTitle>Couldn&apos;t get the public key</AlertTitle>
-          <AlertDescription>{errorMessage(publicKey.error)}</AlertDescription>
-        </Alert>
+        <CallFailed error={publicKey.error}>Couldn&apos;t get the public key</CallFailed>
       )}
       {pem && (
         <pre className="overflow-auto rounded-md bg-muted/40 p-2 font-mono text-xs">{pem}</pre>
@@ -197,10 +194,7 @@ export function Rotation({ instance, details }: { instance: string; details: Kms
     >
       {rotation.isPending && <Skeleton className="h-10" />}
       {rotation.isError && (
-        <Alert variant="destructive">
-          <AlertTitle>Couldn&apos;t read rotation</AlertTitle>
-          <AlertDescription>{errorMessage(rotation.error)}</AlertDescription>
-        </Alert>
+        <CallFailed error={rotation.error}>Couldn&apos;t read rotation</CallFailed>
       )}
       {status && (
         <div className="flex flex-wrap items-end gap-4 text-sm">
@@ -323,10 +317,7 @@ export function KeyPolicy({ instance, details }: { instance: string; details: Km
         makes its own calls fail.
       </p>
       {policy.isError && (
-        <Alert variant="destructive">
-          <AlertTitle>Couldn&apos;t read the key policy</AlertTitle>
-          <AlertDescription>{errorMessage(policy.error)}</AlertDescription>
-        </Alert>
+        <CallFailed error={policy.error}>Couldn&apos;t read the key policy</CallFailed>
       )}
       {editing === undefined ? (
         <pre className="max-h-64 overflow-auto rounded-md bg-muted/40 p-2 font-mono text-xs">
@@ -411,12 +402,7 @@ export function KeyTags({ instance, details }: { instance: string; details: KmsK
         )
       }
     >
-      {tags.isError && (
-        <Alert variant="destructive">
-          <AlertTitle>Couldn&apos;t list tags</AlertTitle>
-          <AlertDescription>{errorMessage(tags.error)}</AlertDescription>
-        </Alert>
-      )}
+      {tags.isError && <CallFailed error={tags.error}>Couldn&apos;t list tags</CallFailed>}
       {editing !== undefined ? (
         <>
           <PairsEditor pairs={editing} onChange={setEditing} what="tag" />

@@ -3,9 +3,9 @@ import { useState } from "react"
 
 import type { TraceService } from "@/api/xray/client"
 import { useTrace, useTraceGraph } from "@/api/xray/queries"
+import { CallFailed } from "@/components/call-failed"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -16,7 +16,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage } from "@/lib/format"
 import { formatSeconds } from "./format"
 import { SegmentPanel } from "./segment-panel"
 import { traceSpans } from "./segments"
@@ -55,12 +54,7 @@ function Segments({ instance, trace }: { instance: string; trace: string }) {
     return <Skeleton className="h-40" />
   }
   if (found.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't open trace {trace}</AlertTitle>
-        <AlertDescription>{errorMessage(found.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={found.error}>Couldn't open trace {trace}</CallFailed>
   }
   const spans = traceSpans(found.data.segments)
   const shown = spans.find((s) => s.key === selected) ?? spans[0]
@@ -90,12 +84,7 @@ function ServiceMap({ instance, trace }: { instance: string; trace: string }) {
   if (graph.isPending) {
     body = <Skeleton className="h-24" />
   } else if (graph.isError) {
-    body = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't read the service map</AlertTitle>
-        <AlertDescription>{errorMessage(graph.error)}</AlertDescription>
-      </Alert>
-    )
+    body = <CallFailed error={graph.error}>Couldn't read the service map</CallFailed>
   } else if (graph.data.length === 0) {
     body = <p className="text-sm text-muted-foreground">X-Ray has no service map for it.</p>
   } else {

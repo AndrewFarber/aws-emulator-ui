@@ -1,10 +1,9 @@
 import { useEffect, useId, useState } from "react"
 
 import { type FoundLogEvent, logs } from "@/api/cloudwatchlogs/client"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { CallFailed } from "@/components/call-failed"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { errorMessage } from "@/lib/format"
 import { isPlatformLine, mergeEvents, streamLabel } from "./group-events"
 import { LogEventLines } from "./log-event-lines"
 
@@ -104,12 +103,7 @@ export function LiveTail({ instance, group }: { instance: string; group: string 
           </FieldDescription>
         </Field>
       </form>
-      {error !== undefined && (
-        <Alert variant="destructive">
-          <AlertTitle>Couldn&apos;t read the group</AlertTitle>
-          <AlertDescription>{errorMessage(error)}</AlertDescription>
-        </Alert>
-      )}
+      {error !== undefined && <CallFailed error={error}>Couldn&apos;t read the group</CallFailed>}
       <LogEventLines
         label={`Following ${group}`}
         follow

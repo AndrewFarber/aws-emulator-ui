@@ -2,13 +2,13 @@ import { useNavigate, useParams } from "@tanstack/react-router"
 
 import type { IamPrincipal } from "@/api/iam/client"
 import { useDeleteRole, useIamRole } from "@/api/iam/queries"
+import { CallFailed } from "@/components/call-failed"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { errorMessage, formatDate } from "@/lib/format"
+import { formatDate } from "@/lib/format"
 import { isServiceLinked } from "./arns"
 import { AttachedPolicies } from "./attached-policies"
 import { cleanups, DeleteWithCleanupButton } from "./delete-with-cleanup-button"
@@ -61,12 +61,7 @@ function RoleView({
     return <Skeleton className="h-32" />
   }
   if (details.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't open role {role}</AlertTitle>
-        <AlertDescription>{errorMessage(details.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={details.error}>Couldn't open role {role}</CallFailed>
   }
   const r = details.data
   const principal: IamPrincipal = { type: "role", name: r.name }

@@ -3,11 +3,11 @@ import { useState } from "react"
 import type { ObjectRef } from "@/api/s3/client"
 import { objectUrl, s3Uri } from "@/api/s3/objects"
 import { useCopyObject, useObjectDetails } from "@/api/s3/queries"
+import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
 import { useInstanceChoice } from "@/components/instance-provider"
 import { type Pair, pairsProblem, pairsRecord } from "@/components/pairs"
 import { PairsEditor } from "@/components/pairs-editor"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { FieldError } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -23,12 +23,7 @@ export function ObjectDetails({ instance, object }: { instance: string; object: 
 
   if (details.isPending) return <Skeleton className="h-40" />
   if (details.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't read the object's details</AlertTitle>
-        <AlertDescription>{errorMessage(details.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={details.error}>Couldn't read the object's details</CallFailed>
   }
   const d = details.data
   const rows: Array<[string, string | undefined]> = [

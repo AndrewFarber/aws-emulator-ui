@@ -3,9 +3,9 @@ import { useState } from "react"
 
 import { type ParameterSummary, type ParameterType, parameterTypes } from "@/api/ssm/client"
 import { useCreateParameter, useDecryptedValue } from "@/api/ssm/queries"
+import { CallFailed } from "@/components/call-failed"
 import { type Pair, pairsProblem } from "@/components/pairs"
 import { PairsEditor } from "@/components/pairs-editor"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -124,12 +124,7 @@ function DuplicateForm({
   const decrypted = useDecryptedValue(instance, p.name, decrypt)
   if (decrypt && decrypted.isPending) return <Skeleton className="h-64" />
   if (decrypt && decrypted.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't decrypt {p.name} to copy it</AlertTitle>
-        <AlertDescription>{errorMessage(decrypted.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={decrypted.error}>Couldn't decrypt {p.name} to copy it</CallFailed>
   }
   return (
     <CreateForm

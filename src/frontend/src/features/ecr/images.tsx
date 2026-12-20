@@ -18,10 +18,10 @@ import {
   usePushEcrTestImage,
   useRemoveEcrTag,
 } from "@/api/ecr/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { CopyButton } from "@/components/copy-button"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -93,12 +93,7 @@ export function Images({
   if (images.isPending) {
     body = <Skeleton className="h-16" />
   } else if (images.isError) {
-    body = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn&apos;t list images</AlertTitle>
-        <AlertDescription>{errorMessage(images.error)}</AlertDescription>
-      </Alert>
-    )
+    body = <CallFailed error={images.error}>Couldn&apos;t list images</CallFailed>
   } else if (images.data.length === 0) {
     body = (
       <Empty className="border">

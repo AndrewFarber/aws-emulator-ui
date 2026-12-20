@@ -2,9 +2,9 @@ import { useState } from "react"
 
 import { useServices } from "@/api/queries"
 import { type Category, categories } from "@/api/types"
+import { CallFailed } from "@/components/call-failed"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -26,7 +26,6 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { notImplementedDescription, notImplementedText } from "@/features/catalog/coverage"
-import { errorMessage } from "@/lib/format"
 import { setServiceEnabled, useEnabledServices } from "./enabled-services"
 import { matchesSearch } from "./search"
 
@@ -67,12 +66,7 @@ function ServiceChoices({ instance }: { instance: string }) {
     return <Skeleton className="h-64" />
   }
   if (services.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't read the services</AlertTitle>
-        <AlertDescription>{errorMessage(services.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={services.error}>Couldn't read the services</CallFailed>
   }
 
   const all = services.data.services

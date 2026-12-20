@@ -8,9 +8,9 @@ import {
   useMetricData,
   useSetAlarmActionsEnabled,
 } from "@/api/cloudwatch/queries"
+import { CallFailed } from "@/components/call-failed"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
@@ -64,12 +64,7 @@ function AlarmView({ instance, name }: { instance: string; name: string }) {
     return <Skeleton className="h-32" />
   }
   if (alarm.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't open alarm {name}</AlertTitle>
-        <AlertDescription>{errorMessage(alarm.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={alarm.error}>Couldn't open alarm {name}</CallFailed>
   }
   const a = alarm.data
   return (
@@ -183,12 +178,7 @@ function AlarmChart({ instance, alarm }: { instance: string; alarm: Alarm }) {
     <div className="flex flex-col gap-3">
       <h2 className="font-heading text-base font-medium">Metric, last hour</h2>
       {data.isPending && <Skeleton className="h-52" />}
-      {data.isError && (
-        <Alert variant="destructive">
-          <AlertTitle>Couldn't read the metric</AlertTitle>
-          <AlertDescription>{errorMessage(data.error)}</AlertDescription>
-        </Alert>
-      )}
+      {data.isError && <CallFailed error={data.error}>Couldn't read the metric</CallFailed>}
       {data.data && (
         <MetricChart
           label={`${alarmMetricText(alarm)}, per ${period} s`}
@@ -209,12 +199,7 @@ function History({ instance, name }: { instance: string; name: string }) {
     <div className="flex flex-col gap-3">
       <h2 className="font-heading text-base font-medium">History</h2>
       {history.isPending && <Skeleton className="h-16" />}
-      {history.isError && (
-        <Alert variant="destructive">
-          <AlertTitle>Couldn't read the history</AlertTitle>
-          <AlertDescription>{errorMessage(history.error)}</AlertDescription>
-        </Alert>
-      )}
+      {history.isError && <CallFailed error={history.error}>Couldn't read the history</CallFailed>}
       {history.data?.length === 0 && (
         <Empty className="border">
           <EmptyHeader>

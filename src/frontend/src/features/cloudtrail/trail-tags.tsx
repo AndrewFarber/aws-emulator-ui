@@ -2,8 +2,8 @@ import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
 import { useAddTrailTag, useRemoveTrailTag, useTrailTags } from "@/api/cloudtrail/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { FieldError } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -30,12 +30,7 @@ export function TrailTags({ instance, arn }: { instance: string; arn: string }) 
         Tags
       </h2>
       {tags.isPending && <Skeleton className="h-8" />}
-      {tags.isError && (
-        <Alert variant="destructive">
-          <AlertTitle>Couldn't list tags</AlertTitle>
-          <AlertDescription>{errorMessage(tags.error)}</AlertDescription>
-        </Alert>
-      )}
+      {tags.isError && <CallFailed error={tags.error}>Couldn't list tags</CallFailed>}
       {tags.isSuccess && tags.data.length === 0 && (
         <p className="text-sm text-muted-foreground">No tags.</p>
       )}

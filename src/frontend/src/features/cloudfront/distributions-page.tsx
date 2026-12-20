@@ -2,12 +2,12 @@ import { useNavigate } from "@tanstack/react-router"
 import { GlobeIcon } from "lucide-react"
 
 import { useDistributions } from "@/api/cloudfront/queries"
+import { CallFailed } from "@/components/call-failed"
 import { useHealthyInstance } from "@/components/instance-provider"
+import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
-import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
   TableBody,
@@ -16,7 +16,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage } from "@/lib/format"
 import { CreateDistributionDialog } from "./create-distribution-dialog"
 import { DeleteDistributionButton } from "./delete-distribution-button"
 import { DistributionEnabledBadge, DistributionStatusBadge } from "./labels"
@@ -53,20 +52,10 @@ function DistributionTable({
   const distributions = useDistributions(instance)
 
   if (distributions.isPending) {
-    return (
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-8" />
-        <Skeleton className="h-8" />
-      </div>
-    )
+    return <ListSkeleton />
   }
   if (distributions.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list distributions</AlertTitle>
-        <AlertDescription>{errorMessage(distributions.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={distributions.error}>Couldn't list distributions</CallFailed>
   }
   if (distributions.data.length === 0) {
     return (

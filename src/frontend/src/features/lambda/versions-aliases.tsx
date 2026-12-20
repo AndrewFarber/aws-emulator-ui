@@ -9,8 +9,8 @@ import {
   useFunctionVersions,
   usePublishFunctionVersion,
 } from "@/api/lambda/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -56,12 +56,7 @@ export function VersionsAndAliases({ instance, name }: { instance: string; name:
           <PublishVersionForm instance={instance} name={name} />
         </div>
         {versions.isPending && <Skeleton className="h-16" />}
-        {versions.isError && (
-          <Alert variant="destructive">
-            <AlertTitle>Couldn't list versions</AlertTitle>
-            <AlertDescription>{errorMessage(versions.error)}</AlertDescription>
-          </Alert>
-        )}
+        {versions.isError && <CallFailed error={versions.error}>Couldn't list versions</CallFailed>}
         {versions.data && <VersionTable versions={versions.data} />}
       </section>
       <Aliases instance={instance} name={name} versions={versions.data ?? []} />
@@ -146,12 +141,7 @@ function Aliases({
   if (aliases.isPending) {
     body = <Skeleton className="h-16" />
   } else if (aliases.isError) {
-    body = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list aliases</AlertTitle>
-        <AlertDescription>{errorMessage(aliases.error)}</AlertDescription>
-      </Alert>
-    )
+    body = <CallFailed error={aliases.error}>Couldn't list aliases</CallFailed>
   } else if (aliases.data.length === 0) {
     body = (
       <p className="text-sm text-muted-foreground">

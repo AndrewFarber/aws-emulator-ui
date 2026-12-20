@@ -11,10 +11,10 @@ import {
   useSetSesConfigurationSetSending,
 } from "@/api/ses/queries"
 import { useTopics } from "@/api/sns/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -82,12 +82,7 @@ function SetList({ instance }: { instance: string }) {
   const sets = useSesConfigurationSets(instance)
   if (sets.isPending) return <Skeleton className="h-16" />
   if (sets.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn&apos;t list configuration sets</AlertTitle>
-        <AlertDescription>{errorMessage(sets.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={sets.error}>Couldn&apos;t list configuration sets</CallFailed>
   }
   if (sets.data.length === 0) {
     return (

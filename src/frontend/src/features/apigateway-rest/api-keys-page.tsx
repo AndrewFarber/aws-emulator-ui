@@ -8,11 +8,11 @@ import {
   useRestApis,
   useUsagePlans,
 } from "@/api/apigateway-rest/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { CopyButton } from "@/components/copy-button"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -74,12 +74,7 @@ function KeyList({ instance }: { instance: string }) {
   if (keys.isPending || plans.isPending) return <Skeleton className="h-24" />
   const error = keys.error ?? plans.error
   if (error || !keys.data || !plans.data) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn&apos;t read the API keys</AlertTitle>
-        <AlertDescription>{errorMessage(error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={error}>Couldn&apos;t read the API keys</CallFailed>
   }
   if (keys.data.length === 0) {
     return (

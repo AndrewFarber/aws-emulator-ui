@@ -18,9 +18,9 @@ import {
   queryString,
   stageUrl,
 } from "@/api/apigateway-rest/requests"
+import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
 import { useInstanceChoice } from "@/components/instance-provider"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
@@ -40,12 +40,7 @@ export function ResourcesTab({ instance, apiId }: { instance: string; apiId: str
   const [chosen, setChosen] = useState<{ resourceId: string; method: string }>()
   if (resources.isPending) return <Skeleton className="h-40" />
   if (resources.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn&apos;t read the resources</AlertTitle>
-        <AlertDescription>{errorMessage(resources.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={resources.error}>Couldn&apos;t read the resources</CallFailed>
   }
   const withMethods = resources.data.find((r) => r.methods.length > 0)
   const current =

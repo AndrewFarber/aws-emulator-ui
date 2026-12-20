@@ -2,13 +2,13 @@ import { useNavigate } from "@tanstack/react-router"
 import { ContainerIcon } from "lucide-react"
 
 import { useEcrRepositories } from "@/api/ecr/queries"
+import { CallFailed } from "@/components/call-failed"
 import { useHealthyInstance } from "@/components/instance-provider"
+import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
-import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
   TableBody,
@@ -17,7 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage, formatDate } from "@/lib/format"
+import { formatDate } from "@/lib/format"
 import { CreateRepositoryDialog } from "./create-repository-dialog"
 import { DeleteRepositoryButton } from "./delete-repository-button"
 import { mutabilityLabel } from "./image-refs"
@@ -54,20 +54,10 @@ function RepositoryTable({
   const repositories = useEcrRepositories(instance)
 
   if (repositories.isPending) {
-    return (
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-8" />
-        <Skeleton className="h-8" />
-      </div>
-    )
+    return <ListSkeleton />
   }
   if (repositories.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list repositories</AlertTitle>
-        <AlertDescription>{errorMessage(repositories.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={repositories.error}>Couldn't list repositories</CallFailed>
   }
   if (repositories.data.length === 0) {
     return (

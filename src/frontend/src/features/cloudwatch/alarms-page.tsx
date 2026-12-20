@@ -3,14 +3,14 @@ import { BellIcon } from "lucide-react"
 import { useState } from "react"
 
 import { useAlarms, useDeleteAlarm } from "@/api/cloudwatch/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
+import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Input } from "@/components/ui/input"
-import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
   TableBody,
@@ -19,7 +19,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage } from "@/lib/format"
 import { AlarmStateBadge } from "./alarm-state-badge"
 import { alarmCounts, alarmsShown, type StateFilter } from "./cloudwatch-data"
 import { CreateAlarmDialog } from "./create-alarm-dialog"
@@ -61,20 +60,10 @@ function AlarmTable({ instance, onOpen }: { instance: string; onOpen: (alarm: st
   const [nameFilter, setNameFilter] = useState("")
 
   if (alarms.isPending) {
-    return (
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-8" />
-        <Skeleton className="h-8" />
-      </div>
-    )
+    return <ListSkeleton />
   }
   if (alarms.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list alarms</AlertTitle>
-        <AlertDescription>{errorMessage(alarms.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={alarms.error}>Couldn't list alarms</CallFailed>
   }
   if (alarms.data.length === 0) {
     return (

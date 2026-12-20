@@ -9,8 +9,8 @@ import {
   useDetachPolicy,
   useIamPolicies,
 } from "@/api/iam/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -57,12 +57,7 @@ export function AttachedPolicies({
   if (attached.isPending) {
     body = <Skeleton className="h-16" />
   } else if (attached.isError) {
-    body = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list attached policies</AlertTitle>
-        <AlertDescription>{errorMessage(attached.error)}</AlertDescription>
-      </Alert>
-    )
+    body = <CallFailed error={attached.error}>Couldn't list attached policies</CallFailed>
   } else if (attached.data.length === 0) {
     body = <p className="text-sm text-muted-foreground">No managed policies attached.</p>
   } else {
@@ -173,12 +168,7 @@ function AttachPolicyDialog({
   if (policies.isPending) {
     list = <Skeleton className="h-16" />
   } else if (policies.isError) {
-    list = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list policies</AlertTitle>
-        <AlertDescription>{errorMessage(policies.error)}</AlertDescription>
-      </Alert>
-    )
+    list = <CallFailed error={policies.error}>Couldn't list policies</CallFailed>
   } else if (shown.length === 0) {
     list = (
       <p className="text-sm text-muted-foreground">

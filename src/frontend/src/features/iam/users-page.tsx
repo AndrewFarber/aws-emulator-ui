@@ -2,12 +2,12 @@ import { useNavigate } from "@tanstack/react-router"
 import { UserIcon } from "lucide-react"
 
 import { useDeleteIamUser, useIamUsers } from "@/api/iam/queries"
+import { CallFailed } from "@/components/call-failed"
 import { useHealthyInstance } from "@/components/instance-provider"
+import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
-import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
   TableBody,
@@ -16,7 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage, formatDate } from "@/lib/format"
+import { formatDate } from "@/lib/format"
 import { CreateUserDialog } from "./create-user-dialog"
 import { cleanups, DeleteWithCleanupButton } from "./delete-with-cleanup-button"
 
@@ -46,20 +46,10 @@ function UserTable({ instance, onOpen }: { instance: string; onOpen: (user: stri
   const remove = useDeleteIamUser(instance)
 
   if (users.isPending) {
-    return (
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-8" />
-        <Skeleton className="h-8" />
-      </div>
-    )
+    return <ListSkeleton />
   }
   if (users.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list users</AlertTitle>
-        <AlertDescription>{errorMessage(users.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={users.error}>Couldn't list users</CallFailed>
   }
   if (users.data.length === 0) {
     return (

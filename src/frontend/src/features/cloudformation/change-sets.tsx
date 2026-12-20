@@ -8,9 +8,9 @@ import {
   useStackChangeSet,
   useStackChangeSets,
 } from "@/api/cloudformation/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -22,7 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage, formatDate } from "@/lib/format"
+import { formatDate } from "@/lib/format"
 import { CreateChangeSetDialog } from "./create-change-set-dialog"
 import { StackStatusBadge } from "./labels"
 
@@ -55,10 +55,7 @@ export function ChangeSets({
       </div>
       {changeSets.isPending && <Skeleton className="h-16" />}
       {changeSets.isError && (
-        <Alert variant="destructive">
-          <AlertTitle>Couldn't list change sets</AlertTitle>
-          <AlertDescription>{errorMessage(changeSets.error)}</AlertDescription>
-        </Alert>
+        <CallFailed error={changeSets.error}>Couldn't list change sets</CallFailed>
       )}
       {changeSets.data?.length === 0 && (
         <Empty className="border">
@@ -142,12 +139,7 @@ function ChangeSetDetail({
     return <Skeleton className="h-24" />
   }
   if (details.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't read change set {changeSet}</AlertTitle>
-        <AlertDescription>{errorMessage(details.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={details.error}>Couldn't read change set {changeSet}</CallFailed>
   }
   const c = details.data
   const executable = c.executionStatus === "AVAILABLE" && !settling

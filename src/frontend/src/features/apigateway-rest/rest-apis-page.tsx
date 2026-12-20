@@ -3,11 +3,11 @@ import { FileUpIcon, NetworkIcon } from "lucide-react"
 import { useState } from "react"
 
 import { useDeleteRestApi, useImportRestApi, useRestApis } from "@/api/apigateway-rest/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { CopyButton } from "@/components/copy-button"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -58,12 +58,7 @@ function ApiList({ instance, onOpen }: { instance: string; onOpen: (id: string) 
   const remove = useDeleteRestApi(instance)
   if (apis.isPending) return <Skeleton className="h-16" />
   if (apis.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn&apos;t list REST APIs</AlertTitle>
-        <AlertDescription>{errorMessage(apis.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={apis.error}>Couldn&apos;t list REST APIs</CallFailed>
   }
   if (apis.data.length === 0) {
     return (

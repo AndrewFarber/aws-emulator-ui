@@ -12,8 +12,8 @@ import {
 } from "@/api/lambda/queries"
 import { queueNameFromArn } from "@/api/sqs/map"
 import { useQueues } from "@/api/sqs/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
@@ -56,12 +56,7 @@ export function Triggers({ instance, fn }: { instance: string; fn: LambdaFunctio
   if (mappings.isPending) {
     body = <Skeleton className="h-16" />
   } else if (mappings.isError) {
-    body = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list triggers</AlertTitle>
-        <AlertDescription>{errorMessage(mappings.error)}</AlertDescription>
-      </Alert>
-    )
+    body = <CallFailed error={mappings.error}>Couldn't list triggers</CallFailed>
   } else if (mappings.data.length === 0) {
     body = <p className="text-sm text-muted-foreground">No triggers yet.</p>
   } else {

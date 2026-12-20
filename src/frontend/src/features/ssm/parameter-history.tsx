@@ -9,8 +9,8 @@ import {
   useRestoreVersion,
   useUnlabelVersion,
 } from "@/api/ssm/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -46,12 +46,7 @@ export function ParameterHistory({ instance, name }: { instance: string; name: s
 
   if (history.isPending) return <Skeleton className="h-24" />
   if (history.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't read the history</AlertTitle>
-        <AlertDescription>{errorMessage(history.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={history.error}>Couldn't read the history</CallFailed>
   }
   const latest = history.data[0]?.version
   return (

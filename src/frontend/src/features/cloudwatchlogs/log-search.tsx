@@ -2,7 +2,7 @@ import { SearchIcon } from "lucide-react"
 import { useState } from "react"
 
 import { useLogSearch } from "@/api/cloudwatchlogs/queries"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { CallFailed } from "@/components/call-failed"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -13,7 +13,6 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
-import { errorMessage } from "@/lib/format"
 import { LogEventLines } from "./log-event-lines"
 
 const minute = 60_000
@@ -82,12 +81,7 @@ export function LogSearch({ instance, group }: { instance: string; group: string
           Search
         </Button>
       </form>
-      {found.isError && (
-        <Alert variant="destructive">
-          <AlertTitle>Couldn't search</AlertTitle>
-          <AlertDescription>{errorMessage(found.error)}</AlertDescription>
-        </Alert>
-      )}
+      {found.isError && <CallFailed error={found.error}>Couldn't search</CallFailed>}
       {search && found.isPending && <Skeleton className="h-96" />}
       {found.data && (
         <>

@@ -2,12 +2,12 @@ import { useNavigate } from "@tanstack/react-router"
 import { ShieldIcon } from "lucide-react"
 
 import { useDeleteSecurityGroup, useSecurityGroups } from "@/api/vpc/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { ListSkeleton } from "@/components/list-skeleton"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
-import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
   TableBody,
@@ -16,7 +16,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage } from "@/lib/format"
 
 /**
  * Security groups, every VPC's or with vpcId only that VPC's. Each group ID
@@ -31,20 +30,10 @@ export function SecurityGroupTable({ instance, vpcId }: { instance: string; vpcI
   const openVpc = (vpc: string) => navigate({ to: "/vpc/vpcs/$vpc", params: { vpc } })
 
   if (groups.isPending) {
-    return (
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-8" />
-        <Skeleton className="h-8" />
-      </div>
-    )
+    return <ListSkeleton />
   }
   if (groups.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list security groups</AlertTitle>
-        <AlertDescription>{errorMessage(groups.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={groups.error}>Couldn't list security groups</CallFailed>
   }
   if (groups.data.length === 0) {
     return (

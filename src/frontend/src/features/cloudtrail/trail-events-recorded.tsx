@@ -13,7 +13,7 @@ import {
   selectorFormOf,
   toEventSelectors,
 } from "@/api/cloudtrail/selectors"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { CallFailed } from "@/components/call-failed"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -57,12 +57,7 @@ export function TrailEventsRecorded({
   if (selectors.isPending) {
     body = <Skeleton className="h-16" />
   } else if (selectors.isError) {
-    body = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't read the event selectors</AlertTitle>
-        <AlertDescription>{errorMessage(selectors.error)}</AlertDescription>
-      </Alert>
-    )
+    body = <CallFailed error={selectors.error}>Couldn't read the event selectors</CallFailed>
   } else {
     body = <Recorded recorded={selectors.data} />
   }

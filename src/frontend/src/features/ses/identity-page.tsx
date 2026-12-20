@@ -3,6 +3,7 @@ import { Trash2Icon, UploadIcon } from "lucide-react"
 
 import type { SesIdentityDetails } from "@/api/ses/client"
 import { useDeleteSesIdentity, usePublishDkimRecords, useSesIdentity } from "@/api/ses/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
@@ -66,12 +67,7 @@ function IdentityView({
     return <Skeleton className="h-32" />
   }
   if (details.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't open identity {identity}</AlertTitle>
-        <AlertDescription>{errorMessage(details.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={details.error}>Couldn't open identity {identity}</CallFailed>
   }
   const i = details.data
 

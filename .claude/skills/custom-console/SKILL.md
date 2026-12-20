@@ -135,8 +135,10 @@ files before writing new ones, so names, structure and comments match. In order:
    `queries.ts` beside it: query keys `["<folder>", instance, …]`, one hook per read, mutations
    that invalidate what they change, polling only while a state is transitional.
 3. **Pages.** `src/frontend/src/features/<folder>/`: every page opens with `PageBreadcrumb`,
-   then a heading and its actions. Lists show `Skeleton` while pending, an `Alert` on error and
-   `Empty` when there's nothing. Destructive actions use `ConfirmDelete` or `ConfirmButton`.
+   then a heading and its actions. Lists show `ListSkeleton` (`components/list-skeleton.tsx`)
+   while pending, `<CallFailed error={…}>Couldn't list …</CallFailed>`
+   (`components/call-failed.tsx`, which words every failed call the same way, a 501 included)
+   on error, and `Empty` when there's nothing. Destructive actions use `ConfirmDelete` or `ConfirmButton`.
    Forms for nested inputs can use `components/shape-field.tsx`. Components come from
    `components/ui/` (shadcn on UI SDK; see `.claude/skills/ui-sdk` and
    `node_modules/@ui-sdk/react/docs/`). Plain logic (parsing, validation, grouping) goes in plain

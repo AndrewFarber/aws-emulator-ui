@@ -3,14 +3,14 @@ import { ScrollTextIcon } from "lucide-react"
 import { useState } from "react"
 
 import { useDeleteLogGroup, useLogGroups } from "@/api/cloudwatchlogs/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
+import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Input } from "@/components/ui/input"
-import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
   TableBody,
@@ -19,7 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage, formatFileSize } from "@/lib/format"
+import { formatFileSize } from "@/lib/format"
 import { CreateLogGroupDialog } from "./create-log-group-dialog"
 import { formatMillis, retentionLabel } from "./format"
 
@@ -58,19 +58,9 @@ function LogGroupTable({
 
   let body: React.ReactNode
   if (groups.isPending) {
-    body = (
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-8" />
-        <Skeleton className="h-8" />
-      </div>
-    )
+    body = <ListSkeleton />
   } else if (groups.isError) {
-    body = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list log groups</AlertTitle>
-        <AlertDescription>{errorMessage(groups.error)}</AlertDescription>
-      </Alert>
-    )
+    body = <CallFailed error={groups.error}>Couldn't list log groups</CallFailed>
   } else if (groups.data.length === 0) {
     body = (
       <Empty className="border">

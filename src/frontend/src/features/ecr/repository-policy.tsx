@@ -6,8 +6,8 @@ import {
   useEcrRepositoryPolicy,
   useSetEcrRepositoryPolicy,
 } from "@/api/ecr/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { FieldError } from "@/components/ui/field"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -33,12 +33,7 @@ export function RepositoryPolicy({
   if (policy.isPending) {
     body = <Skeleton className="h-48" />
   } else if (policy.isError) {
-    body = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't read the repository policy</AlertTitle>
-        <AlertDescription>{errorMessage(policy.error)}</AlertDescription>
-      </Alert>
-    )
+    body = <CallFailed error={policy.error}>Couldn't read the repository policy</CallFailed>
   } else {
     // Keyed by the saved text, so the editor starts over from each saved version.
     body = (

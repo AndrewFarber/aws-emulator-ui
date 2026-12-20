@@ -8,9 +8,9 @@ import {
   useSetEcrScanOnPush,
   useSetEcrTagMutability,
 } from "@/api/ecr/queries"
+import { CallFailed } from "@/components/call-failed"
 import { type Pair, pairsProblem } from "@/components/pairs"
 import { PairsEditor } from "@/components/pairs-editor"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import {
@@ -205,12 +205,7 @@ function RepositoryTags({ instance, arn }: { instance: string; arn: string }) {
           </div>
         )}
       </div>
-      {tags.isError && (
-        <Alert variant="destructive">
-          <AlertTitle>Couldn&apos;t list tags</AlertTitle>
-          <AlertDescription>{errorMessage(tags.error)}</AlertDescription>
-        </Alert>
-      )}
+      {tags.isError && <CallFailed error={tags.error}>Couldn&apos;t list tags</CallFailed>}
       {editing !== undefined ? (
         <>
           <PairsEditor pairs={editing} onChange={setEditing} what="tag" />

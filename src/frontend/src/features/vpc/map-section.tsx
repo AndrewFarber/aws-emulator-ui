@@ -1,10 +1,9 @@
 import type { Vpc } from "@/api/vpc/client"
 import { useVpcInternetGateways, useVpcRouteTables, useVpcSubnets } from "@/api/vpc/queries"
+import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
-import { errorMessage } from "@/lib/format"
 import { kindCounts, mapColumns, type SubnetKind } from "./network-map"
 
 const kindLabels: Record<SubnetKind, string> = {
@@ -33,10 +32,9 @@ export function MapSection({ instance, vpc }: { instance: string; vpc: Vpc }) {
   const failed = subnets.error ?? tables.error
   if (failed) {
     return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn&apos;t read the VPC&apos;s subnets and route tables</AlertTitle>
-        <AlertDescription>{errorMessage(failed)}</AlertDescription>
-      </Alert>
+      <CallFailed error={failed}>
+        Couldn&apos;t read the VPC&apos;s subnets and route tables
+      </CallFailed>
     )
   }
   const columns = mapColumns(subnets.data ?? [], tables.data ?? [])

@@ -2,7 +2,7 @@ import { useState } from "react"
 
 import { absoluteRecordName, type RecordType, recordTypes } from "@/api/route53/client"
 import { useTestDnsAnswer } from "@/api/route53/queries"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { CallFailed } from "@/components/call-failed"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
@@ -14,7 +14,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { errorMessage } from "@/lib/format"
 
 /** Asks Route 53's DNS what it answers for a name and type in this zone. Changes nothing. */
 export function TestDnsAnswer({
@@ -75,12 +74,7 @@ export function TestDnsAnswer({
           {test.isPending ? "Looking up…" : "Look up"}
         </Button>
       </form>
-      {test.isError && (
-        <Alert variant="destructive">
-          <AlertTitle>Couldn't look it up</AlertTitle>
-          <AlertDescription>{errorMessage(test.error)}</AlertDescription>
-        </Alert>
-      )}
+      {test.isError && <CallFailed error={test.error}>Couldn't look it up</CallFailed>}
       {test.data && (
         <div className="flex flex-col gap-2 text-sm" aria-live="polite">
           <div className="flex flex-wrap items-center gap-2">

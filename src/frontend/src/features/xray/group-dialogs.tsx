@@ -8,8 +8,8 @@ import {
   useUpdateXRayGroup,
   useXRayTags,
 } from "@/api/xray/queries"
+import { CallFailed } from "@/components/call-failed"
 import { PairsEditor } from "@/components/pairs-editor"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -70,12 +70,7 @@ export function CreateGroupDialog({ instance, from }: { instance: string; from?:
   if (from && tags.isPending) {
     body = <Skeleton className="h-40" />
   } else if (from && tags.isError) {
-    body = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't read the tags of {from.name}</AlertTitle>
-        <AlertDescription>{errorMessage(tags.error)}</AlertDescription>
-      </Alert>
-    )
+    body = <CallFailed error={tags.error}>Couldn't read the tags of {from.name}</CallFailed>
   } else {
     const initial: GroupFields = from
       ? {
@@ -149,12 +144,7 @@ export function EditGroupDialog({ instance, group }: { instance: string; group: 
   if (tags.isPending) {
     body = <Skeleton className="h-40" />
   } else if (tags.isError) {
-    body = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't read the group's tags</AlertTitle>
-        <AlertDescription>{errorMessage(tags.error)}</AlertDescription>
-      </Alert>
-    )
+    body = <CallFailed error={tags.error}>Couldn't read the group's tags</CallFailed>
   } else {
     body = (
       <GroupForm

@@ -2,13 +2,13 @@ import { useNavigate } from "@tanstack/react-router"
 import { MailIcon } from "lucide-react"
 
 import { useDeleteSesIdentity, useSesIdentities } from "@/api/ses/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
+import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
-import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
   TableBody,
@@ -17,7 +17,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage } from "@/lib/format"
 import { CreateIdentityDialog } from "./create-identity-dialog"
 import { identityTypeLabel, VerificationBadge, yesNo } from "./labels"
 
@@ -54,20 +53,10 @@ function IdentityTable({
   const deleteIdentity = useDeleteSesIdentity(instance)
 
   if (identities.isPending) {
-    return (
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-8" />
-        <Skeleton className="h-8" />
-      </div>
-    )
+    return <ListSkeleton />
   }
   if (identities.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list identities</AlertTitle>
-        <AlertDescription>{errorMessage(identities.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={identities.error}>Couldn't list identities</CallFailed>
   }
   if (identities.data.length === 0) {
     return (

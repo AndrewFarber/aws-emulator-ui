@@ -3,10 +3,10 @@ import { PlusIcon, WavesIcon } from "lucide-react"
 import { useState } from "react"
 
 import { useCreateStream, useDeleteStream, useStreams } from "@/api/kinesis/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -59,12 +59,7 @@ function StreamList({ instance, onOpen }: { instance: string; onOpen: (name: str
   const [filter, setFilter] = useState("")
   if (streams.isPending) return <Skeleton className="h-16" />
   if (streams.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn&apos;t list streams</AlertTitle>
-        <AlertDescription>{errorMessage(streams.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={streams.error}>Couldn&apos;t list streams</CallFailed>
   }
   if (streams.data.length === 0) {
     return (

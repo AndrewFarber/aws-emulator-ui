@@ -2,13 +2,13 @@ import { useNavigate } from "@tanstack/react-router"
 import { SquareFunctionIcon } from "lucide-react"
 
 import { useDeleteFunction, useFunctions } from "@/api/lambda/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useHealthyInstance } from "@/components/instance-provider"
+import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
-import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
   TableBody,
@@ -17,7 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage, formatDate } from "@/lib/format"
+import { formatDate } from "@/lib/format"
 import { CreateFunctionDialog } from "./create-function-dialog"
 import { FunctionStateBadge, runtimeLabel } from "./labels"
 
@@ -47,20 +47,10 @@ function FunctionTable({ instance, onOpen }: { instance: string; onOpen: (fn: st
   const deleteFunction = useDeleteFunction(instance)
 
   if (functions.isPending) {
-    return (
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-8" />
-        <Skeleton className="h-8" />
-      </div>
-    )
+    return <ListSkeleton />
   }
   if (functions.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list functions</AlertTitle>
-        <AlertDescription>{errorMessage(functions.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={functions.error}>Couldn't list functions</CallFailed>
   }
   if (functions.data.length === 0) {
     return (

@@ -1,5 +1,5 @@
 import { useApiDeployments } from "@/api/apigateway/queries"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { CallFailed } from "@/components/call-failed"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
@@ -9,7 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage, formatDate } from "@/lib/format"
+import { formatDate } from "@/lib/format"
 
 /** An API's deployments, newest first. A stage's Deploy button adds one. */
 export function DeploymentsSection({ instance, apiId }: { instance: string; apiId: string }) {
@@ -19,12 +19,7 @@ export function DeploymentsSection({ instance, apiId }: { instance: string; apiI
   if (deployments.isPending) {
     body = <Skeleton className="h-8" />
   } else if (deployments.isError) {
-    body = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list deployments</AlertTitle>
-        <AlertDescription>{errorMessage(deployments.error)}</AlertDescription>
-      </Alert>
-    )
+    body = <CallFailed error={deployments.error}>Couldn't list deployments</CallFailed>
   } else if (deployments.data.length === 0) {
     body = (
       <p className="text-sm text-muted-foreground">

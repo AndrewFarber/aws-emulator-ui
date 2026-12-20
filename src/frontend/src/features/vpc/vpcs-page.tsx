@@ -2,13 +2,13 @@ import { useNavigate } from "@tanstack/react-router"
 import { NetworkIcon } from "lucide-react"
 
 import { useVpcs } from "@/api/vpc/queries"
+import { CallFailed } from "@/components/call-failed"
 import { useHealthyInstance } from "@/components/instance-provider"
+import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
-import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
   TableBody,
@@ -17,7 +17,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { errorMessage } from "@/lib/format"
 import { CreateVpcDialog } from "./create-vpc-dialog"
 import { DeleteVpcButton } from "./delete-vpc-button"
 import { onOff } from "./labels"
@@ -47,20 +46,10 @@ function VpcTable({ instance, onOpen }: { instance: string; onOpen: (vpc: string
   const vpcs = useVpcs(instance)
 
   if (vpcs.isPending) {
-    return (
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-8" />
-        <Skeleton className="h-8" />
-      </div>
-    )
+    return <ListSkeleton />
   }
   if (vpcs.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list VPCs</AlertTitle>
-        <AlertDescription>{errorMessage(vpcs.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={vpcs.error}>Couldn't list VPCs</CallFailed>
   }
   if (vpcs.data.length === 0) {
     return (

@@ -17,13 +17,14 @@ import {
   useTopicTags,
   useUnsubscribe,
 } from "@/api/sns/queries"
+import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { CopyButton } from "@/components/copy-button"
 import { useHealthyInstance } from "@/components/instance-provider"
+import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { type Pair, pairsProblem } from "@/components/pairs"
 import { PairsEditor } from "@/components/pairs-editor"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -90,12 +91,7 @@ function TopicView({ instance, topic }: { instance: string; topic: string }) {
     return <Skeleton className="h-32" />
   }
   if (details.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't open topic {topic}</AlertTitle>
-        <AlertDescription>{errorMessage(details.error)}</AlertDescription>
-      </Alert>
-    )
+    return <CallFailed error={details.error}>Couldn't open topic {topic}</CallFailed>
   }
   const { arn } = details.data
   return (
@@ -264,19 +260,9 @@ function Subscriptions({ instance, arn }: { instance: string; arn: string }) {
 
   let body: React.ReactNode
   if (subscriptions.isPending) {
-    body = (
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-8" />
-        <Skeleton className="h-8" />
-      </div>
-    )
+    body = <ListSkeleton />
   } else if (subscriptions.isError) {
-    body = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't list subscriptions</AlertTitle>
-        <AlertDescription>{errorMessage(subscriptions.error)}</AlertDescription>
-      </Alert>
-    )
+    body = <CallFailed error={subscriptions.error}>Couldn't list subscriptions</CallFailed>
   } else if (subscriptions.data.length === 0) {
     body = (
       <Empty className="border">
@@ -571,12 +557,7 @@ function Tags({ instance, arn }: { instance: string; arn: string }) {
           </div>
         )}
       </div>
-      {tags.isError && (
-        <Alert variant="destructive">
-          <AlertTitle>Couldn't list tags</AlertTitle>
-          <AlertDescription>{errorMessage(tags.error)}</AlertDescription>
-        </Alert>
-      )}
+      {tags.isError && <CallFailed error={tags.error}>Couldn't list tags</CallFailed>}
       {editing !== undefined ? (
         <>
           <PairsEditor pairs={editing} onChange={setEditing} what="tag" />

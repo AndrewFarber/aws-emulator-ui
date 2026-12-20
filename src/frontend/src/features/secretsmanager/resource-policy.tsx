@@ -1,7 +1,6 @@
 import { useResourcePolicy } from "@/api/secretsmanager/queries"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { CallFailed } from "@/components/call-failed"
 import { Skeleton } from "@/components/ui/skeleton"
-import { errorMessage } from "@/lib/format"
 import { formatJson } from "./value-draft"
 
 /**
@@ -16,12 +15,7 @@ export function ResourcePolicySection({ instance, secret }: { instance: string; 
   if (policy.isPending) {
     body = <Skeleton className="h-16" />
   } else if (policy.isError) {
-    body = (
-      <Alert variant="destructive">
-        <AlertTitle>Couldn't read the resource policy</AlertTitle>
-        <AlertDescription>{errorMessage(policy.error)}</AlertDescription>
-      </Alert>
-    )
+    body = <CallFailed error={policy.error}>Couldn't read the resource policy</CallFailed>
   } else if (policy.data === undefined) {
     body = <p className="text-sm text-muted-foreground">No resource policy.</p>
   } else {
