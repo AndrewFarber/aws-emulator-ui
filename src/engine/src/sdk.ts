@@ -3,6 +3,7 @@
 // bundle. Calls carry JSON, so wrap a type in Jsonified to get what crosses.
 
 export type * as ACM from "@aws-sdk/client-acm"
+export type * as APIGateway from "@aws-sdk/client-api-gateway"
 export type * as ApiGatewayV2 from "@aws-sdk/client-apigatewayv2"
 export type * as CloudFormation from "@aws-sdk/client-cloudformation"
 export type * as CloudFront from "@aws-sdk/client-cloudfront"

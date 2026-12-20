@@ -28,6 +28,7 @@ import {
   UsersIcon,
   WavesIcon,
   WaypointsIcon,
+  WebhookIcon,
   WorkflowIcon,
   ZapIcon,
 } from "lucide-react"
@@ -59,6 +60,8 @@ export interface ServicePage {
     | "/kinesis/streams"
     | "/ecs/clusters"
     | "/ecs/task-definitions"
+    | "/apigateway-rest/apis"
+    | "/apigateway-rest/keys"
     | "/vpc/vpcs"
     | "/vpc/security-groups"
     | "/cloudformation/stacks"
@@ -257,6 +260,15 @@ export const serviceViews: ServiceView[] = [
     label: "Lambda",
     icon: ZapIcon,
     pages: [{ label: "Functions", path: "/lambda" }],
+  },
+  {
+    service: "apigateway",
+    label: "API Gateway REST",
+    icon: WebhookIcon,
+    pages: [
+      { label: "REST APIs", path: "/apigateway-rest/apis" },
+      { label: "API keys", path: "/apigateway-rest/keys" },
+    ],
   },
   {
     service: "apigatewayv2",

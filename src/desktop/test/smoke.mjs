@@ -217,6 +217,12 @@ const usedServices = [
   },
   { id: "lambda", label: "Lambda", category: "Compute", pages: ["Functions"] },
   {
+    id: "apigateway",
+    label: "API Gateway REST",
+    category: "Networking & Content Delivery",
+    pages: ["REST APIs", "API keys"],
+  },
+  {
     id: "apigatewayv2",
     label: "API Gateway",
     category: "Networking & Content Delivery",
@@ -1987,6 +1993,34 @@ await shot("37-ecs")
 await window.getByRole("main").getByRole("button", { name: "smoke-cluster", exact: true }).click()
 await window.getByRole("tab", { name: "Tasks" }).click()
 await window.getByRole("table", { name: "Tasks" }).getByText("smoke-hello:1").waitFor()
+
+console.log("API Gateway REST: an API imported from OpenAPI, a method called, a stage, an API key")
+await mainNav.getByRole("button", { name: "API Gateway REST", exact: true }).click()
+await window.getByRole("heading", { name: "REST APIs", exact: true }).waitFor()
+await window.getByRole("button", { name: "Import OpenAPI" }).click()
+await window.getByRole("dialog").getByRole("button", { name: "Import", exact: true }).click()
+await window.getByRole("heading", { name: "hello", exact: true }).waitFor()
+// The first method opens on its own; its path parameter is a field of its own.
+const helloMethod = window.getByRole("region", { name: "GET /hello/{name}" })
+await helloMethod.getByLabel("name", { exact: true }).fill("smoke")
+await helloMethod.getByRole("button", { name: "Test", exact: true }).click()
+const restResponse = helloMethod.getByRole("region", { name: "Response" })
+await restResponse.getByText("200", { exact: true }).waitFor()
+await restResponse.getByText(/hello/).first().waitFor()
+await shot("38-apigateway-rest")
+await window.getByRole("button", { name: "Deploy", exact: true }).click()
+await window.getByRole("dialog").getByRole("button", { name: "Deploy", exact: true }).click()
+await window.getByRole("region", { name: "Notifications" }).getByText("Deployed to dev").waitFor()
+await window.getByRole("tab", { name: "Stages" }).click()
+await window
+  .getByRole("table", { name: "Stages" })
+  .getByText(/\/_aws\/execute-api\/\w+\/dev$/)
+  .waitFor()
+await mainNav.getByRole("button", { name: "API keys", exact: true }).click()
+await window.getByRole("button", { name: "Create API key" }).click()
+await window.getByRole("dialog").getByLabel("Name").fill("smoke-key")
+await window.getByRole("dialog").getByRole("button", { name: "Create", exact: true }).click()
+await window.getByRole("table", { name: "API keys" }).getByText("smoke-key").waitFor()
 
 console.log(
   "VPC: create a VPC with a subnet, an internet gateway and a default route; a security group rule",

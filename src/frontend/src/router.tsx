@@ -5,6 +5,10 @@ import { CertificatePage } from "@/features/acm/certificate-page"
 import { CertificatesPage } from "@/features/acm/certificates-page"
 import { ApiPage } from "@/features/apigateway/api-page"
 import { ApisPage } from "@/features/apigateway/apis-page"
+import { ApiKeysPage } from "@/features/apigateway-rest/api-keys-page"
+import { RestApiPage } from "@/features/apigateway-rest/rest-api-page"
+import { restApiSearch } from "@/features/apigateway-rest/rest-api-tabs"
+import { RestApisPage } from "@/features/apigateway-rest/rest-apis-page"
 import { CatalogPage } from "@/features/catalog/catalog-page"
 import { ServicePage } from "@/features/catalog/service-page"
 import { DeployPage } from "@/features/cloudformation/deploy-page"
@@ -656,6 +660,26 @@ const ecsTaskDefinitionsRoute = createRoute({
   component: TaskDefinitionsPage,
 })
 
+const restApisRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/apigateway-rest/apis",
+  component: RestApisPage,
+})
+
+/** A REST API's page: its tab (?tab=stages), Resources when unset. */
+const restApiRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/apigateway-rest/apis/$api",
+  validateSearch: restApiSearch,
+  component: RestApiPage,
+})
+
+const restApiKeysRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/apigateway-rest/keys",
+  component: ApiKeysPage,
+})
+
 const vpcsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/vpc/vpcs",
@@ -804,6 +828,9 @@ const routeTree = rootRoute.addChildren([
   ecsClusterRoute,
   ecsTaskRoute,
   ecsTaskDefinitionsRoute,
+  restApisRoute,
+  restApiRoute,
+  restApiKeysRoute,
   vpcsRoute,
   vpcRoute,
   securityGroupsRoute,
