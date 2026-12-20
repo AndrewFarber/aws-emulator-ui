@@ -1,7 +1,8 @@
 name: update-lock
 
-# Weekly nixpkgs bump (flake.lock), so Node and the tools in the dev
-# shell pick up fixes. Same check-build-commit flow as update-emulator.yml.
+# Weekly flake.lock bump: nixpkgs, so Node and the tools in the dev shell pick
+# up fixes, and the aws-emulator input, so the dev shell, the tests and CI run
+# its newest release. A new release's catalog is extracted and committed too.
 
 on:
   schedule:
@@ -11,7 +12,6 @@ on:
 permissions:
   contents: read
 
-# Shared with update-emulator.yml so the two never push to main at once.
 concurrency: update
 
 jobs:
@@ -63,6 +63,9 @@ jobs:
         with:
           ref: main # zizmor: ignore[artipacked]
 
+      # The catalog is extracted in the dev shell.
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+
       - name: Commit new flake.lock
         env:
           LOCK: ${{ needs.check.outputs.lock }}
@@ -79,7 +82,11 @@ jobs:
             echo "main already has this flake.lock; nothing to commit"
             exit 0
           fi
+          # The same extraction the build checked: it is deterministic, from
+          # the release's tag.
+          nix develop -c scripts/catalog-if-missing.sh
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -am "flake.lock: update nixpkgs"
+          git add flake.lock src/engine/catalogs
+          git commit -m "flake.lock: update nixpkgs and aws-emulator"
           git push

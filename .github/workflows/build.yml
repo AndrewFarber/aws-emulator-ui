@@ -5,15 +5,10 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
-  # Called by update-emulator.yml and update-lock.yml so candidates are
-  # checked, built and run end to end before they are committed (pushes made
+  # Called by update-lock.yml so a candidate flake.lock is checked, built and run end to end before they are committed (pushes made
   # with GITHUB_TOKEN don't trigger workflows).
   workflow_call:
     inputs:
-      emulator:
-        description: Replacement nix/aws-emulator.json contents
-        type: string
-        default: ""
       lock:
         description: Replacement flake.lock contents
         type: string
@@ -34,21 +29,17 @@ jobs:
         with:
           persist-credentials: false
       - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
-      - name: Apply candidate nix/aws-emulator.json
-        if: inputs.emulator != ''
-        env:
-          EMULATOR: ${{ inputs.emulator }}
-        run: jq . <<<"$EMULATOR" >nix/aws-emulator.json
-      # A new release needs its own catalog, extracted from its tagged source;
-      # a test fails if the pinned release has none.
-      - name: Extract the candidate's catalog
-        if: inputs.emulator != ''
-        run: nix develop -c just catalog
       - name: Apply candidate flake.lock
         if: inputs.lock != ''
         env:
           LOCK: ${{ inputs.lock }}
         run: jq . <<<"$LOCK" >flake.lock
+      # The lock may move the aws-emulator input to a new release, which needs
+      # its own catalog, extracted from its tagged source; a test fails if the
+      # dev shell's release has none.
+      - name: Extract the candidate's catalog
+        if: inputs.lock != ''
+        run: nix develop -c scripts/catalog-if-missing.sh
       - name: Check
         run: nix develop -c just check
       # Every package the flake exposes ("default" is slipwork-desktop).

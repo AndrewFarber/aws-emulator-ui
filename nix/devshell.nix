@@ -30,7 +30,6 @@ pkgs.mkShell {
       pkgs.jq
       pkgs.curl
       pkgs.git
-      pkgs.gnupg # signature check in scripts/update-aws-emulator.sh
 
       # Task runner, formatters and linters (see justfile)
       pkgs.just

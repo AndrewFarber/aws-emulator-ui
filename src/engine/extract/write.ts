@@ -1,6 +1,6 @@
 // Writes a release's catalog and models into the catalogs folder.
 
-import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs"
+import { mkdirSync, rmSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { constants, gzipSync } from "node:zlib"
 
@@ -8,18 +8,13 @@ import { catalogFile, modelFile } from "../src/catalog/catalog.ts"
 import type { ExtractResult } from "./extract.ts"
 
 /**
- * Writes result to dir/<release>/, replacing every other release's folder in
- * dir: only the release slipwork runs is shipped. It removes only folders
- * that hold a catalog.json, so nothing else in dir is ever deleted.
+ * Writes result to dir/<release>/, replacing that release's folder. Every
+ * other release's catalog stays: slipwork ships one for each release people
+ * may run, and old ones are removed by hand.
  */
 export function writeCatalog(result: ExtractResult, dir: string): void {
-  for (const name of existsSync(dir) ? readdirSync(dir) : []) {
-    const folder = join(dir, name)
-    if (existsSync(join(folder, catalogFile))) {
-      rmSync(folder, { recursive: true })
-    }
-  }
   const folder = join(dir, result.catalog.release)
+  rmSync(folder, { recursive: true, force: true })
   mkdirSync(folder, { recursive: true })
   writeFileSync(join(folder, catalogFile), `${JSON.stringify(result.catalog, null, 1)}\n`)
   for (const [service, model] of result.models) {

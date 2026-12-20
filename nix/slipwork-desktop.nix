@@ -5,7 +5,6 @@
   electron,
   makeWrapper,
   nodejs_22,
-  aws-emulator ? null, # put on PATH for managed instances; null where AWS ships none
 }:
 
 let
@@ -157,12 +156,11 @@ buildNpmPackage (
       cp -r dist $app/
       # SLIPWORK_DEV_URL is for `just dev-desktop` only: the page it names gets
       # the whole bridge, without the CSP, so the package never honours it.
-      # A user's own aws-emulator on PATH wins; the pinned one is the fallback.
+      # It starts the aws-emulator on the person's PATH: Slipwork doesn't ship one.
       makeWrapper ${lib.getExe electron} $out/bin/slipwork-desktop \
         --add-flags $app \
         --set SLIPWORK_RENDERER_DIR ${web} \
-        --unset SLIPWORK_DEV_URL \
-        ${lib.optionalString (aws-emulator != null) "--suffix PATH : ${lib.makeBinPath [ aws-emulator ]}"}
+        --unset SLIPWORK_DEV_URL
       runHook postInstall
     '';
 

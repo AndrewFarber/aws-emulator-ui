@@ -19,6 +19,7 @@ import { plainText } from "../src/catalog/docs.ts"
 import { loadService, mergeDocuments, type SmithyDocument } from "../src/catalog/smithy.ts"
 import { CatalogStore, compareVersions } from "../src/catalog/store.ts"
 import { EngineError } from "../src/errors.ts"
+import { findBinary, readVersion } from "../src/instances/binary.ts"
 import { tempDir } from "./fixtures/helpers.ts"
 
 const testdata = fileURLToPath(new URL("./testdata/", import.meta.url))
@@ -314,14 +315,16 @@ describe("extractor", () => {
     ])
   })
 
-  test("writing replaces other releases' catalogs, and nothing else", () => {
+  test("writing replaces its release's catalog and keeps every other release's", () => {
     const dir = tempDir()
     mkdirSync(join(dir, "1.0.0"))
     writeFileSync(join(dir, "1.0.0", "catalog.json"), "{}")
-    mkdirSync(join(dir, "notes"))
+    mkdirSync(join(dir, "9.9.9"))
+    writeFileSync(join(dir, "9.9.9", "gone.json.gz"), "stale")
     writeFileSync(join(dir, "README.md"), "kept")
     writeCatalog(extractFixture(), dir)
-    assert.deepEqual(readdirSync(dir).sort(), ["9.9.9", "README.md", "notes"])
+    assert.deepEqual(readdirSync(dir).sort(), ["1.0.0", "9.9.9", "README.md"])
+    assert.deepEqual(readdirSync(join(dir, "1.0.0")), ["catalog.json"])
     assert.deepEqual(readdirSync(join(dir, "9.9.9")).sort(), ["catalog.json", "thing.json.gz"])
     const model = JSON.parse(
       gunzipSync(readFileSync(join(dir, "9.9.9", "thing.json.gz"))).toString(),
@@ -452,17 +455,23 @@ const customConsoles = [
 ]
 
 describe("the shipped catalogs", () => {
-  const pinned = readJson<{ version: string }>(
-    fileURLToPath(new URL("../../../nix/aws-emulator.json", import.meta.url)),
-  ).version
   const store = new CatalogStore(catalogsDir)
+  const releases = store.releases()
+  const newest = releases.at(-1) ?? "none"
 
-  test("hold the pinned release only; run `just catalog` otherwise", () => {
-    assert.deepEqual(store.releases(), [pinned])
+  test("hold the release of the dev shell's aws-emulator; run `just catalog` otherwise", async (t) => {
+    const bin = findBinary()
+    if (bin === undefined) {
+      t.skip("no aws-emulator on PATH")
+      return
+    }
+    const release = await readVersion(bin)
+    assert.ok(release !== undefined, "aws-emulator --version names no release")
+    assert.ok(releases.includes(release), `no catalog for ${release}; run \`just catalog\``)
   })
 
   test("S3: 115 operations, two stubs and one unwired", async () => {
-    const description = await store.describeService(pinned, "s3")
+    const description = await store.describeService(newest, "s3")
     assert.equal(description.operations.length, 115)
     assert.deepEqual(
       description.operations.filter((o) => !o.implemented).map((o) => o.name),
@@ -471,7 +480,7 @@ describe("the shipped catalogs", () => {
   })
 
   test("Lambda's model binds its resources", async () => {
-    const lambda = await store.describeService(pinned, "lambda")
+    const lambda = await store.describeService(newest, "lambda")
     const capacity = lambda.resources.find((r) => r.name === "CapacityProviderResource")
     assert.deepEqual(capacity?.identifiers, {
       CapacityProviderName: "com.amazonaws.lambda#CapacityProviderName",
@@ -480,41 +489,51 @@ describe("the shipped catalogs", () => {
     assert.equal(capacity?.read, "GetCapacityProvider")
   })
 
-  test("every service the release ships, with the ones with custom consoles", async () => {
-    const services = (await store.listServices(pinned)).services.map((s) => s.service)
-    assert.ok(services.length > 400, `only ${services.length} services`)
-    for (const id of [...customConsoles, "dynamodb"]) {
-      assert.ok(services.includes(id), id)
-    }
-  })
+  for (const release of releases) {
+    test(`${release}: every service the release ships, with the ones with custom consoles`, async () => {
+      const services = (await store.listServices(release)).services.map((s) => s.service)
+      assert.ok(services.length > 400, `only ${services.length} services`)
+      for (const id of [...customConsoles, "dynamodb"]) {
+        assert.ok(services.includes(id), id)
+      }
+    })
 
-  test("every service has exactly one category, in the list (ontology rule 11)", async () => {
-    const services = (await store.listServices(pinned)).services
-    for (const summary of services) {
-      assert.ok(categories.includes(summary.category), summary.service)
+    test(`${release}: every service has exactly one category, in the list (ontology rule 11)`, async () => {
+      const services = (await store.listServices(release)).services
+      for (const summary of services) {
+        assert.ok(categories.includes(summary.category), summary.service)
+      }
+    })
+
+    test(`${release}: every service describes, and every operation's shapes load`, async () => {
+      const list = await store.listServices(release)
+      for (const summary of list.services) {
+        const description = await store.describeService(release, summary.service)
+        assert.ok(description.operations.length > 0, summary.service)
+        assert.equal(summary.operations, description.operations.length, summary.service)
+        for (const operation of description.operations) {
+          const ids = [operation.input, operation.output].filter((id) => id !== undefined)
+          await store.shapes(release, summary.service, ids)
+        }
+      }
+    })
+  }
+
+  test("categories.ts names only services some release ships", async () => {
+    const catalogued = new Set<string>()
+    for (const release of releases) {
+      for (const summary of (await store.listServices(release)).services) {
+        catalogued.add(summary.service)
+      }
     }
-    const catalogued = new Set(services.map((s) => s.service))
     const unknown = Object.keys(serviceCategories).filter((id) => !catalogued.has(id))
-    assert.deepEqual(unknown, [], "categories.ts names services the catalog doesn't have")
+    assert.deepEqual(unknown, [], "categories.ts names services no catalog has")
   })
 
   test("every category has a service", () => {
     const used = new Set(Object.values(serviceCategories))
     const empty = categories.filter((category) => !used.has(category))
     assert.deepEqual(empty, [])
-  })
-
-  test("every service describes, and every operation's shapes load", async () => {
-    const list = await store.listServices(pinned)
-    for (const summary of list.services) {
-      const description = await store.describeService(pinned, summary.service)
-      assert.ok(description.operations.length > 0, summary.service)
-      assert.equal(summary.operations, description.operations.length, summary.service)
-      for (const operation of description.operations) {
-        const ids = [operation.input, operation.output].filter((id) => id !== undefined)
-        await store.shapes(pinned, summary.service, ids)
-      }
-    }
   })
 })
 

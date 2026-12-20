@@ -71,12 +71,13 @@ fmt-check-engine:
 lint-engine: engine-deps
     cd {{ engine_pkg }} && biome lint {{ biome_config }} . {{ engine_extra }} && npx tsc --noEmit -p .
 
-# Extract the catalog of the pinned AWS Emulator release from its own source
-# (needs network; see scripts/catalog.sh). Run after `just update-emulator`.
-[doc("Extract the pinned AWS Emulator release's catalog (needs network)")]
+# Extract an AWS Emulator release's catalog from its own source (needs network;
+# see scripts/catalog.sh): the release of the aws-emulator on PATH, or the one
+# named, e.g. `just catalog 1.0.1296` for people still on it.
+[doc("Extract a release's catalog: aws-emulator's on PATH, or the one named (needs network)")]
 [group('engine')]
-catalog:
-    scripts/catalog.sh
+catalog release="":
+    scripts/catalog.sh "$1"
 
 # Engine tests (node:test, plain Node); pass extra flags, e.g. `just test-engine --test-name-pattern strip`
 [group('engine')]
@@ -229,15 +230,10 @@ nix-check:
 npm-deps-check:
     nix build --no-link .#slipwork-desktop.npmDeps .#slipwork-desktop.web.npmDeps .#slipwork-desktop.engineDeps.npmDeps
 
-# Build the packages (slipwork-desktop, aws-cdk, aws-emulator)
+# Build the packages (slipwork-desktop, aws-cdk)
 [group('nix')]
 build:
-    nix build .#slipwork-desktop .#aws-cdk .#aws-emulator
-
-# Pin AWS Emulator to the latest release (or a given version), signature-checked
-[group('nix')]
-update-emulator version="":
-    scripts/update-aws-emulator.sh "$1"
+    nix build .#slipwork-desktop .#aws-cdk
 
 # --- Python ---------------------------------------------------------------
 

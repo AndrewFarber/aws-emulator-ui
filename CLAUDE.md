@@ -4,7 +4,7 @@ Slipwork runs the AWS Emulator locally, shows what each service holds, calls any
 deploys CDK apps onto it. It is an Electron desktop app; its engine (`src/engine`, TypeScript)
 runs in the app's main process and calls the emulator through the AWS SDK for JavaScript's core,
 with one client built from each service's Smithy model. It catalogs every service the release
-ships (459 in 1.0.1296). Custom consoles exist for S3, SQS, SNS, Secrets Manager, SSM (Parameter
+ships (459 in 1.0.1325). Custom consoles exist for S3, SQS, SNS, Secrets Manager, SSM (Parameter
 Store in the app), KMS, EventBridge, CloudWatch Logs, X-Ray, CloudWatch (alarms and metrics),
 Route 53, IAM, STS, Cognito User Pools, SES (v2), ECR, ECS, EKS, CloudTrail, Lambda, API Gateway
 (REST APIs, and v2: HTTP APIs), ACM, WAF v2, CloudFront, CloudFront KeyValueStore, RDS, DynamoDB,
@@ -118,9 +118,10 @@ ontology first.
   and the CDK toolkit with its dependencies into `dist/node_modules`. `src/guards.ts` holds the
   main process's security checks as plain functions (`test/guards.test.ts` runs them under plain
   Node); `test/smoke.mjs` drives the built app with playwright-core
-- `nix/`: `slipwork-desktop` (Linux; nixpkgs' Electron around the UI and engine, `aws-emulator`
-  on its PATH), `aws-emulator` (repackaged AWS `.deb`), `aws-cdk` (npm; e2e synthesizes with it),
-  and the dev shell
+- `nix/`: `slipwork-desktop` (Linux; nixpkgs' Electron around the UI and engine; it starts the
+  person's own `aws-emulator` from PATH and ships none), `aws-cdk` (npm; e2e synthesizes with
+  it), and the dev shell, whose `aws-emulator` is the flake input `aws-emulator`
+  (`github:AndrewFarber/aws-emulator-nix`, AWS's signed Linux builds)
 - `examples/python-cdk/`: sample stack covering every common custom-resource kind; the e2e target
 - `test/e2e/`: `run.sh` synthesizes the sample (its guards: Docker unreachable, the port free),
   then `e2e.ts` checks, strips, deploys, verifies and deletes it through the engine
@@ -167,10 +168,11 @@ just test-web           # the UI's unit tests (plain functions, no React)
 just test-desktop       # the main process's security checks, without Electron
 just e2e                # end to end, MODE=strip (needs free port 9297; takes minutes)
 just e2e emulator       # keep custom resources; EXPECTED TO FAIL until the emulator catches up
-just build              # nix build .#slipwork-desktop .#aws-cdk .#aws-emulator
+just build              # nix build .#slipwork-desktop .#aws-cdk
 just desktop            # build the UI and the app with its engine, then run it (real ~/.aws/emulator)
 just ui-add tabs        # add shadcn components with the pinned CLI
-just catalog            # extract the pinned emulator release's catalog (needs network)
+just catalog            # extract the dev shell's emulator release's catalog (needs network)
+just catalog 1.0.1296   # or a named release's, for people still running it
 just dev-desktop        # the desktop app on Vite's dev server, with hot reload for the UI
 just smoke-desktop      # drive the built app end to end under Xvfb (ports 9481 and 9482)
 just smoke-desktop-package   # the same against the Nix package, as CI runs it
@@ -257,11 +259,13 @@ When reporting, list which checks ran and their results. Never claim a check you
   setting removed). They refuse an external instance, and stop to ask before updating stacks that
   exist (error code `UpdateNeedsConfirmation`). The toolkit reads files next to its code, so it
   isn't bundled.
-- **Bumping AWS Emulator**: use `just update-emulator [version]` only. It verifies AWS's GPG
-  signature before writing the hash. Never hand-edit the version or hash in `nix/aws-emulator.nix`.
-  Then run `just catalog` in a fresh dev shell (so `aws-emulator` is the new release: the script
-  checks the release's tag is the binary's commit) and commit the new `src/engine/catalogs/<release>/`;
-  a test fails while the pinned release has no catalog. The update bot does both. Check the smoke
+- **AWS Emulator releases**: people install `aws-emulator` themselves, any release; Slipwork
+  ships a catalog per release in `src/engine/catalogs/`, and an instance of a release without one
+  uses the newest (ontology rule 4). Old catalogs stay until removed by hand. The dev shell's
+  release comes from the `aws-emulator` flake input: `nix flake update aws-emulator` moves it,
+  then `just catalog` in a fresh dev shell (the script checks the release's tag is the binary's
+  commit) writes `src/engine/catalogs/<release>/` beside the others; a test fails while the dev
+  shell's release has no catalog. The weekly `update-lock.yml` bot does both. Check the smoke
   test against the new release: 1.0.1296 changed which S3 operations are stubs, and where API
   Gateway serves APIs.
 - **Coverage comes from the release's source** (`src/engine/extract`), per service folder: a

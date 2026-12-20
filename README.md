@@ -20,8 +20,13 @@ nix build .#slipwork-desktop    # ./result/bin/slipwork-desktop
 nix profile install .#slipwork-desktop
 ```
 
-It brings AWS Emulator along; an `aws-emulator` of your own on PATH takes precedence. AWS ships
-`aws-emulator` natively for Linux (x86_64, arm64) only.
+Slipwork doesn't bring AWS Emulator along: it starts the `aws-emulator` on your PATH, whichever
+release that is. Install it from [AWS's releases](https://github.com/aws/aws-emulator/releases),
+or with Nix from [aws-emulator-nix](https://github.com/AndrewFarber/aws-emulator-nix), which the
+dev shell and CI use. AWS ships `aws-emulator` natively for Linux (x86_64, arm64) only.
+
+Slipwork ships a catalog for each release it knows (`src/engine/catalogs/`). An instance of a
+release without one uses the newest catalog, and the app says which it assumed.
 
 ## Instances
 
@@ -85,7 +90,7 @@ just desktop          # build and run the desktop app from the working tree
 just dev-desktop      # the same, with hot reload for the UI
 just smoke-desktop    # drive the desktop app end to end under a virtual display
 just e2e              # deploy, verify and delete examples/python-cdk on a fresh emulator
-just catalog          # extract the pinned emulator release's catalog from its source
+just catalog          # extract the dev shell's emulator release's catalog from its source
 ```
 
 [CLAUDE.md](CLAUDE.md) describes the layout, conventions and gotchas, and

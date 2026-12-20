@@ -1,6 +1,6 @@
 # Weekly version bumps for what the update workflows don't cover: the npm
-# packages, the CDK example's uv.lock and the workflows' actions. (flake.lock and
-# AWS Emulator have their own workflows: update-lock.yml, update-emulator.yml.)
+# packages, the CDK example's uv.lock and the workflows' actions. (flake.lock,
+# with nixpkgs and AWS Emulator, has its own workflow: update-lock.yml.)
 #
 # Every update waits 14 days after its release (cooldown), as CLAUDE.md asks of
 # npm packages, and each folder's updates come as one pull request.
