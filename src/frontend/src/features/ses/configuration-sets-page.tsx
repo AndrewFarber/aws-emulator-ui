@@ -13,6 +13,7 @@ import {
 import { useTopics } from "@/api/sns/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
+import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
@@ -21,7 +22,6 @@ import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -187,100 +187,76 @@ function Destination({ destination: d }: { destination: SesEventDestination }) {
 }
 
 function CreateSetDialog({ instance }: { instance: string }) {
-  const [open, setOpen] = useState(false)
   const [name, setName] = useState("")
   const create = useCreateSesConfigurationSet(instance)
   const valid = setNamePattern.test(name)
 
-  function onOpenChange(next: boolean) {
-    if (!next && create.isPending) return
-    setOpen(next)
-    if (!next) {
-      setName("")
-      create.reset()
-    }
-  }
+  const dialog = useFormDialog({
+    mutation: create,
+    onClose: () => setName(""),
+    holdWhilePending: true,
+  })
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
-    try {
-      await create.mutateAsync(name)
-    } catch {
-      return // shown under the form
-    }
+  async function save() {
+    await create.mutateAsync(name)
     toast.success(`Created configuration set ${name}`)
-    onOpenChange(false)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogTrigger render={<Button />}>
-        <PlusIcon data-icon="inline-start" />
-        Create configuration set
-      </DialogTrigger>
-      <DialogContent>
-        <form onSubmit={submit} className="grid gap-4">
-          <DialogHeader>
-            <DialogTitle>Create configuration set</DialogTitle>
-            <DialogDescription>In {instance} only; nothing reaches real AWS.</DialogDescription>
-          </DialogHeader>
-          <Field>
-            <FieldLabel htmlFor="ses-set-name">Name</FieldLabel>
-            <Input
-              id="ses-set-name"
-              autoFocus
-              autoComplete="off"
-              spellCheck={false}
-              value={name}
-              onValueChange={(next) => setName(next)}
-            />
-            <FieldDescription>Up to 64 letters, digits, _ and -.</FieldDescription>
-          </Field>
-          {create.isError && <FieldError>{errorMessage(create.error)}</FieldError>}
-          <DialogFooter>
-            <Button type="submit" disabled={!valid || create.isPending}>
-              {create.isPending ? "Creating…" : "Create"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      dialog={dialog}
+      trigger={
+        <>
+          <PlusIcon data-icon="inline-start" />
+          Create configuration set
+        </>
+      }
+      title="Create configuration set"
+      description={<>In {instance} only; nothing reaches real AWS.</>}
+      mutation={create}
+      onSubmit={save}
+      submitLabel="Create"
+      pendingLabel="Creating…"
+      disabled={!valid}
+    >
+      <Field>
+        <FieldLabel htmlFor="ses-set-name">Name</FieldLabel>
+        <Input
+          id="ses-set-name"
+          autoFocus
+          autoComplete="off"
+          spellCheck={false}
+          value={name}
+          onValueChange={(next) => setName(next)}
+        />
+        <FieldDescription>Up to 64 letters, digits, _ and -.</FieldDescription>
+      </Field>
+    </FormDialog>
   )
 }
 
 function AddSnsDestinationDialog({ instance, set }: { instance: string; set: string }) {
-  const [open, setOpen] = useState(false)
   const [name, setName] = useState("to-sns")
   const [topicArn, setTopicArn] = useState("")
   const [chosen, setChosen] = useState<string[]>(["SEND", "DELIVERY", "BOUNCE", "COMPLAINT"])
   const topics = useTopics(instance)
   const add = useAddSesSnsDestination(instance, set)
 
-  function onOpenChange(next: boolean) {
-    if (!next && add.isPending) return
-    setOpen(next)
-    if (!next) add.reset()
-  }
+  const dialog = useFormDialog({ mutation: add, holdWhilePending: true })
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
-    try {
-      await add.mutateAsync({ name, topicArn, eventTypes: chosen })
-    } catch {
-      return // shown under the form
-    }
+  async function save() {
+    await add.mutateAsync({ name, topicArn, eventTypes: chosen })
     toast.success(`Added ${name} to ${set}`)
-    onOpenChange(false)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger render={<Button variant="outline" size="sm" />}>
         <PlusIcon data-icon="inline-start" />
         Add SNS destination
       </DialogTrigger>
       <DialogContent>
-        <form onSubmit={submit} className="grid gap-4">
+        <form onSubmit={dialog.submit(save)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Add an SNS event destination to {set}</DialogTitle>
           </DialogHeader>

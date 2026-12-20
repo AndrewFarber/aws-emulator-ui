@@ -138,7 +138,10 @@ files before writing new ones, so names, structure and comments match. In order:
    then a heading and its actions. Lists show `ListSkeleton` (`components/list-skeleton.tsx`)
    while pending, `<CallFailed error={…}>Couldn't list …</CallFailed>`
    (`components/call-failed.tsx`, which words every failed call the same way, a 501 included)
-   on error, and `Empty` when there's nothing. Destructive actions use `ConfirmDelete` or `ConfirmButton`.
+   on error, and `Empty` when there's nothing. Create and edit dialogs use `useFormDialog` and
+   `<FormDialog>` (`components/form-dialog.tsx`): the hook resets the form on open or close
+   and closes once `save` succeeds; the component is the usual trigger, title, fields, error
+   and submit button. A dialog with another footer keeps its own JSX on the hook alone. Destructive actions use `ConfirmDelete` or `ConfirmButton`.
    Forms for nested inputs can use `components/shape-field.tsx`. Components come from
    `components/ui/` (shadcn on UI SDK; see `.claude/skills/ui-sdk` and
    `node_modules/@ui-sdk/react/docs/`). Plain logic (parsing, validation, grouping) goes in plain

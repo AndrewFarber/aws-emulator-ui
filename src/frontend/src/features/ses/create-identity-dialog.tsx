@@ -2,6 +2,7 @@ import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
 import { useCreateSesIdentity } from "@/api/ses/queries"
+import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -25,41 +26,28 @@ export function CreateIdentityDialog({
   instance: string
   onCreated: (identity: string) => void
 }) {
-  const [open, setOpen] = useState(false)
   const [name, setName] = useState("")
   const create = useCreateSesIdentity(instance)
 
-  function onOpenChange(next: boolean) {
-    setOpen(next)
-    if (!next) {
-      setName("")
-      create.reset()
-    }
-  }
+  const dialog = useFormDialog({ mutation: create, onClose: () => setName("") })
 
   const identity = name.trim()
   const isAddress = identity.includes("@")
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
-    try {
-      await create.mutateAsync(identity)
-    } catch {
-      return // shown under the field
-    }
+  async function save() {
+    await create.mutateAsync(identity)
     toast.success(`Created identity "${identity}"`)
-    onOpenChange(false)
     onCreated(identity)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger render={<Button />}>
         <PlusIcon data-icon="inline-start" />
         Create identity
       </DialogTrigger>
       <DialogContent>
-        <form onSubmit={submit} className="grid gap-4">
+        <form onSubmit={dialog.submit(save)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Create identity</DialogTitle>
             <DialogDescription>

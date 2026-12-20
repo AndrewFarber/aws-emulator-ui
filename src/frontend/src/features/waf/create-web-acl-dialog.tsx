@@ -3,6 +3,7 @@ import { useState } from "react"
 
 import type { WafDefaultAction, WafScope } from "@/api/waf/client"
 import { useCreateWafWebAcl } from "@/api/waf/queries"
+import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -47,53 +48,44 @@ export function CreateWebAclDialog({
   scope: WafScope
   onCreated: (id: string) => void
 }) {
-  const [open, setOpen] = useState(false)
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
   const [scope, setScope] = useState<WafScope>(initialScope)
   const [defaultAction, setDefaultAction] = useState<WafDefaultAction>("Allow")
   const create = useCreateWafWebAcl(instance)
 
-  function onOpenChange(next: boolean) {
-    setOpen(next)
-    if (next) {
+  const dialog = useFormDialog({
+    mutation: create,
+    onOpen: () => {
       setName("")
       setDescription("")
       setScope(initialScope)
       setDefaultAction("Allow")
-      create.reset()
-    }
-  }
+    },
+  })
 
   const trimmed = name.trim()
   const nameValid = wafNamePattern.test(trimmed)
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
-    let id: string
-    try {
-      id = await create.mutateAsync({
-        scope,
-        name: trimmed,
-        description: description.trim(),
-        defaultAction,
-      })
-    } catch {
-      return // shown under the form
-    }
+  async function save() {
+    const id = await create.mutateAsync({
+      scope,
+      name: trimmed,
+      description: description.trim(),
+      defaultAction,
+    })
     toast.success(`Created web ACL ${trimmed}`)
-    setOpen(false)
     onCreated(id)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger render={<Button />}>
         <PlusIcon data-icon="inline-start" />
         Create web ACL
       </DialogTrigger>
       <DialogContent>
-        <form onSubmit={submit} className="grid gap-4">
+        <form onSubmit={dialog.submit(save)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Create web ACL</DialogTitle>
             <DialogDescription>

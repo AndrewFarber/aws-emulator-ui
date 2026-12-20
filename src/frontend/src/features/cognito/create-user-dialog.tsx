@@ -3,6 +3,7 @@ import { useState } from "react"
 
 import type { NewPoolUser, UserPoolDetails } from "@/api/cognito/client"
 import { useCreatePoolUser, usePoolGroups } from "@/api/cognito/queries"
+import { useFormDialog } from "@/components/form-dialog"
 import { type Pair, pairsProblem } from "@/components/pairs"
 import { PairsEditor } from "@/components/pairs-editor"
 import { Button } from "@/components/ui/button"
@@ -30,7 +31,6 @@ import { errorMessage } from "@/lib/format"
  * that signs in with email, the email is the username. No message is sent.
  */
 export function CreateUserDialog({ instance, pool }: { instance: string; pool: UserPoolDetails }) {
-  const [open, setOpen] = useState(false)
   const [username, setUsername] = useState("")
   const [email, setEmail] = useState("")
   const [emailVerified, setEmailVerified] = useState(true)
@@ -42,17 +42,16 @@ export function CreateUserDialog({ instance, pool }: { instance: string; pool: U
   const poolGroups = usePoolGroups(instance, pool.id)
   const emailIsUsername = pool.signInWith === "email"
 
-  function onOpenChange(next: boolean) {
-    setOpen(next)
-    if (!next) {
+  const dialog = useFormDialog({
+    mutation: create,
+    onClose: () => {
       setUsername("")
       setEmail("")
       setPassword("")
       setAttributes([])
       setGroups([])
-      create.reset()
-    }
-  }
+    },
+  })
 
   const attributesProblem = attributes.length > 0 ? pairsProblem(attributes) : undefined
   // In an email pool, the one field is both the username and the email attribute.
@@ -66,25 +65,19 @@ export function CreateUserDialog({ instance, pool }: { instance: string; pool: U
     groups,
   }
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
-    try {
-      await create.mutateAsync(user)
-    } catch {
-      return // shown under the form
-    }
+  async function save() {
+    await create.mutateAsync(user)
     toast.success(`Created user "${user.username}"`)
-    onOpenChange(false)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger render={<Button />}>
         <PlusIcon data-icon="inline-start" />
         Create user
       </DialogTrigger>
       <DialogContent className="sm:max-w-xl">
-        <form onSubmit={submit} className="grid gap-4">
+        <form onSubmit={dialog.submit(save)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Create user</DialogTitle>
             <DialogDescription>

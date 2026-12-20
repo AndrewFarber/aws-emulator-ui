@@ -4,6 +4,7 @@ import { useState } from "react"
 import { type Subscription, type SubscriptionSettings, topicName } from "@/api/sns/client"
 import { useEditSubscription } from "@/api/sns/queries"
 import { useQueues } from "@/api/sqs/queries"
+import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -38,7 +39,6 @@ export function EditSubscriptionDialog({
   subscription: Subscription
   settings: SubscriptionSettings
 }) {
-  const [open, setOpen] = useState(false)
   const [filterPolicy, setFilterPolicy] = useState("")
   const [scope, setScope] = useState("MessageAttributes")
   const [raw, setRaw] = useState(false)
@@ -48,48 +48,40 @@ export function EditSubscriptionDialog({
   const name =
     subscription.protocol === "sqs" ? topicName(subscription.endpoint) : subscription.endpoint
 
-  function onOpenChange(next: boolean) {
-    if (!next && edit.isPending) return
-    setOpen(next)
-    if (next) {
+  const dialog = useFormDialog({
+    mutation: edit,
+    onOpen: () => {
       setFilterPolicy(settings.filterPolicy ? formattedPolicy(settings.filterPolicy) : "")
       setScope(settings.filterPolicyScope)
       setRaw(settings.rawMessageDelivery)
       setDeadLetterUrl("")
-    } else {
-      edit.reset()
-    }
-  }
+    },
+    holdWhilePending: true,
+  })
 
   const problem = filterPolicyProblem(filterPolicy)
   const currentQueue = settings.deadLetterArn ? topicName(settings.deadLetterArn) : undefined
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
+  async function save() {
     // A policy saved as it was formatted here is the same policy; compare without the spaces.
     const unchanged =
       settings.filterPolicy !== undefined &&
       filterPolicy.trim() !== "" &&
       JSON.stringify(JSON.parse(filterPolicy)) === JSON.stringify(JSON.parse(settings.filterPolicy))
-    try {
-      await edit.mutateAsync({
-        edit: {
-          filterPolicy: unchanged ? (settings.filterPolicy ?? "") : filterPolicy.trim(),
-          filterPolicyScope: scope,
-          rawMessageDelivery: raw,
-          deadLetterQueueUrl: deadLetterUrl || undefined,
-        },
-        current: settings,
-      })
-    } catch {
-      return // shown under the form
-    }
+    await edit.mutateAsync({
+      edit: {
+        filterPolicy: unchanged ? (settings.filterPolicy ?? "") : filterPolicy.trim(),
+        filterPolicyScope: scope,
+        rawMessageDelivery: raw,
+        deadLetterQueueUrl: deadLetterUrl || undefined,
+      },
+      current: settings,
+    })
     toast.success(`Saved the subscription for ${name}`)
-    onOpenChange(false)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger
         render={
           <Button variant="ghost" size="icon-sm" aria-label={`Edit the subscription for ${name}`} />
@@ -98,7 +90,7 @@ export function EditSubscriptionDialog({
         <PencilIcon />
       </DialogTrigger>
       <DialogContent className="sm:max-w-xl">
-        <form onSubmit={submit} className="grid gap-4">
+        <form onSubmit={dialog.submit(save)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Edit the subscription for {name}</DialogTitle>
             <DialogDescription>

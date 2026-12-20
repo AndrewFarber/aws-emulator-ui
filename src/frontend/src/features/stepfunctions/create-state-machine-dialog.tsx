@@ -6,6 +6,7 @@ import {
   useCreateStateMachine,
   useRoles,
 } from "@/api/stepfunctions/queries"
+import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -42,45 +43,37 @@ export function CreateStateMachineDialog({
   instance: string
   onCreated: (name: string) => void
 }) {
-  const [open, setOpen] = useState(false)
   const [name, setName] = useState("")
   const [type, setType] = useState<"STANDARD" | "EXPRESS">("STANDARD")
   const [roleArn, setRoleArn] = useState("")
   const [definition, setDefinition] = useState(starterDefinition)
   const create = useCreateStateMachine(instance)
 
-  function onOpenChange(next: boolean) {
-    setOpen(next)
-    if (!next) {
+  const dialog = useFormDialog({
+    mutation: create,
+    onClose: () => {
       setName("")
       setType("STANDARD")
       setRoleArn("")
       setDefinition(starterDefinition)
-      create.reset()
-    }
-  }
+    },
+  })
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
+  async function save() {
     const machine = name.trim()
-    try {
-      await create.mutateAsync({ name: machine, type, definition, roleArn })
-    } catch {
-      return // shown under the form
-    }
+    await create.mutateAsync({ name: machine, type, definition, roleArn })
     toast.success(`Created state machine ${machine}`)
-    onOpenChange(false)
     onCreated(machine)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger render={<Button />}>
         <PlusIcon data-icon="inline-start" />
         Create state machine
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
-        <form onSubmit={submit} className="grid gap-4">
+        <form onSubmit={dialog.submit(save)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Create state machine</DialogTitle>
             <DialogDescription>In {instance} only; nothing reaches real AWS.</DialogDescription>

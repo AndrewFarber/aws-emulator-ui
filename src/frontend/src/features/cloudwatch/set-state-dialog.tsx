@@ -3,6 +3,7 @@ import { useState } from "react"
 
 import type { AlarmState } from "@/api/cloudwatch/client"
 import { useSetAlarmState } from "@/api/cloudwatch/queries"
+import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -37,39 +38,31 @@ const states = [
  * the state back from its metric.
  */
 export function SetStateDialog({ instance, alarm }: { instance: string; alarm: string }) {
-  const [open, setOpen] = useState(false)
   const [state, setState] = useState<AlarmState>("ALARM")
   const [reason, setReason] = useState("Set by hand from Slipwork")
   const set = useSetAlarmState(instance, alarm)
 
-  function onOpenChange(next: boolean) {
-    setOpen(next)
-    if (!next) {
+  const dialog = useFormDialog({
+    mutation: set,
+    onClose: () => {
       setState("ALARM")
       setReason("Set by hand from Slipwork")
-      set.reset()
-    }
-  }
+    },
+  })
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
-    try {
-      await set.mutateAsync({ state, reason: reason.trim() })
-    } catch {
-      return // shown under the form
-    }
+  async function save() {
+    await set.mutateAsync({ state, reason: reason.trim() })
     toast.success(`Set alarm "${alarm}" to ${state}`)
-    onOpenChange(false)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger render={<Button variant="outline" />}>
         <SirenIcon data-icon="inline-start" />
         Set state
       </DialogTrigger>
       <DialogContent>
-        <form onSubmit={submit} className="grid gap-4">
+        <form onSubmit={dialog.submit(save)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Set the state of {alarm}</DialogTitle>
             <DialogDescription>

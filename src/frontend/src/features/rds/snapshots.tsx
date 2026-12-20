@@ -10,6 +10,7 @@ import {
 } from "@/api/rds/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
+import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -122,65 +123,51 @@ function suggestedSnapshotName(identifier: string): string {
 }
 
 function TakeSnapshotDialog({ instance, db }: { instance: string; db: DbInstance }) {
-  const [open, setOpen] = useState(false)
   const [name, setName] = useState("")
   const create = useCreateDbSnapshot(instance, db.identifier)
 
-  function onOpenChange(next: boolean) {
-    setOpen(next)
-    if (next) {
-      setName(suggestedSnapshotName(db.identifier))
-      create.reset()
-    }
-  }
+  const dialog = useFormDialog({
+    mutation: create,
+    onOpen: () => setName(suggestedSnapshotName(db.identifier)),
+  })
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
+  async function save() {
     const snapshot = name.trim()
-    try {
-      await create.mutateAsync(snapshot)
-    } catch {
-      return // shown under the form
-    }
+    await create.mutateAsync(snapshot)
     toast.success(`Taking snapshot "${snapshot}"`)
-    setOpen(false)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogTrigger render={<Button variant="outline" disabled={db.status !== "available"} />}>
-        <CameraIcon data-icon="inline-start" />
-        Take snapshot
-      </DialogTrigger>
-      <DialogContent>
-        <form onSubmit={submit} className="grid gap-4">
-          <DialogHeader>
-            <DialogTitle>Take a snapshot of {db.identifier}</DialogTitle>
-            <DialogDescription>
-              A manual snapshot stays until you delete it, even after the database is gone.
-            </DialogDescription>
-          </DialogHeader>
-          <Field>
-            <FieldLabel htmlFor="rds-snapshot-name">Snapshot name</FieldLabel>
-            <Input
-              id="rds-snapshot-name"
-              autoFocus
-              autoComplete="off"
-              spellCheck={false}
-              required
-              value={name}
-              onValueChange={(value) => setName(value)}
-            />
-          </Field>
-          {create.isError && <FieldError>{errorMessage(create.error)}</FieldError>}
-          <DialogFooter>
-            <Button type="submit" disabled={name.trim() === "" || create.isPending}>
-              {create.isPending ? "Taking…" : "Take snapshot"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      dialog={dialog}
+      trigger={
+        <>
+          <CameraIcon data-icon="inline-start" />
+          Take snapshot
+        </>
+      }
+      triggerRender={<Button variant="outline" disabled={db.status !== "available"} />}
+      title={<>Take a snapshot of {db.identifier}</>}
+      description="A manual snapshot stays until you delete it, even after the database is gone."
+      mutation={create}
+      onSubmit={save}
+      submitLabel="Take snapshot"
+      pendingLabel="Taking…"
+      disabled={name.trim() === ""}
+    >
+      <Field>
+        <FieldLabel htmlFor="rds-snapshot-name">Snapshot name</FieldLabel>
+        <Input
+          id="rds-snapshot-name"
+          autoFocus
+          autoComplete="off"
+          spellCheck={false}
+          required
+          value={name}
+          onValueChange={(value) => setName(value)}
+        />
+      </Field>
+    </FormDialog>
   )
 }
 
@@ -193,33 +180,20 @@ function RestoreDialog({
   snapshot: DbSnapshot
   onRestored: (identifier: string) => void
 }) {
-  const [open, setOpen] = useState(false)
   const [identifier, setIdentifier] = useState("")
   const restore = useRestoreDbSnapshot(instance)
 
-  function onOpenChange(next: boolean) {
-    setOpen(next)
-    if (next) {
-      setIdentifier("")
-      restore.reset()
-    }
-  }
+  const dialog = useFormDialog({ mutation: restore, onOpen: () => setIdentifier("") })
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
+  async function save() {
     const id = identifier.trim()
-    try {
-      await restore.mutateAsync({ snapshot: snapshot.identifier, identifier: id })
-    } catch {
-      return // shown under the form
-    }
+    await restore.mutateAsync({ snapshot: snapshot.identifier, identifier: id })
     toast.success(`Restoring "${snapshot.identifier}" to database "${id}"`)
-    setOpen(false)
     onRestored(id)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger
         render={
           <Button
@@ -233,7 +207,7 @@ function RestoreDialog({
         <CopyPlusIcon />
       </DialogTrigger>
       <DialogContent>
-        <form onSubmit={submit} className="grid gap-4">
+        <form onSubmit={dialog.submit(save)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Restore to a new database</DialogTitle>
             <DialogDescription>

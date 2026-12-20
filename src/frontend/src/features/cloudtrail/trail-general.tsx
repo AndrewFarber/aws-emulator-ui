@@ -8,6 +8,7 @@ import { useUpdateTrail } from "@/api/cloudtrail/queries"
 import { useKmsKeys } from "@/api/kms/queries"
 import { useBuckets } from "@/api/s3/queries"
 import { useTopics } from "@/api/sns/queries"
+import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -119,7 +120,6 @@ export function TrailGeneral({ instance, trail }: { instance: string; trail: Tra
 
 /** Changes the trail's general settings through UpdateTrail, sending only what changed. */
 function EditGeneralDialog({ instance, trail }: { instance: string; trail: TrailDetails }) {
-  const [open, setOpen] = useState(false)
   const before = generalSettingsOf(trail)
   const [settings, setSettings] = useState<GeneralSettings>(before)
   const [allowDelivery, setAllowDelivery] = useState(true)
@@ -128,32 +128,25 @@ function EditGeneralDialog({ instance, trail }: { instance: string; trail: Trail
   const keys = useKmsKeys(instance)
   const update = useUpdateTrail(instance)
 
-  function onOpenChange(next: boolean) {
-    setOpen(next)
-    if (next) {
+  const dialog = useFormDialog({
+    mutation: update,
+    onOpen: () => {
       setSettings(generalSettingsOf(trail))
       setAllowDelivery(true)
-      update.reset()
-    }
-  }
+    },
+  })
 
   const change = (part: Partial<GeneralSettings>) => setSettings({ ...settings, ...part })
   const input = generalUpdate(trail.name, before, settings)
   const storageChanged = input.S3BucketName !== undefined || input.S3KeyPrefix !== undefined
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
+  async function save() {
     const delivery =
       storageChanged && allowDelivery
         ? { bucket: settings.bucket, keyPrefix: settings.keyPrefix.trim() }
         : undefined
-    try {
-      await update.mutateAsync({ input, allowDelivery: delivery })
-    } catch {
-      return // shown under the form
-    }
+    await update.mutateAsync({ input, allowDelivery: delivery })
     toast.success(`Saved trail ${trail.name}`)
-    setOpen(false)
   }
 
   const bucketNames = (buckets.data ?? []).map((b) => b.name)
@@ -164,13 +157,13 @@ function EditGeneralDialog({ instance, trail }: { instance: string; trail: Trail
     current && !values.includes(current) ? [current, ...values] : values
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger render={<Button variant="outline" size="sm" />}>
         <PencilIcon data-icon="inline-start" />
         Edit general
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto">
-        <form onSubmit={submit} className="grid gap-4">
+        <form onSubmit={dialog.submit(save)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Edit trail {trail.name}</DialogTitle>
             <DialogDescription>Its name can't change.</DialogDescription>

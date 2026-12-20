@@ -2,6 +2,7 @@ import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
 import { useCreateBucket } from "@/api/s3/queries"
+import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -24,39 +25,26 @@ export function CreateBucketDialog({
   instance: string
   onCreated: (name: string) => void
 }) {
-  const [open, setOpen] = useState(false)
   const [name, setName] = useState("")
   const create = useCreateBucket(instance)
 
-  function onOpenChange(next: boolean) {
-    setOpen(next)
-    if (!next) {
-      setName("")
-      create.reset()
-    }
-  }
+  const dialog = useFormDialog({ mutation: create, onClose: () => setName("") })
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
+  async function save() {
     const bucket = name.trim()
-    try {
-      await create.mutateAsync(bucket)
-    } catch {
-      return // shown under the field
-    }
+    await create.mutateAsync(bucket)
     toast.success(`Created bucket "${bucket}"`)
-    onOpenChange(false)
     onCreated(bucket)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger render={<Button />}>
         <PlusIcon data-icon="inline-start" />
         Create bucket
       </DialogTrigger>
       <DialogContent>
-        <form onSubmit={submit} className="grid gap-4">
+        <form onSubmit={dialog.submit(save)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Create bucket</DialogTitle>
             <DialogDescription>In {instance} only; nothing reaches real AWS.</DialogDescription>

@@ -6,6 +6,7 @@ import type { TrailDetails } from "@/api/cloudtrail/client"
 import { useUpdateTrail } from "@/api/cloudtrail/queries"
 import { useLogGroups } from "@/api/cloudwatchlogs/queries"
 import { useRoles } from "@/api/iam/queries"
+import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -92,52 +93,44 @@ const none = "none"
  * logs:PutLogEvents on the group (the IAM console creates roles).
  */
 function EditLogsDialog({ instance, trail }: { instance: string; trail: TrailDetails }) {
-  const [open, setOpen] = useState(false)
   const [groupArn, setGroupArn] = useState(trail.logGroupArn ?? none)
   const [roleArn, setRoleArn] = useState(trail.logsRoleArn ?? "")
   const groups = useLogGroups(instance, "")
   const roles = useRoles(instance)
   const update = useUpdateTrail(instance)
 
-  function onOpenChange(next: boolean) {
-    setOpen(next)
-    if (next) {
+  const dialog = useFormDialog({
+    mutation: update,
+    onOpen: () => {
       setGroupArn(trail.logGroupArn ?? none)
       setRoleArn(trail.logsRoleArn ?? "")
-      update.reset()
-    }
-  }
+    },
+  })
 
   const stopping = groupArn === none
   const ready = stopping ? trail.logGroupArn !== undefined : roleArn !== ""
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
+  async function save() {
     const destination = stopping ? undefined : { logGroupArn: groupArn, roleArn }
-    try {
-      await update.mutateAsync({ input: logsUpdate(trail.name, destination) })
-    } catch {
-      return // shown under the form
-    }
+    await update.mutateAsync({ input: logsUpdate(trail.name, destination) })
     toast.success(
       stopping
         ? `Trail ${trail.name} no longer delivers to CloudWatch Logs`
         : `Trail ${trail.name} delivers to CloudWatch Logs`,
     )
-    setOpen(false)
   }
 
   const groupList = groups.data ?? []
   const roleList = roles.data ?? []
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger render={<Button variant="outline" size="sm" />}>
         <PencilIcon data-icon="inline-start" />
         Edit CloudWatch Logs
       </DialogTrigger>
       <DialogContent>
-        <form onSubmit={submit} className="grid gap-4">
+        <form onSubmit={dialog.submit(save)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>CloudWatch Logs for trail {trail.name}</DialogTitle>
             <DialogDescription>

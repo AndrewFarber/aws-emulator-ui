@@ -6,18 +6,10 @@ import {
   useDistributionInvalidations,
 } from "@/api/cloudfront/queries"
 import { CallFailed } from "@/components/call-failed"
+import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
@@ -95,69 +87,59 @@ export function InvalidationsSection({ instance, id }: { instance: string; id: s
 
 /** Removes objects from the distribution's edge caches, so the next request fetches them again. */
 function CreateInvalidationDialog({ instance, id }: { instance: string; id: string }) {
-  const [open, setOpen] = useState(false)
   const [paths, setPaths] = useState("/*")
   const create = useCreateDistributionInvalidation(instance, id)
 
-  function onOpenChange(next: boolean) {
-    if (!next && create.isPending) return
-    setOpen(next)
-    if (!next) {
-      setPaths("/*")
-      create.reset()
-    }
-  }
+  const dialog = useFormDialog({
+    mutation: create,
+    onClose: () => setPaths("/*"),
+    holdWhilePending: true,
+  })
 
   const pathList = parsePaths(paths)
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
-    try {
-      await create.mutateAsync(pathList)
-    } catch {
-      return // shown under the form
-    }
+  async function save() {
+    await create.mutateAsync(pathList)
     toast.success(`Created an invalidation for ${pathList.join(", ")}`)
-    onOpenChange(false)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogTrigger render={<Button variant="outline" />}>
-        <PlusIcon data-icon="inline-start" />
-        Create invalidation
-      </DialogTrigger>
-      <DialogContent>
-        <form onSubmit={submit} className="grid gap-4">
-          <DialogHeader>
-            <DialogTitle>Create an invalidation</DialogTitle>
-            <DialogDescription>
-              The edge caches drop the objects these paths match; the next request for each fetches
-              it from the origin again.
-            </DialogDescription>
-          </DialogHeader>
-          <Field>
-            <FieldLabel htmlFor="invalidation-paths">Paths</FieldLabel>
-            <Textarea
-              id="invalidation-paths"
-              spellCheck={false}
-              className="min-h-20 font-mono text-xs"
-              value={paths}
-              onChange={(e) => setPaths(e.target.value)}
-            />
-            <FieldDescription>
-              One per line, each starting with /. A * at the end matches everything under it.
-            </FieldDescription>
-          </Field>
-          {create.isError && <FieldError>{errorMessage(create.error)}</FieldError>}
-          <DialogFooter>
-            <Button type="submit" disabled={pathList.length === 0 || create.isPending}>
-              {create.isPending ? "Creating…" : "Create"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      dialog={dialog}
+      trigger={
+        <>
+          <PlusIcon data-icon="inline-start" />
+          Create invalidation
+        </>
+      }
+      triggerRender={<Button variant="outline" />}
+      title="Create an invalidation"
+      description={
+        <>
+          The edge caches drop the objects these paths match; the next request for each fetches it
+          from the origin again.
+        </>
+      }
+      mutation={create}
+      onSubmit={save}
+      submitLabel="Create"
+      pendingLabel="Creating…"
+      disabled={pathList.length === 0}
+    >
+      <Field>
+        <FieldLabel htmlFor="invalidation-paths">Paths</FieldLabel>
+        <Textarea
+          id="invalidation-paths"
+          spellCheck={false}
+          className="min-h-20 font-mono text-xs"
+          value={paths}
+          onChange={(e) => setPaths(e.target.value)}
+        />
+        <FieldDescription>
+          One per line, each starting with /. A * at the end matches everything under it.
+        </FieldDescription>
+      </Field>
+    </FormDialog>
   )
 }
 

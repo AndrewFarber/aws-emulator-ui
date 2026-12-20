@@ -3,6 +3,7 @@ import { useState } from "react"
 
 import type { PoolUser } from "@/api/cognito/client"
 import { useSetUserPassword } from "@/api/cognito/queries"
+import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -33,34 +34,26 @@ export function SetPasswordDialog({
   pool: string
   user: PoolUser
 }) {
-  const [open, setOpen] = useState(false)
   const [password, setPassword] = useState("")
   const [permanent, setPermanent] = useState(true)
   const setUserPassword = useSetUserPassword(instance, pool)
   const label = userLabel(user)
 
-  function onOpenChange(next: boolean) {
-    setOpen(next)
-    if (!next) {
+  const dialog = useFormDialog({
+    mutation: setUserPassword,
+    onClose: () => {
       setPassword("")
       setPermanent(true)
-      setUserPassword.reset()
-    }
-  }
+    },
+  })
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
-    try {
-      await setUserPassword.mutateAsync({ username: user.username, password, permanent })
-    } catch {
-      return // shown under the form
-    }
+  async function save() {
+    await setUserPassword.mutateAsync({ username: user.username, password, permanent })
     toast.success(`Set the password of ${label}`)
-    onOpenChange(false)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger
         render={<Button variant="outline" size="sm" aria-label={`Set password for ${label}`} />}
       >
@@ -68,7 +61,7 @@ export function SetPasswordDialog({
         Set password
       </DialogTrigger>
       <DialogContent>
-        <form onSubmit={submit} className="grid gap-4">
+        <form onSubmit={dialog.submit(save)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Set password for {label}</DialogTitle>
             <DialogDescription>It must follow the pool's password policy.</DialogDescription>

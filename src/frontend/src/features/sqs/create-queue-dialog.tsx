@@ -9,6 +9,7 @@ import {
   type SettingsForm,
   settingsProblems,
 } from "@/api/sqs/settings"
+import { useFormDialog } from "@/components/form-dialog"
 import { pairsProblem } from "@/components/pairs"
 import { PairsEditor } from "@/components/pairs-editor"
 import { Button } from "@/components/ui/button"
@@ -39,23 +40,21 @@ export function CreateQueueDialog({
   instance: string
   onCreated: (name: string) => void
 }) {
-  const [open, setOpen] = useState(false)
   const [name, setName] = useState("")
   const [fifo, setFifo] = useState(false)
   const [settings, setSettings] = useState<SettingsForm>(newQueueSettings)
   const [tags, setTags] = useState<Pair[]>([])
   const create = useCreateQueue(instance)
 
-  function onOpenChange(next: boolean) {
-    setOpen(next)
-    if (!next) {
+  const dialog = useFormDialog({
+    mutation: create,
+    onClose: () => {
       setName("")
       setFifo(false)
       setSettings(newQueueSettings)
       setTags([])
-      create.reset()
-    }
-  }
+    },
+  })
 
   // A FIFO queue's name ends in .fifo; add it rather than make people type it.
   const queue =
@@ -70,26 +69,20 @@ export function CreateQueueDialog({
     setSettings((form) => ({ ...form, deadLetterQueue: "", contentBasedDeduplication: false }))
   }
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
-    try {
-      await create.mutateAsync({ name: queue, fifo, settings, tags })
-    } catch {
-      return // shown under the form
-    }
+  async function save() {
+    await create.mutateAsync({ name: queue, fifo, settings, tags })
     toast.success(`Created queue "${queue}"`)
-    onOpenChange(false)
     onCreated(queue)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger render={<Button />}>
         <PlusIcon data-icon="inline-start" />
         Create queue
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-        <form onSubmit={submit} className="grid gap-4">
+        <form onSubmit={dialog.submit(save)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Create queue</DialogTitle>
             <DialogDescription>In {instance} only; nothing reaches real AWS.</DialogDescription>

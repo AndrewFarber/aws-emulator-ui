@@ -2,6 +2,7 @@ import { ImportIcon } from "lucide-react"
 import { useState } from "react"
 
 import { useUpsertRecords } from "@/api/route53/queries"
+import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -31,40 +32,30 @@ export function ImportRecordsDialog({
   zone: string
   zoneName: string
 }) {
-  const [open, setOpen] = useState(false)
   const [text, setText] = useState("")
   const upsert = useUpsertRecords(instance, zone)
 
-  function onOpenChange(next: boolean) {
-    if (!next && upsert.isPending) return
-    setOpen(next)
-    if (!next) {
-      setText("")
-      upsert.reset()
-    }
-  }
+  const dialog = useFormDialog({
+    mutation: upsert,
+    onClose: () => setText(""),
+    holdWhilePending: true,
+  })
 
   const parsed = text.trim() === "" ? { records: [] } : parseZoneFile(text, zoneName)
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
-    try {
-      await upsert.mutateAsync(parsed.records)
-    } catch {
-      return // shown under the form
-    }
+  async function save() {
+    await upsert.mutateAsync(parsed.records)
     toast.success(`Imported ${parsed.records.length} records`)
-    onOpenChange(false)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger render={<Button variant="outline" />}>
         <ImportIcon data-icon="inline-start" />
         Import
       </DialogTrigger>
       <DialogContent className="sm:max-w-2xl">
-        <form onSubmit={submit} className="grid gap-4">
+        <form onSubmit={dialog.submit(save)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Import records</DialogTitle>
             <DialogDescription>

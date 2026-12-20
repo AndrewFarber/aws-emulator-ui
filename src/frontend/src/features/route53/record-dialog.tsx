@@ -10,6 +10,7 @@ import {
   recordTypes,
 } from "@/api/route53/client"
 import { useUpsertRecord } from "@/api/route53/queries"
+import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -81,7 +82,6 @@ export function RecordDialog({
 }) {
   const editing = record !== undefined
   const shownName = record ? decodeDnsName(record.name) : ""
-  const [open, setOpen] = useState(false)
   const [name, setName] = useState(shownName)
   const [type, setType] = useState<RecordType>((record?.type as RecordType) ?? "A")
   const [ttl, setTtl] = useState(String(record?.ttl ?? defaultTtl))
@@ -89,32 +89,25 @@ export function RecordDialog({
   const upsert = useUpsertRecord(instance, zone)
 
   // Each opening starts from the record as it is now, which an earlier save may have changed.
-  function onOpenChange(next: boolean) {
-    if (!next && upsert.isPending) return
-    setOpen(next)
-    if (next) {
+  const dialog = useFormDialog({
+    mutation: upsert,
+    onOpen: () => {
       setName(shownName)
       setType((record?.type as RecordType) ?? "A")
       setTtl(String(record?.ttl ?? defaultTtl))
       setValues(record?.values.join("\n") ?? "")
-      upsert.reset()
-    }
-  }
+    },
+    holdWhilePending: true,
+  })
 
   const parsedValues = parseValues(values, type)
   const ttlSeconds = Number(ttl)
   const ttlValid = ttl.trim() !== "" && Number.isInteger(ttlSeconds) && ttlSeconds >= 0
   const fullName = absoluteRecordName(name, zoneName)
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
-    try {
-      await upsert.mutateAsync({ name: fullName, type, ttl: ttlSeconds, values: parsedValues })
-    } catch {
-      return // shown under the form
-    }
+  async function save() {
+    await upsert.mutateAsync({ name: fullName, type, ttl: ttlSeconds, values: parsedValues })
     toast.success(editing ? `Saved ${type} record ${fullName}` : `Added ${type} record ${fullName}`)
-    onOpenChange(false)
   }
 
   const trigger = editing ? (
@@ -137,10 +130,10 @@ export function RecordDialog({
   )
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       {trigger}
       <DialogContent>
-        <form onSubmit={submit} className="grid gap-4">
+        <form onSubmit={dialog.submit(save)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>{editing ? `Edit ${type} record` : "Add record"}</DialogTitle>
             <DialogDescription>

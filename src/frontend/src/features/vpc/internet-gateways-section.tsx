@@ -8,18 +8,10 @@ import {
 } from "@/api/vpc/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
+import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
-import { Field, FieldError, FieldLabel } from "@/components/ui/field"
+import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -31,7 +23,6 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { toast } from "@/components/ui/toast"
-import { errorMessage } from "@/lib/format"
 
 /** The internet gateways attached to a VPC, with create and attach, and detach and delete. */
 export function InternetGatewaysSection({ instance, vpcId }: { instance: string; vpcId: string }) {
@@ -112,63 +103,43 @@ function GatewayTable({ instance, vpcId }: { instance: string; vpcId: string }) 
 
 /** Creates an internet gateway, with an optional name, and attaches it to the VPC. */
 function CreateInternetGatewayDialog({ instance, vpcId }: { instance: string; vpcId: string }) {
-  const [open, setOpen] = useState(false)
   const [name, setName] = useState("")
   const create = useCreateInternetGateway(instance, vpcId)
 
-  function onOpenChange(next: boolean) {
-    setOpen(next)
-    if (!next) {
-      setName("")
-      create.reset()
-    }
-  }
+  const dialog = useFormDialog({ mutation: create, onClose: () => setName("") })
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
-    let gatewayId: string
-    try {
-      gatewayId = await create.mutateAsync(name.trim())
-    } catch {
-      return // shown under the form
-    }
+  async function save() {
+    const gatewayId = await create.mutateAsync(name.trim())
     toast.success(`Attached internet gateway ${gatewayId}`)
-    onOpenChange(false)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogTrigger render={<Button />}>
-        <PlusIcon data-icon="inline-start" />
-        Create and attach internet gateway
-      </DialogTrigger>
-      <DialogContent>
-        <form onSubmit={submit} className="grid gap-4">
-          <DialogHeader>
-            <DialogTitle>Create internet gateway</DialogTitle>
-            <DialogDescription>
-              It's attached to {vpcId} right away. A VPC takes one internet gateway.
-            </DialogDescription>
-          </DialogHeader>
-          <Field>
-            <FieldLabel htmlFor="gateway-name">Name (optional)</FieldLabel>
-            <Input
-              id="gateway-name"
-              autoFocus
-              autoComplete="off"
-              spellCheck={false}
-              value={name}
-              onValueChange={(next) => setName(next)}
-            />
-          </Field>
-          {create.isError && <FieldError>{errorMessage(create.error)}</FieldError>}
-          <DialogFooter>
-            <Button type="submit" disabled={create.isPending}>
-              {create.isPending ? "Creating…" : "Create and attach"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      dialog={dialog}
+      trigger={
+        <>
+          <PlusIcon data-icon="inline-start" />
+          Create and attach internet gateway
+        </>
+      }
+      title="Create internet gateway"
+      description={<>It's attached to {vpcId} right away. A VPC takes one internet gateway.</>}
+      mutation={create}
+      onSubmit={save}
+      submitLabel="Create and attach"
+      pendingLabel="Creating…"
+    >
+      <Field>
+        <FieldLabel htmlFor="gateway-name">Name (optional)</FieldLabel>
+        <Input
+          id="gateway-name"
+          autoFocus
+          autoComplete="off"
+          spellCheck={false}
+          value={name}
+          onValueChange={(next) => setName(next)}
+        />
+      </Field>
+    </FormDialog>
   )
 }

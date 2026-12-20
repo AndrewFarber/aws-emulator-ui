@@ -2,6 +2,7 @@ import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
 import { useCreateSecret } from "@/api/secretsmanager/queries"
+import { useFormDialog } from "@/components/form-dialog"
 import { pairsProblem, type Pair as TagPair } from "@/components/pairs"
 import { PairsEditor } from "@/components/pairs-editor"
 import { Button } from "@/components/ui/button"
@@ -33,7 +34,6 @@ export function CreateSecretDialog({
   instance: string
   onCreated: (name: string) => void
 }) {
-  const [open, setOpen] = useState(false)
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
   const [draft, setDraft] = useState(emptyDraft)
@@ -41,48 +41,41 @@ export function CreateSecretDialog({
   const [tags, setTags] = useState<TagPair[]>([])
   const create = useCreateSecret(instance)
 
-  function onOpenChange(next: boolean) {
-    setOpen(next)
-    if (!next) {
+  const dialog = useFormDialog({
+    mutation: create,
+    onClose: () => {
       setName("")
       setDescription("")
       setDraft(emptyDraft())
       setKmsKeyId("")
       setTags([])
-      create.reset()
-    }
-  }
+    },
+  })
 
   const secret = name.trim()
   const tagsProblem = pairsProblem(tags)
   const problem = draftProblem(draft) ?? tagsProblem
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
-    try {
-      await create.mutateAsync({
-        name: secret,
-        description: description.trim() || undefined,
-        value: draftValue(draft),
-        kmsKeyId: kmsKeyId || undefined,
-        tags: tags.map((t) => ({ key: t.key.trim(), value: t.value })),
-      })
-    } catch {
-      return // shown under the form
-    }
+  async function save() {
+    await create.mutateAsync({
+      name: secret,
+      description: description.trim() || undefined,
+      value: draftValue(draft),
+      kmsKeyId: kmsKeyId || undefined,
+      tags: tags.map((t) => ({ key: t.key.trim(), value: t.value })),
+    })
     toast.success(`Created secret "${secret}"`)
-    onOpenChange(false)
     onCreated(secret)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger render={<Button />}>
         <PlusIcon data-icon="inline-start" />
         Create secret
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto">
-        <form onSubmit={submit} className="grid gap-4">
+        <form onSubmit={dialog.submit(save)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Create secret</DialogTitle>
             <DialogDescription>In {instance} only; nothing reaches real AWS.</DialogDescription>

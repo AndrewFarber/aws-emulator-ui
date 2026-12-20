@@ -3,6 +3,7 @@ import { useState } from "react"
 
 import type { WafIpSet, WafIpVersion, WafScope } from "@/api/waf/client"
 import { useCreateWafIpSet, useSetWafIpSetAddresses } from "@/api/waf/queries"
+import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -76,7 +77,6 @@ export function CreateIpSetDialog({
   /** The scope the list shows, which a new IP set starts in. */
   scope: WafScope
 }) {
-  const [open, setOpen] = useState(false)
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
   const [scope, setScope] = useState<WafScope>(initialScope)
@@ -84,47 +84,40 @@ export function CreateIpSetDialog({
   const [addresses, setAddresses] = useState("")
   const create = useCreateWafIpSet(instance)
 
-  function onOpenChange(next: boolean) {
-    setOpen(next)
-    if (next) {
+  const dialog = useFormDialog({
+    mutation: create,
+    onOpen: () => {
       setName("")
       setDescription("")
       setScope(initialScope)
       setVersion("IPV4")
       setAddresses("")
-      create.reset()
-    }
-  }
+    },
+  })
 
   const trimmed = name.trim()
   const parsed = parseAddresses(addresses)
   const valid = wafNamePattern.test(trimmed) && addressProblems(parsed, version).length === 0
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
-    try {
-      await create.mutateAsync({
-        scope,
-        name: trimmed,
-        description: description.trim(),
-        version,
-        addresses: parsed,
-      })
-    } catch {
-      return // shown under the form
-    }
+  async function save() {
+    await create.mutateAsync({
+      scope,
+      name: trimmed,
+      description: description.trim(),
+      version,
+      addresses: parsed,
+    })
     toast.success(`Created IP set ${trimmed}`)
-    setOpen(false)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger render={<Button />}>
         <PlusIcon data-icon="inline-start" />
         Create IP set
       </DialogTrigger>
       <DialogContent>
-        <form onSubmit={submit} className="grid gap-4">
+        <form onSubmit={dialog.submit(save)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Create IP set</DialogTitle>
             <DialogDescription>
@@ -194,35 +187,25 @@ export function CreateIpSetDialog({
 
 /** Replaces an IP set's addresses; the save reads the IP set afresh for its lock token. */
 export function EditIpSetDialog({ instance, ipSet }: { instance: string; ipSet: WafIpSet }) {
-  const [open, setOpen] = useState(false)
   const [addresses, setAddresses] = useState("")
   const save = useSetWafIpSetAddresses(instance)
 
   // Each opening starts from the addresses as listed, which an earlier save may have changed.
-  function onOpenChange(next: boolean) {
-    setOpen(next)
-    if (next) {
-      setAddresses(ipSet.addresses.join("\n"))
-      save.reset()
-    }
-  }
+  const dialog = useFormDialog({
+    mutation: save,
+    onOpen: () => setAddresses(ipSet.addresses.join("\n")),
+  })
 
   const parsed = parseAddresses(addresses)
   const valid = addressProblems(parsed, ipSet.version).length === 0
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
-    try {
-      await save.mutateAsync({ ipSet, addresses: parsed })
-    } catch {
-      return // shown under the form
-    }
+  async function saveForm() {
+    await save.mutateAsync({ ipSet, addresses: parsed })
     toast.success(`Saved the addresses of IP set ${ipSet.name}`)
-    setOpen(false)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger
         render={
           <Button
@@ -235,7 +218,7 @@ export function EditIpSetDialog({ instance, ipSet }: { instance: string; ipSet: 
         <PencilIcon />
       </DialogTrigger>
       <DialogContent>
-        <form onSubmit={submit} className="grid gap-4">
+        <form onSubmit={dialog.submit(saveForm)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Edit addresses of {ipSet.name}</DialogTitle>
             <DialogDescription>

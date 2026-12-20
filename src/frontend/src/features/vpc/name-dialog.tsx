@@ -2,6 +2,7 @@ import { PencilIcon } from "lucide-react"
 import { useState } from "react"
 
 import { useSetEc2Name } from "@/api/vpc/queries"
+import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -28,39 +29,26 @@ export function NameDialog({
   resourceId: string
   name: string
 }) {
-  const [open, setOpen] = useState(false)
   const [value, setValue] = useState(name)
   const save = useSetEc2Name(instance)
 
   // Each opening starts from the name as it is now.
-  function onOpenChange(next: boolean) {
-    setOpen(next)
-    if (next) {
-      setValue(name)
-      save.reset()
-    }
-  }
+  const dialog = useFormDialog({ mutation: save, onOpen: () => setValue(name) })
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
-    try {
-      await save.mutateAsync({ resourceId, name: value.trim() })
-    } catch {
-      return // shown under the form
-    }
+  async function saveForm() {
+    await save.mutateAsync({ resourceId, name: value.trim() })
     toast.success(`Saved the name of ${resourceId}`)
-    onOpenChange(false)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger
         render={<Button variant="ghost" size="icon-sm" aria-label={`Edit name of ${resourceId}`} />}
       >
         <PencilIcon />
       </DialogTrigger>
       <DialogContent>
-        <form onSubmit={submit} className="grid gap-4">
+        <form onSubmit={dialog.submit(saveForm)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Edit name</DialogTitle>
             <DialogDescription>The Name tag of {resourceId}.</DialogDescription>

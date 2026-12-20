@@ -2,6 +2,7 @@ import { PencilIcon, PlusIcon } from "lucide-react"
 import { useId, useState } from "react"
 
 import { usePutKvsKey } from "@/api/cloudfront-functions/queries"
+import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -35,31 +36,22 @@ export function KeyDialog({
 }) {
   const keyId = useId()
   const valueId = useId()
-  const [open, setOpen] = useState(false)
   const [key, setKey] = useState("")
   const [value, setValue] = useState("")
   const put = usePutKvsKey(instance, arn)
 
-  function onOpenChange(next: boolean) {
-    if (!next && put.isPending) return
-    setOpen(next)
-    if (next) {
+  const dialog = useFormDialog({
+    mutation: put,
+    onOpen: () => {
       setKey(existing?.key ?? "")
       setValue(existing?.value ?? "")
-    } else {
-      put.reset()
-    }
-  }
+    },
+    holdWhilePending: true,
+  })
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
-    try {
-      await put.mutateAsync({ key, value })
-    } catch {
-      return // shown under the form
-    }
+  async function save() {
+    await put.mutateAsync({ key, value })
     toast.success(existing ? `Saved key "${key}"` : `Added key "${key}"`)
-    onOpenChange(false)
   }
 
   // AWS's quotas, which the release doesn't check.
@@ -73,7 +65,7 @@ export function KeyDialog({
   )
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger render={trigger}>
         {existing ? (
           <PencilIcon />
@@ -85,7 +77,7 @@ export function KeyDialog({
         )}
       </DialogTrigger>
       <DialogContent>
-        <form onSubmit={submit} className="grid gap-4">
+        <form onSubmit={dialog.submit(save)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>{existing ? `Edit key "${existing.key}"` : "Add key"}</DialogTitle>
             <DialogDescription>

@@ -2,6 +2,7 @@ import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
 import { useCreateEventBus } from "@/api/eventbridge/queries"
+import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -25,41 +26,33 @@ export function CreateBusDialog({
   instance: string
   onCreated: (name: string) => void
 }) {
-  const [open, setOpen] = useState(false)
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
   const create = useCreateEventBus(instance)
 
-  function onOpenChange(next: boolean) {
-    setOpen(next)
-    if (!next) {
+  const dialog = useFormDialog({
+    mutation: create,
+    onClose: () => {
       setName("")
       setDescription("")
-      create.reset()
-    }
-  }
+    },
+  })
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
+  async function save() {
     const bus = name.trim()
-    try {
-      await create.mutateAsync({ name: bus, description: description.trim() })
-    } catch {
-      return // shown under the field
-    }
+    await create.mutateAsync({ name: bus, description: description.trim() })
     toast.success(`Created event bus "${bus}"`)
-    onOpenChange(false)
     onCreated(bus)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger render={<Button />}>
         <PlusIcon data-icon="inline-start" />
         Create event bus
       </DialogTrigger>
       <DialogContent>
-        <form onSubmit={submit} className="grid gap-4">
+        <form onSubmit={dialog.submit(save)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Create event bus</DialogTitle>
             <DialogDescription>In {instance} only; nothing reaches real AWS.</DialogDescription>

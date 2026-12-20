@@ -11,21 +11,12 @@ import {
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { CopyButton } from "@/components/copy-button"
+import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import {
   Select,
@@ -44,7 +35,6 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { toast } from "@/components/ui/toast"
-import { errorMessage } from "@/lib/format"
 
 /** The Select's value for no usage plan. */
 const noPlan = "(none)"
@@ -143,85 +133,71 @@ function KeyList({ instance }: { instance: string }) {
 }
 
 function CreateKeyDialog({ instance }: { instance: string }) {
-  const [open, setOpen] = useState(false)
   const [name, setName] = useState("")
   const [plan, setPlan] = useState(noPlan)
   const plans = useUsagePlans(instance)
   const create = useCreateApiKey(instance)
 
-  function onOpenChange(next: boolean) {
-    setOpen(next)
-    if (!next) {
+  const dialog = useFormDialog({
+    mutation: create,
+    onClose: () => {
       setName("")
       setPlan(noPlan)
-      create.reset()
-    }
-  }
+    },
+  })
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
-    try {
-      await create.mutateAsync({ name: name.trim(), ...(plan !== noPlan && { planId: plan }) })
-    } catch {
-      return // shown under the form
-    }
+  async function save() {
+    await create.mutateAsync({ name: name.trim(), ...(plan !== noPlan && { planId: plan }) })
     toast.success(`Created API key ${name.trim()}`)
-    onOpenChange(false)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogTrigger render={<Button />}>
-        <PlusIcon data-icon="inline-start" />
-        Create API key
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
-        <form onSubmit={submit} className="grid gap-4">
-          <DialogHeader>
-            <DialogTitle>Create API key</DialogTitle>
-            <DialogDescription>
-              Its value is generated; send it as the x-api-key header.
-            </DialogDescription>
-          </DialogHeader>
-          <Field>
-            <FieldLabel htmlFor="key-name">Name</FieldLabel>
-            <Input
-              id="key-name"
-              autoComplete="off"
-              spellCheck={false}
-              value={name}
-              onValueChange={(value) => setName(value)}
-            />
-          </Field>
-          <Field>
-            <FieldLabel>Usage plan</FieldLabel>
-            <Select value={plan} onValueChange={(next) => setPlan((next as string) ?? noPlan)}>
-              <SelectTrigger aria-label="Usage plan" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={noPlan} label="None">
-                  None
-                </SelectItem>
-                {(plans.data ?? []).map((p) => (
-                  <SelectItem key={p.id} value={p.id} label={p.name}>
-                    {p.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <FieldDescription>
-              A key works only for the stages of a plan it&apos;s in.
-            </FieldDescription>
-          </Field>
-          {create.isError && <FieldError>{errorMessage(create.error)}</FieldError>}
-          <DialogFooter>
-            <Button type="submit" disabled={name.trim() === "" || create.isPending}>
-              {create.isPending ? "Creating…" : "Create"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      dialog={dialog}
+      trigger={
+        <>
+          <PlusIcon data-icon="inline-start" />
+          Create API key
+        </>
+      }
+      title="Create API key"
+      description="Its value is generated; send it as the x-api-key header."
+      mutation={create}
+      onSubmit={save}
+      submitLabel="Create"
+      pendingLabel="Creating…"
+      disabled={name.trim() === ""}
+      contentClassName="sm:max-w-md"
+    >
+      <Field>
+        <FieldLabel htmlFor="key-name">Name</FieldLabel>
+        <Input
+          id="key-name"
+          autoComplete="off"
+          spellCheck={false}
+          value={name}
+          onValueChange={(value) => setName(value)}
+        />
+      </Field>
+      <Field>
+        <FieldLabel>Usage plan</FieldLabel>
+        <Select value={plan} onValueChange={(next) => setPlan((next as string) ?? noPlan)}>
+          <SelectTrigger aria-label="Usage plan" className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={noPlan} label="None">
+              None
+            </SelectItem>
+            {(plans.data ?? []).map((p) => (
+              <SelectItem key={p.id} value={p.id} label={p.name}>
+                {p.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <FieldDescription>A key works only for the stages of a plan it&apos;s in.</FieldDescription>
+      </Field>
+    </FormDialog>
   )
 }

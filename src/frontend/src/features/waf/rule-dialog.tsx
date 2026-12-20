@@ -3,6 +3,7 @@ import { useState } from "react"
 
 import type { WafRule, WafWebAcl } from "@/api/waf/client"
 import { usePutWafRule, useWafIpSets, useWafManagedRuleGroups } from "@/api/waf/queries"
+import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -82,7 +83,6 @@ export function RuleDialog({
 }) {
   const editing = rule !== undefined
   const initialForm = () => (rule ? ruleFormFor(rule, acl.rules) : newRuleForm(acl.rules))
-  const [open, setOpen] = useState(false)
   const [form, setForm] = useState<RuleForm>(initialForm)
   const put = usePutWafRule(instance, acl)
   const managedGroups = useWafManagedRuleGroups(instance, acl.scope)
@@ -92,13 +92,7 @@ export function RuleDialog({
   )
 
   // Each opening starts from the rule as it is now, which an earlier save may have changed.
-  function onOpenChange(next: boolean) {
-    setOpen(next)
-    if (next) {
-      setForm(initialForm())
-      put.reset()
-    }
-  }
+  const dialog = useFormDialog({ mutation: put, onOpen: () => setForm(initialForm()) })
 
   /** Changes some of the form's fields. */
   function change(fields: Partial<RuleForm>) {
@@ -119,16 +113,10 @@ export function RuleDialog({
   const problem = ruleFormProblem(form, acl.rules, rule?.name)
   const typedSomething = form.name !== "" || form.kind === "json"
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
+  async function save() {
     const built = buildRule(form, rule?.raw)
-    try {
-      await put.mutateAsync({ rule: built, replacing: rule?.name })
-    } catch {
-      return // shown under the form
-    }
+    await put.mutateAsync({ rule: built, replacing: rule?.name })
     toast.success(editing ? `Saved rule ${built.Name}` : `Added rule ${built.Name}`)
-    setOpen(false)
   }
 
   const trigger = editing ? (
@@ -145,10 +133,10 @@ export function RuleDialog({
   )
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       {trigger}
       <DialogContent className="sm:max-w-lg">
-        <form onSubmit={submit} className="grid gap-4">
+        <form onSubmit={dialog.submit(save)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>{editing ? `Edit rule ${rule.name}` : "Add rule"}</DialogTitle>
             <DialogDescription>

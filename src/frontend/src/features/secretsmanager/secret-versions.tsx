@@ -12,6 +12,7 @@ import type { SecretVersion } from "@/api/secretsmanager/client"
 import { useMoveStage, useRevealSecretValue } from "@/api/secretsmanager/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
+import { useFormDialog } from "@/components/form-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -271,35 +272,22 @@ function AddLabelDialog({
   version: SecretVersion
   versions: SecretVersion[]
 }) {
-  const [open, setOpen] = useState(false)
   const [stage, setStage] = useState("")
   const move = useMoveStage(instance, secret)
 
-  function onOpenChange(next: boolean) {
-    setOpen(next)
-    if (!next) {
-      setStage("")
-      move.reset()
-    }
-  }
+  const dialog = useFormDialog({ mutation: move, onClose: () => setStage("") })
 
   const trimmed = stage.trim()
   const problem = stageProblem(version, trimmed)
   const holder = trimmed ? versionWithStage(versions, trimmed) : undefined
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
-    try {
-      await move.mutateAsync(moveStageTo(versions, trimmed, version.id))
-    } catch {
-      return // shown under the form
-    }
+  async function save() {
+    await move.mutateAsync(moveStageTo(versions, trimmed, version.id))
     toast.success(`Labeled version ${shortId(version.id)} ${trimmed}`)
-    onOpenChange(false)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger
         render={
           <Button variant="outline" size="sm" aria-label={`Add a label to version ${version.id}`} />
@@ -309,7 +297,7 @@ function AddLabelDialog({
         Label
       </DialogTrigger>
       <DialogContent>
-        <form onSubmit={submit} className="grid gap-4">
+        <form onSubmit={dialog.submit(save)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Label version {shortId(version.id)}</DialogTitle>
             <DialogDescription>

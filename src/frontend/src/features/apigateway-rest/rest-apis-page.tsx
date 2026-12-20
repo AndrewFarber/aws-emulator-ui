@@ -6,20 +6,11 @@ import { useDeleteRestApi, useImportRestApi, useRestApis } from "@/api/apigatewa
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { CopyButton } from "@/components/copy-button"
+import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
-import { FieldError } from "@/components/ui/field"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
@@ -31,7 +22,7 @@ import {
 } from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
-import { errorMessage, formatDate } from "@/lib/format"
+import { formatDate } from "@/lib/format"
 import { starterOpenApi } from "./rest-api-tabs"
 
 export function RestApisPage() {
@@ -126,61 +117,47 @@ function ImportDialog({
   instance: string
   onImported: (id: string) => void
 }) {
-  const [open, setOpen] = useState(false)
   const [text, setText] = useState(starterOpenApi)
   const imported = useImportRestApi(instance)
 
-  function onOpenChange(next: boolean) {
-    setOpen(next)
-    if (!next) {
-      setText(starterOpenApi)
-      imported.reset()
-    }
-  }
+  const dialog = useFormDialog({ mutation: imported, onClose: () => setText(starterOpenApi) })
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
-    let id: string
-    try {
-      id = await imported.mutateAsync(text)
-    } catch {
-      return // shown under the form
-    }
+  async function save() {
+    const id = await imported.mutateAsync(text)
     toast.success("Imported the API")
-    onOpenChange(false)
     onImported(id)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogTrigger render={<Button />}>
-        <FileUpIcon data-icon="inline-start" />
-        Import OpenAPI
-      </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
-        <form onSubmit={submit} className="grid gap-4">
-          <DialogHeader>
-            <DialogTitle>Import OpenAPI</DialogTitle>
-            <DialogDescription>
-              An OpenAPI 3 or Swagger 2 document, JSON or YAML, with API Gateway&apos;s
-              x-amazon-apigateway-integration on each operation. The starter answers from a mock.
-            </DialogDescription>
-          </DialogHeader>
-          <Textarea
-            aria-label="OpenAPI document"
-            spellCheck={false}
-            className="min-h-96 font-mono text-xs"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-          />
-          {imported.isError && <FieldError>{errorMessage(imported.error)}</FieldError>}
-          <DialogFooter>
-            <Button type="submit" disabled={text.trim() === "" || imported.isPending}>
-              {imported.isPending ? "Importing…" : "Import"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      dialog={dialog}
+      trigger={
+        <>
+          <FileUpIcon data-icon="inline-start" />
+          Import OpenAPI
+        </>
+      }
+      title="Import OpenAPI"
+      description={
+        <>
+          An OpenAPI 3 or Swagger 2 document, JSON or YAML, with API Gateway&apos;s
+          x-amazon-apigateway-integration on each operation. The starter answers from a mock.
+        </>
+      }
+      mutation={imported}
+      onSubmit={save}
+      submitLabel="Import"
+      pendingLabel="Importing…"
+      disabled={text.trim() === ""}
+      contentClassName="max-h-[90vh] overflow-y-auto sm:max-w-3xl"
+    >
+      <Textarea
+        aria-label="OpenAPI document"
+        spellCheck={false}
+        className="min-h-96 font-mono text-xs"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+      />
+    </FormDialog>
   )
 }

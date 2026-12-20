@@ -2,6 +2,7 @@ import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
 import { useCreateKeyValueStore } from "@/api/cloudfront-functions/queries"
+import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -27,46 +28,38 @@ const namePattern = /^[a-zA-Z0-9_-]{1,64}$/
  * release can't import from S3); the list shows it PROVISIONING until it's READY.
  */
 export function CreateStoreDialog({ instance }: { instance: string }) {
-  const [open, setOpen] = useState(false)
   const [name, setName] = useState("")
   const [comment, setComment] = useState("")
   const [keysText, setKeysText] = useState("")
   const create = useCreateKeyValueStore(instance)
 
-  function onOpenChange(next: boolean) {
-    if (!next && create.isPending) return
-    setOpen(next)
-    if (!next) {
+  const dialog = useFormDialog({
+    mutation: create,
+    onClose: () => {
       setName("")
       setComment("")
       setKeysText("")
-      create.reset()
-    }
-  }
+    },
+    holdWhilePending: true,
+  })
 
   const nameValid = namePattern.test(name.trim())
   const firstKeys = keysText.trim() === "" ? { keys: [] } : parseKeys(keysText)
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
+  async function save() {
     const storeName = name.trim()
-    try {
-      await create.mutateAsync({ name: storeName, comment: comment.trim(), keys: firstKeys.keys })
-    } catch {
-      return // shown under the form
-    }
+    await create.mutateAsync({ name: storeName, comment: comment.trim(), keys: firstKeys.keys })
     toast.success(`Created key value store "${storeName}"`)
-    onOpenChange(false)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger render={<Button />}>
         <PlusIcon data-icon="inline-start" />
         Create key value store
       </DialogTrigger>
       <DialogContent>
-        <form onSubmit={submit} className="grid gap-4">
+        <form onSubmit={dialog.submit(save)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Create key value store</DialogTitle>
             <DialogDescription>

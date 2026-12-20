@@ -11,17 +11,9 @@ import {
 } from "@/api/lambda/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
+import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import {
   Select,
@@ -204,7 +196,6 @@ function CreateAliasDialog({
   name: string
   versions: LambdaVersion[]
 }) {
-  const [open, setOpen] = useState(false)
   const [alias, setAlias] = useState("")
   const [version, setVersion] = useState("")
   const [description, setDescription] = useState("")
@@ -212,95 +203,80 @@ function CreateAliasDialog({
   // Newest first, so the version just published is at the top.
   const choices = [...versions].reverse()
 
-  function onOpenChange(next: boolean) {
-    setOpen(next)
-    if (next) {
-      setVersion(choices[0]?.version ?? "")
-    } else {
+  const dialog = useFormDialog({
+    mutation: create,
+    onOpen: () => setVersion(choices[0]?.version ?? ""),
+    onClose: () => {
       setAlias("")
       setDescription("")
-      create.reset()
-    }
-  }
+    },
+  })
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
+  async function save() {
     const aliasName = alias.trim()
-    try {
-      await create.mutateAsync({ name: aliasName, version, description: description.trim() })
-    } catch {
-      return // shown under the form
-    }
+    await create.mutateAsync({ name: aliasName, version, description: description.trim() })
     toast.success(`Created alias "${aliasName}"`)
-    onOpenChange(false)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogTrigger render={<Button variant="outline" />}>
-        <TagIcon data-icon="inline-start" />
-        Create alias
-      </DialogTrigger>
-      <DialogContent>
-        <form onSubmit={submit} className="grid gap-4">
-          <DialogHeader>
-            <DialogTitle>Create alias</DialogTitle>
-            <DialogDescription>A name that points at one version of {name}.</DialogDescription>
-          </DialogHeader>
-          <Field>
-            <FieldLabel htmlFor="alias-name">Alias name</FieldLabel>
-            <Input
-              id="alias-name"
-              autoFocus
-              autoComplete="off"
-              spellCheck={false}
-              required
-              placeholder="live"
-              value={alias}
-              onValueChange={(value) => setAlias(value)}
-            />
-            <FieldDescription>
-              Letters, numbers, hyphens and underscores; not a number.
-            </FieldDescription>
-          </Field>
-          <Field>
-            <FieldLabel>Version</FieldLabel>
-            <Select
-              value={version}
-              onValueChange={(next) => setVersion((next as string | null) ?? "")}
-            >
-              <SelectTrigger aria-label="Alias version" className="w-full">
-                <SelectValue placeholder="Pick a version" />
-              </SelectTrigger>
-              <SelectContent>
-                {choices.map((v) => (
-                  <SelectItem key={v.version} value={v.version} label={v.version}>
-                    {v.version}
-                    {v.description && (
-                      <span className="text-muted-foreground">{v.description}</span>
-                    )}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="alias-description">Description (optional)</FieldLabel>
-            <Input
-              id="alias-description"
-              autoComplete="off"
-              value={description}
-              onValueChange={(value) => setDescription(value)}
-            />
-          </Field>
-          {create.isError && <FieldError>{errorMessage(create.error)}</FieldError>}
-          <DialogFooter>
-            <Button type="submit" disabled={!alias.trim() || !version || create.isPending}>
-              {create.isPending ? "Creating…" : "Create"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      dialog={dialog}
+      trigger={
+        <>
+          <TagIcon data-icon="inline-start" />
+          Create alias
+        </>
+      }
+      triggerRender={<Button variant="outline" />}
+      title="Create alias"
+      description={<>A name that points at one version of {name}.</>}
+      mutation={create}
+      onSubmit={save}
+      submitLabel="Create"
+      pendingLabel="Creating…"
+      disabled={!alias.trim() || !version}
+    >
+      <Field>
+        <FieldLabel htmlFor="alias-name">Alias name</FieldLabel>
+        <Input
+          id="alias-name"
+          autoFocus
+          autoComplete="off"
+          spellCheck={false}
+          required
+          placeholder="live"
+          value={alias}
+          onValueChange={(value) => setAlias(value)}
+        />
+        <FieldDescription>
+          Letters, numbers, hyphens and underscores; not a number.
+        </FieldDescription>
+      </Field>
+      <Field>
+        <FieldLabel>Version</FieldLabel>
+        <Select value={version} onValueChange={(next) => setVersion((next as string | null) ?? "")}>
+          <SelectTrigger aria-label="Alias version" className="w-full">
+            <SelectValue placeholder="Pick a version" />
+          </SelectTrigger>
+          <SelectContent>
+            {choices.map((v) => (
+              <SelectItem key={v.version} value={v.version} label={v.version}>
+                {v.version}
+                {v.description && <span className="text-muted-foreground">{v.description}</span>}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Field>
+      <Field>
+        <FieldLabel htmlFor="alias-description">Description (optional)</FieldLabel>
+        <Input
+          id="alias-description"
+          autoComplete="off"
+          value={description}
+          onValueChange={(value) => setDescription(value)}
+        />
+      </Field>
+    </FormDialog>
   )
 }

@@ -9,6 +9,7 @@ import {
 } from "@/api/waf/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
+import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -148,42 +149,34 @@ function userPoolArn(aclArn: string, poolId: string): string {
 
 /** Puts the web ACL in front of a resource: a user pool picked, or any ARN typed in. */
 function AssociateDialog({ instance, acl }: { instance: string; acl: WafWebAcl }) {
-  const [open, setOpen] = useState(false)
   const [resourceArn, setResourceArn] = useState("")
   const [poolId, setPoolId] = useState("")
   const associate = useAssociateWafWebAcl(instance, acl.arn)
   const pools = useUserPools(instance)
 
-  function onOpenChange(next: boolean) {
-    setOpen(next)
-    if (next) {
+  const dialog = useFormDialog({
+    mutation: associate,
+    onOpen: () => {
       setResourceArn("")
       setPoolId("")
-      associate.reset()
-    }
-  }
+    },
+  })
 
   const arn = resourceArn.trim()
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
-    try {
-      await associate.mutateAsync(arn)
-    } catch {
-      return // shown under the form
-    }
+  async function save() {
+    await associate.mutateAsync(arn)
     toast.success(`Put web ACL ${acl.name} in front of ${arn}`)
-    setOpen(false)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger render={<Button variant="outline" />}>
         <LinkIcon data-icon="inline-start" />
         Associate resource
       </DialogTrigger>
       <DialogContent className="sm:max-w-lg">
-        <form onSubmit={submit} className="grid gap-4">
+        <form onSubmit={dialog.submit(save)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Associate resource</DialogTitle>
             <DialogDescription>

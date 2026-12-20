@@ -11,25 +11,16 @@ import {
 } from "@/api/ses/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
+import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
-import { errorMessage } from "@/lib/format"
 import {
   renderedParts,
   sampleTemplateData,
@@ -183,7 +174,6 @@ function TemplateView({ instance, name }: { instance: string; name: string }) {
 
 /** Creates a template, or (given one) edits its parts. */
 function TemplateDialog({ instance, existing }: { instance: string; existing?: SesTemplate }) {
-  const [open, setOpen] = useState(false)
   const [name, setName] = useState("")
   const [subject, setSubject] = useState("")
   const [text, setText] = useState("")
@@ -191,98 +181,89 @@ function TemplateDialog({ instance, existing }: { instance: string; existing?: S
   const save = useSaveSesTemplate(instance)
   const nameValid = templateNamePattern.test(name)
 
-  function onOpenChange(next: boolean) {
-    if (!next && save.isPending) return
-    setOpen(next)
-    if (next) {
+  const dialog = useFormDialog({
+    mutation: save,
+    onOpen: () => {
       setName(existing?.name ?? "")
       setSubject(existing?.subject ?? "")
       setText(existing?.text ?? "")
       setHtml(existing?.html ?? "")
-    } else {
-      save.reset()
-    }
-  }
+    },
+    holdWhilePending: true,
+  })
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
-    try {
-      await save.mutateAsync({
-        template: { name, subject, text, html },
-        exists: existing !== undefined,
-      })
-    } catch {
-      return // shown under the form
-    }
+  async function saveForm() {
+    await save.mutateAsync({
+      template: { name, subject, text, html },
+      exists: existing !== undefined,
+    })
     toast.success(existing ? `Saved template ${name}` : `Created template ${name}`)
-    onOpenChange(false)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogTrigger render={<Button variant={existing ? "outline" : "default"} />}>
-        {existing ? <PencilIcon data-icon="inline-start" /> : <PlusIcon data-icon="inline-start" />}
-        {existing ? "Edit" : "Create template"}
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-2xl">
-        <form onSubmit={submit} className="grid gap-4">
-          <DialogHeader>
-            <DialogTitle>
-              {existing ? `Edit template ${existing.name}` : "Create template"}
-            </DialogTitle>
-            <DialogDescription>
-              Parts may use {"{{variables}}"}, filled from template data.
-            </DialogDescription>
-          </DialogHeader>
-          <Field data-invalid={name !== "" && !nameValid ? true : undefined}>
-            <FieldLabel htmlFor="ses-template-name">Name</FieldLabel>
-            <Input
-              id="ses-template-name"
-              autoFocus={!existing}
-              autoComplete="off"
-              spellCheck={false}
-              readOnly={existing !== undefined}
-              value={name}
-              onValueChange={(next) => setName(next)}
-            />
-            <FieldDescription>Up to 64 letters, digits, _ and -.</FieldDescription>
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="ses-template-subject">Subject</FieldLabel>
-            <Input
-              id="ses-template-subject"
-              autoComplete="off"
-              value={subject}
-              onValueChange={(next) => setSubject(next)}
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="ses-template-text">Text</FieldLabel>
-            <Textarea
-              id="ses-template-text"
-              className="min-h-20"
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="ses-template-html">HTML (optional)</FieldLabel>
-            <Textarea
-              id="ses-template-html"
-              spellCheck={false}
-              className="min-h-20 font-mono text-xs"
-              value={html}
-              onChange={(e) => setHtml(e.target.value)}
-            />
-          </Field>
-          {save.isError && <FieldError>{errorMessage(save.error)}</FieldError>}
-          <DialogFooter>
-            <Button type="submit" disabled={!nameValid || subject === "" || save.isPending}>
-              {save.isPending ? "Saving…" : "Save"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      dialog={dialog}
+      trigger={
+        <>
+          {existing ? (
+            <PencilIcon data-icon="inline-start" />
+          ) : (
+            <PlusIcon data-icon="inline-start" />
+          )}
+          {existing ? "Edit" : "Create template"}
+        </>
+      }
+      triggerRender={<Button variant={existing ? "outline" : "default"} />}
+      title={existing ? `Edit template ${existing.name}` : "Create template"}
+      description={<>Parts may use {"{{variables}}"}, filled from template data.</>}
+      mutation={save}
+      onSubmit={saveForm}
+      submitLabel="Save"
+      pendingLabel="Saving…"
+      disabled={!nameValid || subject === ""}
+      contentClassName="sm:max-w-2xl"
+    >
+      <Field data-invalid={name !== "" && !nameValid ? true : undefined}>
+        <FieldLabel htmlFor="ses-template-name">Name</FieldLabel>
+        <Input
+          id="ses-template-name"
+          autoFocus={!existing}
+          autoComplete="off"
+          spellCheck={false}
+          readOnly={existing !== undefined}
+          value={name}
+          onValueChange={(next) => setName(next)}
+        />
+        <FieldDescription>Up to 64 letters, digits, _ and -.</FieldDescription>
+      </Field>
+      <Field>
+        <FieldLabel htmlFor="ses-template-subject">Subject</FieldLabel>
+        <Input
+          id="ses-template-subject"
+          autoComplete="off"
+          value={subject}
+          onValueChange={(next) => setSubject(next)}
+        />
+      </Field>
+      <Field>
+        <FieldLabel htmlFor="ses-template-text">Text</FieldLabel>
+        <Textarea
+          id="ses-template-text"
+          className="min-h-20"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+        />
+      </Field>
+      <Field>
+        <FieldLabel htmlFor="ses-template-html">HTML (optional)</FieldLabel>
+        <Textarea
+          id="ses-template-html"
+          spellCheck={false}
+          className="min-h-20 font-mono text-xs"
+          value={html}
+          onChange={(e) => setHtml(e.target.value)}
+        />
+      </Field>
+    </FormDialog>
   )
 }

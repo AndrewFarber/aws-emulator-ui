@@ -11,6 +11,7 @@ import {
 } from "@/api/eventbridge/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
+import { useFormDialog } from "@/components/form-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -147,41 +148,33 @@ export function Archives({ instance, bus }: { instance: string; bus: EventBus })
 }
 
 function CreateArchiveDialog({ instance, bus }: { instance: string; bus: EventBus }) {
-  const [open, setOpen] = useState(false)
   const [name, setName] = useState("")
   const [pattern, setPattern] = useState("")
   const create = useCreateArchive(instance, bus.arn)
   const problem = pattern.trim() ? jsonObjectError(pattern) : undefined
 
-  function onOpenChange(next: boolean) {
-    if (!next && create.isPending) return
-    setOpen(next)
-    if (!next) {
+  const dialog = useFormDialog({
+    mutation: create,
+    onClose: () => {
       setName("")
       setPattern("")
-      create.reset()
-    }
-  }
+    },
+    holdWhilePending: true,
+  })
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
-    try {
-      await create.mutateAsync({ name: name.trim(), pattern: pattern.trim() || undefined })
-    } catch {
-      return // shown under the form
-    }
+  async function save() {
+    await create.mutateAsync({ name: name.trim(), pattern: pattern.trim() || undefined })
     toast.success(`Created archive ${name.trim()}`)
-    onOpenChange(false)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger render={<Button variant="outline" />}>
         <ArchiveIcon data-icon="inline-start" />
         Create archive
       </DialogTrigger>
       <DialogContent>
-        <form onSubmit={submit} className="grid gap-4">
+        <form onSubmit={dialog.submit(save)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Create archive</DialogTitle>
             <DialogDescription>

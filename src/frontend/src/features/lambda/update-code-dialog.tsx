@@ -3,19 +3,9 @@ import { useState } from "react"
 
 import { type LambdaCode, type LambdaFunctionDetails, lambdaIsSettling } from "@/api/lambda/client"
 import { useUpdateFunctionCode } from "@/api/lambda/queries"
+import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
-import { FieldError } from "@/components/ui/field"
 import { toast } from "@/components/ui/toast"
-import { errorMessage } from "@/lib/format"
 import { ImageField } from "./image-field"
 import {
   type InlineCode,
@@ -48,68 +38,58 @@ export function UpdateCodeDialog({
   instance: string
   fn: LambdaFunctionDetails
 }) {
-  const [open, setOpen] = useState(false)
   const [code, setCode] = useState<InlineCode>(initialInlineCode())
   const [imageUri, setImageUri] = useState("")
   const update = useUpdateFunctionCode(instance, fn.name)
   const zip = fn.packageType !== "Image"
 
-  function onOpenChange(next: boolean) {
-    if (!next && update.isPending) return
-    setOpen(next)
-    if (next) {
+  const dialog = useFormDialog({
+    mutation: update,
+    onOpen: () => {
       setCode(startingCode(fn))
       setImageUri(fn.imageUri ?? "")
-    } else {
-      update.reset()
-    }
-  }
+    },
+    holdWhilePending: true,
+  })
 
   const ready = zip ? isInlineCodeReady(code) : imageUri.trim() !== ""
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
+  async function save() {
     const packaged: LambdaCode = zip
       ? zipPackage(code)
       : { packageType: "Image", imageUri: imageUri.trim() }
-    try {
-      await update.mutateAsync(packaged)
-    } catch {
-      return // shown under the form
-    }
+    await update.mutateAsync(packaged)
     toast.success(`Updated the code of "${fn.name}"`)
-    onOpenChange(false)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogTrigger render={<Button variant="outline" disabled={lambdaIsSettling(fn)} />}>
-        <UploadIcon data-icon="inline-start" />
-        Update code
-      </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-        <form onSubmit={submit} className="grid gap-4">
-          <DialogHeader>
-            <DialogTitle>Update code</DialogTitle>
-            <DialogDescription>
-              {zip
-                ? "Replaces the whole package with the file below. The current code can't be shown here, so this starts from the hello-world handler."
-                : "Points the function at another image."}
-            </DialogDescription>
-          </DialogHeader>
-          {zip ? (
-            <InlineCodeFields code={code} onChange={setCode} />
-          ) : (
-            <ImageField instance={instance} value={imageUri} onChange={setImageUri} />
-          )}
-          {update.isError && <FieldError>{errorMessage(update.error)}</FieldError>}
-          <DialogFooter>
-            <Button type="submit" disabled={!ready || update.isPending}>
-              {update.isPending ? "Updating…" : "Update"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      dialog={dialog}
+      trigger={
+        <>
+          <UploadIcon data-icon="inline-start" />
+          Update code
+        </>
+      }
+      triggerRender={<Button variant="outline" disabled={lambdaIsSettling(fn)} />}
+      title="Update code"
+      description={
+        zip
+          ? "Replaces the whole package with the file below. The current code can't be shown here, so this starts from the hello-world handler."
+          : "Points the function at another image."
+      }
+      mutation={update}
+      onSubmit={save}
+      submitLabel="Update"
+      pendingLabel="Updating…"
+      disabled={!ready}
+      contentClassName="max-h-[90vh] overflow-y-auto sm:max-w-2xl"
+    >
+      {zip ? (
+        <InlineCodeFields code={code} onChange={setCode} />
+      ) : (
+        <ImageField instance={instance} value={imageUri} onChange={setImageUri} />
+      )}
+    </FormDialog>
   )
 }

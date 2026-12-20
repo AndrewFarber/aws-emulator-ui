@@ -9,6 +9,7 @@ import {
   useVpcInternetGateways,
   useVpcSubnets,
 } from "@/api/vpc/queries"
+import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -37,64 +38,46 @@ const everywhere = "0.0.0.0/0"
 
 /** Creates a route table in a VPC, with an optional name. */
 export function CreateRouteTableDialog({ instance, vpcId }: { instance: string; vpcId: string }) {
-  const [open, setOpen] = useState(false)
   const [name, setName] = useState("")
   const create = useCreateRouteTable(instance, vpcId)
 
-  function onOpenChange(next: boolean) {
-    setOpen(next)
-    if (!next) {
-      setName("")
-      create.reset()
-    }
-  }
+  const dialog = useFormDialog({ mutation: create, onClose: () => setName("") })
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
-    let tableId: string
-    try {
-      tableId = await create.mutateAsync(name.trim())
-    } catch {
-      return // shown under the form
-    }
+  async function save() {
+    const tableId = await create.mutateAsync(name.trim())
     toast.success(`Created route table ${tableId}`)
-    onOpenChange(false)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogTrigger render={<Button />}>
-        <PlusIcon data-icon="inline-start" />
-        Create route table
-      </DialogTrigger>
-      <DialogContent>
-        <form onSubmit={submit} className="grid gap-4">
-          <DialogHeader>
-            <DialogTitle>Create route table</DialogTitle>
-            <DialogDescription>
-              In {vpcId}. It starts with the VPC's local route; associate subnets to use it.
-            </DialogDescription>
-          </DialogHeader>
-          <Field>
-            <FieldLabel htmlFor="route-table-name">Name (optional)</FieldLabel>
-            <Input
-              id="route-table-name"
-              autoFocus
-              autoComplete="off"
-              spellCheck={false}
-              value={name}
-              onValueChange={(next) => setName(next)}
-            />
-          </Field>
-          {create.isError && <FieldError>{errorMessage(create.error)}</FieldError>}
-          <DialogFooter>
-            <Button type="submit" disabled={create.isPending}>
-              {create.isPending ? "Creating…" : "Create"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      dialog={dialog}
+      trigger={
+        <>
+          <PlusIcon data-icon="inline-start" />
+          Create route table
+        </>
+      }
+      title="Create route table"
+      description={
+        <>In {vpcId}. It starts with the VPC's local route; associate subnets to use it.</>
+      }
+      mutation={create}
+      onSubmit={save}
+      submitLabel="Create"
+      pendingLabel="Creating…"
+    >
+      <Field>
+        <FieldLabel htmlFor="route-table-name">Name (optional)</FieldLabel>
+        <Input
+          id="route-table-name"
+          autoFocus
+          autoComplete="off"
+          spellCheck={false}
+          value={name}
+          onValueChange={(next) => setName(next)}
+        />
+      </Field>
+    </FormDialog>
   )
 }
 
@@ -108,20 +91,18 @@ export function AddRouteDialog({
   vpcId: string
   table: VpcRouteTable
 }) {
-  const [open, setOpen] = useState(false)
   const [destination, setDestination] = useState(everywhere)
   const [gatewayId, setGatewayId] = useState("")
   const gateways = useVpcInternetGateways(instance, vpcId)
   const create = useCreateRoute(instance)
 
-  function onOpenChange(next: boolean) {
-    setOpen(next)
-    if (!next) {
+  const dialog = useFormDialog({
+    mutation: create,
+    onClose: () => {
       setDestination(everywhere)
       setGatewayId("")
-      create.reset()
-    }
-  }
+    },
+  })
 
   const typed = destination.trim()
   const problem = cidrProblem(typed, 0, 32)
@@ -129,29 +110,23 @@ export function AddRouteDialog({
   // The first gateway is picked until another one is.
   const chosenGateway = gatewayId || gatewayList[0]?.id || ""
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
-    try {
-      await create.mutateAsync({
-        routeTableId: table.id,
-        destination: typed,
-        gatewayId: chosenGateway,
-      })
-    } catch {
-      return // shown under the form
-    }
+  async function save() {
+    await create.mutateAsync({
+      routeTableId: table.id,
+      destination: typed,
+      gatewayId: chosenGateway,
+    })
     toast.success(`Added route ${typed} to ${table.id}`)
-    onOpenChange(false)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger render={<Button variant="outline" size="sm" />}>
         <PlusIcon data-icon="inline-start" />
         Add route
       </DialogTrigger>
       <DialogContent>
-        <form onSubmit={submit} className="grid gap-4">
+        <form onSubmit={dialog.submit(save)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Add route</DialogTitle>
             <DialogDescription>
@@ -228,84 +203,67 @@ export function AssociateSubnetDialog({
   vpcId: string
   table: VpcRouteTable
 }) {
-  const [open, setOpen] = useState(false)
   const [subnetId, setSubnetId] = useState("")
   const subnets = useVpcSubnets(instance, vpcId)
   const associate = useAssociateRouteTable(instance)
 
-  function onOpenChange(next: boolean) {
-    setOpen(next)
-    if (!next) {
-      setSubnetId("")
-      associate.reset()
-    }
-  }
+  const dialog = useFormDialog({ mutation: associate, onClose: () => setSubnetId("") })
 
   const associated = new Set(table.associations.map((a) => a.subnetId))
   const choices = (subnets.data ?? []).filter((s) => !associated.has(s.id))
   // The first subnet is picked until another one is.
   const chosenSubnet = subnetId || choices[0]?.id || ""
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
-    try {
-      await associate.mutateAsync({ routeTableId: table.id, subnetId: chosenSubnet })
-    } catch {
-      return // shown under the form
-    }
+  async function save() {
+    await associate.mutateAsync({ routeTableId: table.id, subnetId: chosenSubnet })
     toast.success(`Associated ${chosenSubnet} with ${table.id}`)
-    onOpenChange(false)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogTrigger render={<Button variant="outline" size="sm" />}>
-        <LinkIcon data-icon="inline-start" />
-        Associate subnet
-      </DialogTrigger>
-      <DialogContent>
-        <form onSubmit={submit} className="grid gap-4">
-          <DialogHeader>
-            <DialogTitle>Associate subnet</DialogTitle>
-            <DialogDescription>
-              The subnet then uses {table.id} instead of its current route table.
-            </DialogDescription>
-          </DialogHeader>
-          <Field>
-            <FieldLabel>Subnet</FieldLabel>
-            {choices.length > 0 ? (
-              <Select
-                value={chosenSubnet}
-                onValueChange={(next) => setSubnetId((next as string) ?? "")}
-              >
-                <SelectTrigger aria-label="Subnet" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {choices.map((s) => (
-                    <SelectItem key={s.id} value={s.id} label={s.id}>
-                      {s.id} ({s.cidr}
-                      {s.name ? `, ${s.name}` : ""})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            ) : (
-              <FieldDescription>
-                {subnets.isPending
-                  ? "Loading subnets…"
-                  : "Every subnet of this VPC is already associated with this table, or it has none."}
-              </FieldDescription>
-            )}
-          </Field>
-          {associate.isError && <FieldError>{errorMessage(associate.error)}</FieldError>}
-          <DialogFooter>
-            <Button type="submit" disabled={!chosenSubnet || associate.isPending}>
-              {associate.isPending ? "Associating…" : "Associate"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      dialog={dialog}
+      trigger={
+        <>
+          <LinkIcon data-icon="inline-start" />
+          Associate subnet
+        </>
+      }
+      triggerRender={<Button variant="outline" size="sm" />}
+      title="Associate subnet"
+      description={<>The subnet then uses {table.id} instead of its current route table.</>}
+      mutation={associate}
+      onSubmit={save}
+      submitLabel="Associate"
+      pendingLabel="Associating…"
+      disabled={!chosenSubnet}
+    >
+      <Field>
+        <FieldLabel>Subnet</FieldLabel>
+        {choices.length > 0 ? (
+          <Select
+            value={chosenSubnet}
+            onValueChange={(next) => setSubnetId((next as string) ?? "")}
+          >
+            <SelectTrigger aria-label="Subnet" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {choices.map((s) => (
+                <SelectItem key={s.id} value={s.id} label={s.id}>
+                  {s.id} ({s.cidr}
+                  {s.name ? `, ${s.name}` : ""})
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ) : (
+          <FieldDescription>
+            {subnets.isPending
+              ? "Loading subnets…"
+              : "Every subnet of this VPC is already associated with this table, or it has none."}
+          </FieldDescription>
+        )}
+      </Field>
+    </FormDialog>
   )
 }

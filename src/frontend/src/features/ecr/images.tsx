@@ -22,6 +22,7 @@ import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { CopyButton } from "@/components/copy-button"
+import { useFormDialog } from "@/components/form-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -355,33 +356,19 @@ function AddTagDialog({
   repository: string
   digest: string
 }) {
-  const [open, setOpen] = useState(false)
   const [tag, setTag] = useState("")
   const add = useAddEcrTag(instance, repository)
   const problem = tag === "" ? undefined : tagProblem(tag)
 
-  function onOpenChange(next: boolean) {
-    if (!next && add.isPending) return
-    setOpen(next)
-    if (!next) {
-      setTag("")
-      add.reset()
-    }
-  }
+  const dialog = useFormDialog({ mutation: add, onClose: () => setTag(""), holdWhilePending: true })
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
-    try {
-      await add.mutateAsync({ digest, tag })
-    } catch {
-      return // shown under the form
-    }
+  async function save() {
+    await add.mutateAsync({ digest, tag })
     toast.success(`Tagged the image ${tag}`)
-    onOpenChange(false)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger
         render={
           <Button
@@ -394,7 +381,7 @@ function AddTagDialog({
         <TagIcon />
       </DialogTrigger>
       <DialogContent>
-        <form onSubmit={submit} className="grid gap-4">
+        <form onSubmit={dialog.submit(save)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Add a tag</DialogTitle>
             <DialogDescription>

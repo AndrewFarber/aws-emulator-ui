@@ -5,6 +5,7 @@ import { useState } from "react"
 import { useCreateStream, useDeleteStream, useStreams } from "@/api/kinesis/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
+import { useFormDialog } from "@/components/form-dialog"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
@@ -139,7 +140,6 @@ function CreateStreamDialog({
   instance: string
   onCreated: (name: string) => void
 }) {
-  const [open, setOpen] = useState(false)
   const [name, setName] = useState("")
   const [onDemand, setOnDemand] = useState(true)
   const [shards, setShards] = useState("1")
@@ -147,37 +147,30 @@ function CreateStreamDialog({
   const shardCount = Number(shards)
   const shardsOk = onDemand || (Number.isInteger(shardCount) && shardCount >= 1)
 
-  function onOpenChange(next: boolean) {
-    setOpen(next)
-    if (!next) {
+  const dialog = useFormDialog({
+    mutation: create,
+    onClose: () => {
       setName("")
       setOnDemand(true)
       setShards("1")
-      create.reset()
-    }
-  }
+    },
+  })
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
+  async function save() {
     const stream = name.trim()
-    try {
-      await create.mutateAsync({ name: stream, onDemand, shards: shardCount })
-    } catch {
-      return // shown under the form
-    }
+    await create.mutateAsync({ name: stream, onDemand, shards: shardCount })
     toast.success(`Created stream ${stream}`)
-    onOpenChange(false)
     onCreated(stream)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger render={<Button />}>
         <PlusIcon data-icon="inline-start" />
         Create stream
       </DialogTrigger>
       <DialogContent className="sm:max-w-lg">
-        <form onSubmit={submit} className="grid gap-4">
+        <form onSubmit={dialog.submit(save)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Create stream</DialogTitle>
             <DialogDescription>In {instance} only; nothing reaches real AWS.</DialogDescription>

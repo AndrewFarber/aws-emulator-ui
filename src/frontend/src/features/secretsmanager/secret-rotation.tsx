@@ -6,17 +6,9 @@ import { useFunctions } from "@/api/lambda/queries"
 import type { SecretRotation } from "@/api/secretsmanager/client"
 import { useCancelRotation, useRotateSecret } from "@/api/secretsmanager/queries"
 import { ConfirmButton } from "@/components/confirm-button"
+import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import {
@@ -174,124 +166,115 @@ function EditRotationDialog({
   secret: string
   rotation: SecretRotation
 }) {
-  const [open, setOpen] = useState(false)
   const [form, setForm] = useState<RotationForm>(() => rotationForm(rotation))
   const rotate = useRotateSecret(instance, secret)
 
-  function onOpenChange(next: boolean) {
-    setOpen(next)
-    if (next) {
+  const dialog = useFormDialog({
+    mutation: rotate,
+    onOpen: () => {
       // Start from how it rotates now.
       setForm(rotationForm(rotation))
-      rotate.reset()
-    }
-  }
+    },
+  })
 
   const problem = rotationFormProblem(form)
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
-    try {
-      await rotate.mutateAsync(rotationSetup(form))
-    } catch {
-      return // shown under the form
-    }
+  async function save() {
+    await rotate.mutateAsync(rotationSetup(form))
     toast.success(`Saved rotation for ${secret}`)
-    setOpen(false)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogTrigger render={<Button variant="outline" size="sm" />}>
-        <SettingsIcon data-icon="inline-start" />
-        Edit rotation
-      </DialogTrigger>
-      <DialogContent>
-        <form onSubmit={submit} className="grid gap-4">
-          <DialogHeader>
-            <DialogTitle>Rotation for {secret}</DialogTitle>
-            <DialogDescription>
-              The function makes each new value (AWSPENDING), then makes it current. Only in{" "}
-              {instance}.
-            </DialogDescription>
-          </DialogHeader>
-          <Field>
-            <FieldLabel>Rotation function</FieldLabel>
-            <RotationFunctionField
-              instance={instance}
-              value={form.lambdaArn}
-              onChange={(lambdaArn) => setForm({ ...form, lambdaArn })}
-            />
-          </Field>
-          <Field>
-            <FieldLabel>Schedule</FieldLabel>
-            <Tabs
-              value={form.scheduleKind}
-              onValueChange={(kind) =>
-                setForm({ ...form, scheduleKind: kind as RotationForm["scheduleKind"] })
-              }
-            >
-              <TabsList aria-label="Schedule as">
-                <TabsTrigger value="days">Every N days</TabsTrigger>
-                <TabsTrigger value="expression">Expression</TabsTrigger>
-              </TabsList>
-              <TabsContent value="days" className="flex items-center gap-2 pt-3 text-sm">
-                <span>Every</span>
-                <Input
-                  aria-label="Days between rotations"
-                  type="number"
-                  min={1}
-                  max={1000}
-                  className="w-24"
-                  value={form.days}
-                  onValueChange={(days) => setForm({ ...form, days })}
-                />
-                <span>days</span>
-              </TabsContent>
-              <TabsContent value="expression" className="pt-3">
-                <Input
-                  aria-label="Schedule expression"
-                  autoComplete="off"
-                  spellCheck={false}
-                  className="font-mono"
-                  placeholder="rate(4 hours) or cron(0 16 1,15 * ? *)"
-                  value={form.expression}
-                  onValueChange={(expression) => setForm({ ...form, expression })}
-                />
-              </TabsContent>
-            </Tabs>
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="rotation-duration">Window (optional)</FieldLabel>
+    <FormDialog
+      dialog={dialog}
+      trigger={
+        <>
+          <SettingsIcon data-icon="inline-start" />
+          Edit rotation
+        </>
+      }
+      triggerRender={<Button variant="outline" size="sm" />}
+      title={<>Rotation for {secret}</>}
+      description={
+        <>
+          The function makes each new value (AWSPENDING), then makes it current. Only in {instance}.
+        </>
+      }
+      mutation={rotate}
+      onSubmit={save}
+      submitLabel="Save"
+      pendingLabel="Saving…"
+      disabled={problem !== undefined}
+    >
+      <Field>
+        <FieldLabel>Rotation function</FieldLabel>
+        <RotationFunctionField
+          instance={instance}
+          value={form.lambdaArn}
+          onChange={(lambdaArn) => setForm({ ...form, lambdaArn })}
+        />
+      </Field>
+      <Field>
+        <FieldLabel>Schedule</FieldLabel>
+        <Tabs
+          value={form.scheduleKind}
+          onValueChange={(kind) =>
+            setForm({ ...form, scheduleKind: kind as RotationForm["scheduleKind"] })
+          }
+        >
+          <TabsList aria-label="Schedule as">
+            <TabsTrigger value="days">Every N days</TabsTrigger>
+            <TabsTrigger value="expression">Expression</TabsTrigger>
+          </TabsList>
+          <TabsContent value="days" className="flex items-center gap-2 pt-3 text-sm">
+            <span>Every</span>
             <Input
-              id="rotation-duration"
+              aria-label="Days between rotations"
+              type="number"
+              min={1}
+              max={1000}
+              className="w-24"
+              value={form.days}
+              onValueChange={(days) => setForm({ ...form, days })}
+            />
+            <span>days</span>
+          </TabsContent>
+          <TabsContent value="expression" className="pt-3">
+            <Input
+              aria-label="Schedule expression"
               autoComplete="off"
               spellCheck={false}
-              placeholder="e.g. 3h"
-              className="w-32"
-              value={form.duration}
-              onValueChange={(duration) => setForm({ ...form, duration })}
+              className="font-mono"
+              placeholder="rate(4 hours) or cron(0 16 1,15 * ? *)"
+              value={form.expression}
+              onValueChange={(expression) => setForm({ ...form, expression })}
             />
-            <FieldDescription>How long each rotation may take, in hours.</FieldDescription>
-          </Field>
-          <span className="flex items-center gap-3 text-sm">
-            <Switch
-              aria-label="Rotate immediately"
-              checked={form.rotateImmediately}
-              onCheckedChange={(rotateImmediately) => setForm({ ...form, rotateImmediately })}
-            />
-            <span>Rotate immediately, as well as on the schedule</span>
-          </span>
-          {problem && <FieldError>{problem}</FieldError>}
-          {rotate.isError && <FieldError>{errorMessage(rotate.error)}</FieldError>}
-          <DialogFooter>
-            <Button type="submit" disabled={problem !== undefined || rotate.isPending}>
-              {rotate.isPending ? "Saving…" : "Save"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+          </TabsContent>
+        </Tabs>
+      </Field>
+      <Field>
+        <FieldLabel htmlFor="rotation-duration">Window (optional)</FieldLabel>
+        <Input
+          id="rotation-duration"
+          autoComplete="off"
+          spellCheck={false}
+          placeholder="e.g. 3h"
+          className="w-32"
+          value={form.duration}
+          onValueChange={(duration) => setForm({ ...form, duration })}
+        />
+        <FieldDescription>How long each rotation may take, in hours.</FieldDescription>
+      </Field>
+      <span className="flex items-center gap-3 text-sm">
+        <Switch
+          aria-label="Rotate immediately"
+          checked={form.rotateImmediately}
+          onCheckedChange={(rotateImmediately) => setForm({ ...form, rotateImmediately })}
+        />
+        <span>Rotate immediately, as well as on the schedule</span>
+      </span>
+      {problem && <FieldError>{problem}</FieldError>}
+    </FormDialog>
   )
 }
 

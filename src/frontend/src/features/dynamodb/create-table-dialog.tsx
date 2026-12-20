@@ -2,6 +2,7 @@ import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 import { useCreateTable } from "@/api/dynamodb/queries"
 import type { KeyAttribute } from "@/api/dynamodb/search"
+import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -42,54 +43,46 @@ export function CreateTableDialog({
   instance: string
   onCreated: (name: string) => void
 }) {
-  const [open, setOpen] = useState(false)
   const [name, setName] = useState("")
   const [partition, setPartition] = useState<KeyAttribute>({ name: "pk", type: "S" })
   const [sort, setSort] = useState<KeyAttribute>({ name: "", type: "S" })
   const [stream, setStream] = useState(false)
   const create = useCreateTable(instance)
 
-  function onOpenChange(next: boolean) {
-    setOpen(next)
-    if (!next) {
+  const dialog = useFormDialog({
+    mutation: create,
+    onClose: () => {
       setName("")
       setPartition({ name: "pk", type: "S" })
       setSort({ name: "", type: "S" })
       setStream(false)
-      create.reset()
-    }
-  }
+    },
+  })
 
   const sortName = sort.name.trim()
   const sameKey = sortName !== "" && sortName === partition.name.trim()
   const ready = name.trim() !== "" && partition.name.trim() !== "" && !sameKey
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
+  async function save() {
     const table = name.trim()
-    try {
-      await create.mutateAsync({
-        name: table,
-        partition: { ...partition, name: partition.name.trim() },
-        ...(sortName !== "" && { sort: { ...sort, name: sortName } }),
-        stream,
-      })
-    } catch {
-      return // shown under the form
-    }
+    await create.mutateAsync({
+      name: table,
+      partition: { ...partition, name: partition.name.trim() },
+      ...(sortName !== "" && { sort: { ...sort, name: sortName } }),
+      stream,
+    })
     toast.success(`Created table ${table}`)
-    onOpenChange(false)
     onCreated(table)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger render={<Button />}>
         <PlusIcon data-icon="inline-start" />
         Create table
       </DialogTrigger>
       <DialogContent className="sm:max-w-lg">
-        <form onSubmit={submit} className="grid gap-4">
+        <form onSubmit={dialog.submit(save)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Create table</DialogTitle>
             <DialogDescription>

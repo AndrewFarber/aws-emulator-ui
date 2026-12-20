@@ -4,16 +4,8 @@ import { useState } from "react"
 import type { NewApiIntegration } from "@/api/apigateway/client"
 import { useCreateApiIntegration } from "@/api/apigateway/queries"
 import { useFunctions } from "@/api/lambda/queries"
+import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import {
@@ -40,112 +32,102 @@ type IntegrationType = (typeof integrationTypes)[number]["value"]
  * a URL. For a function, it can also add the permission API Gateway needs.
  */
 export function CreateIntegrationDialog({ instance, apiId }: { instance: string; apiId: string }) {
-  const [open, setOpen] = useState(false)
   const [type, setType] = useState<IntegrationType>("lambda")
   const [functionArn, setFunctionArn] = useState("")
   const [allowInvoke, setAllowInvoke] = useState(true)
   const [url, setUrl] = useState("")
   const create = useCreateApiIntegration(instance, apiId)
 
-  function onOpenChange(next: boolean) {
-    setOpen(next)
-    if (!next) {
+  const dialog = useFormDialog({
+    mutation: create,
+    onClose: () => {
       setType("lambda")
       setFunctionArn("")
       setAllowInvoke(true)
       setUrl("")
-      create.reset()
-    }
-  }
+    },
+  })
 
   const ready = type === "lambda" ? functionArn !== "" : url.trim() !== ""
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
+  async function save() {
     let integration: NewApiIntegration
     if (type === "lambda") {
       integration = { type: "lambda", functionArn, allowInvoke }
     } else {
       integration = { type: "http", url: url.trim() }
     }
-    try {
-      await create.mutateAsync(integration)
-    } catch {
-      return // shown under the form
-    }
+    await create.mutateAsync(integration)
     toast.success("Added an integration")
-    onOpenChange(false)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogTrigger render={<Button variant="outline" size="sm" />}>
-        <PlusIcon data-icon="inline-start" />
-        Add integration
-      </DialogTrigger>
-      <DialogContent>
-        <form onSubmit={submit} className="grid gap-4">
-          <DialogHeader>
-            <DialogTitle>Add integration</DialogTitle>
-            <DialogDescription>
-              What answers a route's requests, in {instance} only; nothing reaches real AWS.
-            </DialogDescription>
-          </DialogHeader>
-          <Field>
-            <FieldLabel>Send requests to</FieldLabel>
-            <Select
-              value={type}
-              onValueChange={(next) =>
-                setType(integrationTypes.find((t) => t.value === next)?.value ?? "lambda")
-              }
-            >
-              <SelectTrigger aria-label="Send requests to" className="w-48">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {integrationTypes.map((t) => (
-                  <SelectItem key={t.value} value={t.value} label={t.label}>
-                    {t.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-          {type === "lambda" ? (
-            <FunctionFields
-              instance={instance}
-              functionArn={functionArn}
-              onFunctionArn={setFunctionArn}
-              allowInvoke={allowInvoke}
-              onAllowInvoke={setAllowInvoke}
-            />
-          ) : (
-            <Field>
-              <FieldLabel htmlFor="integration-url">URL</FieldLabel>
-              <Input
-                id="integration-url"
-                type="url"
-                autoComplete="off"
-                spellCheck={false}
-                required
-                placeholder="https://example.com/items"
-                value={url}
-                onValueChange={(next) => setUrl(next)}
-              />
-              <FieldDescription>
-                An HTTP proxy: requests of every method go to this URL as they came.
-              </FieldDescription>
-            </Field>
-          )}
-          {create.isError && <FieldError>{errorMessage(create.error)}</FieldError>}
-          <DialogFooter>
-            <Button type="submit" disabled={!ready || create.isPending}>
-              {create.isPending ? "Adding…" : "Add integration"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      dialog={dialog}
+      trigger={
+        <>
+          <PlusIcon data-icon="inline-start" />
+          Add integration
+        </>
+      }
+      triggerRender={<Button variant="outline" size="sm" />}
+      title="Add integration"
+      description={
+        <>What answers a route's requests, in {instance} only; nothing reaches real AWS.</>
+      }
+      mutation={create}
+      onSubmit={save}
+      submitLabel="Add integration"
+      pendingLabel="Adding…"
+      disabled={!ready}
+    >
+      <Field>
+        <FieldLabel>Send requests to</FieldLabel>
+        <Select
+          value={type}
+          onValueChange={(next) =>
+            setType(integrationTypes.find((t) => t.value === next)?.value ?? "lambda")
+          }
+        >
+          <SelectTrigger aria-label="Send requests to" className="w-48">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {integrationTypes.map((t) => (
+              <SelectItem key={t.value} value={t.value} label={t.label}>
+                {t.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Field>
+      {type === "lambda" ? (
+        <FunctionFields
+          instance={instance}
+          functionArn={functionArn}
+          onFunctionArn={setFunctionArn}
+          allowInvoke={allowInvoke}
+          onAllowInvoke={setAllowInvoke}
+        />
+      ) : (
+        <Field>
+          <FieldLabel htmlFor="integration-url">URL</FieldLabel>
+          <Input
+            id="integration-url"
+            type="url"
+            autoComplete="off"
+            spellCheck={false}
+            required
+            placeholder="https://example.com/items"
+            value={url}
+            onValueChange={(next) => setUrl(next)}
+          />
+          <FieldDescription>
+            An HTTP proxy: requests of every method go to this URL as they came.
+          </FieldDescription>
+        </Field>
+      )}
+    </FormDialog>
   )
 }
 

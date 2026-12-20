@@ -4,6 +4,7 @@ import { useId, useState } from "react"
 import type { Queue, QueueState } from "@/api/sqs/client"
 import { fifoSuffix } from "@/api/sqs/map"
 import { useQueues, useStartRedrive } from "@/api/sqs/queries"
+import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -48,7 +49,6 @@ export function RedriveDialog({
   sources: Queue[]
 }) {
   const velocityId = useId()
-  const [open, setOpen] = useState(false)
   const [toSources, setToSources] = useState(true)
   const [destination, setDestination] = useState("")
   const [limited, setLimited] = useState(false)
@@ -66,40 +66,33 @@ export function RedriveDialog({
   const sourceNames = sources.map((s) => s.name).join(", ")
   const destinationLabel = toSources ? sourceNames : destination
 
-  function onOpenChange(next: boolean) {
-    setOpen(next)
-    if (!next) {
+  const dialog = useFormDialog({
+    mutation: start,
+    onClose: () => {
       setToSources(true)
       setDestination("")
       setLimited(false)
       setVelocity("100")
-      start.reset()
-    }
-  }
+    },
+  })
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
-    try {
-      await start.mutateAsync({
-        sourceArn: state.arn,
-        destination: toSources ? undefined : destination,
-        maxPerSecond: limited ? perSecond : undefined,
-      })
-    } catch {
-      return // shown under the form
-    }
+  async function save() {
+    await start.mutateAsync({
+      sourceArn: state.arn,
+      destination: toSources ? undefined : destination,
+      maxPerSecond: limited ? perSecond : undefined,
+    })
     toast.success(`Redriving ${queue} to ${destinationLabel}`)
-    onOpenChange(false)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger render={<Button />}>
         <UndoIcon data-icon="inline-start" />
         Redrive
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
-        <form onSubmit={submit} className="grid gap-4">
+        <form onSubmit={dialog.submit(save)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Redrive {queue}</DialogTitle>
             <DialogDescription>

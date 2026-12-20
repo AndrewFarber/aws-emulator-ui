@@ -5,6 +5,7 @@ import { useState } from "react"
 import { useClusters, useCreateCluster, useDeleteCluster } from "@/api/ecs/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
+import { useFormDialog } from "@/components/form-dialog"
 import { useHealthyInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
@@ -121,39 +122,26 @@ function CreateClusterDialog({
   instance: string
   onCreated: (name: string) => void
 }) {
-  const [open, setOpen] = useState(false)
   const [name, setName] = useState("")
   const create = useCreateCluster(instance)
 
-  function onOpenChange(next: boolean) {
-    setOpen(next)
-    if (!next) {
-      setName("")
-      create.reset()
-    }
-  }
+  const dialog = useFormDialog({ mutation: create, onClose: () => setName("") })
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
+  async function save() {
     const cluster = name.trim()
-    try {
-      await create.mutateAsync(cluster)
-    } catch {
-      return // shown under the form
-    }
+    await create.mutateAsync(cluster)
     toast.success(`Created cluster ${cluster}`)
-    onOpenChange(false)
     onCreated(cluster)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger render={<Button />}>
         <PlusIcon data-icon="inline-start" />
         Create cluster
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
-        <form onSubmit={submit} className="grid gap-4">
+        <form onSubmit={dialog.submit(save)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Create cluster</DialogTitle>
             <DialogDescription>For Fargate tasks, in {instance} only.</DialogDescription>

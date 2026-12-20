@@ -2,6 +2,7 @@ import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 
 import { useCreateTopic } from "@/api/sns/queries"
+import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -28,54 +29,46 @@ export function CreateTopicDialog({
   instance: string
   onCreated: (name: string) => void
 }) {
-  const [open, setOpen] = useState(false)
   const [name, setName] = useState("")
   const [displayName, setDisplayName] = useState("")
   const [fifo, setFifo] = useState(false)
   const [contentBasedDeduplication, setContentBasedDeduplication] = useState(true)
   const create = useCreateTopic(instance)
 
-  function onOpenChange(next: boolean) {
-    if (!next && create.isPending) return
-    setOpen(next)
-    if (!next) {
+  const dialog = useFormDialog({
+    mutation: create,
+    onClose: () => {
       setName("")
       setDisplayName("")
       setFifo(false)
       setContentBasedDeduplication(true)
-      create.reset()
-    }
-  }
+    },
+    holdWhilePending: true,
+  })
 
   // A FIFO topic's name ends in .fifo; add it rather than make people type it.
   const topic =
     fifo && !name.trim().endsWith(fifoSuffix) ? `${name.trim()}${fifoSuffix}` : name.trim()
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
-    try {
-      await create.mutateAsync({
-        name: topic,
-        displayName: displayName.trim(),
-        fifo,
-        contentBasedDeduplication,
-      })
-    } catch {
-      return // shown under the field
-    }
+  async function save() {
+    await create.mutateAsync({
+      name: topic,
+      displayName: displayName.trim(),
+      fifo,
+      contentBasedDeduplication,
+    })
     toast.success(`Created topic "${topic}"`)
-    onOpenChange(false)
     onCreated(topic)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger render={<Button />}>
         <PlusIcon data-icon="inline-start" />
         Create topic
       </DialogTrigger>
       <DialogContent>
-        <form onSubmit={submit} className="grid gap-4">
+        <form onSubmit={dialog.submit(save)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Create topic</DialogTitle>
             <DialogDescription>In {instance} only; nothing reaches real AWS.</DialogDescription>

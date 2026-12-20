@@ -2,6 +2,7 @@ import { UploadIcon } from "lucide-react"
 import { useState } from "react"
 
 import { useImportAcmCertificate } from "@/api/acm/queries"
+import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -31,51 +32,42 @@ export function ImportCertificateDialog({
   onImported: (id: string) => void
   reimportArn?: string
 }) {
-  const [open, setOpen] = useState(false)
   const [certificate, setCertificate] = useState("")
   const [privateKey, setPrivateKey] = useState("")
   const [chain, setChain] = useState("")
   const importCertificate = useImportAcmCertificate(instance)
 
-  function onOpenChange(next: boolean) {
-    setOpen(next)
-    if (!next) {
+  const dialog = useFormDialog({
+    mutation: importCertificate,
+    onClose: () => {
       setCertificate("")
       setPrivateKey("")
       setChain("")
       // Drops the mutation's copy of the private key too.
-      importCertificate.reset()
-    }
-  }
+    },
+  })
 
   const ready = certificate.trim() !== "" && privateKey.trim() !== ""
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
-    let id: string
-    try {
-      id = await importCertificate.mutateAsync({
-        certificate,
-        privateKey,
-        chain: chain.trim() || undefined,
-        arn: reimportArn,
-      })
-    } catch {
-      return // shown under the form
-    }
+  async function save() {
+    const id = await importCertificate.mutateAsync({
+      certificate,
+      privateKey,
+      chain: chain.trim() || undefined,
+      arn: reimportArn,
+    })
     toast.success(reimportArn ? "Reimported the certificate" : "Imported the certificate")
-    onOpenChange(false)
     onImported(id)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger render={<Button variant="outline" />}>
         <UploadIcon data-icon="inline-start" />
         {reimportArn ? "Reimport" : "Import certificate"}
       </DialogTrigger>
       <DialogContent>
-        <form onSubmit={submit} className="grid gap-4">
+        <form onSubmit={dialog.submit(save)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>
               {reimportArn ? "Reimport the certificate" : "Import certificate"}

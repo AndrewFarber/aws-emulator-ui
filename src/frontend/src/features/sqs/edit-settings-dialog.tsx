@@ -4,6 +4,7 @@ import { useState } from "react"
 import type { QueueSettings } from "@/api/sqs/client"
 import { useSaveSettings } from "@/api/sqs/queries"
 import { type SettingsForm, settingsForm, settingsProblems } from "@/api/sqs/settings"
+import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -34,45 +35,36 @@ export function EditSettingsDialog({
   url: string
   settings: QueueSettings
 }) {
-  const [open, setOpen] = useState(false)
   const [saved, setSaved] = useState<SettingsForm>(() => settingsForm(settings))
   const [form, setForm] = useState<SettingsForm>(saved)
   const save = useSaveSettings(instance, url, settings.fifo)
 
   // Each opening starts from the queue's settings as they are now.
-  function onOpenChange(next: boolean) {
-    setOpen(next)
-    if (next) {
+  const dialog = useFormDialog({
+    mutation: save,
+    onOpen: () => {
       const current = settingsForm(settings)
       setSaved(current)
       setForm(current)
-    } else {
-      save.reset()
-    }
-  }
+    },
+  })
 
   const problems = settingsProblems(form, saved)
   const changed = JSON.stringify(form) !== JSON.stringify(saved)
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
-    try {
-      await save.mutateAsync({ saved, next: form })
-    } catch {
-      return // shown under the form
-    }
+  async function saveForm() {
+    await save.mutateAsync({ saved, next: form })
     toast.success(`Saved the settings of ${queue}`)
-    onOpenChange(false)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger render={<Button variant="outline" />}>
         <SettingsIcon data-icon="inline-start" />
         Edit settings
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-        <form onSubmit={submit} className="grid gap-4">
+        <form onSubmit={dialog.submit(saveForm)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Edit the settings of {queue}</DialogTitle>
             <DialogDescription>
