@@ -1,4 +1,4 @@
-# The .deb, for people without Nix (`sudo apt install ./aws-emulator-ui_<version>_amd64.deb`).
+# The .debs, for people without Nix; publish-app.yml publishes them as GitHub releases.
 # Nix users install aws-emulator-ui instead.
 #
 # It's aws-emulator-ui's build (the same npm dependencies, engine bundle and UI)

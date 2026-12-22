@@ -1,0 +1,201 @@
+name: publish-app
+
+# Weekly, publishes a new version of the app: its .debs (amd64, arm64) as the
+# GitHub release app-<version>-emulator-<release>, the version from
+# src/desktop/package.json and the AWS Emulator release whose catalog it ships
+# (src/engine/catalogs/). It runs Tuesday morning, after Monday's
+# update-lock.yml and Tuesday's nightly build.yml run, and only when that
+# nightly run (or one started by hand) passed at main's head.
+# scripts/app-release-plan.sh decides:
+#
+#   - main's version has no release yet (the first run, or a version bumped by
+#     hand): publish main as it is;
+#   - main moved since its version's release: bump the patch number
+#     (scripts/bump-app-version.sh), build, smoke-test, push the bump to main,
+#     then publish it;
+#   - otherwise nothing.
+#
+# Each is marked Latest, and its files are named without the version
+# (aws-emulator-ui_amd64.deb), so
+# releases/latest/download/aws-emulator-ui_<arch>.deb always serves the newest.
+# publish-catalog.yml creates catalog releases with --latest=false, so they
+# never take that marker. Attestations and anonymous downloads need a public
+# repository: while it is private, the plan job finds nothing to do.
+
+on:
+  schedule:
+    - cron: "0 5 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One at a time, and never beside update-lock.yml: both push to main.
+concurrency: update
+
+jobs:
+  plan:
+    # Only main's runs publish.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # build.yml's runs at the head
+    outputs:
+      action: ${{ steps.plan.outputs.action }}
+      version: ${{ steps.plan.outputs.version }}
+      release: ${{ steps.plan.outputs.release }}
+      tag: ${{ steps.plan.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Decide what to publish
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = "true" ]; then
+            echo "the repository is private: nothing is published"
+            echo "action=none" >>"$GITHUB_OUTPUT"
+            exit 0
+          fi
+          plan="$(scripts/app-release-plan.sh "$GITHUB_SHA")"
+          echo "$plan"
+          echo "$plan" >>"$GITHUB_OUTPUT"
+
+  publish:
+    needs: plan
+    if: needs.plan.outputs.action == 'publish' || needs.plan.outputs.action == 'bump'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write # the bump's push, and the GitHub release
+      id-token: write # Sigstore's certificate for this run
+      attestations: write # the attestations, also kept by GitHub
+    steps:
+      # Keeps the token: this job pushes the bump. The only artifact it
+      # uploads is the smoke screenshots folder, which holds no Git config.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main # zizmor: ignore[artipacked]
+
+      # The plan was made for $GITHUB_SHA. If main has moved since, that head
+      # was never checked, so stop; next week's run plans again.
+      - name: Check main hasn't moved
+        run: |
+          if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
+            echo "main moved since $GITHUB_SHA was planned" >&2
+            exit 1
+          fi
+
+      - name: Bump the version
+        if: needs.plan.outputs.action == 'bump'
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          scripts/bump-app-version.sh "$VERSION"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/desktop/package.json src/desktop/package-lock.json
+          git commit -m "desktop: version $VERSION"
+
+      - name: Check the tag
+        env:
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: |
+          tag="$(scripts/app-release.sh | sed -n 's/^tag=//p')"
+          if [ "$tag" != "$TAG" ]; then
+            echo "the checkout is $tag, but the plan is $TAG" >&2
+            exit 1
+          fi
+
+      - uses: ./.github/actions/nix-setup
+
+      - name: Build the .debs
+        run: nix build --quiet .#aws-emulator-ui-deb -o .aws-emulator-ui/deb
+
+      # Forge names each .deb with the version; a file missing here means it
+      # isn't the version the tag names.
+      - name: Name the .debs without the version
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          publish="$RUNNER_TEMP/publish"
+          mkdir -p "$publish"
+          for arch in amd64 arm64; do
+            cp ".aws-emulator-ui/deb/aws-emulator-ui_${VERSION}_${arch}.deb" \
+              "$publish/aws-emulator-ui_${arch}.deb"
+          done
+          (cd "$publish" && sha256sum aws-emulator-ui_*.deb >SHA256SUMS)
+          cat "$publish/SHA256SUMS"
+
+      # The amd64 one, installed the way someone without Nix installs it, then
+      # driven end to end; nothing is pushed or published unless it passes.
+      # (CI runs x86_64 only, so the arm64 one is built, not run.)
+      - name: Install the .deb
+        run: |
+          sudo apt-get update --quiet
+          sudo apt-get install --yes --quiet "$RUNNER_TEMP/publish/aws-emulator-ui_amd64.deb"
+
+      - name: Desktop smoke test (.deb)
+        run: nix develop -c just smoke-desktop-deb
+
+      - name: Upload smoke screenshots
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: smoke-deb
+          path: .aws-emulator-ui/smoke/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      # A push refused because main moved leaves nothing published. If a later
+      # step fails, main holds a version with no release, which the next run
+      # publishes as it is.
+      - name: Push the bump
+        if: needs.plan.outputs.action == 'bump'
+        run: git push origin HEAD:main
+
+      - name: Attest the .debs
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/publish/*.deb
+
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          RELEASE: ${{ needs.plan.outputs.release }}
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: |
+          publish="$RUNNER_TEMP/publish"
+          commit="$(git rev-parse HEAD)"
+          # A draft left by an earlier run whose uploads failed partway goes first.
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq ".[] | select(.draft and .tag_name == \"$TAG\") | .id" |
+            while read -r id; do
+              gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
+            done
+          cat >"$publish/notes.md" <<EOF
+          AWS Emulator UI $VERSION, shipping the catalog of AWS Emulator $RELEASE, as .debs for Debian and Ubuntu (amd64, arm64). It starts the \`aws-emulator\` on your PATH, any release.
+
+          \`\`\`sh
+          curl -LO https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/aws-emulator-ui_amd64.deb
+          gh attestation verify aws-emulator-ui_amd64.deb -R $GITHUB_REPOSITORY  # optional
+          sudo apt install ./aws-emulator-ui_amd64.deb
+          \`\`\`
+
+          SHA256SUMS lists each file's SHA-256. Built from $commit.
+          EOF
+          gh release create "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$commit" \
+            --title "AWS Emulator UI $VERSION for AWS Emulator $RELEASE" \
+            --notes-file "$publish/notes.md" \
+            --latest \
+            "$publish/aws-emulator-ui_amd64.deb" \
+            "$publish/aws-emulator-ui_arm64.deb" \
+            "$publish/SHA256SUMS"

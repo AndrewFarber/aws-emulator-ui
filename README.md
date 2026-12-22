@@ -70,14 +70,23 @@ nix run github:AndrewFarber/aws-emulator-ui              # try it
 nix profile install github:AndrewFarber/aws-emulator-ui  # install it
 ```
 
-On Debian or Ubuntu without Nix, install a `.deb` (amd64 or arm64). There are no prebuilt ones
-yet: build them on a machine with Nix, from a clone of this repository, with `just build-deb`
-(into `.aws-emulator-ui/deb/`), then copy the one you need over:
+On Debian or Ubuntu without Nix, install the latest `.deb` (use `arm64` in place of `amd64` on
+ARM):
 
 ```sh
-sudo apt install ./aws-emulator-ui_<version>_amd64.deb    # then AWS Emulator UI in the app menu,
-aws-emulator-ui                                           # or from a terminal
+curl -LO https://github.com/AndrewFarber/aws-emulator-ui/releases/latest/download/aws-emulator-ui_amd64.deb
+sudo apt install ./aws-emulator-ui_amd64.deb   # then AWS Emulator UI in the app menu,
+aws-emulator-ui                                # or from a terminal
 ```
+
+`gh attestation verify aws-emulator-ui_amd64.deb -R AndrewFarber/aws-emulator-ui` checks that it
+was built by this repository's release workflow. A new version comes out weekly when anything
+changed and CI passed: each [GitHub release](https://github.com/AndrewFarber/aws-emulator-ui/releases)
+named `app-<version>-emulator-<release>` holds one version of the app and the AWS Emulator
+release whose catalog it ships. To build the `.deb`s yourself instead, run `just build-deb` on a
+machine with Nix, from a clone of this repository (into `.aws-emulator-ui/deb/`), copy the one
+you need over and, in the folder holding it, run
+`sudo apt install ./aws-emulator-ui_*_"$(dpkg --print-architecture)".deb`.
 
 It installs to `/usr/lib/aws-emulator-ui`, with Electron's official build, and on Ubuntu 23.10 and
 later an AppArmor profile (`/etc/apparmor.d/aws-emulator-ui`) that lets Chromium's sandbox run.

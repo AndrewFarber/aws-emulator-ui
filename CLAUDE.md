@@ -173,7 +173,20 @@ ontology first.
   `scripts/publish-catalog.sh` builds that commit's `aws-emulator`, extracts with
   `scripts/catalog.sh <out>` and writes `manifest.json` (with its format), then the job attests
   the manifest (`actions/attest-build-provenance`), deletes any draft of the tag, and creates the
-  GitHub release. A service `categories.ts` doesn't name is listed under Other (ontology rule 11). The app checks the workflow's path and branch: don't rename it; `.github/dependabot.yml` bumps the npm packages, the example's `uv.lock` and
+  GitHub release. A service `categories.ts` doesn't name is listed under Other (ontology rule 11). The app checks the workflow's path and branch: don't rename it. `publish-app.yml` (weekly,
+  Tuesday after update-lock and the nightly run, main only, nothing while the repo is private)
+  publishes a new version of the app: its `.deb`s as the GitHub release
+  `app-<version>-emulator-<release>` (`scripts/app-release.sh`: `src/desktop/package.json`'s
+  version and the shipped catalog's release). Only when a nightly or by-hand `build.yml` run
+  passed at main's head; then `scripts/app-release-plan.sh` publishes main as it is if its
+  version has no release (a draft doesn't count), or, if main moved since that release, bumps
+  the patch number (`scripts/bump-app-version.sh`: `package.json` and `package-lock.json`). It
+  builds, installs the amd64 one and runs the smoke test, then pushes the bump, attests both and
+  creates the release marked Latest with the files named without the version
+  (`aws-emulator-ui_amd64.deb`), so `releases/latest/download/` serves the newest; catalog
+  releases stay `--latest=false`. `just test-ci` tests the scripts (`app-release*.test.sh`, a
+  stand-in `gh`). It shares update-lock's concurrency group: both push to main;
+  `.github/dependabot.yml` bumps the npm packages, the example's `uv.lock` and
   the actions weekly, after a 14-day cooldown (never Electron; UI SDK together with `shadcn`)
 - `.config/`: ruff, typos, Biome and zizmor configs (not at repo root; `just` passes them).
   pyright's settings are in `examples/python-cdk/pyproject.toml`

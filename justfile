@@ -206,7 +206,7 @@ smoke-desktop-package port="9481": desktop-deps
 build-deb:
     nix build .#aws-emulator-ui-deb -o .aws-emulator-ui/deb
 
-# The same smoke test against the installed .deb (`sudo apt install ./<the .deb>`
+# The same smoke test against the installed .deb (`sudo apt install ./aws-emulator-ui_*_amd64.deb`
 # first), as CI runs it. Not on NixOS: the .deb's Electron needs the system's libraries
 [group('desktop')]
 smoke-desktop-deb port="9481": desktop-deps
@@ -304,10 +304,13 @@ lint-workflows:
     actionlint
     zizmor --offline --config {{ config / "zizmor.yml" }} .github/workflows .github/actions .github/dependabot.yml
 
-# Which of build.yml's jobs each kind of change runs (scripts/ci-jobs.sh)
+# Which of build.yml's jobs each kind of change runs (scripts/ci-jobs.sh), and what
+# publish-app.yml's weekly run publishes (scripts/app-release.sh, app-release-plan.sh)
 [group('misc')]
 test-ci:
     scripts/ci-jobs.test.sh
+    scripts/app-release.test.sh
+    scripts/app-release-plan.test.sh
 
 # --- TOML and justfile ----------------------------------------------------
 
