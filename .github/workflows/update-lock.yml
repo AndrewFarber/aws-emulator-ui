@@ -82,11 +82,20 @@ jobs:
             echo "main already has this flake.lock; nothing to commit"
             exit 0
           fi
+          # The message names only the inputs whose lock moved (most weeks,
+          # nixpkgs alone), or an input the old lock didn't have.
+          inputs="$(jq -rn --argjson old "$(git show HEAD:flake.lock)" --argjson new "$LOCK" '
+            [$new.nodes.root.inputs | keys[] as $input
+              | select($new.nodes[$new.nodes.root.inputs[$input]].locked
+                  != $old.nodes[$old.nodes.root.inputs[$input] // ""].locked)
+              | $input]
+            | if length > 1 then (.[:-1] | join(", ")) + " and " + .[-1] else .[0] // "inputs" end
+          ')"
           # The same extraction the build checked: it is deterministic, from
           # the release's tag.
           nix develop -c scripts/catalog-if-missing.sh
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add flake.lock src/engine/catalogs
-          git commit -m "flake.lock: update nixpkgs and aws-emulator"
+          git commit -m "flake.lock: update $inputs"
           git push
