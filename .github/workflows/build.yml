@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Every job, once a night, when main moved since the last nightly run passed.
+  schedule:
+    - cron: "0 3 * * *"
   workflow_dispatch:
   # Called by update-lock.yml so a candidate flake.lock is checked, built and
   # run end to end before it is committed (pushes made with GITHUB_TOKEN don't
@@ -18,55 +21,110 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request cancels its older run. Pushes to main each
+# finish, since each tests only what its own commits changed. (Called from
+# update-lock.yml, github.workflow is update-lock, so that run has a group of
+# its own.)
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# x86_64-linux only, to keep CI minutes down: aarch64-linux is not built in CI.
 jobs:
-  # One x86_64-linux runner to keep CI minutes down: `just check`, build every
-  # package, then deploy the example CDK app into a fresh native emulator,
-  # verify and destroy it. aarch64-linux and aarch64-darwin are not built in CI.
-  ci:
+  # Which jobs below run (scripts/ci-jobs.sh): check on every change, the
+  # others only when a file they test changed, and every job nightly, by hand
+  # and for update-lock.yml.
+  changes:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # the nightly run looks up the last nightly run that passed
+    outputs:
+      check: ${{ steps.jobs.outputs.check }}
+      package: ${{ steps.jobs.outputs.package }}
+      e2e: ${{ steps.jobs.outputs.e2e }}
+      deb: ${{ steps.jobs.outputs.deb }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
-      - name: Apply candidate flake.lock
-        if: inputs.lock != ''
+          fetch-depth: 0 # the base commit to compare with
+      - name: Decide which jobs run
+        id: jobs
         env:
-          LOCK: ${{ inputs.lock }}
-        run: jq . <<<"$LOCK" >flake.lock
-      # The lock may move the aws-emulator input to a new release, which needs
-      # its own catalog, extracted from its tagged source; a test fails if the
-      # dev shell's release has none.
-      - name: Extract the candidate's catalog
-        if: inputs.lock != ''
-        run: nix develop -c scripts/catalog-if-missing.sh
+          EVENT: ${{ github.event_name }}
+          LOCK_GIVEN: ${{ inputs.lock != '' }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/ci-jobs.sh
+
+  # Formatting, lints, type-checks, unit tests, flake evaluation and the npm
+  # dependency hashes.
+  check:
+    needs: changes
+    if: needs.changes.outputs.check == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/nix-setup
+        with:
+          lock: ${{ inputs.lock }}
       - name: Check
         run: nix develop -c just check
-      # Every package the flake exposes ("default" is aws-emulator-ui).
+
+  # Every package but the .deb (the deb job's), then the packaged desktop app
+  # driven end to end under a virtual display: instances, every custom
+  # console, the catalog, the generic consoles, Deploy, quitting, and killing
+  # Electron outright.
+  package:
+    needs: changes
+    if: needs.changes.outputs.package == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/nix-setup
+        with:
+          lock: ${{ inputs.lock }}
+      # "default" is aws-emulator-ui.
       - name: Build packages
         run: |
           nix eval --json .#packages.x86_64-linux --apply builtins.attrNames |
-            jq -r '.[] | select(. != "default") | ".#packages.x86_64-linux.\(.)"' |
-            xargs nix build -L
-      - name: End to end
-        run: nix develop -c just e2e strip
-      # The packaged desktop app, driven end to end under a virtual display:
-      # instances, every custom console, the catalog, the generic consoles,
-      # Deploy, quitting, and killing Electron outright.
+            jq -r '.[] | select(. != "default" and . != "aws-emulator-ui-deb") | ".#packages.x86_64-linux.\(.)"' |
+            xargs nix build --quiet
       - name: Desktop smoke test
         run: nix develop -c just smoke-desktop-package
-      # The .deb, installed the way someone without Nix installs it (its Depends
-      # from Ubuntu's archive, its postinst run), then the same smoke test
-      # against it: Electron's official binary on Ubuntu's libraries, under
-      # Ubuntu's AppArmor rules for user namespaces.
-      - name: Install the .deb
-        run: |
-          nix build .#aws-emulator-ui-deb -o .aws-emulator-ui/deb
-          sudo apt-get update
-          sudo apt-get install --yes ./.aws-emulator-ui/deb/aws-emulator-ui_*_amd64.deb
-      - name: Desktop smoke test (.deb)
-        run: nix develop -c just smoke-desktop-deb
+      - name: Upload smoke screenshots
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: smoke-package
+          path: .aws-emulator-ui/smoke/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # Deploy the example CDK app into a fresh native emulator, verify and
+  # destroy it.
+  e2e:
+    needs: changes
+    if: needs.changes.outputs.e2e == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/nix-setup
+        with:
+          lock: ${{ inputs.lock }}
+      - name: End to end
+        run: nix develop -c just e2e strip
       - name: Show e2e logs
         if: failure()
         run: |
@@ -76,15 +134,44 @@ jobs:
             cat "$f"
             echo "::endgroup::"
           done
-      # The smoke test's screenshots and the e2e run's folder (its logs), to
-      # download from the failed run's summary page.
-      - name: Upload smoke screenshots and e2e logs
+      - name: Upload e2e logs
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: failure-diagnostics
-          path: |
-            .aws-emulator-ui/smoke/
-            .aws-emulator-ui/test-strip/*.log
+          name: e2e-logs
+          path: .aws-emulator-ui/test-strip/*.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # The .debs (the slowest build), the amd64 one installed the way someone
+  # without Nix installs it (its Depends from Ubuntu's archive, its postinst
+  # run), then the same smoke test against it: Electron's official binary on
+  # Ubuntu's libraries, under Ubuntu's AppArmor rules for user namespaces.
+  deb:
+    needs: changes
+    if: needs.changes.outputs.deb == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/nix-setup
+        with:
+          lock: ${{ inputs.lock }}
+      - name: Build the .debs
+        run: nix build --quiet .#aws-emulator-ui-deb -o .aws-emulator-ui/deb
+      - name: Install the .deb
+        run: |
+          sudo apt-get update --quiet
+          sudo apt-get install --yes --quiet ./.aws-emulator-ui/deb/aws-emulator-ui_*_amd64.deb
+      - name: Desktop smoke test (.deb)
+        run: nix develop -c just smoke-desktop-deb
+      - name: Upload smoke screenshots
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: smoke-deb
+          path: .aws-emulator-ui/smoke/
           if-no-files-found: ignore
           retention-days: 14

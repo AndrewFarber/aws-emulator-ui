@@ -39,7 +39,7 @@ lint: lint-engine lint-web lint-desktop lint-nix lint-python lint-shell lint-wor
 
 # Run unit tests
 [group('all')]
-test: test-engine test-web test-desktop
+test: test-engine test-web test-desktop test-ci
 
 # Fast checks for every change: formatting, lints, unit tests
 [group('all')]
@@ -82,7 +82,7 @@ catalog:
 # Engine tests (node:test, plain Node); pass extra flags, e.g. `just test-engine --test-name-pattern strip`
 [group('engine')]
 test-engine *args: engine-deps
-    cd {{ engine_pkg }} && node --test --test-concurrency=1 "$@" "test/**/*.test.ts"
+    cd {{ engine_pkg }} && node --test --test-reporter=spec --test-concurrency=1 "$@" "test/**/*.test.ts"
 
 # --- Web UI (src/frontend) ------------------------------------------------
 
@@ -112,7 +112,7 @@ lint-web: web-deps
 # The UI's unit tests (node:test, plain Node): its plain functions, no React
 [group('web')]
 test-web *args: web-deps
-    cd {{ frontend }} && node --test "$@" "test/**/*.test.ts"
+    cd {{ frontend }} && node --test --test-reporter=spec "$@" "test/**/*.test.ts"
 
 # Add shadcn components (pinned CLI, this project's components.json), e.g. `just ui-add tabs`
 [group('web')]
@@ -146,7 +146,7 @@ lint-desktop: desktop-deps
 # The main process's security checks (src/guards.ts), under plain Node: no Electron
 [group('desktop')]
 test-desktop *args: desktop-deps
-    cd {{ desktop }} && node --test "$@" "test/**/*.test.ts"
+    cd {{ desktop }} && node --test --test-reporter=spec "$@" "test/**/*.test.ts"
 
 # Build the desktop app: the UI (into src/desktop/renderer), then the main
 # process with the engine, the preload, the watchdog, the deploy worker, the
@@ -247,7 +247,7 @@ nix-check:
 [doc("Fetch every npm dependency as Nix does, checked against its lockfile")]
 [group('nix')]
 npm-deps-check:
-    nix build --no-link .#aws-emulator-ui.npmDeps .#aws-emulator-ui.web.npmDeps .#aws-emulator-ui.engineDeps.npmDeps
+    nix build --no-link --quiet .#aws-emulator-ui.npmDeps .#aws-emulator-ui.web.npmDeps .#aws-emulator-ui.engineDeps.npmDeps
 
 # Build the packages (aws-emulator-ui, aws-emulator-ui-deb, aws-cdk)
 [group('nix')]
@@ -302,7 +302,12 @@ lint-shell:
 [group('misc')]
 lint-workflows:
     actionlint
-    zizmor --offline --config {{ config / "zizmor.yml" }} .github/workflows .github/dependabot.yml
+    zizmor --offline --config {{ config / "zizmor.yml" }} .github/workflows .github/actions .github/dependabot.yml
+
+# Which of build.yml's jobs each kind of change runs (scripts/ci-jobs.sh)
+[group('misc')]
+test-ci:
+    scripts/ci-jobs.test.sh
 
 # --- TOML and justfile ----------------------------------------------------
 

@@ -156,9 +156,15 @@ ontology first.
 - `examples/python-cdk/`: sample stack covering every common custom-resource kind; the e2e target
 - `test/e2e/`: `run.sh` synthesizes the sample (its guards: Docker unreachable, the port free),
   then `e2e.ts` checks, strips, deploys, verifies and deletes it through the engine
-- `.github/workflows/`: CI (`build.yml`: one x86_64-linux job running `just check`, `nix build`,
-  e2e, and the desktop smoke test, against the Nix package and then the `.deb` installed with
-  `apt`; on failure it uploads the smoke screenshots and e2e logs)
+- `.github/workflows/`: CI (`build.yml`, x86_64-linux, in parallel jobs: `check` (`just
+  check`), `package` (`nix build`, then the desktop smoke test against the Nix package), `e2e`,
+  and `deb` (the `.deb`s, the amd64 one installed with `apt`, then the smoke test against it);
+  on failure each uploads its smoke screenshots or e2e logs. A pull request or push runs `check`,
+  and the others only when a file they test changed: `scripts/ci-jobs.sh` decides, from the
+  changed paths, and `scripts/ci-jobs.test.sh` (`just test-ci`) tests it. The flake, `nix/`,
+  the justfile or CI itself run every job, as do a manual run, update-lock's call, and the
+  nightly run, when main moved since the last nightly run passed. Each job sets up through
+  `.github/actions/nix-setup`)
   and update bots (`update-lock.yml` moves `flake.lock`, then runs `scripts/catalog-if-missing.sh`,
   which extracts a catalog only for a release that has none). `publish-catalog.yml` (daily, main
   only, nothing while the repo is private) publishes a catalog for every release aws-emulator-nix

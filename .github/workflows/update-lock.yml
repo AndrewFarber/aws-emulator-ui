@@ -46,6 +46,10 @@ jobs:
     needs: check
     if: needs.check.outputs.changed == 'true'
     uses: ./.github/workflows/build.yml
+    # What build.yml's jobs ask for: a called workflow gets no more than this.
+    permissions:
+      contents: read
+      actions: read
     with:
       lock: ${{ needs.check.outputs.lock }}
 
