@@ -60,8 +60,21 @@ async function launchApp() {
   })
   const firstWindow = await launched.firstWindow()
   firstWindow.setDefaultTimeout(timeout)
+  await firstWindow.waitForLoadState("domcontentloaded")
+  await firstWindow.addStyleTag({ content: instantMotion })
   return { app: launched, window: firstWindow }
 }
+
+// Transitions and animations finish almost at once, so the steps don't wait on
+// them: closing a toast alone took 0.85 s of its slide out, 64 times a run. Not
+// `none`: a toast then never shows, as it waits for transition events that
+// never fire. The app's CSP allows inline styles.
+const instantMotion = `*, *::before, *::after {
+  transition-duration: 0.01ms !important;
+  transition-delay: 0s !important;
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+}`
 
 /**
  * How the instance dropdown names an instance that answers: its ID (its port)
@@ -96,10 +109,12 @@ console.log("the window has no menu bar")
 assert.equal(await app.evaluate(({ Menu }) => Menu.getApplicationMenu()), null)
 console.log("the app ships its window icon, and the top bar shows the icon beside the name")
 assert.ok(existsSync(join(appDir, "dist", "window-icon.png")))
-const headerIcon = window.locator("header img")
+// One icon per theme, and only the current theme's shows.
+const headerIcon = window.locator("header img").filter({ visible: true })
 await headerIcon.waitFor()
 // Loaded, under the CSP: a broken image has no natural width.
 assert.equal(await headerIcon.evaluate((img) => img.naturalWidth), 64)
+const headerIconSource = await headerIcon.getAttribute("src")
 // With no instance, there is nothing to look at: no panel and no page.
 assert.equal(await window.getByRole("navigation", { name: "Main" }).count(), 0)
 assert.equal(await window.getByRole("heading", { name: "S3 buckets" }).count(), 0)
@@ -141,6 +156,9 @@ const isDark = () => window.evaluate(() => document.documentElement.classList.co
 const toggleName = /^Switch to (light|dark) theme$/
 await window.getByRole("button", { name: toggleName }).click()
 assert.equal(await isDark(), !scheme.dark)
+console.log("the top bar's icon follows the theme")
+assert.notEqual(await headerIcon.getAttribute("src"), headerIconSource)
+assert.equal(await headerIcon.evaluate((img) => img.naturalWidth), 64)
 await shot("2-theme-toggled")
 await window.getByRole("button", { name: toggleName }).click()
 assert.equal(await isDark(), scheme.dark)

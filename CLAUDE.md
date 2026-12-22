@@ -131,7 +131,10 @@ ontology first.
   `assets/desktop-icons/desktop-icon-<size>.png` (the app menu's, both packages, installed as
   `hicolor/<size>x<size>/apps/slipwork-desktop.png`), `assets/window-icon.png` (256; `build.mjs`
   copies it into `dist/` for the window) and `src/frontend/src/assets/header-icon.png` (64; the
-  top bar's). To remake them, with ImageMagick from the flake's nixpkgs (no dependency of the
+  top bar's in the light theme). `header-icon-dark.png` is the dark theme's: transparent outside
+  the outlines, its lightness inverted and lifted (`-fuzz 12% -fill none -draw 'color 0,0
+  floodfill' -colorspace HSL -channel B -negate -gamma 2.3 +channel -colorspace sRGB`, then
+  resized). To remake them, with ImageMagick from the flake's nixpkgs (no dependency of the
   build): `nix shell --inputs-from . nixpkgs#imagemagick -c magick assets/app-icon.png -filter
   Lanczos -resize <size>x<size> -strip -define png:exclude-chunks=date,time <the icon>`
 - `nix/`: `slipwork-desktop` (Linux; nixpkgs' Electron around the UI and engine; it starts the
