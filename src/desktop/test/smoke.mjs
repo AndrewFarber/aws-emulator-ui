@@ -99,6 +99,20 @@ async function shot(name) {
   if (screenshots) await window.screenshot({ path: join(screenshots, `${name}.png`) })
 }
 
+// A failed step throws out of the top level. Before exiting, save what the
+// window showed then as failure.png: the steps' own screenshots stop at the
+// last step that passed. Once, so a failing screenshot can't call it again.
+process.once("uncaughtException", async (error) => {
+  try {
+    await shot("failure")
+  } catch (screenshotError) {
+    // After the app quits, there is no window to take.
+    console.error(`no failure screenshot: ${screenshotError.message}`)
+  }
+  console.error(error)
+  process.exit(1)
+})
+
 // The save dialog is native, so nothing can click it: answer it here.
 await app.evaluate(({ dialog }, filePath) => {
   dialog.showSaveDialog = async () => ({ canceled: false, filePath })
