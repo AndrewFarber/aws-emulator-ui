@@ -71,17 +71,42 @@ fmt-check-engine:
 lint-engine: engine-deps
     cd {{ engine_pkg }} && biome lint {{ biome_config }} . {{ engine_extra }} && npx tsc --noEmit -p .
 
-# Extract the catalog of the dev shell's AWS Emulator release (the aws-emulator
-# flake input's) from its own source, replacing the shipped one (needs network;
-# see scripts/catalog.sh). Run after `nix flake update aws-emulator`.
-[doc("Extract the dev shell's AWS Emulator release's catalog (needs network)")]
+# Link the shipped catalog's files at src/engine/catalogs: the ones
+# src/engine/shipped-catalog.json names, fetched from its GitHub release by
+# their hashes (nix/catalog.nix). Nothing to do when the link is there already:
+# a published catalog never changes.
+[doc("Link the shipped catalog's files at src/engine/catalogs (needs network once)")]
+[group('engine')]
+fetch-catalog:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    release="$(jq -r .release {{ engine_pkg }}/shipped-catalog.json)"
+    if [ -L {{ engine_pkg }}/catalogs ] && [ -f "{{ engine_pkg }}/catalogs/$release/catalog.json" ]; then
+      exit 0
+    fi
+    nix build --no-warn-dirty .#catalog --out-link {{ engine_pkg }}/catalogs
+
+# Point the app at the published catalog of the dev shell's AWS Emulator release
+# (the aws-emulator flake input's), after checking its attestation: rewrites
+# src/engine/shipped-catalog.json (see scripts/ship-catalog.sh; needs gh).
+# publish-app.yml runs it before every release of the app.
+[doc("Ship the published catalog of the dev shell's AWS Emulator release (needs gh)")]
+[group('engine')]
+ship-catalog:
+    scripts/ship-catalog.sh
+    just fetch-catalog
+
+# Extract the dev shell's AWS Emulator release's catalog from its own source
+# into .aws-emulator-ui/extracted, to try an extractor change (needs network;
+# see scripts/catalog.sh). Only publish-catalog.yml publishes catalogs.
+[doc("Extract the dev shell's AWS Emulator release's catalog, to try the extractor")]
 [group('engine')]
 catalog:
     scripts/catalog.sh
 
 # Engine tests (node:test, plain Node); pass extra flags, e.g. `just test-engine --test-name-pattern strip`
 [group('engine')]
-test-engine *args: engine-deps
+test-engine *args: engine-deps fetch-catalog
     cd {{ engine_pkg }} && node --test --test-reporter=spec --test-concurrency=1 "$@" "test/**/*.test.ts"
 
 # --- Web UI (src/frontend) ------------------------------------------------
@@ -153,7 +178,7 @@ test-desktop *args: desktop-deps
 # catalogs and the CDK toolkit (into src/desktop/dist)
 [doc("Build the desktop app: the UI, then the main process with the engine")]
 [group('desktop')]
-build-desktop: web-deps desktop-deps engine-deps
+build-desktop: web-deps desktop-deps engine-deps fetch-catalog
     cd {{ frontend }} && npm run build
     cd {{ desktop }} && npm run build
 
@@ -168,7 +193,7 @@ desktop: build-desktop
 # after changing src/desktop or the engine
 [doc("Run the desktop app on Vite's dev server, with hot reload for the UI")]
 [group('desktop')]
-dev-desktop: web-deps desktop-deps engine-deps
+dev-desktop: web-deps desktop-deps engine-deps fetch-catalog
     #!/usr/bin/env bash
     set -euo pipefail
     (cd {{ desktop }} && npm run build)

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests scripts/app-release.sh: the tag of the app's GitHub release, from the
-# app's version and the one shipped catalog, and its refusals. Runs it on
+# app's version and the shipped catalog's release, and its refusals. Runs it on
 # throwaway checkouts holding only those files. `just test-ci` runs it.
 set -euo pipefail
 
@@ -10,17 +10,18 @@ trap 'rm -rf "$work"' EXIT
 
 failures=0
 
-# Makes a checkout at $work/<name> with the given version and catalog folders.
+# Makes a checkout at $work/<name> with the given version and, when a release
+# is given, a shipped-catalog.json naming it.
 checkout() {
   local root="$work/$1"
   local version="$2"
-  shift 2
-  mkdir -p "$root/src/desktop" "$root/src/engine/catalogs"
+  mkdir -p "$root/src/desktop" "$root/src/engine"
   jq -n --arg version "$version" '{name: "aws-emulator-ui", version: $version}' \
     >"$root/src/desktop/package.json"
-  for release in "$@"; do
-    mkdir -p "$root/src/engine/catalogs/$release"
-  done
+  if [ $# -eq 3 ]; then
+    jq -n --arg release "$3" '{release: $release, files: {}}' \
+      >"$root/src/engine/shipped-catalog.json"
+  fi
 }
 
 # Runs the script on a checkout and compares its output with the expected one.
@@ -59,11 +60,11 @@ tag=app-0.0.1-emulator-1.0.1325"
 checkout "no catalog" 0.0.1
 expect_refusal "no catalog"
 
-checkout "two catalogs" 0.0.1 1.0.1325 1.0.1358
-expect_refusal "two catalogs"
+checkout "a manifest naming no release" 0.0.1 ""
+expect_refusal "a manifest naming no release"
 
-checkout "a folder that isn't a release" 0.0.1 latest
-expect_refusal "a folder that isn't a release"
+checkout "a release that isn't one" 0.0.1 latest
+expect_refusal "a release that isn't one"
 
 checkout "a version that isn't one" 0.0.1-beta 1.0.1325
 expect_refusal "a version that isn't one"

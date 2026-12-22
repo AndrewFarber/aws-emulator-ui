@@ -11,7 +11,7 @@ Route 53, IAM, STS, Cognito User Pools, SES (v2), ECR, ECS, EKS, CloudTrail, Lam
 Step Functions, EventBridge Scheduler, Kinesis Data Streams, Elastic Load Balancing v2 (ELB in the
 app), EC2 (VPC networking in the app) and CloudFormation.
 
-Adding a service: `just catalog` catalogs every service folder the release ships, and the
+Adding a service: the extractor catalogs every service folder the release ships, and the
 engine calls each from its model; a test fails if a model offers no protocol the engine speaks.
 The one line a new service needs is its category (where AWS's console lists it) in
 `src/engine/src/catalog/categories.ts`, sorted by service ID; a test fails without it. Adding a custom console for one: its `@aws-sdk/client-*` package as
@@ -74,24 +74,28 @@ ontology first.
   - `src/catalog/`: catalogs and coverage (`store.ts`: shipped catalogs, then downloaded ones), and
     a service's Smithy JSON read into its operations and shapes (`smithy.ts`). Downloaded catalogs
     (ontology rule 13): `download.ts` fetches a release's from this repo's GitHub release
-    `catalog-<release>-format-<n>` (`catalogTag`; `catalogFormat` in `catalog.ts`, bumped when the
-    extractor's output changes) into the app's data folder (`appData`, Electron's `userData`:
-    `catalogs/format-<n>/<release>`, written in `catalog-downloads/` and moved into place last),
-    keeping it only when the manifest's format is the app's, and
-    when `attestation.ts` verifies the manifest's attestation with Sigstore (`@sigstore/verify`,
+    `catalog-<release>` (`catalogTag` in `catalog.ts`; published once and never changed, so a
+    catalog's fields may only grow, optional) into the app's data folder (`appData`, Electron's
+    `userData`: `catalogs/<release>`, written in `catalog-downloads/` and moved into place last),
+    keeping it only when `attestation.ts` verifies the manifest's attestation with Sigstore (`@sigstore/verify`,
     the trusted root from `@sigstore/tuf`, cached in `sigstore/`): signed for
     `publish-catalog.yml` on `refs/heads/main` exactly (`catalogPublisher`), and every file's
     SHA-256 matching the manifest. `test/testdata/sigstore/` holds a real GitHub Actions
     attestation and a trusted root, so the tests run offline
   - `src/cdk/`: strip and check an assembly; deploy one (`deploy.ts`, through `deploy-worker.ts`)
-  - `extract/`: the catalog extractor `just catalog` runs (`scripts/catalog.sh`). It finds the
+  - `extract/`: the catalog extractor `scripts/catalog.sh` runs (`publish-catalog.yml`, or
+    `just catalog` to try a change). It finds the
     services itself: every `services/service-com-amazonaws-*` folder with a `smithy-model/`,
     its ID from its model's sdkId. Any folder that fails (no model, a model that doesn't load, a
     handler for an operation the model lacks, a service ID two folders share) fails the run,
     naming each one
-  - `catalogs/<release>/`: `catalog.json` (plain JSON, for readable diffs) plus each service's
+  - `shipped-catalog.json`: the shipped catalog's manifest (its release and each file's SHA-256),
+    written by `scripts/ship-catalog.sh` (`just ship-catalog`; don't edit). `nix/catalog.nix`
+    (`.#catalog`) fetches each file from the release's GitHub release by its hash, and `just
+    fetch-catalog` links the result at `catalogs/` (gitignored), which the tests, the builds and
+    the custom-console skill read: `catalogs/<release>/` holds `catalog.json` plus each service's
     Smithy JSON with the release's local additions, gzip-compressed as `<service>.json.gz`; the
-    store reads each one lazily (generated; don't edit)
+    store reads each one lazily. A test checks the folder is the manifest's, file for file
   - `test/`: `node:test` tests; `fixtures/` has a fake emulator and helpers, `testdata/` fixtures.
     Tests needing the real `aws-emulator` skip without it and run it in a temporary HOME
 - `src/frontend/`: the app's UI (the renderer): React + Vite + Tailwind + shadcn/ui on UI SDK
@@ -130,7 +134,7 @@ ontology first.
     kinds: toggle, document, keyValue, ruleList, collection, form. Adding a setting is a spec plus
     its round trip in `src/engine/test/calls.test.ts`, which a test enforces
 - `src/desktop/`: Electron main process and preload (esbuild). `build.mjs` bundles the engine into
-  `dist/main.cjs`, its watchdog and deploy worker beside it, the catalogs into `dist/catalogs`,
+  `dist/main.cjs`, its watchdog and deploy worker beside it, the shipped catalog into `dist/catalogs`,
   and the CDK toolkit with its dependencies into `dist/node_modules`. `src/guards.ts` holds the
   main process's security checks as plain functions (`test/guards.test.ts` runs them under plain
   Node); `test/smoke.mjs` drives the built app with playwright-core. `forge.config.mjs` is
@@ -165,23 +169,26 @@ ontology first.
   the justfile or CI itself run every job, as do a manual run, update-lock's call, and the
   nightly run, when main moved since the last nightly run passed. Each job sets up through
   `.github/actions/nix-setup`)
-  and update bots (`update-lock.yml` moves `flake.lock`, then runs `scripts/catalog-if-missing.sh`,
-  which extracts a catalog only for a release that has none). `publish-catalog.yml` (daily, main
-  only, nothing while the repo is private) publishes a catalog for every release aws-emulator-nix
-  has ever packaged that has none in the app's catalog format yet (`scripts/catalog-releases.sh`
-  reads its `sources.json` history; a draft left by a failed upload doesn't count):
+  and update bots (`update-lock.yml` moves `flake.lock` only). `publish-catalog.yml` (daily, main
+  only, nothing while the repo is private) publishes a catalog, once, for every release
+  aws-emulator-nix has ever packaged that has none yet (`scripts/catalog-releases.sh` reads its
+  `sources.json` history; a draft left by a failed upload doesn't count, and a published one is
+  never redone, so an extractor change reaches only new releases):
   `scripts/publish-catalog.sh` builds that commit's `aws-emulator`, extracts with
-  `scripts/catalog.sh <out>` and writes `manifest.json` (with its format), then the job attests
+  `scripts/catalog.sh <out>` and writes `manifest.json`, then the job attests
   the manifest (`actions/attest-build-provenance`), deletes any draft of the tag, and creates the
   GitHub release. A service `categories.ts` doesn't name is listed under Other (ontology rule 11). The app checks the workflow's path and branch: don't rename it. `publish-app.yml` (weekly,
   Tuesday after update-lock and the nightly run, main only, nothing while the repo is private)
   publishes a new version of the app: its `.deb`s as the GitHub release
   `app-<version>-emulator-<release>` (`scripts/app-release.sh`: `src/desktop/package.json`'s
   version and the shipped catalog's release). Only when a nightly or by-hand `build.yml` run
-  passed at main's head; then `scripts/app-release-plan.sh` publishes main as it is if its
-  version has no release (a draft doesn't count), or, if main moved since that release, bumps
-  the patch number (`scripts/bump-app-version.sh`: `package.json` and `package-lock.json`). It
-  builds, installs the amd64 one and runs the smoke test, then pushes the bump, attests both and
+  passed at main's head; then `scripts/app-release-plan.sh` publishes main's version if it has
+  no release (a draft doesn't count), or, if main moved since that release, bumps the patch
+  number (`scripts/bump-app-version.sh`: `package.json` and `package-lock.json`). First it points
+  the app at the published catalog of the flake's release (`scripts/ship-catalog.sh`: `gh
+  attestation verify` for `publish-catalog.yml` on main), so the shipped catalog moves only
+  there, and commits it with the bump. It runs the engine's tests, builds the Nix package and the
+  `.deb`s, installs the amd64 one and runs the smoke test, then pushes to main, attests both and
   creates the release marked Latest with the files named without the version
   (`aws-emulator-ui_amd64.deb`), so `releases/latest/download/` serves the newest; catalog
   releases stay `--latest=false`. `just test-ci` tests the scripts (`app-release*.test.sh`, a
@@ -232,7 +239,9 @@ just build-deb          # the .debs (amd64, arm64) into .aws-emulator-ui/deb
 just build-desktop      # build the UI and the app with its engine, without running it
 just desktop            # build the UI and the app with its engine, then run it (real ~/.aws/emulator)
 just ui-add tabs        # add shadcn components with the pinned CLI
-just catalog            # extract the dev shell's emulator release's catalog (needs network)
+just fetch-catalog      # link the shipped catalog's files at src/engine/catalogs (tests and builds do it)
+just ship-catalog       # ship the published catalog of the dev shell's emulator release (needs gh)
+just catalog            # extract the dev shell's release's catalog into .aws-emulator-ui/extracted
 just dev-desktop        # the desktop app on Vite's dev server, with hot reload for the UI
 just smoke-desktop      # drive the built app end to end under Xvfb (ports 9481 and 9482)
 just smoke-desktop-package   # the same against the Nix package, as CI runs it
@@ -327,11 +336,11 @@ When reporting, list which checks ran and their results. Never claim a check you
   pins, on the platforms it packages (x86_64-linux, aarch64-linux), and ships that release's
   catalog only; an instance of another release uses it, assumed, and the Catalog page offers to
   download its own release's catalog, if `publish-catalog.yml` published one (ontology rules 4, 13).
-  `nix flake update aws-emulator` moves it, then `just catalog` in a fresh dev shell (the script
-  checks the release's tag is the binary's commit) replaces `src/engine/catalogs/<release>/`; a
-  test fails unless the catalogs folder holds exactly the dev shell's release. The weekly
-  `update-lock.yml` bot does both. A direnv shell from before the move still has the old
-  binary: reload it. Check the smoke
+  `nix flake update aws-emulator` moves it (the weekly `update-lock.yml` bot does), and the next
+  `publish-app.yml` run ships that release's published catalog (`just ship-catalog` by hand, in
+  a fresh dev shell); until then the app ships the old one, and an instance of the new release
+  uses it, assumed. A new release's services need categories before it ships (a test). A direnv
+  shell from before the move still has the old binary: reload it. Check the smoke
   test against the new release: 1.0.1296 changed which S3 operations are stubs, and where API
   Gateway serves APIs.
 - **Coverage comes from the release's source** (`src/engine/extract`), per service folder: a

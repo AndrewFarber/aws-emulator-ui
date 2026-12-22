@@ -21,7 +21,7 @@ lacks, stop and ask before using it.
 ## 0. Orient
 
 1. Read `docs/ontology.md`, and CLAUDE.md's Layout and Gotchas on custom consoles.
-2. Find the service ID: `src/engine/catalogs/<release>/catalog.json` lists every service. If
+2. Find the service ID: `src/engine/catalogs/<release>/catalog.json` (`just fetch-catalog` links it) lists every service. If
    the person gave a name ("Cognito"), confirm the ID with them.
 3. Read `docs/consoles/<service>.md` if it exists, and resume at its status. If not, create it
    from `notes-template.md` (beside this file) with `Status: research`.

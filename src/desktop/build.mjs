@@ -2,7 +2,15 @@
 // watchdog and its deploy worker with esbuild, and copies the CDK toolkit (with
 // its dependencies) and the engine's catalogs next to them. The renderer
 // (src/frontend) is built by Vite. Electron loads CommonJS.
-import { cpSync, existsSync, readFileSync, rmSync } from "node:fs"
+import {
+  copyFileSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+} from "node:fs"
 import { join } from "node:path"
 import { build } from "esbuild"
 
@@ -43,9 +51,17 @@ for (const name of dependencyClosure(toolkit, "../engine/node_modules")) {
   })
 }
 
-// Loaded at runtime, one service at a time, so not bundled.
+// Loaded at runtime, one service at a time, so not bundled. src/engine/catalogs
+// links into /nix/store (`just fetch-catalog`, or the Nix build), whose folders
+// are read-only: each file is copied into folders made here, so the next build
+// can remove them.
 rmSync("dist/catalogs", { recursive: true, force: true })
-cpSync("../engine/catalogs", "dist/catalogs", { recursive: true })
+for (const release of readdirSync("../engine/catalogs")) {
+  mkdirSync(join("dist/catalogs", release), { recursive: true })
+  for (const name of readdirSync(join("../engine/catalogs", release))) {
+    copyFileSync(join("../engine/catalogs", release, name), join("dist/catalogs", release, name))
+  }
+}
 
 // The window's icon (the taskbar's, and the window switcher's), which createWindow reads.
 cpSync("assets/window-icon.png", "dist/window-icon.png")

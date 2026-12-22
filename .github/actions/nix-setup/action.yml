@@ -1,8 +1,8 @@
 name: Nix and the dev shell
 description: >-
-  Installs Nix, applies update-lock.yml's candidate flake.lock (and extracts
-  its release's catalog if it has none), then fetches the dev shell, in a step
-  of its own so its download log stays out of the steps after it.
+  Installs Nix, applies update-lock.yml's candidate flake.lock, then fetches
+  the dev shell, in a step of its own so its download log stays out of the
+  steps after it.
 
 inputs:
   lock:
@@ -24,11 +24,3 @@ runs:
     - name: Fetch the dev shell
       shell: bash
       run: nix develop -c true
-
-    # The lock may move the aws-emulator input to a new release, which needs
-    # its own catalog, extracted from its tagged source; a test fails if the
-    # dev shell's release has none.
-    - name: Extract the candidate's catalog
-      if: inputs.lock != ''
-      shell: bash
-      run: nix develop -c scripts/catalog-if-missing.sh

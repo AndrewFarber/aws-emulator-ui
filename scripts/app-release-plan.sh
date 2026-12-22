@@ -6,7 +6,11 @@
 #   action=publish    publish the head as it is: its version has no release yet
 #   action=bump       main moved since its version's release: bump the patch
 #                     number, then publish
-#   version=, release=, tag=   what is published (after the bump, for bump)
+#   version=          the version published (after the bump, for bump)
+#
+# The release in the tag isn't decided here: the workflow first points the app
+# at the flake's catalog (scripts/ship-catalog.sh), then names the release
+# (scripts/app-release.sh).
 #
 # A version has a release when a published (not draft) GitHub release's tag is
 # app-<version>-emulator-<any release>; drafts, left by failed uploads, don't
@@ -27,14 +31,11 @@ scripts="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 current="$("$scripts/app-release.sh")"
 version="$(sed -n 's/^version=//p' <<<"$current")"
-release="$(sed -n 's/^release=//p' <<<"$current")"
 
 # Prints the result and stops.
 decide() {
   echo "action=$1"
   echo "version=$2"
-  echo "release=$release"
-  echo "tag=app-$2-emulator-$release"
   exit 0
 }
 

@@ -12,10 +12,11 @@
 set -euo pipefail
 
 # Files that change what every job runs: the flake (nixpkgs, Electron, the
-# emulator), the recipes, and CI itself.
-every_job='^(flake\.(nix|lock)$|nix/|justfile$|\.github/workflows/build\.yml$|\.github/actions/|scripts/ci-jobs\.sh$)'
-# The app's code (engine, UI, desktop, catalogs): build the packages and drive
-# the Nix package.
+# emulator), the shipped catalog (every package holds it), the recipes, and
+# CI itself.
+every_job='^(flake\.(nix|lock)$|nix/|src/engine/shipped-catalog\.json$|justfile$|\.github/workflows/build\.yml$|\.github/actions/|scripts/ci-jobs\.sh$)'
+# The app's code (engine, UI, desktop): build the packages and drive the Nix
+# package.
 package_job='^src/'
 # What the end-to-end deployment runs: the engine, the example app, its driver.
 e2e_job='^(src/engine/|examples/|test/e2e/)'

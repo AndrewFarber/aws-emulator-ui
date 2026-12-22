@@ -6,9 +6,9 @@
 #   release=1.0.1325                   the AWS Emulator release whose catalog it ships
 #   tag=app-0.0.1-emulator-1.0.1325
 #
-# The publish-app workflow publishes the .debs under that tag when it has no
-# published GitHub release yet, so a new one follows a new shipped release or
-# a bump of the version. `just test-ci` tests it (app-release.test.sh).
+# The publish-app workflow names the release with it after pointing the app
+# at the flake's catalog (scripts/ship-catalog.sh) and bumping the version.
+# `just test-ci` tests it (app-release.test.sh).
 # Usage: app-release.sh [root], this repository's by default.
 set -euo pipefail
 
@@ -20,19 +20,10 @@ if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   exit 1
 fi
 
-# The app ships exactly one release's catalog (a test keeps it so).
-releases=()
-for dir in "$root"/src/engine/catalogs/*/; do
-  [ -d "$dir" ] || continue
-  releases+=("$(basename "$dir")")
-done
-if [ ${#releases[@]} -ne 1 ]; then
-  echo "app-release: src/engine/catalogs holds ${#releases[@]} releases, not one" >&2
-  exit 1
-fi
-release="${releases[0]}"
+# The one catalog the app ships, by the manifest naming its files.
+release="$(jq -r .release "$root/src/engine/shipped-catalog.json")"
 if [[ ! "$release" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-  echo "app-release: src/engine/catalogs/$release isn't a release like 1.0.1325" >&2
+  echo "app-release: src/engine/shipped-catalog.json names no release like 1.0.1325 ($release)" >&2
   exit 1
 fi
 

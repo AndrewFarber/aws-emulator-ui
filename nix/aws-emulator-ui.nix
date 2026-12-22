@@ -6,6 +6,8 @@
   makeDesktopItem,
   makeWrapper,
   nodejs_22,
+  # The shipped catalog (nix/catalog.nix): <release>/, which the bundle copies.
+  catalog,
 }:
 
 let
@@ -118,7 +120,6 @@ let
     ../src/desktop/src
     ../src/desktop/assets
     ../src/engine/src
-    ../src/engine/catalogs
     ../src/frontend/src/api/bridge.ts
     ../src/frontend/src/api/types.ts
   ];
@@ -156,13 +157,15 @@ buildNpmPackage (
     # Electron comes from nixpkgs; npm's prebuilt binary doesn't run on NixOS.
     env.ELECTRON_SKIP_BINARY_DOWNLOAD = "1";
 
-    # esbuild resolves the engine's imports from src/engine/node_modules. Only
-    # sourceRoot is writable after unpacking, so open the engine's folder too.
+    # esbuild resolves the engine's imports from src/engine/node_modules, and
+    # build.mjs copies the catalog from src/engine/catalogs. Only sourceRoot is
+    # writable after unpacking, so open the engine's folder too.
     postUnpack = ''
       chmod -R u+w source/engine
     '';
     preBuild = ''
       ln -s ${engineDeps}/node_modules ../engine/node_modules
+      ln -s ${catalog} ../engine/catalogs
     '';
 
     nativeBuildInputs = [ makeWrapper ];
@@ -193,7 +196,14 @@ buildNpmPackage (
     '';
 
     # nix/aws-emulator-ui-deb.nix builds the .deb from the same files and builds.
-    passthru = { inherit web engineDeps desktopFiles; };
+    passthru = {
+      inherit
+        web
+        engineDeps
+        desktopFiles
+        catalog
+        ;
+    };
 
     meta = {
       description = "The AWS Emulator UI desktop app: run local AWS emulators and see what they can do";

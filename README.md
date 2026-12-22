@@ -100,7 +100,7 @@ or with Nix from [aws-emulator-nix](https://github.com/AndrewFarber/aws-emulator
 dev shell and CI use. AWS ships `aws-emulator` natively for Linux (x86_64, arm64) only.
 
 AWS Emulator UI ships the catalog of one release: the one aws-emulator-nix packages, the newest LTS
-release (`src/engine/catalogs/`), and can download other releases' (see
+release (`src/engine/shipped-catalog.json` names it), and can download other releases' (see
 [What a release covers](#what-a-release-covers)).
 
 ## Instances
@@ -129,12 +129,14 @@ An instance uses its own release's catalog when AWS Emulator UI has one. Otherwi
 newest catalog the app has, and the app says that catalog is assumed. An external instance can't
 report its release, so its catalog is always assumed.
 
-For every release aws-emulator-nix has packaged, CI publishes a catalog as a GitHub release of this
-repository (`catalog-<release>-format-<n>`, the format being the one the app reads), with a
-Sigstore attestation of its manifest. When a managed
-instance runs a release whose catalog the app lacks, the Catalog page offers to download it. The
-app keeps it only when the attestation shows CI's `publish-catalog` workflow on `main` made it and
-every file matches. Downloaded catalogs live in the app's data folder
+For every release aws-emulator-nix has packaged, CI publishes a catalog once as a GitHub release of
+this repository (`catalog-<release>`), with a Sigstore attestation of its manifest, and never
+changes it, so every version of the app reads every catalog. Each new version of the app ships the
+catalog of the release the dev shell runs: the weekly release points it there
+(`src/engine/shipped-catalog.json`, the catalog's manifest), and the build fetches each file by
+its SHA-256. When a managed instance runs a release whose catalog the app lacks, the Catalog page
+offers to download it. The app keeps it only when the attestation shows CI's `publish-catalog`
+workflow on `main` made it and every file matches. Downloaded catalogs live in the app's data folder
 (`~/.config/aws-emulator-ui/catalogs` on Linux). A service of another release that the app has no
 category for is listed under Other.
 
@@ -175,7 +177,9 @@ just desktop          # build and run the desktop app from the working tree
 just dev-desktop      # the same, with hot reload for the UI
 just smoke-desktop    # drive the desktop app end to end under a virtual display
 just e2e              # deploy, verify and delete examples/python-cdk on a fresh emulator
-just catalog          # extract the dev shell's emulator release's catalog from its source
+just fetch-catalog    # fetch the shipped catalog's files (the tests and builds do it first)
+just ship-catalog     # ship the published catalog of the dev shell's emulator release
+just catalog          # extract the dev shell's emulator release's catalog, to try the extractor
 ```
 
 [CLAUDE.md](CLAUDE.md) describes the layout, conventions and gotchas, and

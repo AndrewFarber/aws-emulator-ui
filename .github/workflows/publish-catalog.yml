@@ -1,15 +1,16 @@
 name: publish-catalog
 
 # Publishes a catalog for every AWS Emulator release aws-emulator-nix has ever
-# packaged, so the app can download the catalog of a release it doesn't ship
-# (ontology rule 13). Each is the GitHub release catalog-<release>-format-<n>,
-# n being the extractor's catalogFormat (src/engine/src/catalog/catalog.ts;
-# bumping it publishes every release again): the catalog's files, manifest.json
-# (the format, and each file's SHA-256) and manifest.sigstore.json, the
-# manifest's attestation. The app keeps a catalog
+# packaged, once each, and never again: the catalog the app ships
+# (src/engine/shipped-catalog.json, moved by publish-app.yml), and the ones it
+# downloads for other releases (ontology rule 13). Each is the GitHub release
+# catalog-<release>: the catalog's files, manifest.json (each file's SHA-256)
+# and manifest.sigstore.json, the manifest's attestation. Every app reads every
+# published catalog, so the extractor's output may only gain optional fields
+# (catalogTag in src/engine/src/catalog/catalog.ts). The app keeps a catalog
 # only when that attestation was signed for this workflow on main, so this file's
 # path and the branch are part of what it checks (catalogPublisher in
-# src/engine/src/catalog/download.ts). Don't rename it.
+# src/engine/src/catalog/download.ts, and scripts/ship-catalog.sh). Don't rename it.
 #
 # Attestations and anonymous downloads need a public repository: while it is
 # private, the plan job finds nothing to do.
@@ -92,10 +93,10 @@ jobs:
           BUNDLE: ${{ steps.attest.outputs.bundle-path }}
         run: |
           publish="$RUNNER_TEMP/publish"
-          # The tag names the format the extractor wrote.
-          format="$(jq -r .format "$publish/manifest.json")"
-          if [ "$TAG" != "catalog-$RELEASE-format-$format" ]; then
-            echo "the manifest is in format $format, but the tag is $TAG" >&2
+          # The tag names the release the extractor wrote.
+          manifest_release="$(jq -r .release "$publish/manifest.json")"
+          if [ "$TAG" != "catalog-$manifest_release" ]; then
+            echo "the manifest is $manifest_release's, but the tag is $TAG" >&2
             exit 1
           fi
           # The bundle file may hold one JSON document per line; it holds one.
@@ -110,7 +111,7 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "Catalog for AWS Emulator $RELEASE" \
-            --notes "The catalog of AWS Emulator $RELEASE (packaged by AndrewFarber/aws-emulator-nix at $REV), for the app to download. manifest.json lists every file's SHA-256; manifest.sigstore.json is its attestation." \
+            --notes "The catalog of AWS Emulator $RELEASE (packaged by AndrewFarber/aws-emulator-nix at $REV), for the app to ship or download. manifest.json lists every file's SHA-256; manifest.sigstore.json is its attestation." \
             --latest=false \
             "$publish/manifest.json" \
             "$publish/manifest.sigstore.json" \

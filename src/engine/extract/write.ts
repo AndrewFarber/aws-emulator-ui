@@ -1,17 +1,17 @@
-// Writes a release's catalog and models into the catalogs folder.
+// Writes a release's catalog and models into a folder of catalogs, and its manifest.
 
 import { createHash } from "node:crypto"
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { constants, gzipSync } from "node:zlib"
 
-import { type Catalog, catalogFile, catalogFormat, modelFile } from "../src/catalog/catalog.ts"
+import { type Catalog, catalogFile, modelFile } from "../src/catalog/catalog.ts"
 import type { CatalogManifest } from "../src/catalog/download.ts"
 import type { ExtractResult } from "./extract.ts"
 
 /**
  * Writes result to dir/<release>/, replacing every other release's folder in
- * dir: AWS Emulator UI ships only the release the aws-emulator flake input pins. It removes only folders
+ * dir, so dir holds the one catalog just extracted. It removes only folders
  * that hold a catalog.json, so nothing else in dir is ever deleted.
  */
 export function writeCatalog(result: ExtractResult, dir: string): void {
@@ -40,9 +40,8 @@ function gzipJson(value: unknown): Buffer {
 
 /**
  * The manifest of a release's catalog folder, as the publish-catalog workflow
- * attests it: the release, the format this extractor writes, and each file's
- * SHA-256. The app downloads only the files it names, and keeps them only when
- * its format is the app's and every digest matches.
+ * attests it: the release and each file's SHA-256. The app downloads only the
+ * files it names, and keeps them only when every digest matches.
  */
 export function catalogManifest(folder: string): CatalogManifest {
   const catalog = JSON.parse(readFileSync(join(folder, catalogFile), "utf8")) as Catalog
@@ -52,5 +51,5 @@ export function catalogManifest(folder: string): CatalogManifest {
       .update(readFileSync(join(folder, name)))
       .digest("hex")
   }
-  return { release: catalog.release, format: catalogFormat, files }
+  return { release: catalog.release, files }
 }

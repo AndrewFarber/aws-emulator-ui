@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
 # Print, as a JSON array, every AWS Emulator release aws-emulator-nix has ever
-# packaged that has no published catalog in this app's catalog format yet:
-# [{"rev": "<commit>", "release": "1.0.1358", "tag":
-# "catalog-1.0.1358-format-1"}, …], oldest first, each release once, at the
-# first aws-emulator-nix commit that packaged it. The publish-catalog workflow
-# builds each one's aws-emulator from that commit and publishes its catalog as
-# the GitHub release <tag> of this repository.
+# packaged that has no published catalog yet:
+# [{"rev": "<commit>", "release": "1.0.1358", "tag": "catalog-1.0.1358"}, …],
+# oldest first, each release once, at the first aws-emulator-nix commit that
+# packaged it. The publish-catalog workflow builds each one's aws-emulator from
+# that commit and publishes its catalog as the GitHub release <tag> of this
+# repository.
 #
-# The format is catalogFormat in src/engine/src/catalog/catalog.ts, so bumping it
-# lists every release again. A draft release (one whose upload failed partway)
-# doesn't count as published: the workflow deletes it and publishes again.
+# A published catalog is never listed again, so a change to the extractor
+# reaches only releases published after it (catalogTag in
+# src/engine/src/catalog/catalog.ts). A draft release (one whose upload failed
+# partway) doesn't count as published: the workflow deletes it and publishes
+# again.
 #
 # It reads aws-emulator-nix's history of sources.json and this repository's
 # releases through the GitHub API, so it needs GH_TOKEN (or gh's login).
@@ -18,13 +20,6 @@ set -euo pipefail
 
 nix_repo=AndrewFarber/aws-emulator-nix
 repo="${1:-${GITHUB_REPOSITORY:?catalog-releases: give the repository, or set GITHUB_REPOSITORY}}"
-
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-format="$(sed -n 's/^export const catalogFormat = \([0-9][0-9]*\)$/\1/p' "$root/src/engine/src/catalog/catalog.ts")"
-if [[ ! "$format" =~ ^[0-9]+$ ]]; then
-  echo "catalog-releases: no catalogFormat in src/engine/src/catalog/catalog.ts" >&2
-  exit 1
-fi
 
 # Every commit that changed sources.json, oldest first.
 revs="$(gh api --paginate "repos/$nix_repo/commits?path=sources.json&per_page=100" --jq '.[].sha' | tac)"
@@ -47,7 +42,7 @@ for rev in $revs; do
     continue
   fi
   seen+=("$release")
-  tag="catalog-$release-format-$format"
+  tag="catalog-$release"
   if printf '%s\n' "$published" | grep -qxF "$tag"; then
     continue
   fi

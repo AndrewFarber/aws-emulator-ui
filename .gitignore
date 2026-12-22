@@ -15,6 +15,9 @@ __pycache__/
 # CDK synth output
 cdk.out/
 
+# The shipped catalog's files: a link into /nix/store (`just fetch-catalog`)
+/src/engine/catalogs
+
 # Frontend (src/frontend)
 node_modules/
 *.tsbuildinfo

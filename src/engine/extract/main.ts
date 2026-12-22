@@ -3,10 +3,9 @@
 //   node extract/main.ts paths
 //       the source paths to check out, one per line
 //   node extract/main.ts extract <release> <commit> <source> <out>
-//       extract the release from its source checkout into the catalogs folder
+//       extract the release from its source checkout into the folder out
 //   node extract/main.ts manifest <folder> <file>
-//       write the manifest of a release's catalog folder, in this extractor's
-//       format, for publishing it
+//       write the manifest of a release's catalog folder, for publishing it
 
 import { writeFileSync } from "node:fs"
 import { extract, sourcePaths } from "./extract.ts"

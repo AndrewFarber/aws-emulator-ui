@@ -1,8 +1,8 @@
 // Downloads a release's catalog from the project's GitHub releases, when the
 // person asks (ontology rule 13). The publish-catalog workflow publishes each
-// catalog as the release catalog-<release>-format-<format> (catalogTag): its
-// files, a manifest of their SHA-256 digests and their format, and the
-// manifest's attestation. A catalog is kept only when
+// catalog as the release catalog-<release> (catalogTag): its files, a manifest
+// of their SHA-256 digests, and the manifest's attestation. A catalog is kept
+// only when
 // the attestation verifies and every file matches the manifest; it is written
 // into a folder of its own first and moved into place last, so a failed
 // download leaves nothing behind.
@@ -14,11 +14,11 @@ import { join } from "node:path"
 
 import { EngineError } from "../errors.ts"
 import type { Workflow } from "./attestation.ts"
-import { catalogFile, catalogFormat, catalogTag } from "./catalog.ts"
+import { catalogFile, catalogTag } from "./catalog.ts"
 
 /** Where catalogs are published, and which workflow signs them. */
 export const catalogPublisher = {
-  /** Each release's catalog is under its tag: catalog-<release>-format-<format>/. */
+  /** Each release's catalog is under its tag: catalog-<release>/. */
   releasesUrl: "https://github.com/AndrewFarber/aws-emulator-ui/releases/download",
   workflow: {
     repository: "AndrewFarber/aws-emulator-ui",
@@ -31,11 +31,12 @@ export const catalogPublisher = {
 export const manifestFile = "manifest.json"
 export const attestationFile = "manifest.sigstore.json"
 
-/** What the publish-catalog workflow attests: the release, its format, and every file's digest. */
+/**
+ * What the publish-catalog workflow attests: the release and every file's
+ * digest. The shipped catalog's is src/engine/shipped-catalog.json.
+ */
 export interface CatalogManifest {
   release: string
-  /** The catalog's format: catalogFormat when the extractor wrote it. */
-  format: number
   /** Each file's SHA-256, in hex, by name: catalog.json and every <service>.json.gz. */
   files: Record<string, string>
 }
@@ -135,13 +136,6 @@ function readManifest(bytes: Buffer, release: string): CatalogManifest {
     throw new EngineError(
       "unavailable",
       `the catalog published for ${release} is ${String(manifest.release)}'s`,
-      "CatalogNotVerified",
-    )
-  }
-  if (manifest.format !== catalogFormat) {
-    throw new EngineError(
-      "unavailable",
-      `the catalog published for ${release} is in format ${String(manifest.format)}; this app reads format ${catalogFormat}`,
       "CatalogNotVerified",
     )
   }

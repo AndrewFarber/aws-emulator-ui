@@ -3,13 +3,12 @@
 # one commit, ready for the publish-catalog workflow to attest and publish:
 #
 #   <out>/catalog/<release>/   catalog.json and every <service>.json.gz
-#   <out>/manifest.json        the release, the catalog's format, and each of
-#                              those files' SHA-256
+#   <out>/manifest.json        the release, and each of those files' SHA-256
 #
 # It builds that commit's aws-emulator, checks it is the release asked for,
 # then runs scripts/catalog.sh with it first on PATH: so the tag's source must
-# be the binary's, as for the shipped catalog. A service categories.ts doesn't
-# name is listed under Other by the app (ontology rule 11).
+# be the binary's. A service categories.ts doesn't name is listed under Other
+# by the app (ontology rule 11).
 # Run it in the dev shell. Usage: publish-catalog.sh <rev> <release> <out>
 set -euo pipefail
 

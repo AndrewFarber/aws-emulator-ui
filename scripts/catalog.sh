@@ -1,21 +1,22 @@
 #!/usr/bin/env bash
 # Extract the catalog of the aws-emulator on PATH (the dev shell's, from the
 # aws-emulator flake input) from that release's own source, into
-# src/engine/catalogs, replacing the catalog there: AWS Emulator UI ships only the
-# release the flake pins.
+# .aws-emulator-ui/extracted, replacing the catalog there: `just catalog`, to
+# try an extractor change. The app ships a published catalog instead
+# (src/engine/shipped-catalog.json), which only publish-catalog.yml makes.
 #
 # It checks out only what the extractor (src/engine/extract) reads, at the
 # release's tag: every service folder's Smithy model and top-level handlers,
 # and the CloudFormation code that decides resource types. It checks the tag
-# points at the commit the binary reports. Run it through `just catalog`.
+# points at the commit the binary reports.
 #
 # Usage: catalog.sh [out]. out (relative to the repo's root) is where the
-# catalog goes instead: scripts/publish-catalog.sh extracts an older release
-# there, for publishing, without touching the shipped catalog.
+# catalog goes instead: scripts/publish-catalog.sh extracts each release
+# there, for publishing.
 set -euo pipefail
 
 source_repo=https://github.com/aws/aws-emulator.git
-out="${1:-src/engine/catalogs}"
+out="${1:-.aws-emulator-ui/extracted}"
 
 root="$(git rev-parse --show-toplevel)"
 cd "$root"
@@ -51,9 +52,9 @@ fi
 
 node src/engine/extract/main.ts extract "$version" "$commit" "$cache" "$out"
 
-# Writing the shipped catalog makes other releases' source checkouts stale:
-# the shipped catalog is this release's alone. Each is about 500 MB, and only
-# this script writes there. Extracting elsewhere, for publishing, keeps them.
+# Trying the extractor on the dev shell's release makes other releases' source
+# checkouts stale. Each is about 500 MB, and only this script writes there.
+# Extracting elsewhere, for publishing, keeps them.
 if [ $# -eq 0 ]; then
   for stale in .aws-emulator-ui/catalog/*/; do
     if [ "$stale" != "$cache/" ]; then

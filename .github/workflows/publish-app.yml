@@ -3,17 +3,23 @@ name: publish-app
 # Weekly, publishes a new version of the app: its .debs (amd64, arm64) as the
 # GitHub release app-<version>-emulator-<release>, the version from
 # src/desktop/package.json and the AWS Emulator release whose catalog it ships
-# (src/engine/catalogs/). It runs Tuesday morning, after Monday's
+# (src/engine/shipped-catalog.json). It runs Tuesday morning, after Monday's
 # update-lock.yml and Tuesday's nightly build.yml run, and only when that
 # nightly run (or one started by hand) passed at main's head.
 # scripts/app-release-plan.sh decides:
 #
 #   - main's version has no release yet (the first run, or a version bumped by
-#     hand): publish main as it is;
+#     hand): publish main's version;
 #   - main moved since its version's release: bump the patch number
-#     (scripts/bump-app-version.sh), build, smoke-test, push the bump to main,
-#     then publish it;
+#     (scripts/bump-app-version.sh) and publish that;
 #   - otherwise nothing.
+#
+# Either way, it first points the app at the published catalog of the flake's
+# AWS Emulator release (scripts/ship-catalog.sh, which checks its attestation),
+# so the catalog moves only here; publish-catalog.yml must have published it.
+# Then it runs the engine's tests, builds the Nix package and the .debs,
+# smoke-tests the amd64 one, pushes the catalog and the bump to main (the Nix
+# package is built from main), and publishes the release.
 #
 # Each is marked Latest, and its files are named without the version
 # (aws-emulator-ui_amd64.deb), so
@@ -45,8 +51,6 @@ jobs:
     outputs:
       action: ${{ steps.plan.outputs.action }}
       version: ${{ steps.plan.outputs.version }}
-      release: ${{ steps.plan.outputs.release }}
-      tag: ${{ steps.plan.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -70,13 +74,13 @@ jobs:
     needs: plan
     if: needs.plan.outputs.action == 'publish' || needs.plan.outputs.action == 'bump'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     permissions:
-      contents: write # the bump's push, and the GitHub release
+      contents: write # the push to main, and the GitHub release
       id-token: write # Sigstore's certificate for this run
       attestations: write # the attestations, also kept by GitHub
     steps:
-      # Keeps the token: this job pushes the bump. The only artifact it
+      # Keeps the token: this job pushes to main. The only artifact it
       # uploads is the smoke screenshots folder, which holds no Git config.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -91,28 +95,62 @@ jobs:
             exit 1
           fi
 
+      - uses: ./.github/actions/nix-setup
+
+      # gh comes from the runner; the dev shell gives the flake's aws-emulator.
+      - name: Ship the flake's catalog
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: nix develop -c scripts/ship-catalog.sh
+
       - name: Bump the version
         if: needs.plan.outputs.action == 'bump'
         env:
           VERSION: ${{ needs.plan.outputs.version }}
+        run: scripts/bump-app-version.sh "$VERSION"
+
+      - name: Commit the catalog and the version
+        env:
+          ACTION: ${{ needs.plan.outputs.action }}
+          VERSION: ${{ needs.plan.outputs.version }}
         run: |
-          scripts/bump-app-version.sh "$VERSION"
+          git add src/engine/shipped-catalog.json src/desktop/package.json src/desktop/package-lock.json
+          if git diff --cached --quiet; then
+            echo "main ships its version with the flake's catalog already"
+            exit 0
+          fi
+          release="$(jq -r .release src/engine/shipped-catalog.json)"
+          if [ "$ACTION" != bump ]; then
+            message="desktop: ship the catalog of AWS Emulator $release"
+          elif git diff --cached --quiet -- src/engine/shipped-catalog.json; then
+            message="desktop: version $VERSION"
+          else
+            message="desktop: version $VERSION, with the catalog of AWS Emulator $release"
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/desktop/package.json src/desktop/package-lock.json
-          git commit -m "desktop: version $VERSION"
+          git commit -m "$message"
 
-      - name: Check the tag
+      - name: Name the release
+        id: release
         env:
-          TAG: ${{ needs.plan.outputs.tag }}
+          VERSION: ${{ needs.plan.outputs.version }}
         run: |
-          tag="$(scripts/app-release.sh | sed -n 's/^tag=//p')"
-          if [ "$tag" != "$TAG" ]; then
-            echo "the checkout is $tag, but the plan is $TAG" >&2
+          names="$(scripts/app-release.sh)"
+          echo "$names"
+          if [ "$(sed -n 's/^version=//p' <<<"$names")" != "$VERSION" ]; then
+            echo "the checkout's version isn't the plan's, $VERSION" >&2
             exit 1
           fi
+          echo "$names" >>"$GITHUB_OUTPUT"
 
-      - uses: ./.github/actions/nix-setup
+      # The nightly run tested main's head, not the catalog shipped above: a
+      # new release may bring services categories.ts doesn't name yet.
+      - name: Engine tests
+        run: nix develop -c just test-engine
+
+      - name: Build the Nix package
+        run: nix build --quiet .#aws-emulator-ui --no-link
 
       - name: Build the .debs
         run: nix build --quiet .#aws-emulator-ui-deb -o .aws-emulator-ui/deb
@@ -121,7 +159,7 @@ jobs:
       # isn't the version the tag names.
       - name: Name the .debs without the version
         env:
-          VERSION: ${{ needs.plan.outputs.version }}
+          VERSION: ${{ steps.release.outputs.version }}
         run: |
           publish="$RUNNER_TEMP/publish"
           mkdir -p "$publish"
@@ -154,10 +192,14 @@ jobs:
 
       # A push refused because main moved leaves nothing published. If a later
       # step fails, main holds a version with no release, which the next run
-      # publishes as it is.
-      - name: Push the bump
-        if: needs.plan.outputs.action == 'bump'
-        run: git push origin HEAD:main
+      # publishes.
+      - name: Push to main
+        run: |
+          if [ "$(git rev-parse HEAD)" = "$GITHUB_SHA" ]; then
+            echo "nothing to push"
+            exit 0
+          fi
+          git push origin HEAD:main
 
       - name: Attest the .debs
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
@@ -167,9 +209,9 @@ jobs:
       - name: Publish the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.plan.outputs.version }}
-          RELEASE: ${{ needs.plan.outputs.release }}
-          TAG: ${{ needs.plan.outputs.tag }}
+          VERSION: ${{ steps.release.outputs.version }}
+          RELEASE: ${{ steps.release.outputs.release }}
+          TAG: ${{ steps.release.outputs.tag }}
         run: |
           publish="$RUNNER_TEMP/publish"
           commit="$(git rev-parse HEAD)"

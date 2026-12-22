@@ -83,6 +83,9 @@ commit_file src/desktop/src/main.ts
 expect "the main process: no deb" pull_request false "$base" \
   "check=true package=true e2e=false deb=false"
 
+commit_file src/engine/shipped-catalog.json
+expect "the shipped catalog: every job" push false "$base" "$all"
+
 commit_file flake.lock
 expect "flake.lock: every job" push false "$base" "$all"
 

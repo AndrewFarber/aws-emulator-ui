@@ -1,5 +1,5 @@
 // A catalog: what AWS Emulator UI knows about one release, extracted from its source
-// by `just catalog`. A release's folder holds catalog.json and each service's
+// by the publish-catalog workflow (scripts/catalog.sh). A release's folder holds catalog.json and each service's
 // Smithy model as <service>.json.gz (gzip-compressed JSON).
 
 import { join } from "node:path"
@@ -15,26 +15,19 @@ export function modelFile(service: ServiceID): string {
 }
 
 /**
- * The format of the catalogs this engine reads, and its extractor writes. A
- * published catalog carries it in its manifest and its GitHub release's tag, so
- * an app downloads only catalogs in its own format. Bump it when the
- * extractor's output changes (catalog.json's fields, the models, or a fix to
- * coverage): the publish-catalog workflow then publishes every release again,
- * under the new tags, and apps of the old format keep downloading the old ones.
+ * The GitHub release a release's catalog is published as: catalog-1.0.1325.
+ * The publish-catalog workflow publishes each release's catalog once and never
+ * again, so every app reads every published catalog: catalog.json and the
+ * models may only gain optional fields, which an app that doesn't know them
+ * ignores.
  */
-export const catalogFormat = 1
-
-/** The GitHub release a release's catalog is published as: catalog-1.0.1325-format-1. */
 export function catalogTag(release: string): string {
-  return `catalog-${release}-format-${catalogFormat}`
+  return `catalog-${release}`
 }
 
-/**
- * The folder of downloaded catalogs in the app's data folder: one per format,
- * so a catalog downloaded by an app of another format is never read.
- */
+/** The folder of downloaded catalogs in the app's data folder, one per release. */
 export function downloadedCatalogs(appData: string): string {
-  return join(appData, "catalogs", `format-${catalogFormat}`)
+  return join(appData, "catalogs")
 }
 
 /** One release's coverage. */

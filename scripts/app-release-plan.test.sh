@@ -45,9 +45,7 @@ expect() {
   local out
   out="$("$script" head owner/repo 2>/dev/null)"
   local expected="action=$action
-version=$expected_version
-release=$release
-tag=app-$expected_version-emulator-$release"
+version=$expected_version"
   if [ "$out" = "$expected" ]; then
     echo "ok: $name: $action"
   else
@@ -62,7 +60,7 @@ tag=app-$expected_version-emulator-$release"
 FAKE_GREEN=$'101\n' FAKE_TAGS="" FAKE_TAG_SHA="" \
   expect "no release yet" publish "$version"
 
-FAKE_GREEN=$'101\n' FAKE_TAGS="catalog-$release-format-1" FAKE_TAG_SHA="" \
+FAKE_GREEN=$'101\n' FAKE_TAGS="catalog-$release" FAKE_TAG_SHA="" \
   expect "catalog releases only" publish "$version"
 
 FAKE_GREEN=$'101\n' FAKE_TAGS="app-$version-emulator-$release" FAKE_TAG_SHA=head \

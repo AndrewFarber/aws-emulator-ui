@@ -16,7 +16,7 @@ import { TrustedRoot } from "@sigstore/protobuf-specs"
 
 import { catalogManifest } from "../extract/write.ts"
 import { verifyAttestation, type Workflow, workflowIdentity } from "../src/catalog/attestation.ts"
-import { catalogFormat, catalogTag } from "../src/catalog/catalog.ts"
+import { catalogTag } from "../src/catalog/catalog.ts"
 import {
   attestationFile,
   type CatalogManifest,
@@ -130,7 +130,7 @@ function manifestOf(release: string, files: Record<string, Buffer>): CatalogMani
   for (const [name, bytes] of Object.entries(files)) {
     digests[name] = createHash("sha256").update(bytes).digest("hex")
   }
-  return { release, format: catalogFormat, files: digests }
+  return { release, files: digests }
 }
 
 describe("download", () => {
@@ -147,7 +147,7 @@ describe("download", () => {
       const release = published.get(tag)
       let body = replaced.get(request.url ?? "")
       if (body === undefined && release !== undefined) {
-        const version = tag.replace(/^catalog-/, "").replace(/-format-[0-9]+$/, "")
+        const version = tag.replace(/^catalog-/, "")
         if (name === manifestFile) {
           body = Buffer.from(JSON.stringify(release.manifest ?? manifestOf(version, release.files)))
         } else if (name === attestationFile) {
@@ -289,9 +289,6 @@ describe("download", () => {
       manifestOf("2.0.5", { ...files, "../escape.json.gz": Buffer.from("x") }),
       manifestOf("2.0.5", { ...files, "sub/thing.json.gz": Buffer.from("x") }),
       manifestOf("2.0.5", { "thing.json.gz": Buffer.from("x") }),
-      // Another format's, or none.
-      { ...manifestOf("2.0.5", files), format: catalogFormat + 1 },
-      { release: "2.0.5", files: manifestOf("2.0.5", files).files },
       "not an object",
     ]
     for (const manifest of manifests) {
@@ -327,10 +324,15 @@ describe("download", () => {
 })
 
 describe("publishing", () => {
-  test("the extractor's manifest names its format", () => {
+  test("the shipped catalog is the one shipped-catalog.json names, file for file", () => {
     const shipped = fileURLToPath(new URL("../catalogs/", import.meta.url))
-    const [release] = new CatalogStore(shipped).releases().slice(-1)
-    assert.equal(catalogManifest(join(shipped, release)).format, catalogFormat)
+    const reference = fileURLToPath(new URL("../shipped-catalog.json", import.meta.url))
+    const manifest = JSON.parse(readFileSync(reference, "utf8")) as CatalogManifest
+    assert.deepEqual(
+      catalogManifest(join(shipped, manifest.release)),
+      manifest,
+      "run `just fetch-catalog`",
+    )
   })
 
   /**
@@ -377,7 +379,7 @@ describe("publishing", () => {
 
   const nix = "repos/AndrewFarber/aws-emulator-nix"
 
-  test("each release is planned once, in this format, and a draft isn't published", () => {
+  test("each release is planned once, and a draft isn't published", () => {
     const planned = catalogReleases({
       // Newest first, as GitHub lists them.
       [`${nix}/commits?path=sources.json&per_page=100`]: [{ sha: "c" }, { sha: "b" }, { sha: "a" }],
@@ -388,14 +390,12 @@ describe("publishing", () => {
         { tag_name: catalogTag("1.0.1"), draft: false },
         // An upload that failed partway leaves a draft.
         { tag_name: catalogTag("1.0.2"), draft: true },
-        // Another format's catalog doesn't count.
-        { tag_name: `catalog-1.0.2-format-${catalogFormat + 1}`, draft: false },
       ],
     })
     assert.deepEqual(planned, [{ rev: "b", release: "1.0.2", tag: catalogTag("1.0.2") }])
   })
 
-  test("a release published in this format isn't planned again", () => {
+  test("a release published once isn't planned again", () => {
     const planned = catalogReleases({
       [`${nix}/commits?path=sources.json&per_page=100`]: [{ sha: "a" }],
       [`${nix}/contents/sources.json?ref=a`]: sources("1.0.1"),

@@ -2,7 +2,9 @@ name: update-lock
 
 # Weekly flake.lock bump: nixpkgs, so Node and the tools in the dev shell pick
 # up fixes, and the aws-emulator input, so the dev shell, the tests and CI run
-# its newest release. A new release's catalog is extracted and committed too.
+# its newest release. The app keeps shipping its catalog until publish-app.yml
+# points it at the new release's (scripts/ship-catalog.sh); until then, an
+# instance of the new release uses the shipped catalog, assumed.
 
 on:
   schedule:
@@ -67,9 +69,6 @@ jobs:
         with:
           ref: main # zizmor: ignore[artipacked]
 
-      # The catalog is extracted in the dev shell.
-      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
-
       - name: Commit new flake.lock
         env:
           LOCK: ${{ needs.check.outputs.lock }}
@@ -95,11 +94,8 @@ jobs:
               | $input]
             | if length > 1 then (.[:-1] | join(", ")) + " and " + .[-1] else .[0] // "inputs" end
           ')"
-          # The same extraction the build checked: it is deterministic, from
-          # the release's tag.
-          nix develop -c scripts/catalog-if-missing.sh
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add flake.lock src/engine/catalogs
+          git add flake.lock
           git commit -m "flake.lock: update $inputs"
           git push

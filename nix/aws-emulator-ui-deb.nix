@@ -64,9 +64,11 @@ aws-emulator-ui.overrideAttrs (old: {
 
   # A copy of the engine's dependencies, not aws-emulator-ui's link to them:
   # esbuild names each bundled module's real path in a comment, which through
-  # the link is a /nix/store path.
+  # the link is a /nix/store path. build.mjs copies the catalog's files out of
+  # its link, so the link itself leaves no trace in the .deb.
   preBuild = ''
     cp -r ${aws-emulator-ui.passthru.engineDeps}/node_modules ../engine/node_modules
+    ln -s ${aws-emulator-ui.passthru.catalog} ../engine/catalogs
   '';
 
   # After `npm run build` (the engine bundle in dist/): the scripts in the CDK

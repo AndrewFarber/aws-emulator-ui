@@ -39,7 +39,7 @@ export interface EngineOptions {
   catalogs: string
   /**
    * The app's own data folder: downloaded catalogs go in its
-   * catalogs/format-<format>/ (downloadedCatalogs), and
+   * catalogs/ (downloadedCatalogs), and
    * Sigstore's trusted root, which verifies them, is cached in its sigstore/.
    * Without it, the engine downloads no catalogs.
    */

@@ -34,11 +34,16 @@
         pkgs:
         {
           aws-cdk = pkgs.callPackage ./nix/aws-cdk.nix { };
+          # The catalog the app ships, fetched from its GitHub release by the
+          # hashes in src/engine/shipped-catalog.json.
+          catalog = pkgs.callPackage ./nix/catalog.nix { };
         }
         # The desktop app: nixpkgs' Electron around the UI, with the engine. It
         # starts the aws-emulator it finds on PATH.
         // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
-          aws-emulator-ui = pkgs.callPackage ./nix/aws-emulator-ui.nix { };
+          aws-emulator-ui = pkgs.callPackage ./nix/aws-emulator-ui.nix {
+            inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) catalog;
+          };
           # The .deb (amd64 and arm64), for Debian and Ubuntu without Nix.
           aws-emulator-ui-deb = pkgs.callPackage ./nix/aws-emulator-ui-deb.nix {
             inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) aws-emulator-ui;

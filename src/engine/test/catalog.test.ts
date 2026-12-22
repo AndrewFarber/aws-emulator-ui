@@ -19,7 +19,6 @@ import { plainText } from "../src/catalog/docs.ts"
 import { loadService, mergeDocuments, type SmithyDocument } from "../src/catalog/smithy.ts"
 import { CatalogStore, compareVersions } from "../src/catalog/store.ts"
 import { EngineError } from "../src/errors.ts"
-import { findBinary, readVersion } from "../src/instances/binary.ts"
 import { tempDir } from "./fixtures/helpers.ts"
 
 const testdata = fileURLToPath(new URL("./testdata/", import.meta.url))
@@ -466,17 +465,6 @@ describe("the shipped catalogs", () => {
 
   test("hold one release only", () => {
     assert.equal(releases.length, 1, releases.join(", "))
-  })
-
-  test("hold the release of the dev shell's aws-emulator; run `just catalog` otherwise", async (t) => {
-    const bin = findBinary()
-    if (bin === undefined) {
-      t.skip("no aws-emulator on PATH")
-      return
-    }
-    const release = await readVersion(bin)
-    assert.ok(release !== undefined, "aws-emulator --version names no release")
-    assert.deepEqual(releases, [release], `run \`just catalog\` for ${release}`)
   })
 
   test("S3: 115 operations, two stubs and one unwired", async () => {

@@ -27,7 +27,7 @@ CloudFormation resource is a **stack resource** (CloudFormation's own API says `
 | Term       | Definition                                                                                   |
 | ---------- | -------------------------------------------------------------------------------------------- |
 | Release    | One version of the AWS Emulator: `1.0.1296`                                                  |
-| Catalog    | What AWS Emulator UI knows about one release: its Smithy models and its coverage, extracted from the release's source. **Shipped** when it comes with the app; **downloaded** when the person fetched it from the project's GitHub releases |
+| Catalog    | What AWS Emulator UI knows about one release: its Smithy models and its coverage, extracted from the release's source and published once to the project's GitHub releases. **Shipped** when the app is built with it; **downloaded** when the person fetched it |
 | Coverage   | Whether a release handles an operation or a resource type. An operation is **implemented** or **not implemented**; a resource type is **created** or **not created** |
 | Instance   | One running AWS Emulator, identified by its port: `9297`. **Managed** when AWS Emulator UI started it, **external** otherwise |
 | Call       | One operation sent to one instance                                                           |
@@ -54,7 +54,7 @@ CloudFormation resource is a **stack resource** (CloudFormation's own API says `
 | 10 | Bootstrap, asset publishing and stack deployment go through the CDK's toolkit; AWS Emulator UI doesn't reimplement them. | Review |
 | 11 | Every catalogued service has exactly one category. The app names one for every service of the release it ships; any other service is in Other. | Tests: `src/engine/test/catalog.test.ts` (the shipped catalogs; categories in `src/engine/src/catalog/categories.ts`) |
 | 12 | Enabling a service changes only what the person sees, never what the engine can call: every catalogued service stays reachable from the catalog. | The desktop smoke test (`src/desktop/test/smoke.mjs`): a service that isn't enabled stays in the Catalog page's list, with its operations and generic console |
-| 13 | A catalog is downloaded only when the person asks, only from this project's GitHub releases, and is kept only when its attestation verifies: signed through Sigstore by this repository's publish-catalog workflow on main, and every file matching the attested manifest, whose format must be the app's own (`catalogFormat`). A catalog that fails is never written. | Tests: `src/engine/test/catalog-download.test.ts` |
+| 13 | Every catalog comes from this project's GitHub releases, published once per release by its publish-catalog workflow on main and never changed, so every version of the app reads every catalog: a catalog's fields only ever grow. The shipped catalog is the one the app's manifest names (`src/engine/shipped-catalog.json`): its attestation is checked when the app is pointed at it, and every file is fetched by its SHA-256. A catalog is downloaded only when the person asks, and is kept only when its attestation verifies (signed through Sigstore by that workflow on main) and every file matches the attested manifest. A catalog that fails is never written. | Tests: `src/engine/test/catalog-download.test.ts` |
 
 ## Words
 
