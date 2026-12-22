@@ -78,11 +78,22 @@ async function launchApp(label) {
 // them: closing a toast alone took 0.85 s of its slide out, 64 times a run. Not
 // `none`: a toast then never shows, as it waits for transition events that
 // never fire. The app's CSP allows inline styles.
+//
+// Except a toast's height, which keeps its 150 ms (components/ui/toast.tsx
+// transitions transform, opacity and height, in that order): UI SDK
+// (@ui-sdk/core 0.1.0-beta.24, toast-api.js's measure) waits for a toast's
+// height transitions to finish and then looks again, and a 0.01 ms one could
+// still be listed once finished, so it looped forever in microtasks and the
+// window froze mid-run, at a different step each time
+// (https://github.com/vercel-labs/ui/issues/2443).
 const instantMotion = `*, *::before, *::after {
   transition-duration: 0.01ms !important;
   transition-delay: 0s !important;
   animation-duration: 0.01ms !important;
   animation-delay: 0s !important;
+}
+[data-slot="toast"] {
+  transition-duration: 0.01ms, 0.01ms, 150ms !important;
 }`
 
 /**
@@ -470,6 +481,11 @@ const settingsNav = window.getByRole("navigation", { name: "Settings" })
 // pause while the window is inactive (always, under Xvfb) or the pointer is over them, so they
 // never leave on their own here: close them all before each setting.
 const toasts = window.getByRole("region", { name: "Notifications" }).locator('[data-slot="toast"]')
+// instantMotion leaves a toast's height transition at its own 150 ms: see there.
+assert.match(
+  await toasts.first().evaluate((toast) => getComputedStyle(toast).transitionDuration),
+  /, 0\.15s$/,
+)
 async function closeToast(title) {
   const toast = toasts.filter({ hasText: title })
   await toast.getByRole("button", { name: "Close toast" }).click()
