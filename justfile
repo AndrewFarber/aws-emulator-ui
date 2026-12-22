@@ -360,5 +360,5 @@ fmt-check-just:
 
 # Deploy the example app into a fresh emulator and verify it (mode: strip | emulator)
 [group('e2e')]
-e2e mode="strip":
+e2e mode="strip": engine-deps
     MODE="$1" test/e2e/run.sh
