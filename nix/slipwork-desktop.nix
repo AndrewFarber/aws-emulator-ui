@@ -107,6 +107,19 @@ let
       '';
     }
   );
+
+  # The main process bundles the engine, and imports the UI's bridge types.
+  desktopFiles = lib.fileset.unions [
+    ../src/desktop/package.json
+    ../src/desktop/package-lock.json
+    ../src/desktop/tsconfig.json
+    ../src/desktop/build.mjs
+    ../src/desktop/src
+    ../src/engine/src
+    ../src/engine/catalogs
+    ../src/frontend/src/api/bridge.ts
+    ../src/frontend/src/api/types.ts
+  ];
 in
 # src/desktop's types and smoke test target one Electron; run the same one.
 # Bump the pin in src/desktop/package.json whenever flake.lock moves nixpkgs'.
@@ -118,20 +131,9 @@ buildNpmPackage (
     pname = "slipwork-desktop";
     inherit version;
 
-    # The main process bundles the engine, and imports the UI's bridge types.
     src = lib.fileset.toSource {
       root = ../src;
-      fileset = lib.fileset.unions [
-        ../src/desktop/package.json
-        ../src/desktop/package-lock.json
-        ../src/desktop/tsconfig.json
-        ../src/desktop/build.mjs
-        ../src/desktop/src
-        ../src/engine/src
-        ../src/engine/catalogs
-        ../src/frontend/src/api/bridge.ts
-        ../src/frontend/src/api/types.ts
-      ];
+      fileset = desktopFiles;
     };
     sourceRoot = "source/desktop";
 
@@ -167,7 +169,8 @@ buildNpmPackage (
       runHook postInstall
     '';
 
-    passthru = { inherit web engineDeps; };
+    # nix/slipwork-deb.nix builds the .deb from the same files and builds.
+    passthru = { inherit web engineDeps desktopFiles; };
 
     meta = {
       description = "The slipwork desktop app: run local AWS emulators and see what they can do";

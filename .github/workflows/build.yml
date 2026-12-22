@@ -56,6 +56,17 @@ jobs:
       # Deploy, quitting, and killing Electron outright.
       - name: Desktop smoke test
         run: nix develop -c just smoke-desktop-package
+      # The .deb, installed the way someone without Nix installs it (its Depends
+      # from Ubuntu's archive, its postinst run), then the same smoke test
+      # against it: Electron's official binary on Ubuntu's libraries, under
+      # Ubuntu's AppArmor rules for user namespaces.
+      - name: Install the .deb
+        run: |
+          nix build .#slipwork-deb -o .slipwork/deb
+          sudo apt-get update
+          sudo apt-get install --yes ./.slipwork/deb/slipwork-desktop_*_amd64.deb
+      - name: Desktop smoke test (.deb)
+        run: nix develop -c just smoke-desktop-deb
       - name: Show e2e logs
         if: failure()
         run: |

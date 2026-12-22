@@ -1,0 +1,34 @@
+#!/bin/sh
+# The .deb's post-install script (see forge.config.mjs). It gives Chromium's sandbox
+# what it needs on the person's system, as root.
+#
+# Debian runs this with /bin/sh, which needn't support pipefail; there are no pipes.
+set -eu
+
+# Chromium's setuid sandbox helper, for systems without unprivileged user namespaces.
+# The .deb can't carry the setuid bit: Nix builds it, and its build sandbox drops the bit.
+chmod 4755 /usr/lib/slipwork-desktop/chrome-sandbox
+
+# Ubuntu 23.10 and later refuse unprivileged user namespaces to programs no AppArmor
+# profile allows them to, and Chromium's sandbox needs them: without this profile
+# Slipwork crashes at launch there. Systems without AppArmor 4 need nothing.
+profile=/etc/apparmor.d/slipwork-desktop
+
+if [ -f /etc/apparmor.d/abi/4.0 ]; then
+  cat >"$profile" <<'EOF'
+# Installed by the slipwork-desktop package: lets its Electron use user namespaces.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile slipwork-desktop /usr/lib/slipwork-desktop/slipwork-desktop flags=(unconfined) {
+  userns,
+
+  include if exists <local/slipwork-desktop>
+}
+EOF
+  if command -v apparmor_parser >/dev/null 2>&1 && [ -d /sys/kernel/security/apparmor ]; then
+    # A failed load shouldn't fail the install; the profile loads at the next boot.
+    apparmor_parser --replace --write-cache --skip-read-cache "$profile" ||
+      echo "slipwork-desktop: couldn't load $profile; it loads at the next boot" >&2
+  fi
+fi

@@ -201,6 +201,23 @@ smoke-desktop-package port="9481": desktop-deps
       SMOKE_PORT="$1" SMOKE_SCREENSHOTS="$PWD/.slipwork/smoke" \
       xvfb-run -a -s "-screen 0 1600x1200x24" node {{ desktop }}/test/smoke.mjs
 
+# The .debs (amd64, arm64), for Debian and Ubuntu without Nix, into .slipwork/deb
+[group('desktop')]
+build-deb:
+    nix build .#slipwork-deb -o .slipwork/deb
+
+# The same smoke test against the installed .deb (`sudo apt install ./<the .deb>`
+# first), as CI runs it. Not on NixOS: the .deb's Electron needs the system's libraries
+[group('desktop')]
+smoke-desktop-deb port="9481": desktop-deps
+    #!/usr/bin/env bash
+    set -euo pipefail
+    app=/usr/lib/slipwork-desktop
+    ELECTRON_PATH="$app/slipwork-desktop" SMOKE_APP_DIR="$app/resources/app" \
+      SLIPWORK_RENDERER_DIR="$app/resources/app/renderer" \
+      SMOKE_PORT="$1" SMOKE_SCREENSHOTS="$PWD/.slipwork/smoke" \
+      xvfb-run -a -s "-screen 0 1600x1200x24" node {{ desktop }}/test/smoke.mjs
+
 # --- Nix ------------------------------------------------------------------
 
 # Format Nix files with nixfmt
@@ -232,10 +249,10 @@ nix-check:
 npm-deps-check:
     nix build --no-link .#slipwork-desktop.npmDeps .#slipwork-desktop.web.npmDeps .#slipwork-desktop.engineDeps.npmDeps
 
-# Build the packages (slipwork-desktop, aws-cdk)
+# Build the packages (slipwork-desktop, slipwork-deb, aws-cdk)
 [group('nix')]
 build:
-    nix build .#slipwork-desktop .#aws-cdk
+    nix build .#slipwork-desktop .#slipwork-deb .#aws-cdk
 
 # --- Python ---------------------------------------------------------------
 

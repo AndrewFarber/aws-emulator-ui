@@ -20,6 +20,20 @@ nix build .#slipwork-desktop    # ./result/bin/slipwork-desktop
 nix profile install .#slipwork-desktop
 ```
 
+On Debian or Ubuntu without Nix, install the `.deb` (amd64 or arm64), which someone with Nix
+builds from a clone (`just build-deb`, into `.slipwork/deb/`):
+
+```sh
+sudo apt install ./slipwork-desktop_0.0.1_amd64.deb    # then Slipwork in the app menu,
+slipwork-desktop                                       # or from a terminal
+```
+
+It installs to `/usr/lib/slipwork-desktop`, with Electron's official build, and on Ubuntu 23.10 and
+later an AppArmor profile (`/etc/apparmor.d/slipwork-desktop`) that lets Chromium's sandbox run.
+`sudo apt remove slipwork-desktop` removes both. Started from the app menu, Slipwork sees your
+desktop session's PATH, not your shell's: put `aws-emulator` somewhere like `/usr/local/bin` or
+`~/.local/bin`, not on a PATH set only in `.bashrc` or `.zshrc`.
+
 Slipwork doesn't bring AWS Emulator along: it starts the `aws-emulator` on your PATH, whichever
 release that is. Install it from [AWS's releases](https://github.com/aws/aws-emulator/releases),
 or with Nix from [aws-emulator-nix](https://github.com/AndrewFarber/aws-emulator-nix), which the

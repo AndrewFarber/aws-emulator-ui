@@ -39,6 +39,10 @@
         # starts the aws-emulator it finds on PATH.
         // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
           slipwork-desktop = pkgs.callPackage ./nix/slipwork-desktop.nix { };
+          # The .deb (amd64 and arm64), for Debian and Ubuntu without Nix.
+          slipwork-deb = pkgs.callPackage ./nix/slipwork-deb.nix {
+            inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) slipwork-desktop;
+          };
           default = self.packages.${pkgs.stdenv.hostPlatform.system}.slipwork-desktop;
         }
       );

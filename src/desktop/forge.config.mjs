@@ -1,0 +1,69 @@
+// Electron Forge's configuration, for the .deb that people without Nix install
+// (nix/slipwork-deb.nix builds it; `just build-deb`). The Nix package
+// (nix/slipwork-desktop.nix) doesn't use Forge.
+//
+// Forge packages the app (package.json, the esbuild output in dist/ and the built
+// UI in renderer/) next to Electron's official Linux binary, then makes the .deb
+// with electron-installer-debian. It installs to /usr/lib/slipwork-desktop, with
+// /usr/bin/slipwork-desktop linked to it. aws-emulator isn't in it: the app runs
+// whichever one it finds on PATH.
+
+import { existsSync } from "node:fs"
+
+// The Electron zips, fetched by Nix with their hashes: Forge never downloads them.
+const electronZipDir = process.env.SLIPWORK_ELECTRON_ZIP_DIR
+if (!electronZipDir) {
+  throw new Error("SLIPWORK_ELECTRON_ZIP_DIR is not set: build the .deb with `just build-deb`")
+}
+
+// The app's own icon, once there is one (a 512x512 PNG); until then, the installer's default.
+const icon = "assets/icon.png"
+
+// The only files the app needs at runtime. Everything else (src/, test/,
+// node_modules/, the configs) stays out of the package.
+const packaged = ["/package.json", "/dist", "/renderer"]
+
+/** Whether the packager leaves out a path (relative to src/desktop, such as "/dist/main.cjs"). */
+function ignored(path) {
+  if (path === "") {
+    return false
+  }
+  return !packaged.some((kept) => path === kept || path.startsWith(`${kept}/`))
+}
+
+export default {
+  packagerConfig: {
+    executableName: "slipwork-desktop",
+    electronZipDir,
+    ignore: ignored,
+    // No asar archive: the CDK toolkit in dist/node_modules reads files next to its own
+    // code, and the deploy worker runs it with Electron as plain Node.
+    asar: false,
+  },
+  makers: [
+    {
+      name: "@electron-forge/maker-deb",
+      config: {
+        options: {
+          productName: "Slipwork",
+          genericName: "AWS Emulator console",
+          description:
+            "Run the AWS Emulator locally, see what it holds, and deploy CDK apps onto it",
+          productDescription:
+            "Slipwork starts the AWS Emulator, shows what each service holds, calls any " +
+            "operation, and deploys CDK apps onto it. Install aws-emulator separately and " +
+            "put it on PATH: Slipwork runs the one it finds there.",
+          maintainer: "Andrew Farber",
+          homepage: "https://github.com/AndrewFarber/slipwork",
+          section: "devel",
+          categories: ["Development"],
+          ...(existsSync(icon) ? { icon } : {}),
+          scripts: {
+            postinst: "deb/postinst",
+            postrm: "deb/postrm",
+          },
+        },
+      },
+    },
+  ],
+}

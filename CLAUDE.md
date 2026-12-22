@@ -123,16 +123,22 @@ ontology first.
   `dist/main.cjs`, its watchdog and deploy worker beside it, the catalogs into `dist/catalogs`,
   and the CDK toolkit with its dependencies into `dist/node_modules`. `src/guards.ts` holds the
   main process's security checks as plain functions (`test/guards.test.ts` runs them under plain
-  Node); `test/smoke.mjs` drives the built app with playwright-core
+  Node); `test/smoke.mjs` drives the built app with playwright-core. `forge.config.mjs` is
+  Electron Forge's, for the `.deb` only: it packages `package.json`, `dist/` and `renderer/`
+  around Electron's official binary (no asar), with `deb/postinst` and `deb/postrm`, which set
+  `chrome-sandbox` setuid and add (or remove) an AppArmor profile allowing user namespaces
 - `nix/`: `slipwork-desktop` (Linux; nixpkgs' Electron around the UI and engine; it starts the
-  person's own `aws-emulator` from PATH and ships none), `aws-cdk` (npm; e2e synthesizes with
+  person's own `aws-emulator` from PATH and ships none), `slipwork-deb` (`slipwork-deb.nix`: the
+  same build packaged by Forge as amd64 and arm64 `.deb`s for people without Nix, from Electron's
+  official zips fetched by hash; it fails if any file in a `.deb` names `/nix/store`), `aws-cdk` (npm; e2e synthesizes with
   it), and the dev shell, whose `aws-emulator` is the flake input `aws-emulator`
   (`github:AndrewFarber/aws-emulator-nix`, AWS's signed Linux builds)
 - `examples/python-cdk/`: sample stack covering every common custom-resource kind; the e2e target
 - `test/e2e/`: `run.sh` synthesizes the sample (its guards: Docker unreachable, the port free),
   then `e2e.ts` checks, strips, deploys, verifies and deletes it through the engine
 - `.github/workflows/`: CI (`build.yml`: one x86_64-linux job running `just check`, `nix build`,
-  e2e, and the desktop smoke test; on failure it uploads the smoke screenshots and e2e logs)
+  e2e, and the desktop smoke test, against the Nix package and then the `.deb` installed with
+  `apt`; on failure it uploads the smoke screenshots and e2e logs)
   and update bots (`update-lock.yml` moves `flake.lock`, then runs `scripts/catalog-if-missing.sh`,
   which extracts a catalog only for a release that has none); `.github/dependabot.yml` bumps the npm packages, the example's `uv.lock` and
   the actions weekly, after a 14-day cooldown (never Electron; UI SDK together with `shadcn`)
@@ -175,7 +181,8 @@ just test-web           # the UI's unit tests (plain functions, no React)
 just test-desktop       # the main process's security checks, without Electron
 just e2e                # end to end, MODE=strip (needs free port 9297; takes minutes)
 just e2e emulator       # keep custom resources; EXPECTED TO FAIL until the emulator catches up
-just build              # nix build .#slipwork-desktop .#aws-cdk
+just build              # nix build .#slipwork-desktop .#slipwork-deb .#aws-cdk
+just build-deb          # the .debs (amd64, arm64) into .slipwork/deb
 just build-desktop      # build the UI and the app with its engine, without running it
 just desktop            # build the UI and the app with its engine, then run it (real ~/.aws/emulator)
 just ui-add tabs        # add shadcn components with the pinned CLI
@@ -183,6 +190,7 @@ just catalog            # extract the dev shell's emulator release's catalog (ne
 just dev-desktop        # the desktop app on Vite's dev server, with hot reload for the UI
 just smoke-desktop      # drive the built app end to end under Xvfb (ports 9481 and 9482)
 just smoke-desktop-package   # the same against the Nix package, as CI runs it
+just smoke-desktop-deb       # the same against the installed .deb (not on NixOS), as CI runs it
 ```
 
 ## Verification
@@ -221,7 +229,9 @@ When reporting, list which checks ran and their results. Never claim a check you
   (`git add`, or `git add -N` to stage nothing).
 - **Electron is pinned twice, and both must match**: `src/desktop/package.json` pins the version
   nixpkgs ships (its types and the smoke test target it), and `nix/slipwork-desktop.nix` refuses to
-  build when they differ. When `flake.lock` moves nixpkgs' `electron`, bump the npm pin with it.
+  build when they differ. When `flake.lock` moves nixpkgs' `electron`, bump the npm pin with it,
+  and the official zips' hashes in `nix/slipwork-deb.nix` (its comment says how): the `.deb`
+  fetches the npm pin's version.
 - **UI SDK is beta** and pinned exactly (`0.1.0-beta.24`, with `shadcn` 4.24.1). Bump them together,
   re-run `just ui-add` for changed components, and read `node_modules/@ui-sdk/react/docs/` (the docs
   for the installed version) rather than the website.
@@ -319,4 +329,4 @@ When reporting, list which checks ran and their results. Never claim a check you
 - Python (example app only): ruff, py312, line length 100; dependencies via `uv` with the locked
   `uv.lock`.
 - Generated or local-only paths (`.slipwork/`, `cdk.out/`, `.venv/`, `result`, `node_modules/`,
-  `src/desktop/dist/`, `src/desktop/renderer/`) are gitignored; don't commit them.
+  `src/desktop/dist/`, `src/desktop/renderer/`, `src/desktop/out/`) are gitignored; don't commit them.
