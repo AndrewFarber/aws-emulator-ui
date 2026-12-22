@@ -1,0 +1,17 @@
+#!/bin/sh
+# The .deb's post-removal script (see forge.config.mjs): removes the AppArmor
+# profile postinst installed. An upgrade keeps it; postinst rewrites it.
+#
+# Debian runs this with /bin/sh, which needn't support pipefail; there are no pipes.
+set -eu
+
+profile=/etc/apparmor.d/aws-emulator-ui
+
+if [ "$1" = remove ] || [ "$1" = purge ]; then
+  if [ -f "$profile" ]; then
+    if command -v apparmor_parser >/dev/null 2>&1 && [ -d /sys/kernel/security/apparmor ]; then
+      apparmor_parser --remove "$profile" || true
+    fi
+    rm -f "$profile"
+  fi
+fi

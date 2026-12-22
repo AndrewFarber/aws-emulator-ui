@@ -1,0 +1,101 @@
+import { useNavigate } from "@tanstack/react-router"
+import { DatabaseIcon } from "lucide-react"
+
+import { useBuckets, useDeleteBucket } from "@/api/s3/queries"
+import { CallFailed } from "@/components/call-failed"
+import { ConfirmDelete } from "@/components/confirm-delete"
+import { useInstance } from "@/components/instance-provider"
+import { ListSkeleton } from "@/components/list-skeleton"
+import { PageBreadcrumb } from "@/components/page-breadcrumb"
+import { Button } from "@/components/ui/button"
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import { formatDate } from "@/lib/format"
+import { CreateBucketDialog } from "./create-bucket-dialog"
+import { EmptyBucketDialog } from "./empty-bucket-dialog"
+
+export function BucketsPage() {
+  const instance = useInstance()
+  const navigate = useNavigate()
+  const openBucket = (bucket: string) => navigate({ to: "/s3/$bucket", params: { bucket } })
+
+  return (
+    <section className="flex flex-col gap-4" aria-labelledby="buckets-title">
+      <PageBreadcrumb crumbs={[{ label: "S3" }]} />
+      <div className="flex items-center justify-between gap-4">
+        <h1 id="buckets-title" className="font-heading text-lg font-medium">
+          S3 buckets
+        </h1>
+        <CreateBucketDialog instance={instance} onCreated={openBucket} />
+      </div>
+      <BucketTable instance={instance} onOpen={openBucket} />
+    </section>
+  )
+}
+
+function BucketTable({ instance, onOpen }: { instance: string; onOpen: (bucket: string) => void }) {
+  const buckets = useBuckets(instance)
+  const deleteBucket = useDeleteBucket(instance)
+
+  if (buckets.isPending) {
+    return <ListSkeleton />
+  }
+  if (buckets.isError) {
+    return <CallFailed error={buckets.error}>Couldn't list buckets</CallFailed>
+  }
+  if (buckets.data.length === 0) {
+    return (
+      <Empty className="border">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <DatabaseIcon />
+          </EmptyMedia>
+          <EmptyTitle>No buckets yet</EmptyTitle>
+          <EmptyDescription>Create one here, or deploy a stack that has one.</EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    )
+  }
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Name</TableHead>
+          <TableHead>Created</TableHead>
+          <TableHead className="w-20">
+            <span className="sr-only">Actions</span>
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {buckets.data.map((b) => (
+          <TableRow key={b.name}>
+            <TableCell>
+              <Button variant="link" className="h-auto px-0" onClick={() => onOpen(b.name)}>
+                {b.name}
+              </Button>
+            </TableCell>
+            <TableCell className="text-muted-foreground">{formatDate(b.created)}</TableCell>
+            <TableCell>
+              <div className="flex justify-end">
+                <EmptyBucketDialog instance={instance} bucket={b.name} />
+                <ConfirmDelete
+                  what={`bucket "${b.name}"`}
+                  description="S3 only deletes empty buckets; empty it first."
+                  onConfirm={() => deleteBucket.mutateAsync(b.name)}
+                />
+              </div>
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  )
+}

@@ -1,0 +1,105 @@
+{
+  "smithy": "2.0",
+  "shapes": {
+    "example.storage#Storage": {
+      "type": "service",
+      "version": "2024-01-01",
+      "operations": [{ "target": "example.storage#PutThing" }],
+      "resources": [{ "target": "example.storage#Folder" }],
+      "traits": {
+        "aws.api#service": { "sdkId": "Thing Store" },
+        "aws.protocols#restJson1": {},
+        "smithy.api#title": "Example Thing Store",
+        "smithy.api#documentation": "<p>Stores <code>things</code>.</p>",
+        "smithy.api#paginated": { "inputToken": "Next", "outputToken": "Next" }
+      }
+    },
+    "example.storage#Folder": {
+      "type": "resource",
+      "read": { "target": "example.storage#GetFolder" },
+      "operations": [{ "target": "example.storage#ListThings" }]
+    },
+    "example.storage#GetFolder": {
+      "type": "operation"
+    },
+    "example.storage#PutThing": {
+      "type": "operation",
+      "input": { "target": "example.storage#PutThingInput" },
+      "output": { "target": "smithy.api#Unit" },
+      "errors": [{ "target": "example.storage#NoSuchFolder" }],
+      "traits": { "smithy.api#documentation": "<p>Puts one thing.</p><ul><li>Fast.</li><li>Safe.</li></ul>" }
+    },
+    "example.storage#ListThings": {
+      "type": "operation",
+      "input": { "target": "example.storage#ListThingsInput" },
+      "output": { "target": "example.storage#ListThingsOutput" },
+      "traits": { "smithy.api#paginated": { "items": "Things", "pageSize": "Limit" } }
+    },
+    "example.storage#PutThingInput": {
+      "type": "structure",
+      "members": {
+        "Zone": { "target": "example.storage#Zone", "traits": { "smithy.api#httpLabel": {}, "smithy.api#required": {} } },
+        "Again": { "target": "smithy.api#String", "traits": { "smithy.api#httpHeader": "If-Again" } },
+        "Mode": { "target": "example.storage#Mode", "traits": { "smithy.api#httpQuery": "mode" } },
+        "Thing": { "target": "example.storage#Thing", "traits": { "smithy.api#httpPayload": {} } }
+      }
+    },
+    "example.storage#ListThingsInput": {
+      "type": "structure",
+      "members": {
+        "Next": { "target": "smithy.api#String" },
+        "Limit": { "target": "smithy.api#PrimitiveInteger" }
+      }
+    },
+    "example.storage#ListThingsOutput": {
+      "type": "structure",
+      "members": {
+        "Things": { "target": "example.storage#Things" },
+        "Next": { "target": "smithy.api#String" }
+      }
+    },
+    "example.storage#Things": { "type": "list", "member": { "target": "example.storage#Thing" } },
+    "example.storage#Thing": {
+      "type": "structure",
+      "members": {
+        "Name": { "target": "example.storage#Name" },
+        "Parts": { "target": "example.storage#Parts" },
+        "Filter": { "target": "example.storage#Filter" },
+        "Labels": { "target": "example.storage#Labels" }
+      }
+    },
+    "example.storage#Parts": { "type": "list", "member": { "target": "example.storage#Thing" } },
+    "example.storage#Filter": {
+      "type": "union",
+      "members": {
+        "Prefix": { "target": "smithy.api#String" },
+        "Everything": { "target": "smithy.api#Unit" }
+      }
+    },
+    "example.storage#Labels": {
+      "type": "map",
+      "key": { "target": "smithy.api#String" },
+      "value": { "target": "smithy.api#String" }
+    },
+    "example.storage#Name": {
+      "type": "string",
+      "traits": { "smithy.api#length": { "min": 1, "max": 63 }, "smithy.api#pattern": "^[a-z]+$" }
+    },
+    "example.storage#Zone": {
+      "type": "string",
+      "traits": { "smithy.api#enum": [{ "value": "north" }, { "value": "south" }] }
+    },
+    "example.storage#Mode": {
+      "type": "enum",
+      "members": {
+        "FAST": { "target": "smithy.api#Unit", "traits": { "smithy.api#enumValue": "fast" } },
+        "SLOW": { "target": "smithy.api#Unit", "traits": { "smithy.api#enumValue": "slow" } }
+      }
+    },
+    "example.storage#NoSuchFolder": {
+      "type": "structure",
+      "members": {},
+      "traits": { "smithy.api#error": "client" }
+    }
+  }
+}

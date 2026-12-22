@@ -1,0 +1,117 @@
+import { useNavigate } from "@tanstack/react-router"
+import { MegaphoneIcon } from "lucide-react"
+
+import { useDeleteTopic, useTopics, useTopicsDetails } from "@/api/sns/queries"
+import { CallFailed } from "@/components/call-failed"
+import { ConfirmDelete } from "@/components/confirm-delete"
+import { CopyButton } from "@/components/copy-button"
+import { useInstance } from "@/components/instance-provider"
+import { ListSkeleton } from "@/components/list-skeleton"
+import { PageBreadcrumb } from "@/components/page-breadcrumb"
+import { Button } from "@/components/ui/button"
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import { CreateTopicDialog } from "./create-topic-dialog"
+
+/** Every topic of the instance: open one, create one, delete one. */
+export function TopicsPage() {
+  const instance = useInstance()
+  const navigate = useNavigate()
+  const openTopic = (topic: string) => navigate({ to: "/sns/topics/$topic", params: { topic } })
+
+  return (
+    <section className="flex flex-col gap-4" aria-labelledby="topics-title">
+      <PageBreadcrumb crumbs={[{ label: "SNS" }]} />
+      <div className="flex items-center justify-between gap-4">
+        <h1 id="topics-title" className="font-heading text-lg font-medium">
+          SNS topics
+        </h1>
+        <CreateTopicDialog instance={instance} onCreated={openTopic} />
+      </div>
+      <TopicTable instance={instance} onOpen={openTopic} />
+    </section>
+  )
+}
+
+function TopicTable({ instance, onOpen }: { instance: string; onOpen: (topic: string) => void }) {
+  const topics = useTopics(instance)
+  const deleteTopic = useDeleteTopic(instance)
+  const details = useTopicsDetails(instance, topics.data ?? [])
+
+  if (topics.isPending) {
+    return <ListSkeleton />
+  }
+  if (topics.isError) {
+    return <CallFailed error={topics.error}>Couldn't list topics</CallFailed>
+  }
+  if (topics.data.length === 0) {
+    return (
+      <Empty className="border">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <MegaphoneIcon />
+          </EmptyMedia>
+          <EmptyTitle>No topics yet</EmptyTitle>
+          <EmptyDescription>Create one here, or deploy a stack that has one.</EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    )
+  }
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Name</TableHead>
+          <TableHead>Type</TableHead>
+          <TableHead>Display name</TableHead>
+          <TableHead>Subscriptions</TableHead>
+          <TableHead>ARN</TableHead>
+          <TableHead className="w-12">
+            <span className="sr-only">Actions</span>
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {topics.data.map((t, index) => {
+          const d = details[index]?.data
+          return (
+            <TableRow key={t.arn}>
+              <TableCell>
+                <Button variant="link" className="h-auto px-0" onClick={() => onOpen(t.name)}>
+                  {t.name}
+                </Button>
+              </TableCell>
+              <TableCell>{d ? (d.fifo ? "FIFO" : "Standard") : "—"}</TableCell>
+              <TableCell>{d?.displayName || "—"}</TableCell>
+              <TableCell className="tabular-nums">
+                {d
+                  ? `${d.confirmed} confirmed${d.pending > 0 ? `, ${d.pending} pending` : ""}`
+                  : "—"}
+              </TableCell>
+              <TableCell className="max-w-64 font-mono text-xs text-muted-foreground">
+                <span className="inline-flex max-w-full items-center gap-1">
+                  <span className="truncate">{t.arn}</span>
+                  <CopyButton text={t.arn} what={`ARN of ${t.name}`} />
+                </span>
+              </TableCell>
+              <TableCell>
+                <ConfirmDelete
+                  what={`topic "${t.name}"`}
+                  description="Its subscriptions are deleted with it."
+                  onConfirm={() => deleteTopic.mutateAsync(t.arn)}
+                />
+              </TableCell>
+            </TableRow>
+          )
+        })}
+      </TableBody>
+    </Table>
+  )
+}

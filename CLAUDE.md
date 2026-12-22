@@ -1,0 +1,360 @@
+# AWS Emulator UI
+
+AWS Emulator UI runs the AWS Emulator locally, shows what each service holds, calls any operation, and
+deploys CDK apps onto it. It is an Electron desktop app; its engine (`src/engine`, TypeScript)
+runs in the app's main process and calls the emulator through the AWS SDK for JavaScript's core,
+with one client built from each service's Smithy model. It catalogs every service the release
+ships (459 in 1.0.1325). Custom consoles exist for S3, SQS, SNS, Secrets Manager, SSM (Parameter
+Store in the app), KMS, EventBridge, CloudWatch Logs, X-Ray, CloudWatch (alarms and metrics),
+Route 53, IAM, STS, Cognito User Pools, SES (v2), ECR, ECS, EKS, CloudTrail, Lambda, API Gateway
+(REST APIs, and v2: HTTP APIs), ACM, WAF v2, CloudFront, CloudFront KeyValueStore, RDS, DynamoDB,
+Step Functions, EventBridge Scheduler, Kinesis Data Streams, Elastic Load Balancing v2 (ELB in the
+app), EC2 (VPC networking in the app) and CloudFormation.
+
+Adding a service: `just catalog` catalogs every service folder the release ships, and the
+engine calls each from its model; a test fails if a model offers no protocol the engine speaks.
+The one line a new service needs is its category (where AWS's console lists it) in
+`src/engine/src/catalog/categories.ts`, sorted by service ID; a test fails without it. Adding a custom console for one: its `@aws-sdk/client-*` package as
+an engine dev dependency, for types only (asked
+for first), its namespace in
+`src/engine/src/sdk.ts`, and its pages under `src/frontend/src/features/<service>/` (routes in
+`router.tsx`, an entry in `service-views.ts` with its label, icon and pages, a step in the desktop
+smoke test, which enables it first). The engine's methods and the catalog pages need no change.
+
+Deploying: the Deploy page (CloudFormation) checks an assembly (`cdk.out`) against the release's
+resource types, strips its custom resources into a new folder if the person asks (the emulator
+can't run them yet), and deploys through the CDK's own toolkit. The emulator's CloudFormation has
+been seen both failing on a custom resource and skipping them silently while reporting success, so
+a deployment's result always lists what the release doesn't create and every custom resource.
+
+## Ontology (binding)
+
+`docs/ontology.md` defines the terms and rules for all new code, protocol fields, UI copy and
+docs. AWS Emulator UI uses AWS's own words (Smithy's service, operation, shape, input, output, model
+resource; CloudFormation's stack, stack resource, resource type; the CDK's assembly, asset,
+bootstrap), and adds its own: release, catalog, coverage (implemented or not; created or not),
+instance (managed or external), call, deployment, console, engine, app. Read it before engine or
+app work. Use its words, not synonyms (no "backend", "schema", "view", "capability", bare
+"resource"). If a change needs a concept or rule it doesn't have, stop and ask to change the
+ontology first.
+
+## Writing code
+
+- Consult `docs/ontology.md` before writing code.
+- Ask before introducing a new domain term.
+- Use the idiomatic patterns of the language you're writing in.
+- For tactical design decisions, use an industry-standard pattern. When several standard
+  patterns solve the same problem, ask which to use.
+- Prefer a simple, explicit design over a complex, implicit one.
+- Consider the security and performance implications of the code. When there's a meaningful
+  trade-off, ask.
+- One line of code does one thing. Code should be easy to read and interpret.
+- Write in a style a beginner can follow, with the judgment of an expert.
+- Keep design and naming consistent with the rest of the codebase, so it's easy to pick up.
+
+## Layout
+
+- `src/engine/`: the engine, an npm package. It depends on the AWS SDK for JavaScript's core
+  (`@smithy/core`, `@aws-sdk/core`, `@smithy/node-http-handler`, `@smithy/signature-v4`) and
+  `@aws-cdk/toolkit-lib`, never on Electron, so it runs
+  and tests under plain Node. The `@aws-sdk/client-*` packages are dev dependencies: only their
+  types are used, by the UI (`src/sdk.ts`), and a test keeps it so.
+  - `src/protocol.ts`: every method, its params, result and flags (`mainOnly`),
+    and the notifications; written once, here. `src/engine.ts` serves them; `src/errors.ts` gives
+    every error a kind
+  - `src/instances/`: the registry, the run folder (`~/.aws/emulator/<port>`), the emulator's
+    process, its logs, and the watchdog (`watchdog.ts`) each managed emulator runs under
+  - `src/calls/`: the generic call (`caller.ts`); a service's Smithy model turned into the SDK's
+    schemas, protocol, signing name and errors (`sdk-service.ts`); one client per service and
+    instance built from them (`clients.ts`); JSON to SDK values from the release's shapes
+    (`shapes.ts`); S3 bodies a JSON call can't carry: uploads, downloads, an object's start
+    for its preview, typed text (`transfers.ts`); presigned URLs (`presign.ts`). The SDK's
+    schema format is its own internal one: `test/protocols.test.ts` round-trips every protocol
+    against the real emulator, so an SDK bump that changes it fails there
+  - `src/catalog/`: catalogs and coverage (`store.ts`: shipped catalogs, then downloaded ones), and
+    a service's Smithy JSON read into its operations and shapes (`smithy.ts`). Downloaded catalogs
+    (ontology rule 13): `download.ts` fetches a release's from this repo's GitHub release
+    `catalog-<release>-format-<n>` (`catalogTag`; `catalogFormat` in `catalog.ts`, bumped when the
+    extractor's output changes) into the app's data folder (`appData`, Electron's `userData`:
+    `catalogs/format-<n>/<release>`, written in `catalog-downloads/` and moved into place last),
+    keeping it only when the manifest's format is the app's, and
+    when `attestation.ts` verifies the manifest's attestation with Sigstore (`@sigstore/verify`,
+    the trusted root from `@sigstore/tuf`, cached in `sigstore/`): signed for
+    `publish-catalog.yml` on `refs/heads/main` exactly (`catalogPublisher`), and every file's
+    SHA-256 matching the manifest. `test/testdata/sigstore/` holds a real GitHub Actions
+    attestation and a trusted root, so the tests run offline
+  - `src/cdk/`: strip and check an assembly; deploy one (`deploy.ts`, through `deploy-worker.ts`)
+  - `extract/`: the catalog extractor `just catalog` runs (`scripts/catalog.sh`). It finds the
+    services itself: every `services/service-com-amazonaws-*` folder with a `smithy-model/`,
+    its ID from its model's sdkId. Any folder that fails (no model, a model that doesn't load, a
+    handler for an operation the model lacks, a service ID two folders share) fails the run,
+    naming each one
+  - `catalogs/<release>/`: `catalog.json` (plain JSON, for readable diffs) plus each service's
+    Smithy JSON with the release's local additions, gzip-compressed as `<service>.json.gz`; the
+    store reads each one lazily (generated; don't edit)
+  - `test/`: `node:test` tests; `fixtures/` has a fake emulator and helpers, `testdata/` fixtures.
+    Tests needing the real `aws-emulator` skip without it and run it in a temporary HOME
+- `src/frontend/`: the app's UI (the renderer): React + Vite + Tailwind + shadcn/ui on UI SDK
+  (`@ui-sdk/react`, beta). It reaches the engine only through `window.awsEmulatorUi`
+  - `src/api/`: `types.ts` re-exports the engine's protocol, `bridge.ts` is the contract with the
+    desktop app, `client.ts` and `queries.ts` are the shared core (engine calls, `sdkCall`,
+    instance and catalog hooks, shared query keys and helpers), `<service>/client.ts` and
+    `<service>/queries.ts` (folders named as in `src/features/`) each service's typed calls and
+    TanStack Query hooks, `assemblies.ts` the Deploy page's
+  - `src/features/<service>/`: one custom console per service, its folder named for the service
+    or its label, with these exceptions: `apigateway/` is API Gateway v2's (`apigatewayv2`),
+    `apigateway-rest/` is API Gateway's (`apigateway`), and `cloudfront-functions/` holds two
+    consoles' pages (CloudFront's Functions and CloudFront KeyValueStore's console). Plus
+    `instances/`, `catalog/`
+    (coverage, and a call to any operation), `services/` (Choose services, and the enabled
+    services: a per-person list of service IDs in the renderer's `localStorage`,
+    `aws-emulator-ui.enabledServices`) and `console/`: the generic console any service has
+    (`/catalog/<service>/console`), built only from its model (`groups.ts` finds what it lists,
+    reads, creates and deletes: model resources, then operations grouped by noun); `src/components/shape-field.tsx`: forms built from shapes;
+    `src/components/ui/`: shadcn components
+  - Navigation: the top bar's instance dropdown (`components/instance-menu.tsx`) picks the
+    instance, and the Catalog and Choose services buttons beside it (`components/top-nav.tsx`)
+    open `/catalog` and `/services`; the left panel
+    (`components/side-nav.tsx`, scrolling on its own below the sticky header) lists only the
+    enabled services, under their categories in the protocol's (none enabled: no panel)
+    order (`categories`, from the engine). Each has Operations, then its custom console's pages
+    from `features/service-views.ts`, which also gives its label and icon; a service without a
+    custom console has Console (generic) first, and one with a custom console reaches its generic
+    console from Operations (Open the generic console), so Operations is current there. Enabling
+    changes only what the person sees (ontology rule 12): the catalog lists every service either
+    way. Every page opens with `PageBreadcrumb`. Give a service's pages
+    sibling paths (`/ses/identities`, `/ses/sent`): a page counts as current for every route
+    under its path
+  - `src/features/s3/settings/`: bucket settings. `specs.ts` describes each one as data (its
+    operations, where its value sits, which of six kinds of view edits it); `views.tsx` holds the
+    kinds: toggle, document, keyValue, ruleList, collection, form. Adding a setting is a spec plus
+    its round trip in `src/engine/test/calls.test.ts`, which a test enforces
+- `src/desktop/`: Electron main process and preload (esbuild). `build.mjs` bundles the engine into
+  `dist/main.cjs`, its watchdog and deploy worker beside it, the catalogs into `dist/catalogs`,
+  and the CDK toolkit with its dependencies into `dist/node_modules`. `src/guards.ts` holds the
+  main process's security checks as plain functions (`test/guards.test.ts` runs them under plain
+  Node); `test/smoke.mjs` drives the built app with playwright-core. `forge.config.mjs` is
+  Electron Forge's, for the `.deb` only: it packages `package.json`, `dist/` and `renderer/`
+  around Electron's official binary (no asar), with `deb/postinst` and `deb/postrm`, which set
+  `chrome-sandbox` setuid and add (or remove) an AppArmor profile allowing user namespaces.
+  `assets/app-icon.png` is the icon's original; every other icon is made from it and committed:
+  `assets/desktop-icons/desktop-icon-<size>.png` (the app menu's, both packages, installed as
+  `hicolor/<size>x<size>/apps/aws-emulator-ui.png`), `assets/window-icon.png` (256; `build.mjs`
+  copies it into `dist/` for the window) and `src/frontend/src/assets/header-icon.png` (64; the
+  top bar's in the light theme). `header-icon-dark.png` is the dark theme's: transparent outside
+  the outlines, its lightness inverted and lifted (`-fuzz 12% -fill none -draw 'color 0,0
+  floodfill' -colorspace HSL -channel B -negate -gamma 2.3 +channel -colorspace sRGB`, then
+  resized). To remake them, with ImageMagick from the flake's nixpkgs (no dependency of the
+  build): `nix shell --inputs-from . nixpkgs#imagemagick -c magick assets/app-icon.png -filter
+  Lanczos -resize <size>x<size> -strip -define png:exclude-chunks=date,time <the icon>`
+- `nix/`: `aws-emulator-ui` (Linux; nixpkgs' Electron around the UI and engine; it starts the
+  person's own `aws-emulator` from PATH and ships none), `aws-emulator-ui-deb` (`aws-emulator-ui-deb.nix`: the
+  same build packaged by Forge as amd64 and arm64 `.deb`s for people without Nix, from Electron's
+  official zips fetched by hash; it fails if any file in a `.deb` names `/nix/store`), `aws-cdk` (npm; e2e synthesizes with
+  it), and the dev shell, whose `aws-emulator` is the flake input `aws-emulator`
+  (`github:AndrewFarber/aws-emulator-nix`, AWS's signed Linux builds)
+- `examples/python-cdk/`: sample stack covering every common custom-resource kind; the e2e target
+- `test/e2e/`: `run.sh` synthesizes the sample (its guards: Docker unreachable, the port free),
+  then `e2e.ts` checks, strips, deploys, verifies and deletes it through the engine
+- `.github/workflows/`: CI (`build.yml`: one x86_64-linux job running `just check`, `nix build`,
+  e2e, and the desktop smoke test, against the Nix package and then the `.deb` installed with
+  `apt`; on failure it uploads the smoke screenshots and e2e logs)
+  and update bots (`update-lock.yml` moves `flake.lock`, then runs `scripts/catalog-if-missing.sh`,
+  which extracts a catalog only for a release that has none). `publish-catalog.yml` (daily, main
+  only, nothing while the repo is private) publishes a catalog for every release aws-emulator-nix
+  has ever packaged that has none in the app's catalog format yet (`scripts/catalog-releases.sh`
+  reads its `sources.json` history; a draft left by a failed upload doesn't count):
+  `scripts/publish-catalog.sh` builds that commit's `aws-emulator`, extracts with
+  `scripts/catalog.sh <out>` and writes `manifest.json` (with its format), then the job attests
+  the manifest (`actions/attest-build-provenance`), deletes any draft of the tag, and creates the
+  GitHub release. A service `categories.ts` doesn't name is listed under Other (ontology rule 11). The app checks the workflow's path and branch: don't rename it; `.github/dependabot.yml` bumps the npm packages, the example's `uv.lock` and
+  the actions weekly, after a 14-day cooldown (never Electron; UI SDK together with `shadcn`)
+- `.config/`: ruff, typos, Biome and zizmor configs (not at repo root; `just` passes them).
+  pyright's settings are in `examples/python-cdk/pyproject.toml`
+- `.mcp.json`: shadcn MCP server, run from the pinned CLI in `src/frontend/node_modules`
+- `.claude/skills/ui-sdk`: symlink to the UI SDK skill in `node_modules`; `just web-deps` creates it (gitignored)
+- `.claude/skills/custom-console`: researches, plans and builds a custom console
+  (`/custom-console <service>`), with a model digest and a throwaway-emulator probe in
+  `scripts/`; each console's research, plan and decisions live in `docs/consoles/<service>.md`
+
+## Environment
+
+- Every tool (node, electron, cdk, aws-emulator, uv, ruff, just, …) comes from the Nix dev shell,
+  which direnv loads. If a tool is missing, run the command through `nix develop -c <cmd>`; don't
+  install anything globally.
+- **Never add, install or run a package without asking first.** That covers new dependencies
+  (npm, Python, Nix) and one-off runners that fetch from a registry (`npx <pkg>`, `npm exec`,
+  `uvx`, `nix run nixpkgs#…`). Run tools by their dev-shell name: `biome`, not `npx biome`. An
+  `npx` for a tool that isn't installed locally downloads whatever package has that name, which
+  once ran an unrelated `biome@0.3.3`. Pin npm packages exactly, to versions at least two weeks
+  old, and resolve the engine's lockfile with `npm install --before=<two weeks ago>` so nothing
+  in it is newer. `just lint-npm-pins` refuses a range, and each package's `.npmrc` saves exact
+  versions. npm installs run with `--ignore-scripts`, locally as in the Nix build.
+- Developed and tested on x86_64-linux; the flake also builds for aarch64-linux, but CI doesn't.
+  There is no native `aws-emulator` on macOS, and no desktop package there. On Windows (untested)
+  the watchdog can only kill an emulator, not stop it gracefully. Emulator telemetry is off
+  (`EMULATOR_TELEMETRY=off`, and `--telemetry off` on every start); keep it that way.
+
+## Commands
+
+Use `just` recipes rather than calling tools directly; they hold the right flags and config paths.
+
+```sh
+just verify             # fast: fmt-check, lint (incl. workflows, pyright), type-checks, unit tests
+just check              # what CI runs: verify, nix flake check, and fetching every npm dependency
+just fmt                # format everything (TypeScript, Nix, Python, shell, TOML, justfile)
+just test-engine        # the engine's tests; e.g. `just test-engine --test-name-pattern strip`
+just test-web           # the UI's unit tests (plain functions, no React)
+just test-desktop       # the main process's security checks, without Electron
+just e2e                # end to end, MODE=strip (needs free port 9297; takes minutes)
+just e2e emulator       # keep custom resources; EXPECTED TO FAIL until the emulator catches up
+just build              # nix build .#aws-emulator-ui .#aws-emulator-ui-deb .#aws-cdk
+just build-deb          # the .debs (amd64, arm64) into .aws-emulator-ui/deb
+just build-desktop      # build the UI and the app with its engine, without running it
+just desktop            # build the UI and the app with its engine, then run it (real ~/.aws/emulator)
+just ui-add tabs        # add shadcn components with the pinned CLI
+just catalog            # extract the dev shell's emulator release's catalog (needs network)
+just dev-desktop        # the desktop app on Vite's dev server, with hot reload for the UI
+just smoke-desktop      # drive the built app end to end under Xvfb (ports 9481 and 9482)
+just smoke-desktop-package   # the same against the Nix package, as CI runs it
+just smoke-desktop-deb       # the same against the installed .deb (not on NixOS), as CI runs it
+```
+
+## Verification
+
+Automatic, through the project hook in `.claude/settings.json` (its script in `scripts/hooks/`):
+
+- **After every file edit:** the file is formatted, then linted where a single-file linter
+  exists (shell, Python, Nix, TypeScript, GitHub workflows). A lint failure comes back to you; fix it before
+  moving on. TypeScript is type-checked by `just verify`, since `tsc` works on whole projects.
+
+Run `just verify` yourself before calling a change done (it isn't a hook: a Stop hook running it
+slowed every turn). If it fails, fix it; if it still fails, say so; don't hide it.
+
+By hand, depending on the change:
+
+| Change                                                              | Run |
+| ------------------------------------------------------------------- | --- |
+| Anything, before calling work done or committing                    | `just check` |
+| Strip, check or deploy, the deploy worker, emulator process handling | `just e2e` |
+| npm dependencies, anything in `nix/`                                | `just build` |
+| The UI or the desktop app                                           | The desktop smoke test (`src/desktop/test/smoke.mjs`; see its header) on a spare port, never 9297, and look at its screenshots |
+| IPC rules, instance ownership, file handling                        | Their specific tests (`src/desktop/test/guards.test.ts`, `src/engine/test/instances.test.ts`, `cdk.test.ts`, `protocol.test.ts`) and the desktop smoke test, and name them in your summary |
+| A new domain term or rule                                           | Ask first; then update `docs/ontology.md` |
+
+Every new behavior gets a test that fails without it; every bug fix starts with a failing test.
+When reporting, list which checks ran and their results. Never claim a check you didn't run.
+
+## Gotchas
+
+- **npm dependencies in Nix** come from each `package-lock.json` alone (nixpkgs' `importNpmLock`
+  in `nix/aws-emulator-ui.nix`): every package is fetched from its `resolved` URL and checked
+  against its `integrity` hash, so a lockfile change needs no edit there. `just check` fetches
+  them all (`npm-deps-check`).
+- **Nix sees only files Git knows about.** A new file the flake uses (anything under `src/`,
+  `nix/`) fails `just check`'s `nix flake check` as "does not exist" until it's added
+  (`git add`, or `git add -N` to stage nothing).
+- **Electron is pinned twice, and both must match**: `src/desktop/package.json` pins the version
+  nixpkgs ships (its types and the smoke test target it), and `nix/aws-emulator-ui.nix` refuses to
+  build when they differ. When `flake.lock` moves nixpkgs' `electron`, bump the npm pin with it,
+  and the official zips' hashes in `nix/aws-emulator-ui-deb.nix` (its comment says how): the `.deb`
+  fetches the npm pin's version.
+- **UI SDK is beta** and pinned exactly (`0.1.0-beta.24`, with `shadcn` 4.24.1). Bump them together,
+  re-run `just ui-add` for changed components, and read `node_modules/@ui-sdk/react/docs/` (the docs
+  for the installed version) rather than the website.
+- **The app drives a real emulator.** Only Electron's main process holds the engine; there is no
+  network port. The renderer reaches it only through the preload's `window.awsEmulatorUi`: methods the
+  protocol marks `mainOnly` (those taking paths) are refused, file paths come only from files the
+  person chose, folders only from the folder dialog (`aws-emulator-ui:choose-folder`; the assembly
+  methods accept no other), the UI loads only from `app://` under a strict CSP, and navigation, new
+  windows and permission requests are blocked, except writing text to the clipboard
+  (`clipboard-sanitized-write`, for copy buttons; reading it stays refused, and the smoke test
+  checks both). Keep these rules (`src/desktop/src/`, the checks in `guards.ts` and their tests).
+- **The engine owns only the instances it started (managed).** Each runs under a watchdog in a
+  process group of its own, which stops the emulator's group when the app's pipe to it closes,
+  however the app ended (the emulator ignores its own stdin); quitting stops them too. It never
+  stops an external instance and won't start one on a busy port. Keep these rules and their tests
+  (`src/engine/test/instances.test.ts` kills a stand-in app, and its whole process group, with
+  SIGKILL, and sees the emulator go; the smoke test kills Electron).
+- **Custom consoles call with the SDK's own types**: `sdkCall<Request, Result>` in
+  `src/frontend/src/api/client.ts`, with the types from `src/api/sdk.ts` (type-only, re-exported
+  from `src/engine/src/sdk.ts`; add a service's namespace there) wrapped in `Jsonified`, which is
+  how they cross (timestamps as ISO strings, blobs as base64). Every console's calls use it, so a
+  wrong member name, or a member the model says may be missing, is a type error. Only the generic
+  `services.call` (the catalog's and the generic console's, by operation name) is untyped.
+  Each `src/api/<service>/client.ts` maps SDK results to the UI's own types; its `queries.ts`
+  wraps them in TanStack hooks.
+- **Calls use AWS's member names as the model has them**: Smithy's, which the JS SDK keeps, so
+  CloudWatch Logs and ECR are camelCase (`logGroupName`). Calls convert timestamps and blobs, and
+  refuse unknown members and streaming operations, from the release's own shapes.
+- **Clients built from models** (`src/engine/src/calls/clients.ts`): they send to the instance's
+  endpoint as is, skipping the SDK's endpoint rules and host prefixes, and always sign with SigV4
+  under the model's `aws.auth#sigv4` name. That's what keeps the old quirks away: S3 addresses
+  buckets by path (bucket subdomains of an IP can't resolve), and CloudFront KeyValueStore keeps
+  the instance's host (its rules put the store's account in front) and signs with SigV4 (its
+  rules choose SigV4A, which the emulator answers with AccessDenied); `calls.test.ts` checks
+  both. A service offering several protocols gets the first in `sdk-service.ts`'s order (CloudWatch:
+  JSON 1.0). The SDK keeps one error registry per namespace for the whole process; each service
+  registers all its model's errors before its client is made, so its own win
+  (`calls-unit.test.ts` has two releases' models of one service).
+- **Deployments** (`src/engine/src/cdk/deploy.ts`) run the CDK toolkit in a deploy worker of
+  their own (Electron as Node), deploying a private copy of the assembly, with an environment
+  pointing at that one instance only (its checked endpoint, keys and CA; every `AWS_*` and `CDK_*`
+  setting removed). They refuse an external instance, and stop to ask before updating stacks that
+  exist (error code `UpdateNeedsConfirmation`). The toolkit reads files next to its code, so it
+  isn't bundled.
+- **AWS Emulator releases**: people install `aws-emulator` themselves, any release. AWS Emulator UI
+  supports the release the `aws-emulator` flake input (aws-emulator-nix, the newest LTS release)
+  pins, on the platforms it packages (x86_64-linux, aarch64-linux), and ships that release's
+  catalog only; an instance of another release uses it, assumed, and the Catalog page offers to
+  download its own release's catalog, if `publish-catalog.yml` published one (ontology rules 4, 13).
+  `nix flake update aws-emulator` moves it, then `just catalog` in a fresh dev shell (the script
+  checks the release's tag is the binary's commit) replaces `src/engine/catalogs/<release>/`; a
+  test fails unless the catalogs folder holds exactly the dev shell's release. The weekly
+  `update-lock.yml` bot does both. A direnv shell from before the move still has the old
+  binary: reload it. Check the smoke
+  test against the new release: 1.0.1296 changed which S3 operations are stubs, and where API
+  Gateway serves APIs.
+- **Coverage comes from the release's source** (`src/engine/extract`), per service folder: a
+  handler is a top-level `src/ops/*.rs` whose header names its operation (`//! @op Name`; files
+  in subfolders such as `types/` are helpers); an operation whose handler is a scaffolded stub
+  (`SCAFFOLDED, NOT IMPLEMENTED`), or that has no handler (`SKIPPED_STUBS.md` lists those), is
+  not implemented; every other one is implemented. A service's model is the snapshot named after
+  its folder (`com-amazonaws-s3-amazons3.json`), merged with every other JSON file beside it
+  (`local-additions*.json`, and a few overlays named for what they add). The checkout holds only
+  those files and CloudFormation's state (`sourcePaths`). Never set coverage by hand; change the
+  extractor and re-extract. Resource types come
+  from the release's CloudFormation source: recognised types from `AWS_RESOURCE_TYPES` in
+  `resource_types.rs`; created types from every type `provisioner_for` (in `provisioner.rs` or
+  `provisioner/provisioner_for.rs`; extraction fails without it) dispatches, or the provisioner and
+  provisioning modules name in code (a heuristic: a type merely mentioned there counts as created).
+  Each may name a type as a string or as a constant, resolved through the
+  `const NAME: &str = "AWS::…"` definitions (wrapped or not) under CloudFormation's `src/state`;
+  names in line comments don't count.
+- **Bumping the CDK CLI**: follow the comment at the top of `nix/aws-cdk.nix`. Bump it whenever
+  `aws-cdk-lib` in `examples/python-cdk/uv.lock` moves: a CLI older than the library's
+  cloud-assembly schema refuses to read `cdk.out`. nixpkgs' `aws-cdk-cli` lags, so we don't use it.
+- **e2e is Docker-free on purpose**: it sets `DOCKER_HOST` to a dead socket, and refuses to run if
+  the port is taken so it never touches someone else's emulator state. Don't weaken either guard.
+- **`stripAssembly` deletes its destination** (`src/engine/src/cdk/strip.ts`). It only does so when
+  the destination is empty or holds the `.aws-emulator-ui-stripped` marker, and never the source or a path
+  inside or around it. Keep these checks intact and tested when changing it.
+- Strip must stay conservative: dropped Outputs are a warning, but these are hard errors
+  (`StripError`; such an assembly is deployed without stripping): a stack resource still referencing a
+  stripped one (`Ref`, `Fn::GetAtt`, `Fn::Sub`), directly or through a dropped nested-stack
+  Output; and a dropped Output that is exported. Any error removes the destination. `asset.*` directories are never scanned for templates, and numbers stay
+  exactly as written.
+
+## Conventions
+
+- TypeScript: Biome (`.config/biome.json`, run from `src/engine`, `src/frontend` and
+  `src/desktop`), double quotes, no semicolons, line length 100; the type-check (`tsc`) must pass.
+  The engine imports with `.ts` extensions (Node runs it with type stripping), uses no syntax
+  stripping can't erase, and throws `EngineError` with a kind. Don't reformat `components/ui/` by
+  hand beyond Biome.
+- Shell: `set -euo pipefail`, 2-space indent (shfmt), clean under shellcheck. In the justfile, pass
+  recipe arguments as `"$1"` / `"$@"`, never interpolate them (`positional-arguments` is set).
+- Python (example app only): ruff, py312, line length 100; dependencies via `uv` with the locked
+  `uv.lock`.
+- Generated or local-only paths (`.aws-emulator-ui/`, `cdk.out/`, `.venv/`, `result`, `node_modules/`,
+  `src/desktop/dist/`, `src/desktop/renderer/`, `src/desktop/out/`) are gitignored; don't commit them.

@@ -1,0 +1,36 @@
+# e2e work folders, smoke screenshots, the catalog extractor's source checkouts
+/.aws-emulator-ui/
+
+# Nix: `nix build` result links (repo root only; an unanchored `result-*`
+# also matched files like node_modules/execa/types/return/result-all.d.ts)
+/result
+/result-*
+.direnv/
+
+# Python (example app)
+.venv/
+__pycache__/
+.ruff_cache/
+
+# CDK synth output
+cdk.out/
+
+# Frontend (src/frontend)
+node_modules/
+*.tsbuildinfo
+# Desktop app (src/desktop): esbuild output and the renderer build it serves
+/src/desktop/dist/
+/src/desktop/renderer/
+# Electron Forge's output (nix/aws-emulator-ui-deb.nix runs it)
+/src/desktop/out/
+
+# Personal Claude Code settings and notes
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Local env files
+.env
+.env.*
+
+# Created by `just web-deps`: a link into node_modules
+/.claude/skills/ui-sdk

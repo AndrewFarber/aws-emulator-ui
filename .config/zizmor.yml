@@ -1,0 +1,7 @@
+# zizmor (GitHub workflow security), run by `just lint-workflows`.
+rules:
+  # It suggests a `$/...` form for calling this repository's own workflows
+  # (`uses: ./.github/workflows/build.yml`). The local `./` form is GitHub's
+  # documented one and has no security cost here, so keep it.
+  self-repository:
+    disable: true

@@ -1,0 +1,72 @@
+// SNS: its outputs, as they cross in a call, in the shapes its console works
+// with. Plain functions, no React, so `just test-web` tests them under plain Node.
+
+import { arnName } from "../../lib/arn.ts"
+import type { PolicyStatement } from "../iam/policies"
+import type { Jsonified, SNS } from "../sdk"
+import type { Subscription, SubscriptionSettings, Topic, TopicDetails } from "./client"
+
+/** One topic of ListTopics. */
+export function topic(t: Jsonified<SNS.Topic>): Topic {
+  const arn = t.TopicArn ?? ""
+  return { name: arnName(arn), arn }
+}
+
+/** A topic's settings and subscription counts, from the attributes GetTopicAttributes returns. */
+export function topicDetails(arn: string, attributes: Record<string, string>): TopicDetails {
+  return {
+    arn,
+    displayName: attributes.DisplayName ?? "",
+    fifo: attributes.FifoTopic === "true",
+    contentBasedDeduplication: attributes.ContentBasedDeduplication === "true",
+    confirmed: Number(attributes.SubscriptionsConfirmed ?? 0),
+    pending: Number(attributes.SubscriptionsPending ?? 0),
+    tracing: attributes.TracingConfig ?? "PassThrough",
+    kmsKeyId: attributes.KmsMasterKeyId || undefined,
+    policy: attributes.Policy ?? "",
+    deliveryPolicy: attributes.EffectiveDeliveryPolicy || attributes.DeliveryPolicy || undefined,
+    owner: attributes.Owner ?? "",
+  }
+}
+
+/** A subscription's settings, from the attributes GetSubscriptionAttributes returns. */
+export function subscriptionSettings(attributes: Record<string, string>): SubscriptionSettings {
+  let deadLetterArn: string | undefined
+  try {
+    deadLetterArn = attributes.RedrivePolicy
+      ? (JSON.parse(attributes.RedrivePolicy) as { deadLetterTargetArn?: string })
+          .deadLetterTargetArn
+      : undefined
+  } catch {
+    deadLetterArn = undefined
+  }
+  return {
+    filterPolicy: attributes.FilterPolicy || undefined,
+    // SNS reads message attributes unless the scope says the body.
+    filterPolicyScope: attributes.FilterPolicyScope || "MessageAttributes",
+    rawMessageDelivery: attributes.RawMessageDelivery === "true",
+    deadLetterArn,
+  }
+}
+
+/** One subscription of ListSubscriptionsByTopic or ListSubscriptions. */
+export function subscription(s: Jsonified<SNS.Subscription>): Subscription {
+  return {
+    arn: s.SubscriptionArn ?? "",
+    protocol: s.Protocol ?? "",
+    endpoint: s.Endpoint ?? "",
+    topicArn: s.TopicArn ?? "",
+  }
+}
+
+/** The statement a queue's policy needs to let a topic send to it; its Sid names the topic. */
+export function topicSendStatement(topicArn: string, queueArn: string): PolicyStatement {
+  return {
+    Sid: `topic-subscription-${topicArn}`,
+    Effect: "Allow",
+    Principal: { Service: "sns.amazonaws.com" },
+    Action: "sqs:SendMessage",
+    Resource: queueArn,
+    Condition: { ArnLike: { "aws:SourceArn": topicArn } },
+  }
+}

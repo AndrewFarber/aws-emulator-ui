@@ -1,0 +1,31 @@
+{
+  "smithy": "2.0",
+  "shapes": {
+    "example.thing#Thing": {
+      "type": "service",
+      "version": "2024-01-01",
+      "operations": [
+        { "target": "example.thing#Works" },
+        { "target": "example.thing#HasIssue" },
+        { "target": "example.thing#Stubbed" },
+        { "target": "example.thing#Skipped" },
+        { "target": "example.thing#Missing" }
+      ],
+      "traits": {
+        "aws.api#service": { "sdkId": "Thing" },
+        "aws.protocols#restJson1": {},
+        "smithy.api#documentation": "<p>Thing keeps <b>things</b> &amp; more.</p> <p>A second paragraph.</p>"
+      }
+    },
+    "example.thing#Works": { "type": "operation", "input": { "target": "example.thing#Input" } },
+    "example.thing#HasIssue": { "type": "operation" },
+    "example.thing#Stubbed": { "type": "operation" },
+    "example.thing#Skipped": { "type": "operation" },
+    "example.thing#Missing": { "type": "operation" },
+    "example.thing#Input": {
+      "type": "structure",
+      "members": { "Name": { "target": "example.thing#Name" } }
+    },
+    "example.thing#Name": { "type": "string" }
+  }
+}

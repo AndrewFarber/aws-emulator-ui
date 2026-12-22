@@ -1,0 +1,19 @@
+{
+  "name": "aws-emulator-ui",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "description": "The AWS Emulator UI desktop app: Electron around the React UI in src/frontend",
+  "main": "dist/main.cjs",
+  "scripts": {
+    "build": "tsc --noEmit -p . && node build.mjs"
+  },
+  "devDependencies": {
+    "@electron-forge/cli": "8.0.1",
+    "@electron-forge/maker-deb": "8.0.1",
+    "electron": "45.4.1",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.65.2",
+    "typescript": "7.0.2"
+  }
+}

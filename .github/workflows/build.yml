@@ -1,0 +1,90 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  # Called by update-lock.yml so a candidate flake.lock is checked, built and
+  # run end to end before it is committed (pushes made with GITHUB_TOKEN don't
+  # trigger workflows).
+  workflow_call:
+    inputs:
+      lock:
+        description: Replacement flake.lock contents
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  # One x86_64-linux runner to keep CI minutes down: `just check`, build every
+  # package, then deploy the example CDK app into a fresh native emulator,
+  # verify and destroy it. aarch64-linux and aarch64-darwin are not built in CI.
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+      - name: Apply candidate flake.lock
+        if: inputs.lock != ''
+        env:
+          LOCK: ${{ inputs.lock }}
+        run: jq . <<<"$LOCK" >flake.lock
+      # The lock may move the aws-emulator input to a new release, which needs
+      # its own catalog, extracted from its tagged source; a test fails if the
+      # dev shell's release has none.
+      - name: Extract the candidate's catalog
+        if: inputs.lock != ''
+        run: nix develop -c scripts/catalog-if-missing.sh
+      - name: Check
+        run: nix develop -c just check
+      # Every package the flake exposes ("default" is aws-emulator-ui).
+      - name: Build packages
+        run: |
+          nix eval --json .#packages.x86_64-linux --apply builtins.attrNames |
+            jq -r '.[] | select(. != "default") | ".#packages.x86_64-linux.\(.)"' |
+            xargs nix build -L
+      - name: End to end
+        run: nix develop -c just e2e strip
+      # The packaged desktop app, driven end to end under a virtual display:
+      # instances, every custom console, the catalog, the generic consoles,
+      # Deploy, quitting, and killing Electron outright.
+      - name: Desktop smoke test
+        run: nix develop -c just smoke-desktop-package
+      # The .deb, installed the way someone without Nix installs it (its Depends
+      # from Ubuntu's archive, its postinst run), then the same smoke test
+      # against it: Electron's official binary on Ubuntu's libraries, under
+      # Ubuntu's AppArmor rules for user namespaces.
+      - name: Install the .deb
+        run: |
+          nix build .#aws-emulator-ui-deb -o .aws-emulator-ui/deb
+          sudo apt-get update
+          sudo apt-get install --yes ./.aws-emulator-ui/deb/aws-emulator-ui_*_amd64.deb
+      - name: Desktop smoke test (.deb)
+        run: nix develop -c just smoke-desktop-deb
+      - name: Show e2e logs
+        if: failure()
+        run: |
+          shopt -s nullglob
+          for f in .aws-emulator-ui/test-strip/*.log; do
+            echo "::group::$f"
+            cat "$f"
+            echo "::endgroup::"
+          done
+      # The smoke test's screenshots and the e2e run's folder (its logs), to
+      # download from the failed run's summary page.
+      - name: Upload smoke screenshots and e2e logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: failure-diagnostics
+          path: |
+            .aws-emulator-ui/smoke/
+            .aws-emulator-ui/test-strip/*.log
+          if-no-files-found: ignore
+          retention-days: 14

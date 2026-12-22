@@ -1,0 +1,110 @@
+import { useNavigate } from "@tanstack/react-router"
+import { ContainerIcon } from "lucide-react"
+
+import { useEcrRepositories } from "@/api/ecr/queries"
+import { CallFailed } from "@/components/call-failed"
+import { useInstance } from "@/components/instance-provider"
+import { ListSkeleton } from "@/components/list-skeleton"
+import { PageBreadcrumb } from "@/components/page-breadcrumb"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import { formatDate } from "@/lib/format"
+import { CreateRepositoryDialog } from "./create-repository-dialog"
+import { DeleteRepositoryButton } from "./delete-repository-button"
+import { mutabilityLabel } from "./image-refs"
+
+/** Every ECR repository on the instance: create, open or delete one. */
+export function RepositoriesPage() {
+  const instance = useInstance()
+  const navigate = useNavigate()
+  const openRepository = (repository: string) =>
+    navigate({ to: "/ecr/$repository", params: { repository } })
+
+  return (
+    <section className="flex flex-col gap-4" aria-labelledby="repositories-title">
+      <PageBreadcrumb crumbs={[{ label: "ECR" }]} />
+      <div className="flex items-center justify-between gap-4">
+        <h1 id="repositories-title" className="font-heading text-lg font-medium">
+          ECR repositories
+        </h1>
+        <CreateRepositoryDialog instance={instance} onCreated={openRepository} />
+      </div>
+      <RepositoryTable instance={instance} onOpen={openRepository} />
+    </section>
+  )
+}
+
+function RepositoryTable({
+  instance,
+  onOpen,
+}: {
+  instance: string
+  onOpen: (repository: string) => void
+}) {
+  const repositories = useEcrRepositories(instance)
+
+  if (repositories.isPending) {
+    return <ListSkeleton />
+  }
+  if (repositories.isError) {
+    return <CallFailed error={repositories.error}>Couldn't list repositories</CallFailed>
+  }
+  if (repositories.data.length === 0) {
+    return (
+      <Empty className="border">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <ContainerIcon />
+          </EmptyMedia>
+          <EmptyTitle>No repositories yet</EmptyTitle>
+          <EmptyDescription>Create one here, or deploy a stack that has one.</EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    )
+  }
+  return (
+    <Table aria-label="Repositories">
+      <TableHeader>
+        <TableRow>
+          <TableHead>Name</TableHead>
+          <TableHead>URI</TableHead>
+          <TableHead>Tags</TableHead>
+          <TableHead>Scan on push</TableHead>
+          <TableHead>Created</TableHead>
+          <TableHead className="w-12">
+            <span className="sr-only">Actions</span>
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {repositories.data.map((r) => (
+          <TableRow key={r.arn}>
+            <TableCell>
+              <Button variant="link" className="h-auto px-0" onClick={() => onOpen(r.name)}>
+                {r.name}
+              </Button>
+            </TableCell>
+            <TableCell className="font-mono text-xs text-muted-foreground">{r.uri}</TableCell>
+            <TableCell>
+              <Badge variant="outline">{mutabilityLabel(r.tagMutability)}</Badge>
+            </TableCell>
+            <TableCell>{r.scanOnPush ? "On" : "Off"}</TableCell>
+            <TableCell>{formatDate(r.created)}</TableCell>
+            <TableCell>
+              <DeleteRepositoryButton instance={instance} repository={r.name} />
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  )
+}

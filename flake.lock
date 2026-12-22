@@ -1,0 +1,48 @@
+{
+  "nodes": {
+    "aws-emulator": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797704701,
+        "narHash": "sha256-W0NtAE357UCQo7DfzRUSu0MhrArCAKfxF8k2nHB71uA=",
+        "owner": "AndrewFarber",
+        "repo": "aws-emulator-nix",
+        "rev": "564f894a246d1be6fe0fcdf61b36ace3e6efb27f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "AndrewFarber",
+        "repo": "aws-emulator-nix",
+        "type": "github"
+      }
+    },
+    "nixpkgs": {
+      "locked": {
+        "lastModified": 1797460341,
+        "narHash": "sha256-NxW4dvb9hbBje56jymYsBWiG0ychvcbDJknuLDnO7zE=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "23bf3288d87fd6d46b0f2ef6e7050b770839f5d6",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "root": {
+      "inputs": {
+        "aws-emulator": "aws-emulator",
+        "nixpkgs": "nixpkgs"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}

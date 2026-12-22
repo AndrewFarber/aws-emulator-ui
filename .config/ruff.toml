@@ -1,0 +1,25 @@
+# Ruff settings for every Python file in the repo.
+target-version = "py312"
+line-length = 100
+
+[lint]
+select = [
+  "E",   # pycodestyle errors
+  "W",   # pycodestyle warnings
+  "F",   # pyflakes
+  "I",   # import sorting
+  "B",   # bugbear
+  "UP",  # pyupgrade
+  "SIM", # simplify
+  "S",   # bandit: security
+  "N",   # pep8 naming
+  "C4",  # comprehensions
+  "PTH", # pathlib over os.path
+  "RET", # return statements
+  "RUF", # ruff-specific
+  "T20", # stray print()
+]
+
+[lint.per-file-ignores]
+# Lambda handlers log with print(): stdout goes to CloudWatch Logs.
+"**/greeter/*.py" = ["T20"]

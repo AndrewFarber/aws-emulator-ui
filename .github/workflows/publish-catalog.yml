@@ -1,0 +1,117 @@
+name: publish-catalog
+
+# Publishes a catalog for every AWS Emulator release aws-emulator-nix has ever
+# packaged, so the app can download the catalog of a release it doesn't ship
+# (ontology rule 13). Each is the GitHub release catalog-<release>-format-<n>,
+# n being the extractor's catalogFormat (src/engine/src/catalog/catalog.ts;
+# bumping it publishes every release again): the catalog's files, manifest.json
+# (the format, and each file's SHA-256) and manifest.sigstore.json, the
+# manifest's attestation. The app keeps a catalog
+# only when that attestation was signed for this workflow on main, so this file's
+# path and the branch are part of what it checks (catalogPublisher in
+# src/engine/src/catalog/download.ts). Don't rename it.
+#
+# Attestations and anonymous downloads need a public repository: while it is
+# private, the plan job finds nothing to do.
+
+on:
+  schedule:
+    - cron: "0 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: publish-catalog
+
+jobs:
+  plan:
+    # Only main's runs sign what the app accepts.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      releases: ${{ steps.plan.outputs.releases }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Find releases without a published catalog
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = "true" ]; then
+            echo "the repository is private: nothing is published"
+            echo "releases=[]" >>"$GITHUB_OUTPUT"
+            exit 0
+          fi
+          releases="$(scripts/catalog-releases.sh)"
+          echo "to publish: $releases"
+          echo "releases=$releases" >>"$GITHUB_OUTPUT"
+
+  publish:
+    needs: plan
+    if: needs.plan.outputs.releases != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      # One at a time: each checks out about 500 MB of the release's source.
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.releases) }}
+    permissions:
+      contents: write # the GitHub release
+      id-token: write # Sigstore's certificate for this run
+      attestations: write # the attestation, also kept by GitHub
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+
+      - name: Extract the catalog
+        env:
+          REV: ${{ matrix.rev }}
+          RELEASE: ${{ matrix.release }}
+        run: nix develop -c scripts/publish-catalog.sh "$REV" "$RELEASE" "$RUNNER_TEMP/publish"
+
+      - name: Attest the manifest
+        id: attest
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/publish/manifest.json
+
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE: ${{ matrix.release }}
+          REV: ${{ matrix.rev }}
+          TAG: ${{ matrix.tag }}
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          publish="$RUNNER_TEMP/publish"
+          # The tag names the format the extractor wrote.
+          format="$(jq -r .format "$publish/manifest.json")"
+          if [ "$TAG" != "catalog-$RELEASE-format-$format" ]; then
+            echo "the manifest is in format $format, but the tag is $TAG" >&2
+            exit 1
+          fi
+          # The bundle file may hold one JSON document per line; it holds one.
+          jq -s '.[0]' "$BUNDLE" >"$publish/manifest.sigstore.json"
+          # A draft left by an earlier run whose uploads failed partway goes first.
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq ".[] | select(.draft and .tag_name == \"$TAG\") | .id" |
+            while read -r id; do
+              gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
+            done
+          gh release create "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Catalog for AWS Emulator $RELEASE" \
+            --notes "The catalog of AWS Emulator $RELEASE (packaged by AndrewFarber/aws-emulator-nix at $REV), for the app to download. manifest.json lists every file's SHA-256; manifest.sigstore.json is its attestation." \
+            --latest=false \
+            "$publish/manifest.json" \
+            "$publish/manifest.sigstore.json" \
+            "$publish/catalog/$RELEASE"/*

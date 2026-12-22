@@ -1,0 +1,6 @@
+{
+  "smithy": "2.0",
+  "shapes": {
+    "example.thing#Name": { "type": "enum", "members": { "A": { "target": "smithy.api#Unit" } } }
+  }
+}
