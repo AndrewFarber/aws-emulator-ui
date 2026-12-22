@@ -56,7 +56,6 @@ slipwork-desktop.overrideAttrs (old: {
       slipwork-desktop.passthru.desktopFiles
       ../src/desktop/forge.config.mjs
       ../src/desktop/deb
-      (lib.fileset.maybeMissing ../src/desktop/assets)
     ];
   };
 

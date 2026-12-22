@@ -126,7 +126,14 @@ ontology first.
   Node); `test/smoke.mjs` drives the built app with playwright-core. `forge.config.mjs` is
   Electron Forge's, for the `.deb` only: it packages `package.json`, `dist/` and `renderer/`
   around Electron's official binary (no asar), with `deb/postinst` and `deb/postrm`, which set
-  `chrome-sandbox` setuid and add (or remove) an AppArmor profile allowing user namespaces
+  `chrome-sandbox` setuid and add (or remove) an AppArmor profile allowing user namespaces.
+  `assets/app-icon.png` is the icon's original; every other icon is made from it and committed:
+  `assets/desktop-icons/desktop-icon-<size>.png` (the app menu's, both packages, installed as
+  `hicolor/<size>x<size>/apps/slipwork-desktop.png`), `assets/window-icon.png` (256; `build.mjs`
+  copies it into `dist/` for the window) and `src/frontend/src/assets/header-icon.png` (64; the
+  top bar's). To remake them, with ImageMagick from the flake's nixpkgs (no dependency of the
+  build): `nix shell --inputs-from . nixpkgs#imagemagick -c magick assets/app-icon.png -filter
+  Lanczos -resize <size>x<size> -strip -define png:exclude-chunks=date,time <the icon>`
 - `nix/`: `slipwork-desktop` (Linux; nixpkgs' Electron around the UI and engine; it starts the
   person's own `aws-emulator` from PATH and ships none), `slipwork-deb` (`slipwork-deb.nix`: the
   same build packaged by Forge as amd64 and arm64 `.deb`s for people without Nix, from Electron's

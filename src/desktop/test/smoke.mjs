@@ -15,7 +15,7 @@
 // never touches ~/.aws/emulator or the app's own data, such as its enabled services.
 
 import assert from "node:assert/strict"
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs"
 import https from "node:https"
 import { createConnection } from "node:net"
 import { tmpdir } from "node:os"
@@ -94,6 +94,12 @@ await app.evaluate(({ dialog }, filePath) => {
 await window.getByText("No instance is running").waitFor()
 console.log("the window has no menu bar")
 assert.equal(await app.evaluate(({ Menu }) => Menu.getApplicationMenu()), null)
+console.log("the app ships its window icon, and the top bar shows the icon beside the name")
+assert.ok(existsSync(join(appDir, "dist", "window-icon.png")))
+const headerIcon = window.locator("header img")
+await headerIcon.waitFor()
+// Loaded, under the CSP: a broken image has no natural width.
+assert.equal(await headerIcon.evaluate((img) => img.naturalWidth), 64)
 // With no instance, there is nothing to look at: no panel and no page.
 assert.equal(await window.getByRole("navigation", { name: "Main" }).count(), 0)
 assert.equal(await window.getByRole("heading", { name: "S3 buckets" }).count(), 0)

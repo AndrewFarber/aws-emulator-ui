@@ -3,6 +3,7 @@
   buildNpmPackage,
   importNpmLock,
   electron,
+  makeDesktopItem,
   makeWrapper,
   nodejs_22,
 }:
@@ -115,11 +116,24 @@ let
     ../src/desktop/tsconfig.json
     ../src/desktop/build.mjs
     ../src/desktop/src
+    ../src/desktop/assets
     ../src/engine/src
     ../src/engine/catalogs
     ../src/frontend/src/api/bridge.ts
     ../src/frontend/src/api/types.ts
   ];
+
+  # The app menu's entry; its icon is the desktop icons installed below.
+  desktopItem = makeDesktopItem {
+    name = "slipwork-desktop";
+    desktopName = "Slipwork";
+    genericName = "AWS Emulator console";
+    comment = "Run the AWS Emulator locally, see what it holds, and deploy CDK apps onto it";
+    exec = "slipwork-desktop %U";
+    icon = "slipwork-desktop";
+    categories = [ "Development" ];
+    startupNotify = true;
+  };
 in
 # src/desktop's types and smoke test target one Electron; run the same one.
 # Bump the pin in src/desktop/package.json whenever flake.lock moves nixpkgs'.
@@ -166,6 +180,15 @@ buildNpmPackage (
         --add-flags $app \
         --set SLIPWORK_RENDERER_DIR ${web} \
         --unset SLIPWORK_DEV_URL
+      # The app menu's entry, and its icon at each size of the freedesktop icon theme.
+      install -D --mode=0644 --target-directory=$out/share/applications \
+        ${desktopItem}/share/applications/slipwork-desktop.desktop
+      for icon in assets/desktop-icons/desktop-icon-*.png; do
+        size="$(basename "$icon" .png)"
+        size="''${size#desktop-icon-}"
+        install -D --mode=0644 "$icon" \
+          "$out/share/icons/hicolor/''${size}x''${size}/apps/slipwork-desktop.png"
+      done
       runHook postInstall
     '';
 

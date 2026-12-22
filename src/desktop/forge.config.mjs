@@ -8,17 +8,21 @@
 // /usr/bin/slipwork-desktop linked to it. aws-emulator isn't in it: the app runs
 // whichever one it finds on PATH.
 
-import { existsSync } from "node:fs"
-
 // The Electron zips, fetched by Nix with their hashes: Forge never downloads them.
 const electronZipDir = process.env.SLIPWORK_ELECTRON_ZIP_DIR
 if (!electronZipDir) {
   throw new Error("SLIPWORK_ELECTRON_ZIP_DIR is not set: build the .deb with `just build-deb`")
 }
 
-// The app's icon, a square PNG: the .deb installs it as /usr/share/pixmaps/slipwork-desktop.png,
-// which desktops scale. Without it, the installer's default.
-const icon = "assets/icon.png"
+// The desktop menu's icon at each size of the freedesktop icon theme: the .deb installs
+// them as /usr/share/icons/hicolor/<size>x<size>/apps/slipwork-desktop.png.
+const desktopIconSizes = [16, 24, 32, 48, 64, 128, 256, 512]
+const desktopIcons = Object.fromEntries(
+  desktopIconSizes.map((size) => [
+    `${size}x${size}`,
+    `assets/desktop-icons/desktop-icon-${size}.png`,
+  ]),
+)
 
 // The only files the app needs at runtime. Everything else (src/, test/,
 // node_modules/, the configs) stays out of the package.
@@ -58,7 +62,7 @@ export default {
           homepage: "https://github.com/AndrewFarber/slipwork",
           section: "devel",
           categories: ["Development"],
-          ...(existsSync(icon) ? { icon } : {}),
+          icon: desktopIcons,
           scripts: {
             postinst: "deb/postinst",
             postrm: "deb/postrm",

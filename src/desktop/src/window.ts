@@ -67,12 +67,17 @@ export function guardContents(isAppPage: (url: string) => boolean): void {
   })
 }
 
-/** Opens the main window on startUrl. */
-export function createWindow(startUrl: string, preloadPath: string): BrowserWindow {
+/** Opens the main window on startUrl, with the icon the taskbar shows for it. */
+export function createWindow(
+  startUrl: string,
+  preloadPath: string,
+  iconPath: string,
+): BrowserWindow {
   const window = new BrowserWindow({
     width: 1280,
     height: 820,
     title: "Slipwork",
+    icon: iconPath,
     webPreferences: {
       preload: preloadPath,
       contextIsolation: true,

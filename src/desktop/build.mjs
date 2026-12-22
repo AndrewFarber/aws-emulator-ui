@@ -47,6 +47,9 @@ for (const name of dependencyClosure(toolkit, "../engine/node_modules")) {
 rmSync("dist/catalogs", { recursive: true, force: true })
 cpSync("../engine/catalogs", "dist/catalogs", { recursive: true })
 
+// The window's icon (the taskbar's, and the window switcher's), which createWindow reads.
+cpSync("assets/window-icon.png", "dist/window-icon.png")
+
 /** A package and every package it depends on, by name, from a node_modules folder. */
 function dependencyClosure(root, modules) {
   const found = new Set()

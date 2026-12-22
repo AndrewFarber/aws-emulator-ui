@@ -46,7 +46,11 @@ app.whenReady().then(() => {
   serveRenderer(rendererDir)
   registerIpc(engine, () => window, isOwnPage)
 
-  window = createWindow(devUrl ?? `${appOrigin}/`, join(__dirname, "preload.cjs"))
+  window = createWindow(
+    devUrl ?? `${appOrigin}/`,
+    join(__dirname, "preload.cjs"),
+    join(__dirname, "window-icon.png"),
+  )
   window.on("closed", () => {
     window = undefined
   })

@@ -1,5 +1,6 @@
 import { Outlet, useLocation } from "@tanstack/react-router"
 
+import headerIcon from "@/assets/header-icon.png"
 import { InstanceMenu } from "@/components/instance-menu"
 import { useInstanceChoice } from "@/components/instance-provider"
 import { InstanceOfflineAlert } from "@/components/instance-status"
@@ -27,7 +28,11 @@ export function App() {
   return (
     <div className="flex min-h-svh flex-col">
       <header className="sticky top-0 z-10 flex h-12 items-center gap-4 border-b bg-background px-4">
-        <span className="font-heading font-medium">Slipwork</span>
+        <span className="flex items-center gap-2 font-heading font-medium">
+          {/* Decorative: the name beside it says what it is. */}
+          <img src={headerIcon} alt="" className="size-6 rounded" />
+          Slipwork
+        </span>
         <InstanceMenu />
         {ready && <TopNav instance={current.id} />}
         <div className="ml-auto">
