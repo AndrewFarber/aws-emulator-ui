@@ -16,7 +16,8 @@ if (!electronZipDir) {
   throw new Error("SLIPWORK_ELECTRON_ZIP_DIR is not set: build the .deb with `just build-deb`")
 }
 
-// The app's own icon, once there is one (a 512x512 PNG); until then, the installer's default.
+// The app's icon, a square PNG: the .deb installs it as /usr/share/pixmaps/slipwork-desktop.png,
+// which desktops scale. Without it, the installer's default.
 const icon = "assets/icon.png"
 
 // The only files the app needs at runtime. Everything else (src/, test/,
