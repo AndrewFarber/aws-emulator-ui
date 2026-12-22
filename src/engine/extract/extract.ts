@@ -103,6 +103,7 @@ function extractService(folder: string): [ServiceCoverage, SmithyDocument] {
   const coverage: ServiceCoverage = {
     service: model.id,
     name: model.name,
+    docs: firstParagraph(model.docs),
     operations: operations.length,
     notImplemented: notImplemented(join(folder, operationsDir), operations),
   }
@@ -210,4 +211,9 @@ export function sourcePaths(): string[] {
     `${folders}/${operationsDir}/*.rs`,
     `/${cloudFormationState}/`,
   ]
+}
+
+/** A plain-text documentation's first paragraph, the catalog's short description. */
+function firstParagraph(docs: string | undefined): string | undefined {
+  return docs?.split("\n\n")[0]
 }

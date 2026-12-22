@@ -190,6 +190,8 @@ export interface ModelResource {
 export interface ServiceSummary {
   service: ServiceID
   name: string
+  /** The first paragraph of its model's documentation, as plain text; none if it has none. */
+  docs?: string
   /** The group AWS's console puts it in (ontology rule 11). */
   category: Category
   operations: number

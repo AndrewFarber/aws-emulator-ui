@@ -27,6 +27,8 @@ export interface Catalog {
 export interface ServiceCoverage {
   service: ServiceID
   name: string
+  /** The first paragraph of its model's documentation, as plain text; none if it has none. */
+  docs?: string
   /** How many operations its model has, so listing services reads no model. */
   operations: number
   /** Operations whose handler is a scaffolded stub, or that aren't wired. */

@@ -92,6 +92,8 @@ await app.evaluate(({ dialog }, filePath) => {
 }, downloaded)
 
 await window.getByText("No instance is running").waitFor()
+console.log("the window has no menu bar")
+assert.equal(await app.evaluate(({ Menu }) => Menu.getApplicationMenu()), null)
 // With no instance, there is nothing to look at: no panel and no page.
 assert.equal(await window.getByRole("navigation", { name: "Main" }).count(), 0)
 assert.equal(await window.getByRole("heading", { name: "S3 buckets" }).count(), 0)
@@ -110,11 +112,15 @@ await shot("2-instance-menu")
 await window.keyboard.press("Escape")
 await chosen.waitFor({ state: "hidden" })
 
-console.log("with no service enabled, the app opens on Choose services and the panel says so")
+console.log("with no service enabled, the app opens on Choose services, with no left panel")
 const mainNav = window.getByRole("navigation", { name: "Main" })
 await window.getByRole("heading", { name: "Choose services", exact: true }).waitFor()
-await mainNav.getByText(/^No services enabled yet/).waitFor()
-assert.equal(await mainNav.getByRole("heading").count(), 0)
+assert.equal(await mainNav.count(), 0)
+// The catalog and Choose services are in the top bar.
+const topNav = window.getByRole("navigation", { name: "Top" })
+await topNav.getByRole("button", { name: "Catalog", exact: true }).waitFor()
+const chooseEntry = topNav.getByRole("button", { name: "Choose services", exact: true })
+assert.equal(await chooseEntry.getAttribute("aria-current"), "page")
 await shot("2-no-service-enabled")
 
 console.log("native parts, such as scrollbars, follow the theme")
@@ -123,6 +129,15 @@ const scheme = await window.evaluate(() => ({
   colorScheme: getComputedStyle(document.documentElement).colorScheme,
 }))
 assert.equal(scheme.colorScheme, scheme.dark ? "dark" : "light")
+
+console.log("the top bar's button toggles the theme, and toggles it back")
+const isDark = () => window.evaluate(() => document.documentElement.classList.contains("dark"))
+const toggleName = /^Switch to (light|dark) theme$/
+await window.getByRole("button", { name: toggleName }).click()
+assert.equal(await isDark(), !scheme.dark)
+await shot("2-theme-toggled")
+await window.getByRole("button", { name: toggleName }).click()
+assert.equal(await isDark(), scheme.dark)
 
 // The services the steps below use: each custom console's service, with its
 // label and pages in the left panel and its category.
@@ -305,15 +320,35 @@ for (const [i, service] of usedServices.entries()) {
   await window.getByText(new RegExp(`^${i + 1} of \\d+ services enabled$`)).waitFor()
   if (i === 0) {
     await shot("2-services-search")
-    // The left panel shows it at once.
+    // The left panel appears with it at once, holding services only.
     await mainNav
       .getByRole("region", { name: service.category })
       .getByRole("button", { name: service.label, exact: true })
       .waitFor()
+    assert.equal(await mainNav.getByRole("button", { name: "Catalog", exact: true }).count(), 0)
+    assert.equal(await mainNav.getByRole("button", { name: "Choose services" }).count(), 0)
   }
 }
 await findService.fill("")
 await shot("2-services")
+
+console.log("order the services by a column, then flip it")
+const storageTable = window.getByRole("table", { name: "Storage services" })
+const idHeader = storageTable.getByRole("columnheader", { name: "ID" })
+const firstStorageId = () => storageTable.getByRole("row").nth(1).getByRole("cell").nth(1)
+await idHeader.getByRole("button").click()
+assert.equal(await idHeader.getAttribute("aria-sort"), "ascending")
+const firstAscending = await firstStorageId().textContent()
+await idHeader.getByRole("button").click()
+assert.equal(await idHeader.getAttribute("aria-sort"), "descending")
+assert.notEqual(await firstStorageId().textContent(), firstAscending)
+await shot("2-services-sorted")
+const nameHeader = storageTable.getByRole("columnheader", { name: "Service" })
+await nameHeader.getByRole("button").click()
+assert.equal(await nameHeader.getAttribute("aria-sort"), "ascending")
+assert.equal(await idHeader.getAttribute("aria-sort"), null)
+// Back to the top, where the steps below start.
+await window.evaluate(() => window.scrollTo(0, 0))
 
 console.log("Only enabled shows just the enabled services, then every service again")
 const onlyEnabled = window.getByRole("switch", { name: "Only enabled services" })
@@ -569,37 +604,66 @@ await window.getByRole("switch", { name: "Show versions" }).click()
 await window.getByText("This bucket is empty").waitFor()
 
 console.log("see what the release covers")
-const catalogEntry = mainNav.getByRole("button", { name: "Catalog", exact: true })
+const catalogEntry = topNav.getByRole("button", { name: "Catalog", exact: true })
 await catalogEntry.click()
-const s3Row = window.getByRole("row", { name: /Amazon Simple Storage Service/ })
-await s3Row.getByRole("cell", { name: "115", exact: true }).waitFor()
-const sqsRow = window.getByRole("row", { name: /Amazon Simple Queue Service/ })
-await sqsRow.getByRole("cell", { name: "23", exact: true }).waitFor()
+// Each service is a card: a link to its operations, named by its name first.
+const serviceCard = (name) => window.getByRole("link", { name: new RegExp(`^${name}`) })
+const s3Card = serviceCard("Amazon Simple Storage Service")
+await s3Card.getByText("112 implemented", { exact: false }).waitFor()
+await s3Card.getByText("3 not implemented", { exact: true }).waitFor()
+const sqsCard = serviceCard("Amazon Simple Queue Service")
+await sqsCard.getByText("0 not implemented", { exact: true }).waitFor()
 // Every release Slipwork has a catalog for, the instance's among them.
 await window.getByText(/Slipwork has (a catalog|catalogs) for AWS Emulator .*\d/).waitFor()
 await shot("6-catalog")
 
+console.log("a pause on a card shows the service's documentation")
+await sqsCard.hover()
+const docsCard = window.getByText("Welcome to the Amazon SQS API Reference.", { exact: false })
+await docsCard.waitFor()
+await shot("6-catalog-docs")
+await window.mouse.move(0, 0)
+await docsCard.waitFor({ state: "hidden" })
+
 console.log("find a service in the catalog by name or ID")
 const catalogSearch = window.getByRole("textbox", { name: "Find a service" })
 await catalogSearch.fill("Queue Serv")
-await s3Row.waitFor({ state: "detached" })
-await sqsRow.waitFor()
+await s3Card.waitFor({ state: "detached" })
+await sqsCard.waitFor()
 await catalogSearch.fill("cognitoidentityprovider")
-await window.getByRole("row", { name: /Cognito/ }).waitFor()
-assert.equal(await window.getByRole("row").count(), 2)
+await serviceCard("Amazon Cognito Identity Provider").waitFor()
+// One category, holding one card (the breadcrumb is a list too, so count only the category's).
+assert.equal(await window.getByRole("main").getByRole("heading", { level: 2 }).count(), 1)
+const identityCategory = window.getByRole("region", {
+  name: "Security, Identity, & Compliance",
+  exact: true,
+})
+assert.equal(await identityCategory.getByRole("listitem").count(), 1)
 await shot("6-catalog-search")
 await catalogSearch.fill("no such service")
 await window.getByText("No service matches.", { exact: true }).waitFor()
 await catalogSearch.fill("")
-await s3Row.waitFor()
+await s3Card.waitFor()
+
+console.log("a category shows only its own services in the catalog")
+const catalogCategory = window.getByRole("combobox", { name: "Category" })
+await catalogCategory.click()
+await window.getByRole("option", { name: "Storage", exact: true }).click()
+await sqsCard.waitFor({ state: "detached" })
+await s3Card.waitFor()
+assert.equal(await window.getByRole("main").getByRole("heading", { level: 2 }).count(), 1)
+await shot("6-catalog-category")
+await catalogCategory.click()
+await window.getByRole("option", { name: "All categories", exact: true }).click()
+await sqsCard.waitFor()
 
 console.log("rule 12: a service that isn't enabled stays in the catalog, with its consoles")
-const athenaRow = window
-  .getByRole("row")
+const athenaCard = window
+  .getByRole("link")
   .filter({ has: window.getByText("athena", { exact: true }) })
-await athenaRow.waitFor()
+await athenaCard.waitFor()
 assert.equal(await mainNav.getByRole("button", { name: /Athena/ }).count(), 0)
-await athenaRow.getByRole("button").click()
+await athenaCard.click()
 await window.getByText("Choose an operation", { exact: true }).waitFor()
 // It isn't in the panel, so its pages count as the catalog's.
 assert.equal(await catalogEntry.getAttribute("aria-current"), "page")
@@ -609,7 +673,7 @@ assert.equal(await catalogEntry.getAttribute("aria-current"), "page")
 await catalogEntry.click()
 
 console.log("tag the bucket through a form built from the operation's input")
-await s3Row.getByRole("button", { name: "Amazon Simple Storage Service" }).click()
+await s3Card.click()
 // S3 has a custom console, so the panel shows its operations under S3, not Catalog.
 const operationsEntry = mainNav.getByRole("button", { name: "Operations", exact: true })
 await operationsEntry.waitFor()
@@ -648,11 +712,8 @@ await shot("7-call")
 console.log("a stub answers 501")
 // One the catalog lists as not implemented, whose input is a single string
 // (S3's stubs check their whole request body first).
-await mainNav.getByRole("button", { name: "Catalog", exact: true }).click()
-await window
-  .getByRole("row", { name: /AWS Key Management Service/ })
-  .getByRole("button", { name: "AWS Key Management Service" })
-  .click()
+await catalogEntry.click()
+await serviceCard("AWS Key Management Service").click()
 await window.getByText("Choose an operation", { exact: true }).waitFor()
 await chooseOperation("DeleteCustomKeyStore")
 await window.getByText("Not implemented", { exact: true }).first().waitFor()
@@ -2352,11 +2413,8 @@ await window
   .waitFor({ timeout: 180_000 })
 
 console.log("S3's generic console, built from its model alone, lists the bucket")
-await mainNav.getByRole("button", { name: "Catalog", exact: true }).click()
-await window
-  .getByRole("row", { name: /Amazon Simple Storage Service/ })
-  .getByRole("button", { name: "Amazon Simple Storage Service" })
-  .click()
+await catalogEntry.click()
+await s3Card.click()
 await window.getByRole("button", { name: "Open the generic console" }).click()
 await window.getByRole("heading", { name: "S3 console" }).waitFor()
 await window

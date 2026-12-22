@@ -8,7 +8,7 @@
 //                          gets the whole bridge, so the Nix package unsets it
 
 import { join } from "node:path"
-import { app, type BrowserWindow } from "electron"
+import { app, type BrowserWindow, Menu } from "electron"
 
 import { Engine } from "../../engine/src/engine.ts"
 import { appOrigin, isAppPage } from "./guards"
@@ -39,6 +39,9 @@ const isOwnPage = (url: string) => isAppPage(url, devUrl)
 registerAppScheme()
 
 app.whenReady().then(() => {
+  // No menu bar: the app has no menu commands, and Electron's default menu
+  // (File, Edit, View, Window) only adds reload, zoom and developer tools.
+  Menu.setApplicationMenu(null)
   guardContents(isOwnPage)
   serveRenderer(rendererDir)
   registerIpc(engine, () => window, isOwnPage)

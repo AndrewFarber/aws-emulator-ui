@@ -1,7 +1,6 @@
 import * as React from "react"
 
-type Theme = "dark" | "light" | "system"
-type ResolvedTheme = "dark" | "light"
+import { type ResolvedTheme, resolveTheme, type Theme, toggledTheme } from "./theme"
 
 /** Where the theme is remembered between runs of the app. */
 const storageKey = "slipwork.theme"
@@ -82,7 +81,29 @@ function isEditableTarget(target: EventTarget | null) {
   return false
 }
 
-/** Applies the theme (the system's until one is chosen); the "d" key toggles it. */
+type ThemeContextValue = {
+  /** The theme the app shows. */
+  resolvedTheme: ResolvedTheme
+  /** Switches to the other theme and remembers it. */
+  toggleTheme: () => void
+}
+
+const ThemeContext = React.createContext<ThemeContextValue | null>(null)
+
+/** The theme the app shows, and a way to toggle it; only inside ThemeProvider. */
+export function useTheme(): ThemeContextValue {
+  const value = React.useContext(ThemeContext)
+  if (value === null) {
+    throw new Error("useTheme must be used inside ThemeProvider")
+  }
+
+  return value
+}
+
+/**
+ * Applies the theme (the system's until one is chosen); the top bar's button
+ * and the "d" key toggle it.
+ */
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = React.useState<Theme>(() => {
     const storedTheme = readStoredTheme()
@@ -92,10 +113,22 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
     return defaultTheme
   })
+  const [resolvedTheme, setResolvedTheme] = React.useState<ResolvedTheme>(() =>
+    resolveTheme(theme, getSystemTheme()),
+  )
+
+  const toggleTheme = React.useCallback(() => {
+    setThemeState((currentTheme) => {
+      const nextTheme = toggledTheme(currentTheme, getSystemTheme())
+      storeTheme(nextTheme)
+      return nextTheme
+    })
+  }, [])
 
   const applyTheme = React.useCallback((nextTheme: Theme) => {
     const root = document.documentElement
-    const resolvedTheme = nextTheme === "system" ? getSystemTheme() : nextTheme
+    const resolvedTheme = resolveTheme(nextTheme, getSystemTheme())
+    setResolvedTheme(resolvedTheme)
     const restoreTransitions = disableTransitionsTemporarily()
 
     root.classList.remove("light", "dark")
@@ -141,19 +174,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         return
       }
 
-      setThemeState((currentTheme) => {
-        const nextTheme =
-          currentTheme === "dark"
-            ? "light"
-            : currentTheme === "light"
-              ? "dark"
-              : getSystemTheme() === "dark"
-                ? "light"
-                : "dark"
-
-        storeTheme(nextTheme)
-        return nextTheme
-      })
+      toggleTheme()
     }
 
     window.addEventListener("keydown", handleKeyDown)
@@ -161,7 +182,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     return () => {
       window.removeEventListener("keydown", handleKeyDown)
     }
-  }, [])
+  }, [toggleTheme])
 
   React.useEffect(() => {
     const handleStorageChange = (event: StorageEvent) => {
@@ -188,5 +209,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     }
   }, [])
 
-  return children
+  const value = React.useMemo(() => ({ resolvedTheme, toggleTheme }), [resolvedTheme, toggleTheme])
+
+  return <ThemeContext value={value}>{children}</ThemeContext>
 }

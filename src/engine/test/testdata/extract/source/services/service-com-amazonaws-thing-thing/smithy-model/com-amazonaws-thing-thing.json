@@ -11,7 +11,11 @@
         { "target": "example.thing#Skipped" },
         { "target": "example.thing#Missing" }
       ],
-      "traits": { "aws.api#service": { "sdkId": "Thing" }, "aws.protocols#restJson1": {} }
+      "traits": {
+        "aws.api#service": { "sdkId": "Thing" },
+        "aws.protocols#restJson1": {},
+        "smithy.api#documentation": "<p>Thing keeps <b>things</b> &amp; more.</p> <p>A second paragraph.</p>"
+      }
     },
     "example.thing#Works": { "type": "operation", "input": { "target": "example.thing#Input" } },
     "example.thing#HasIssue": { "type": "operation" },

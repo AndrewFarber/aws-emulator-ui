@@ -1,12 +1,5 @@
 import { useLocation, useNavigate } from "@tanstack/react-router"
-import {
-  BoxIcon,
-  ChevronDownIcon,
-  ChevronRightIcon,
-  ListChecksIcon,
-  type LucideIcon,
-  SquareCheckIcon,
-} from "lucide-react"
+import { BoxIcon, ChevronDownIcon, ChevronRightIcon, type LucideIcon } from "lucide-react"
 
 import { useState } from "react"
 
@@ -19,10 +12,8 @@ import { type ServicePage, serviceViews } from "@/features/service-views"
 import { useEnabledServices } from "@/features/services/enabled-services"
 import {
   catalogEntries,
-  catalogIsCurrent,
   consoleRoute,
   isUnder,
-  listedServices,
   onCatalogPageOf,
   operationsRoute,
 } from "./nav-paths"
@@ -57,104 +48,52 @@ function navServices(enabled: readonly string[], summaries: ServiceSummary[]): N
 }
 
 /**
- * The left panel: the catalog, the way to choose services, then each enabled
- * service under its category (in the protocol's order). A service opens out to
- * its pages while one of them is showing; its chevron collapses or expands it,
- * so every service can be collapsed. A service lists its operations, then its
- * custom console's pages; one without a custom console lists its generic
- * console first.
+ * The left panel, shown while any service is enabled: each enabled service
+ * under its category (in the protocol's
+ * order); the catalog and Choose services are in the top bar. A service opens
+ * out to its pages while one of them is showing; its chevron collapses or
+ * expands it, so every service can be collapsed. A service lists its
+ * operations, then its custom console's pages; one without a custom console
+ * lists its generic console first.
  * Navigation uses Buttons, not links: the agent bridge only sees ui-sdk
  * components, so this keeps every route reachable by an agent too.
  */
 export function SideNav() {
   const pathname = useLocation({ select: (l) => l.pathname })
   const instance = useHealthyInstance()
-  const enabled = useEnabledServices()
   return (
     <nav aria-label="Main" className="flex flex-col gap-4 p-2">
-      {instance ? (
-        <EnabledServices instance={instance} pathname={pathname} />
-      ) : (
-        <MainEntries pathname={pathname} listed={listedServices(enabled, undefined)} />
-      )}
+      {instance && <EnabledServices instance={instance} pathname={pathname} />}
     </nav>
   )
 }
 
-/** Catalog and Choose services. `listed` are the services the panel lists below them. */
-function MainEntries({ pathname, listed }: { pathname: string; listed: readonly string[] }) {
-  const navigate = useNavigate()
-  return (
-    <div className="flex flex-col gap-0.5">
-      <NavButton
-        label="Catalog"
-        icon={<ListChecksIcon data-icon="inline-start" />}
-        current={catalogIsCurrent(pathname, listed)}
-        onClick={() => navigate({ to: "/catalog" })}
-      />
-      <NavButton
-        label="Choose services"
-        icon={<SquareCheckIcon data-icon="inline-start" />}
-        current={pathname === "/services"}
-        onClick={() => navigate({ to: "/services" })}
-      />
-    </div>
-  )
-}
-
-/** The main entries, then the enabled services under their categories; or a word on choosing some. */
+/** The enabled services under their categories. */
 function EnabledServices({ instance, pathname }: { instance: string; pathname: string }) {
   const enabled = useEnabledServices()
   const services = useServices(instance)
   const list = navServices(enabled, services.data?.services ?? [])
-  const catalog = services.data?.services.map((summary) => summary.service)
-  const main = <MainEntries pathname={pathname} listed={listedServices(enabled, catalog)} />
 
-  if (enabled.length === 0) {
-    return (
-      <>
-        {main}
-        <p className="px-2 text-sm text-muted-foreground">
-          No services enabled yet. Pick the ones you work with in Choose services.
-        </p>
-      </>
-    )
-  }
   if (services.isPending) {
-    return (
-      <>
-        {main}
-        <Skeleton className="h-24" />
-      </>
-    )
+    return <Skeleton className="h-24" />
   }
   if (services.isError) {
-    return (
-      <>
-        {main}
-        <p className="px-2 text-sm text-destructive">Couldn&apos;t read the services.</p>
-      </>
-    )
+    return <p className="px-2 text-sm text-destructive">Couldn&apos;t read the services.</p>
   }
 
   const shownCategories = categories.filter((category) =>
     list.some((entry) => entry.category === category),
   )
-  return (
-    <>
-      {main}
-      {shownCategories.map((category) => (
-        <section key={category} aria-label={category} className="flex flex-col gap-0.5">
-          <h2 className="px-2 pb-1 text-xs font-medium text-muted-foreground">{category}</h2>
-          {list
-            .filter((entry) => entry.category === category)
-            .map((entry) => (
-              <ServiceEntry key={entry.service} entry={entry} pathname={pathname} />
-            ))}
-        </section>
-      ))}
-    </>
-  )
+  return shownCategories.map((category) => (
+    <section key={category} aria-label={category} className="flex flex-col gap-0.5">
+      <h2 className="px-2 pb-1 text-xs font-medium text-muted-foreground">{category}</h2>
+      {list
+        .filter((entry) => entry.category === category)
+        .map((entry) => (
+          <ServiceEntry key={entry.service} entry={entry} pathname={pathname} />
+        ))}
+    </section>
+  ))
 }
 
 /**

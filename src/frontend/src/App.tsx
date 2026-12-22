@@ -1,22 +1,23 @@
-import { Outlet, useLocation, useNavigate } from "@tanstack/react-router"
-import { SquareCheckIcon } from "lucide-react"
+import { Outlet, useLocation } from "@tanstack/react-router"
 
 import { InstanceMenu } from "@/components/instance-menu"
 import { useInstanceChoice } from "@/components/instance-provider"
 import { InstanceOfflineAlert } from "@/components/instance-status"
 import { SideNav } from "@/components/side-nav"
-import { Button } from "@/components/ui/button"
+import { ThemeToggle } from "@/components/theme-toggle"
+import { TopNav } from "@/components/top-nav"
 import { Toaster } from "@/components/ui/toast"
+import { useEnabledServices } from "@/features/services/enabled-services"
 
 /**
  * The layout around every route (the root route's component): the top bar
- * picks the instance and opens Choose services, the left panel picks what to
- * look at in it.
+ * picks the instance and opens the catalog or Choose services, the left panel
+ * opens the enabled services' pages.
  */
 export function App() {
   const pathname = useLocation({ select: (l) => l.pathname })
-  const navigate = useNavigate()
   const { current } = useInstanceChoice()
+  const enabled = useEnabledServices()
   // Every page works on the current instance, so while none answers the app
   // shows only the top bar and the alert that says how to start one. The
   // Instances page stays reachable, since that is where they are managed.
@@ -28,20 +29,13 @@ export function App() {
       <header className="sticky top-0 z-10 flex h-12 items-center gap-4 border-b bg-background px-4">
         <span className="font-heading font-medium">Slipwork</span>
         <InstanceMenu />
-        {ready && (
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-current={pathname === "/services" ? "page" : undefined}
-            onClick={() => navigate({ to: "/services" })}
-          >
-            <SquareCheckIcon data-icon="inline-start" />
-            Choose services
-          </Button>
-        )}
+        {ready && <TopNav instance={current.id} />}
+        <div className="ml-auto">
+          <ThemeToggle />
+        </div>
       </header>
       <div className="flex flex-1">
-        {ready && (
+        {ready && enabled.length > 0 && (
           // The border runs the page's full height. The nav stays in view below the header
           // (h-12, 3rem) and scrolls on its own when it's taller than the window.
           <aside className="w-56 shrink-0 border-r">

@@ -1,20 +1,15 @@
+import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from "lucide-react"
 import { useState } from "react"
 
 import { useServices } from "@/api/queries"
-import { type Category, categories } from "@/api/types"
+import { categories } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { useInstance } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
+import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
 import {
@@ -26,8 +21,10 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { notImplementedDescription, notImplementedText } from "@/features/catalog/coverage"
+import { allCategories, type CategoryFilter, CategorySelect, inCategory } from "./category-select"
 import { setServiceEnabled, useEnabledServices } from "./enabled-services"
 import { matchesSearch } from "./search"
+import { defaultSort, nextSort, type Sort, type SortColumn, sortServices } from "./sort"
 
 /**
  * Choose services: every catalogued service by category, each with a checkbox
@@ -51,15 +48,13 @@ export function ServicesPage() {
   )
 }
 
-/** The category filter's value for every category. */
-const allCategories = "all"
-
 function ServiceChoices({ instance }: { instance: string }) {
   const services = useServices(instance)
   const enabled = useEnabledServices()
   const [search, setSearch] = useState("")
   const [onlyEnabled, setOnlyEnabled] = useState(false)
-  const [category, setCategory] = useState<Category | typeof allCategories>(allCategories)
+  const [category, setCategory] = useState<CategoryFilter>(allCategories)
+  const [sort, setSort] = useState<Sort>(defaultSort)
 
   if (services.isPending) {
     return <Skeleton className="h-64" />
@@ -71,11 +66,11 @@ function ServiceChoices({ instance }: { instance: string }) {
   const all = services.data.services
   const enabledSet = new Set(enabled)
   const enabledCount = all.filter((service) => enabledSet.has(service.service)).length
-  const shown = all
+  const filtered = all
     .filter((service) => matchesSearch(service, search))
     .filter((service) => !onlyEnabled || enabledSet.has(service.service))
-    .filter((service) => category === allCategories || service.category === category)
-    .sort((a, b) => a.name.localeCompare(b.name))
+    .filter((service) => inCategory(category, service.category))
+  const shown = sortServices(filtered, sort)
   const shownCategories = categories.filter((category) =>
     shown.some((service) => service.category === category),
   )
@@ -90,24 +85,7 @@ function ServiceChoices({ instance }: { instance: string }) {
           value={search}
           onChange={(event) => setSearch(event.target.value)}
         />
-        <Select
-          value={category}
-          onValueChange={(next) => setCategory((next as Category | null) ?? allCategories)}
-        >
-          <SelectTrigger aria-label="Category" className="w-64">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={allCategories} label="All categories">
-              All categories
-            </SelectItem>
-            {categories.map((c) => (
-              <SelectItem key={c} value={c} label={c}>
-                {c}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <CategorySelect value={category} onChange={setCategory} />
         <div className="flex items-center gap-2 text-sm">
           <Switch
             aria-label="Only enabled services"
@@ -129,11 +107,21 @@ function ServiceChoices({ instance }: { instance: string }) {
           <Table aria-label={`${category} services`}>
             <TableHeader>
               <TableRow>
-                <TableHead>Service</TableHead>
-                <TableHead>ID</TableHead>
-                <TableHead className="text-right" title={notImplementedDescription}>
+                <SortableHead column="name" sort={sort} onSort={setSort}>
+                  Service
+                </SortableHead>
+                <SortableHead column="service" sort={sort} onSort={setSort}>
+                  ID
+                </SortableHead>
+                <SortableHead
+                  column="notImplemented"
+                  sort={sort}
+                  onSort={setSort}
+                  className="text-right"
+                  title={notImplementedDescription}
+                >
                   {notImplementedText}
-                </TableHead>
+                </SortableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -163,5 +151,42 @@ function ServiceChoices({ instance }: { instance: string }) {
         </section>
       ))}
     </div>
+  )
+}
+
+/** A column header whose button orders the rows by it, or flips the order. */
+function SortableHead({
+  column,
+  sort,
+  onSort,
+  className,
+  title,
+  children,
+}: {
+  column: SortColumn
+  sort: Sort
+  onSort: (sort: Sort) => void
+  className?: string
+  title?: string
+  children: React.ReactNode
+}) {
+  const sorted = sort.column === column
+  const Icon = sorted
+    ? sort.direction === "ascending"
+      ? ArrowUpIcon
+      : ArrowDownIcon
+    : ArrowUpDownIcon
+  return (
+    <TableHead className={className} title={title} aria-sort={sorted ? sort.direction : undefined}>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="-mx-2"
+        onClick={() => onSort(nextSort(sort, column))}
+      >
+        {children}
+        <Icon data-icon="inline-end" className={sorted ? undefined : "text-muted-foreground"} />
+      </Button>
+    </TableHead>
   )
 }

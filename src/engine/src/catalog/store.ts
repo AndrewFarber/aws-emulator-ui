@@ -122,6 +122,7 @@ export class CatalogStore {
     const services = catalog.services.map((coverage) => ({
       service: coverage.service,
       name: coverage.name,
+      docs: coverage.docs,
       category: this.categoryOf(coverage.service),
       operations: coverage.operations,
       notImplemented: coverage.notImplemented.length,

@@ -103,9 +103,10 @@ ontology first.
     reads, creates and deletes: model resources, then operations grouped by noun); `src/components/shape-field.tsx`: forms built from shapes;
     `src/components/ui/`: shadcn components
   - Navigation: the top bar's instance dropdown (`components/instance-menu.tsx`) picks the
-    instance, and the Choose services button beside it opens `/services`; the left panel
-    (`components/side-nav.tsx`, scrolling on its own below the sticky header) lists the catalog,
-    Choose services, then only the enabled services, under their categories in the protocol's
+    instance, and the Catalog and Choose services buttons beside it (`components/top-nav.tsx`)
+    open `/catalog` and `/services`; the left panel
+    (`components/side-nav.tsx`, scrolling on its own below the sticky header) lists only the
+    enabled services, under their categories in the protocol's (none enabled: no panel)
     order (`categories`, from the engine). Each has Operations, then its custom console's pages
     from `features/service-views.ts`, which also gives its label and icon; a service without a
     custom console has Console (generic) first, and one with a custom console reaches its generic

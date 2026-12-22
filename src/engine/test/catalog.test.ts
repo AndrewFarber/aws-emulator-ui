@@ -191,7 +191,7 @@ describe("Smithy models", () => {
 })
 
 describe("extractor", () => {
-  test("stubs and unwired operations are not implemented; the rest are", () => {
+  test("stubs and unwired operations are not implemented; the rest are; docs is the first paragraph", () => {
     const { catalog } = extractFixture()
     assert.equal(catalog.release, "9.9.9")
     assert.equal(catalog.source, "abc123")
@@ -200,6 +200,7 @@ describe("extractor", () => {
       {
         service: "thing",
         name: "Thing",
+        docs: "Thing keeps things & more.",
         operations: 5,
         notImplemented: ["Missing", "Skipped", "Stubbed"],
       },
@@ -377,6 +378,7 @@ describe("store", () => {
         {
           service: "thing",
           name: "Thing",
+          docs: "Thing keeps things & more.",
           category: "Storage",
           operations: 5,
           notImplemented: 3,
