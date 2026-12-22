@@ -7,7 +7,8 @@
 //   ELECTRON_PATH          the Electron binary (nixpkgs' electron)
 //   EMU_UI_RENDERER_DIR  the built UI
 //   SMOKE_PORT             a free port for the instance; the next port must be free too
-//   SMOKE_SCREENSHOTS      optional folder for screenshots
+//   SMOKE_SCREENSHOTS      optional folder for screenshots, and for electron.log and,
+//                          when a step fails, diagnostics.txt (smoke-diagnostics.ts)
 //   SMOKE_APP_DIR          optional app folder (default: src/desktop), such as the
 //                          packaged app's share/aws-emulator-ui
 //
@@ -22,6 +23,7 @@ import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { _electron as electron } from "playwright-core"
+import { recordApp, reportApp } from "./smoke-diagnostics.ts"
 
 const appDir = process.env.SMOKE_APP_DIR ?? join(dirname(fileURLToPath(import.meta.url)), "..")
 const port = process.env.SMOKE_PORT
@@ -39,8 +41,12 @@ const downloaded = join(files, "downloaded.txt")
 writeFileSync(upload, "hello from the smoke test\n")
 if (screenshots) mkdirSync(screenshots, { recursive: true })
 
-/** Launches the app and returns it with its window. */
-async function launchApp() {
+/**
+ * Launches the app and returns it with its window and, when there is a
+ * screenshots folder, a DevTools session on the window for a failure's report
+ * (the app's log goes there too).
+ */
+async function launchApp(label) {
   const launched = await electron.launch({
     executablePath: process.env.ELECTRON_PATH,
     // On X11, so it draws on Xvfb's display. In a Wayland session Electron would otherwise
@@ -55,14 +61,17 @@ async function launchApp() {
       XDG_CONFIG_HOME: join(home, ".config"),
       XDG_CACHE_HOME: join(home, ".cache"),
       WAYLAND_DISPLAY: "",
+      // Chromium's own log, on stderr, into electron.log.
+      ELECTRON_ENABLE_LOGGING: "1",
     },
     timeout,
   })
   const firstWindow = await launched.firstWindow()
   firstWindow.setDefaultTimeout(timeout)
+  const cdp = screenshots ? await recordApp(launched, firstWindow, screenshots, label) : undefined
   await firstWindow.waitForLoadState("domcontentloaded")
   await firstWindow.addStyleTag({ content: instantMotion })
-  return { app: launched, window: firstWindow }
+  return { app: launched, window: firstWindow, cdp }
 }
 
 // Transitions and animations finish almost at once, so the steps don't wait on
@@ -93,23 +102,25 @@ async function startInstance(page, instancePort) {
   await page.getByRole("button", { name: answering(instancePort) }).waitFor()
 }
 
-const { app, window } = await launchApp()
+const { app, window, cdp } = await launchApp("the app")
 
 async function shot(name) {
   if (screenshots) await window.screenshot({ path: join(screenshots, `${name}.png`) })
 }
 
-// A failed step throws out of the top level. Before exiting, save what the
-// window showed then as failure.png: the steps' own screenshots stop at the
-// last step that passed. Once, so a failing screenshot can't call it again.
+// A failed step throws out of the top level. Before exiting, report on the
+// app (smoke-diagnostics.ts: a stuck window takes no screenshot), then save
+// what the window showed as failure.png: the steps' own screenshots stop at
+// the last step that passed. Once, so a failing screenshot can't call it again.
 process.once("uncaughtException", async (error) => {
+  console.error(error)
+  await reportApp(app, window, cdp, screenshots)
   try {
     await shot("failure")
   } catch (screenshotError) {
     // After the app quits, there is no window to take.
     console.error(`no failure screenshot: ${screenshotError.message}`)
   }
-  console.error(error)
   process.exit(1)
 })
 
@@ -2530,7 +2541,7 @@ assert.equal(await listening(Number(port)), false, `port ${port} still answers a
 // pipe from the app close and stops the emulator anyway.
 const killPort = String(Number(port) + 1)
 console.log(`start an instance on port ${killPort}, then kill Electron with SIGKILL`)
-const killed = await launchApp()
+const killed = await launchApp("the app, to be killed")
 await startInstance(killed.window, killPort)
 // The enabled services are remembered across runs of the app.
 const relaunchedNav = killed.window.getByRole("navigation", { name: "Main" })
