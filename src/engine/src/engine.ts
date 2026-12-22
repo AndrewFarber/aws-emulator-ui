@@ -25,7 +25,7 @@ import type {
 } from "./protocol.ts"
 
 export interface EngineOptions {
-  /** Slipwork's version, for engine.hello. */
+  /** AWS Emulator UI's version, for engine.hello. */
   version: string
   /** The folder of shipped catalogs, one per release. */
   catalogs: string
@@ -176,7 +176,7 @@ export class Engine {
     if (instance.ownership !== "managed") {
       throw new EngineError(
         "conflict",
-        `instance ${instance.id} is external: slipwork deploys only onto instances it started`,
+        `instance ${instance.id} is external: AWS Emulator UI deploys only onto instances it started`,
       )
     }
     const existing = await this.existingStacks(params.instance, assemblyStacks(params.assembly))
@@ -251,7 +251,7 @@ export class Engine {
     if (!instance.logs) {
       throw new EngineError(
         "conflict",
-        `instance ${instance.id} is external: slipwork doesn't see its output`,
+        `instance ${instance.id} is external: AWS Emulator UI doesn't see its output`,
       )
     }
     return instance.logs

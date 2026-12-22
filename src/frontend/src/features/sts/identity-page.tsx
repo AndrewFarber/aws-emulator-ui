@@ -50,9 +50,9 @@ function CallerIdentity({ instance }: { instance: string }) {
         <dd className="font-mono text-xs break-all">{identity.data.userId}</dd>
       </dl>
       <p className="text-xs text-muted-foreground">
-        Slipwork calls this instance with the instance's own long-term key: the default profile in
-        the emulator_credentials file of its run folder. Everything on this page is called as this
-        identity.
+        AWS Emulator UI calls this instance with the instance's own long-term key: the default
+        profile in the emulator_credentials file of its run folder. Everything on this page is
+        called as this identity.
       </p>
     </div>
   )

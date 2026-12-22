@@ -1,6 +1,6 @@
 // Each service's category: the group AWS's console "All services" menu puts it
 // in (ontology rule 11). AWS's models don't carry it and no AWS API answers it,
-// so it is Slipwork's own data. A service the console doesn't list (a data
+// so it is AWS Emulator UI's own data. A service the console doesn't list (a data
 // plane or a runtime API) is in its parent service's category.
 
 import type { ServiceID } from "../protocol.ts"

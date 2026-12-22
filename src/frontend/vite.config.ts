@@ -4,8 +4,8 @@ import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite"
 
 // The build lands where the desktop app serves it from (src/desktop/renderer).
-// The Nix build sets SLIPWORK_WEB_OUT to build in place.
-const outDir = resolve(import.meta.dirname, process.env.SLIPWORK_WEB_OUT ?? "../desktop/renderer")
+// The Nix build sets EMU_UI_WEB_OUT to build in place.
+const outDir = resolve(import.meta.dirname, process.env.EMU_UI_WEB_OUT ?? "../desktop/renderer")
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
@@ -25,7 +25,7 @@ export default defineConfig({
     fs: { allow: [resolve(import.meta.dirname, "..")] },
     host: "localhost",
     port: 5173,
-    // The desktop app loads this in development (SLIPWORK_DEV_URL).
+    // The desktop app loads this in development (EMU_UI_DEV_URL).
     strictPort: true,
   },
 })

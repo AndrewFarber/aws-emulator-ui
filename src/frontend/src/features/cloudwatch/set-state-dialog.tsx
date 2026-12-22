@@ -39,14 +39,14 @@ const states = [
  */
 export function SetStateDialog({ instance, alarm }: { instance: string; alarm: string }) {
   const [state, setState] = useState<AlarmState>("ALARM")
-  const [reason, setReason] = useState("Set by hand from Slipwork")
+  const [reason, setReason] = useState("Set by hand from AWS Emulator UI")
   const set = useSetAlarmState(instance, alarm)
 
   const dialog = useFormDialog({
     mutation: set,
     onClose: () => {
       setState("ALARM")
-      setReason("Set by hand from Slipwork")
+      setReason("Set by hand from AWS Emulator UI")
     },
   })
 

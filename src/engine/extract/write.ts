@@ -9,7 +9,7 @@ import type { ExtractResult } from "./extract.ts"
 
 /**
  * Writes result to dir/<release>/, replacing every other release's folder in
- * dir: Slipwork ships only the release the aws-emulator flake input pins. It removes only folders
+ * dir: AWS Emulator UI ships only the release the aws-emulator flake input pins. It removes only folders
  * that hold a catalog.json, so nothing else in dir is ever deleted.
  */
 export function writeCatalog(result: ExtractResult, dir: string): void {

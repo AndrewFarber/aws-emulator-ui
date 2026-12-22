@@ -369,7 +369,7 @@ describe("strip an assembly", () => {
           write(join(root, "important", "notes.txt"), "precious")
           return join(root, "important")
         },
-        "was not created by slipwork",
+        "was not created by AWS Emulator UI",
       ],
       [
         "existing file",
@@ -606,9 +606,9 @@ describe("deploy onto a real emulator", { skip: skipWithoutEmulator }, () => {
     assert.ok(deployed.ok, JSON.stringify(deployed))
     assert.deepEqual(
       deployed.result.stacks.map((s) => s.name),
-      ["SlipworkTestStack"],
+      ["AwsEmulatorUiTestStack"],
     )
-    assert.match(deployed.result.stacks[0].outputs.QueueUrl ?? "", /SlipworkTestStack/)
+    assert.match(deployed.result.stacks[0].outputs.QueueUrl ?? "", /AwsEmulatorUiTestStack/)
     assert.equal(snapshot(stripped), before, "the deployment wrote into the assembly")
     assert.ok(progress.length > 0, "no progress reached the app")
 

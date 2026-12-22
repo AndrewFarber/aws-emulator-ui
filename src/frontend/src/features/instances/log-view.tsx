@@ -84,7 +84,7 @@ export function LogView({ instance }: { instance: string }) {
       }
     }
 
-    const stopNotifications = window.slipwork.onNotification((notification) => {
+    const stopNotifications = window.awsEmulatorUi.onNotification((notification) => {
       if (notification.method !== "instance.log" || notification.params.instance !== instance) {
         return
       }

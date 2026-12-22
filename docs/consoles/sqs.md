@@ -243,7 +243,7 @@ knowledge of the console, not from a page read. The guide's "Managing a queue" a
 - **LocalStack:** a developer endpoint (`/_aws/sqs/messages`) returns every message, in flight
   and delayed included (`ShowInvisible`, `ShowDelayed`), each marked `IsVisible` and
   `IsDelayed`, without changing visibility or metrics. Worth taking as an idea only: the AWS
-  Emulator has no such endpoint (unverified), so Slipwork must peek by receiving.
+  Emulator has no such endpoint (unverified), so AWS Emulator UI must peek by receiving.
   [peeking-into-sqs-queues](https://blog.localstack.cloud/peeking-into-sqs-queues-locally-with-localstack-developer-endpoint/)
 - **AWS Toolkit for JetBrains:** right-click a queue for View Messages, Send a message (FIFO:
   group ID and an optional deduplication ID, generated when omitted), Edit Queue Properties,
@@ -774,7 +774,7 @@ No new component. A rewrite of both pages: about 13 new files and 8 changed.
 ```
 
 Recommended: **B**. The queue's page has five separate jobs, and tabs keep each one a click
-away without a long scroll, as AWS's console and three Slipwork consoles already do, while every
+away without a long scroll, as AWS's console and three AWS Emulator UI consoles already do, while every
 route, every link from other consoles and every smoke step stays as it is; the Queues page's
 counts cover watching a flow without C's or D's moves.
 

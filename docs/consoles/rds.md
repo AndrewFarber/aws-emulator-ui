@@ -309,7 +309,7 @@ come from general knowledge of the console, not from a page read.
 - **LocalStack:** runs real PostgreSQL, MariaDB, MySQL and SQL Server for RDS; defaults user,
   database and password to `test`; its resource browser creates, edits and removes instances
   and clusters, with no query editor; snapshots only for PostgreSQL; Secrets Manager isn't
-  wired up for the Data API. Worth taking: nothing beyond the basics, which Slipwork has.
+  wired up for the Data API. Worth taking: nothing beyond the basics, which AWS Emulator UI has.
   [LocalStack RDS](https://docs.localstack.cloud/aws/services/rds/)
 - **DBeaver's AWS Cloud Explorer** (paid editions): signs in to AWS and offers the account's
   databases to connect to from a list, so nobody types an endpoint. The page read doesn't

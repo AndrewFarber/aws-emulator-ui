@@ -30,7 +30,7 @@ export type SegmentDetails = {
   aws: DetailField[]
   sql: DetailField[]
   exceptions: DetailException[]
-  /** The SQS queue the AWS call went to, by name: Slipwork's SQS console can open it. */
+  /** The SQS queue the AWS call went to, by name: AWS Emulator UI's SQS console can open it. */
   queue?: string
 }
 

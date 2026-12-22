@@ -44,7 +44,7 @@ const exportedReason = "exported: another stack may import it"
  * only replaced if it is empty or holds this file, so a mistyped destination
  * never deletes unrelated data.
  */
-export const markerFile = ".slipwork-stripped"
+export const markerFile = ".aws-emulator-ui-stripped"
 
 /** A strip that can't go ahead; its message names what blocks it. */
 export class StripError extends EngineError {
@@ -182,7 +182,7 @@ export function parseJson(text: string): Json {
  * the source assembly) is never written.
  */
 function writeTemplate(path: string, tpl: JsonObject, mode: number): void {
-  const temporary = join(dirname(path), `.slipwork-${process.pid}-${Date.now()}.tmp`)
+  const temporary = join(dirname(path), `.aws-emulator-ui-${process.pid}-${Date.now()}.tmp`)
   writeFileSync(temporary, `${JSON.stringify(tpl, null, 1)}\n`, { mode })
   chmodSync(temporary, mode)
   renameSync(temporary, path)
@@ -457,7 +457,7 @@ export function checkDestination(src: string, dst: string): void {
   if (readdirSync(dst).length > 0 && !existsSync(join(dst, markerFile))) {
     throw new EngineError(
       "invalid",
-      `refusing to replace ${dst}: it is not empty and was not created by slipwork (no ${markerFile})`,
+      `refusing to replace ${dst}: it is not empty and was not created by AWS Emulator UI (no ${markerFile})`,
     )
   }
 }

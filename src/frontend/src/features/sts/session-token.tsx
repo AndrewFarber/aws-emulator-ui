@@ -71,7 +71,7 @@ export function SessionToken({ instance }: { instance: string }) {
           <CredentialsView
             key={credentials.accessKeyId}
             credentials={credentials}
-            profile="slipwork-session"
+            profile="emulator-ui-session"
             onHide={onHide}
           />
         </section>

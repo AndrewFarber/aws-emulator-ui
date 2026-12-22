@@ -174,7 +174,7 @@ dev-desktop: web-deps desktop-deps engine-deps
     (cd {{ desktop }} && npm run build)
     (cd {{ frontend }} && npx vite) &
     trap 'kill $!' EXIT
-    SLIPWORK_DEV_URL=http://localhost:5173 electron {{ desktop }}
+    EMU_UI_DEV_URL=http://localhost:5173 electron {{ desktop }}
 
 # Drive the built app end to end under a virtual display (src/desktop/test/smoke.mjs):
 # start an instance on port, drive every custom console, the catalog, the generic
@@ -183,28 +183,28 @@ dev-desktop: web-deps desktop-deps engine-deps
 [doc("Drive the built app end to end under a virtual display")]
 [group('desktop')]
 smoke-desktop port="9481": build-desktop
-    SLIPWORK_RENDERER_DIR="{{ justfile_directory() }}/{{ desktop }}/renderer" \
+    EMU_UI_RENDERER_DIR="{{ justfile_directory() }}/{{ desktop }}/renderer" \
       ELECTRON_PATH="$(readlink -f "$(command -v electron)")" SMOKE_PORT="$1" \
-      SMOKE_SCREENSHOTS="{{ justfile_directory() }}/.slipwork/smoke" \
+      SMOKE_SCREENSHOTS="{{ justfile_directory() }}/.aws-emulator-ui/smoke" \
       xvfb-run -a -s "-screen 0 1600x1200x24" node {{ desktop }}/test/smoke.mjs
 
-# The same smoke test against the Nix package (.#slipwork-desktop), as CI runs it
+# The same smoke test against the Nix package (.#aws-emulator-ui), as CI runs it
 [group('desktop')]
 smoke-desktop-package port="9481": desktop-deps
     #!/usr/bin/env bash
     set -euo pipefail
-    nix build .#slipwork-desktop -o .slipwork/package
-    app="$(readlink -f .slipwork/package)"
+    nix build .#aws-emulator-ui -o .aws-emulator-ui/package
+    app="$(readlink -f .aws-emulator-ui/package)"
     # The wrapper's settings: the engine and the built UI, from the Nix store.
-    eval "$(grep '^export SLIPWORK_' "$app/bin/slipwork-desktop")"
-    ELECTRON_PATH="$(readlink -f "$(command -v electron)")" SMOKE_APP_DIR="$app/share/slipwork-desktop" \
-      SMOKE_PORT="$1" SMOKE_SCREENSHOTS="$PWD/.slipwork/smoke" \
+    eval "$(grep '^export EMU_UI_' "$app/bin/aws-emulator-ui")"
+    ELECTRON_PATH="$(readlink -f "$(command -v electron)")" SMOKE_APP_DIR="$app/share/aws-emulator-ui" \
+      SMOKE_PORT="$1" SMOKE_SCREENSHOTS="$PWD/.aws-emulator-ui/smoke" \
       xvfb-run -a -s "-screen 0 1600x1200x24" node {{ desktop }}/test/smoke.mjs
 
-# The .debs (amd64, arm64), for Debian and Ubuntu without Nix, into .slipwork/deb
+# The .debs (amd64, arm64), for Debian and Ubuntu without Nix, into .aws-emulator-ui/deb
 [group('desktop')]
 build-deb:
-    nix build .#slipwork-deb -o .slipwork/deb
+    nix build .#aws-emulator-ui-deb -o .aws-emulator-ui/deb
 
 # The same smoke test against the installed .deb (`sudo apt install ./<the .deb>`
 # first), as CI runs it. Not on NixOS: the .deb's Electron needs the system's libraries
@@ -212,10 +212,10 @@ build-deb:
 smoke-desktop-deb port="9481": desktop-deps
     #!/usr/bin/env bash
     set -euo pipefail
-    app=/usr/lib/slipwork-desktop
-    ELECTRON_PATH="$app/slipwork-desktop" SMOKE_APP_DIR="$app/resources/app" \
-      SLIPWORK_RENDERER_DIR="$app/resources/app/renderer" \
-      SMOKE_PORT="$1" SMOKE_SCREENSHOTS="$PWD/.slipwork/smoke" \
+    app=/usr/lib/aws-emulator-ui
+    ELECTRON_PATH="$app/aws-emulator-ui" SMOKE_APP_DIR="$app/resources/app" \
+      EMU_UI_RENDERER_DIR="$app/resources/app/renderer" \
+      SMOKE_PORT="$1" SMOKE_SCREENSHOTS="$PWD/.aws-emulator-ui/smoke" \
       xvfb-run -a -s "-screen 0 1600x1200x24" node {{ desktop }}/test/smoke.mjs
 
 # --- Nix ------------------------------------------------------------------
@@ -247,12 +247,12 @@ nix-check:
 [doc("Fetch every npm dependency as Nix does, checked against its lockfile")]
 [group('nix')]
 npm-deps-check:
-    nix build --no-link .#slipwork-desktop.npmDeps .#slipwork-desktop.web.npmDeps .#slipwork-desktop.engineDeps.npmDeps
+    nix build --no-link .#aws-emulator-ui.npmDeps .#aws-emulator-ui.web.npmDeps .#aws-emulator-ui.engineDeps.npmDeps
 
-# Build the packages (slipwork-desktop, slipwork-deb, aws-cdk)
+# Build the packages (aws-emulator-ui, aws-emulator-ui-deb, aws-cdk)
 [group('nix')]
 build:
-    nix build .#slipwork-desktop .#slipwork-deb .#aws-cdk
+    nix build .#aws-emulator-ui .#aws-emulator-ui-deb .#aws-cdk
 
 # --- Python ---------------------------------------------------------------
 

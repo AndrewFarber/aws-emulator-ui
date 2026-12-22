@@ -1,6 +1,6 @@
-# Slipwork
+# AWS Emulator UI
 
-Slipwork runs the AWS Emulator locally, shows what each service holds, calls any operation, and
+AWS Emulator UI runs the AWS Emulator locally, shows what each service holds, calls any operation, and
 deploys CDK apps onto it. It is an Electron desktop app; its engine (`src/engine`, TypeScript)
 runs in the app's main process and calls the emulator through the AWS SDK for JavaScript's core,
 with one client built from each service's Smithy model. It catalogs every service the release
@@ -30,7 +30,7 @@ a deployment's result always lists what the release doesn't create and every cus
 ## Ontology (binding)
 
 `docs/ontology.md` defines the terms and rules for all new code, protocol fields, UI copy and
-docs. Slipwork uses AWS's own words (Smithy's service, operation, shape, input, output, model
+docs. AWS Emulator UI uses AWS's own words (Smithy's service, operation, shape, input, output, model
 resource; CloudFormation's stack, stack resource, resource type; the CDK's assembly, asset,
 bootstrap), and adds its own: release, catalog, coverage (implemented or not; created or not),
 instance (managed or external), call, deployment, console, engine, app. Read it before engine or
@@ -85,7 +85,7 @@ ontology first.
   - `test/`: `node:test` tests; `fixtures/` has a fake emulator and helpers, `testdata/` fixtures.
     Tests needing the real `aws-emulator` skip without it and run it in a temporary HOME
 - `src/frontend/`: the app's UI (the renderer): React + Vite + Tailwind + shadcn/ui on UI SDK
-  (`@ui-sdk/react`, beta). It reaches the engine only through `window.slipwork`
+  (`@ui-sdk/react`, beta). It reaches the engine only through `window.awsEmulatorUi`
   - `src/api/`: `types.ts` re-exports the engine's protocol, `bridge.ts` is the contract with the
     desktop app, `client.ts` and `queries.ts` are the shared core (engine calls, `sdkCall`,
     instance and catalog hooks, shared query keys and helpers), `<service>/client.ts` and
@@ -98,7 +98,7 @@ ontology first.
     `instances/`, `catalog/`
     (coverage, and a call to any operation), `services/` (Choose services, and the enabled
     services: a per-person list of service IDs in the renderer's `localStorage`,
-    `slipwork.enabledServices`) and `console/`: the generic console any service has
+    `aws-emulator-ui.enabledServices`) and `console/`: the generic console any service has
     (`/catalog/<service>/console`), built only from its model (`groups.ts` finds what it lists,
     reads, creates and deletes: model resources, then operations grouped by noun); `src/components/shape-field.tsx`: forms built from shapes;
     `src/components/ui/`: shadcn components
@@ -129,7 +129,7 @@ ontology first.
   `chrome-sandbox` setuid and add (or remove) an AppArmor profile allowing user namespaces.
   `assets/app-icon.png` is the icon's original; every other icon is made from it and committed:
   `assets/desktop-icons/desktop-icon-<size>.png` (the app menu's, both packages, installed as
-  `hicolor/<size>x<size>/apps/slipwork-desktop.png`), `assets/window-icon.png` (256; `build.mjs`
+  `hicolor/<size>x<size>/apps/aws-emulator-ui.png`), `assets/window-icon.png` (256; `build.mjs`
   copies it into `dist/` for the window) and `src/frontend/src/assets/header-icon.png` (64; the
   top bar's in the light theme). `header-icon-dark.png` is the dark theme's: transparent outside
   the outlines, its lightness inverted and lifted (`-fuzz 12% -fill none -draw 'color 0,0
@@ -137,8 +137,8 @@ ontology first.
   resized). To remake them, with ImageMagick from the flake's nixpkgs (no dependency of the
   build): `nix shell --inputs-from . nixpkgs#imagemagick -c magick assets/app-icon.png -filter
   Lanczos -resize <size>x<size> -strip -define png:exclude-chunks=date,time <the icon>`
-- `nix/`: `slipwork-desktop` (Linux; nixpkgs' Electron around the UI and engine; it starts the
-  person's own `aws-emulator` from PATH and ships none), `slipwork-deb` (`slipwork-deb.nix`: the
+- `nix/`: `aws-emulator-ui` (Linux; nixpkgs' Electron around the UI and engine; it starts the
+  person's own `aws-emulator` from PATH and ships none), `aws-emulator-ui-deb` (`aws-emulator-ui-deb.nix`: the
   same build packaged by Forge as amd64 and arm64 `.deb`s for people without Nix, from Electron's
   official zips fetched by hash; it fails if any file in a `.deb` names `/nix/store`), `aws-cdk` (npm; e2e synthesizes with
   it), and the dev shell, whose `aws-emulator` is the flake input `aws-emulator`
@@ -191,8 +191,8 @@ just test-web           # the UI's unit tests (plain functions, no React)
 just test-desktop       # the main process's security checks, without Electron
 just e2e                # end to end, MODE=strip (needs free port 9297; takes minutes)
 just e2e emulator       # keep custom resources; EXPECTED TO FAIL until the emulator catches up
-just build              # nix build .#slipwork-desktop .#slipwork-deb .#aws-cdk
-just build-deb          # the .debs (amd64, arm64) into .slipwork/deb
+just build              # nix build .#aws-emulator-ui .#aws-emulator-ui-deb .#aws-cdk
+just build-deb          # the .debs (amd64, arm64) into .aws-emulator-ui/deb
 just build-desktop      # build the UI and the app with its engine, without running it
 just desktop            # build the UI and the app with its engine, then run it (real ~/.aws/emulator)
 just ui-add tabs        # add shadcn components with the pinned CLI
@@ -231,24 +231,24 @@ When reporting, list which checks ran and their results. Never claim a check you
 ## Gotchas
 
 - **npm dependencies in Nix** come from each `package-lock.json` alone (nixpkgs' `importNpmLock`
-  in `nix/slipwork-desktop.nix`): every package is fetched from its `resolved` URL and checked
+  in `nix/aws-emulator-ui.nix`): every package is fetched from its `resolved` URL and checked
   against its `integrity` hash, so a lockfile change needs no edit there. `just check` fetches
   them all (`npm-deps-check`).
 - **Nix sees only files Git knows about.** A new file the flake uses (anything under `src/`,
   `nix/`) fails `just check`'s `nix flake check` as "does not exist" until it's added
   (`git add`, or `git add -N` to stage nothing).
 - **Electron is pinned twice, and both must match**: `src/desktop/package.json` pins the version
-  nixpkgs ships (its types and the smoke test target it), and `nix/slipwork-desktop.nix` refuses to
+  nixpkgs ships (its types and the smoke test target it), and `nix/aws-emulator-ui.nix` refuses to
   build when they differ. When `flake.lock` moves nixpkgs' `electron`, bump the npm pin with it,
-  and the official zips' hashes in `nix/slipwork-deb.nix` (its comment says how): the `.deb`
+  and the official zips' hashes in `nix/aws-emulator-ui-deb.nix` (its comment says how): the `.deb`
   fetches the npm pin's version.
 - **UI SDK is beta** and pinned exactly (`0.1.0-beta.24`, with `shadcn` 4.24.1). Bump them together,
   re-run `just ui-add` for changed components, and read `node_modules/@ui-sdk/react/docs/` (the docs
   for the installed version) rather than the website.
 - **The app drives a real emulator.** Only Electron's main process holds the engine; there is no
-  network port. The renderer reaches it only through the preload's `window.slipwork`: methods the
+  network port. The renderer reaches it only through the preload's `window.awsEmulatorUi`: methods the
   protocol marks `mainOnly` (those taking paths) are refused, file paths come only from files the
-  person chose, folders only from the folder dialog (`slipwork:choose-folder`; the assembly
+  person chose, folders only from the folder dialog (`aws-emulator-ui:choose-folder`; the assembly
   methods accept no other), the UI loads only from `app://` under a strict CSP, and navigation, new
   windows and permission requests are blocked, except writing text to the clipboard
   (`clipboard-sanitized-write`, for copy buttons; reading it stays refused, and the smoke test
@@ -286,7 +286,7 @@ When reporting, list which checks ran and their results. Never claim a check you
   setting removed). They refuse an external instance, and stop to ask before updating stacks that
   exist (error code `UpdateNeedsConfirmation`). The toolkit reads files next to its code, so it
   isn't bundled.
-- **AWS Emulator releases**: people install `aws-emulator` themselves, any release. Slipwork
+- **AWS Emulator releases**: people install `aws-emulator` themselves, any release. AWS Emulator UI
   supports the release the `aws-emulator` flake input (aws-emulator-nix, the newest LTS release)
   pins, on the platforms it packages (x86_64-linux, aarch64-linux), and ships that release's
   catalog only; an instance of another release uses it, assumed (ontology rule 4).
@@ -319,7 +319,7 @@ When reporting, list which checks ran and their results. Never claim a check you
 - **e2e is Docker-free on purpose**: it sets `DOCKER_HOST` to a dead socket, and refuses to run if
   the port is taken so it never touches someone else's emulator state. Don't weaken either guard.
 - **`stripAssembly` deletes its destination** (`src/engine/src/cdk/strip.ts`). It only does so when
-  the destination is empty or holds the `.slipwork-stripped` marker, and never the source or a path
+  the destination is empty or holds the `.aws-emulator-ui-stripped` marker, and never the source or a path
   inside or around it. Keep these checks intact and tested when changing it.
 - Strip must stay conservative: dropped Outputs are a warning, but these are hard errors
   (`StripError`; such an assembly is deployed without stripping): a stack resource still referencing a
@@ -338,5 +338,5 @@ When reporting, list which checks ran and their results. Never claim a check you
   recipe arguments as `"$1"` / `"$@"`, never interpolate them (`positional-arguments` is set).
 - Python (example app only): ruff, py312, line length 100; dependencies via `uv` with the locked
   `uv.lock`.
-- Generated or local-only paths (`.slipwork/`, `cdk.out/`, `.venv/`, `result`, `node_modules/`,
+- Generated or local-only paths (`.aws-emulator-ui/`, `cdk.out/`, `.venv/`, `result`, `node_modules/`,
   `src/desktop/dist/`, `src/desktop/renderer/`, `src/desktop/out/`) are gitignored; don't commit them.

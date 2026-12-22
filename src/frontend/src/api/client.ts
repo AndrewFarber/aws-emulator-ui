@@ -1,5 +1,5 @@
 // Typed access to the engine, through the desktop app's bridge
-// (window.slipwork). The engine's types come from its protocol (types.ts); the
+// (window.awsEmulatorUi). The engine's types come from its protocol (types.ts); the
 // services' inputs and outputs come from the AWS SDK's own types (sdk.ts). This
 // file holds the shared core; each service's calls are in <service>/client.ts.
 
@@ -32,7 +32,7 @@ export async function invoke<M extends MethodName>(
   method: M,
   params: Methods[M]["params"],
 ): Promise<Methods[M]["result"]> {
-  return unwrap(await window.slipwork.invoke(method, params))
+  return unwrap(await window.awsEmulatorUi.invoke(method, params))
 }
 
 /**

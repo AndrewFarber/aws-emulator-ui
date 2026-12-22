@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Extract the catalog of the aws-emulator on PATH (the dev shell's, from the
 # aws-emulator flake input) from that release's own source, into
-# src/engine/catalogs, replacing the catalog there: Slipwork ships only the
+# src/engine/catalogs, replacing the catalog there: AWS Emulator UI ships only the
 # release the flake pins.
 #
 # It checks out only what the extractor (src/engine/extract) reads, at the
@@ -22,7 +22,7 @@ if ! command -v aws-emulator >/dev/null; then
 fi
 version="$(aws-emulator --version | awk '/^Version:/ {print $2}')"
 tag="v$version"
-cache=".slipwork/catalog/$version"
+cache=".aws-emulator-ui/catalog/$version"
 
 if [ ! -d "$cache/.git" ]; then
   echo "catalog: fetching $tag of aws-emulator (only what the extractor reads)"
@@ -49,7 +49,7 @@ node src/engine/extract/main.ts extract "$version" "$commit" "$cache" "$out"
 
 # Other releases' source checkouts are stale now: the shipped catalog is this
 # release's alone. Each is about 500 MB, and only this script writes there.
-for stale in .slipwork/catalog/*/; do
+for stale in .aws-emulator-ui/catalog/*/; do
   if [ "$stale" != "$cache/" ]; then
     echo "catalog: removing the stale checkout $stale"
     rm -rf "$stale"

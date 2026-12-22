@@ -31,7 +31,7 @@ let
   web = buildNpmPackage (
     npmDepsOf ../src/frontend
     // {
-      pname = "slipwork-web";
+      pname = "aws-emulator-ui-web";
       inherit version;
 
       # The UI imports the engine's protocol types from src/engine.
@@ -70,7 +70,7 @@ let
       npmFlags = [ "--ignore-scripts" ];
 
       # Build in place, not into src/desktop (see vite.config.ts).
-      env.SLIPWORK_WEB_OUT = "dist";
+      env.EMU_UI_WEB_OUT = "dist";
       installPhase = ''
         runHook preInstall
         cp -r dist $out
@@ -85,7 +85,7 @@ let
   engineDeps = buildNpmPackage (
     npmDepsOf ../src/engine
     // {
-      pname = "slipwork-engine-deps";
+      pname = "aws-emulator-ui-engine-deps";
       inherit version;
       src = lib.fileset.toSource {
         root = ../src/engine;
@@ -125,12 +125,12 @@ let
 
   # The app menu's entry; its icon is the desktop icons installed below.
   desktopItem = makeDesktopItem {
-    name = "slipwork-desktop";
-    desktopName = "Slipwork";
+    name = "aws-emulator-ui";
+    desktopName = "AWS Emulator UI";
     genericName = "AWS Emulator console";
     comment = "Run the AWS Emulator locally, see what it holds, and deploy CDK apps onto it";
-    exec = "slipwork-desktop %U";
-    icon = "slipwork-desktop";
+    exec = "aws-emulator-ui %U";
+    icon = "aws-emulator-ui";
     categories = [ "Development" ];
     startupNotify = true;
   };
@@ -142,7 +142,7 @@ assert lib.assertMsg (electron.version == pinned)
 buildNpmPackage (
   npmDepsOf ../src/desktop
   // {
-    pname = "slipwork-desktop";
+    pname = "aws-emulator-ui";
     inherit version;
 
     src = lib.fileset.toSource {
@@ -169,39 +169,39 @@ buildNpmPackage (
 
     installPhase = ''
       runHook preInstall
-      app=$out/share/slipwork-desktop
+      app=$out/share/aws-emulator-ui
       mkdir -p $app
       cp package.json $app/
       cp -r dist $app/
-      # SLIPWORK_DEV_URL is for `just dev-desktop` only: the page it names gets
+      # EMU_UI_DEV_URL is for `just dev-desktop` only: the page it names gets
       # the whole bridge, without the CSP, so the package never honours it.
-      # It starts the aws-emulator on the person's PATH: Slipwork doesn't ship one.
-      makeWrapper ${lib.getExe electron} $out/bin/slipwork-desktop \
+      # It starts the aws-emulator on the person's PATH: AWS Emulator UI doesn't ship one.
+      makeWrapper ${lib.getExe electron} $out/bin/aws-emulator-ui \
         --add-flags $app \
-        --set SLIPWORK_RENDERER_DIR ${web} \
-        --unset SLIPWORK_DEV_URL
+        --set EMU_UI_RENDERER_DIR ${web} \
+        --unset EMU_UI_DEV_URL
       # The app menu's entry, and its icon at each size of the freedesktop icon theme.
       install -D --mode=0644 --target-directory=$out/share/applications \
-        ${desktopItem}/share/applications/slipwork-desktop.desktop
+        ${desktopItem}/share/applications/aws-emulator-ui.desktop
       for icon in assets/desktop-icons/desktop-icon-*.png; do
         size="$(basename "$icon" .png)"
         size="''${size#desktop-icon-}"
         install -D --mode=0644 "$icon" \
-          "$out/share/icons/hicolor/''${size}x''${size}/apps/slipwork-desktop.png"
+          "$out/share/icons/hicolor/''${size}x''${size}/apps/aws-emulator-ui.png"
       done
       runHook postInstall
     '';
 
-    # nix/slipwork-deb.nix builds the .deb from the same files and builds.
+    # nix/aws-emulator-ui-deb.nix builds the .deb from the same files and builds.
     passthru = { inherit web engineDeps desktopFiles; };
 
     meta = {
-      description = "The slipwork desktop app: run local AWS emulators and see what they can do";
-      homepage = "https://github.com/AndrewFarber/slipwork";
+      description = "The AWS Emulator UI desktop app: run local AWS emulators and see what they can do";
+      homepage = "https://github.com/AndrewFarber/aws-emulator-ui";
       license = lib.licenses.mit;
       # Built and tested on Linux; nixpkgs' Electron is packaged differently on macOS.
       platforms = lib.platforms.linux;
-      mainProgram = "slipwork-desktop";
+      mainProgram = "aws-emulator-ui";
     };
   }
 )

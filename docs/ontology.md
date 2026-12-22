@@ -1,15 +1,15 @@
-# Slipwork ontology
+# AWS Emulator UI ontology
 
-The terms and rules every part of Slipwork uses: the engine, the app, the protocol between them,
+The terms and rules every part of AWS Emulator UI uses: the engine, the app, the protocol between them,
 docs and tests. It is binding. Code that needs a concept or rule not here stops and asks for a
 change to this file first; a person approves it. Don't work around it with a synonym.
 
-Slipwork runs the AWS Emulator locally, shows what each service holds, calls any operation, and
+AWS Emulator UI runs the AWS Emulator locally, shows what each service holds, calls any operation, and
 deploys CDK assemblies onto it. Other emulators, other clouds and real AWS are out of scope.
 
 ## AWS's terms
 
-Slipwork uses AWS's own words, with AWS's meaning, and doesn't redefine them:
+AWS Emulator UI uses AWS's own words, with AWS's meaning, and doesn't redefine them:
 
 - **Smithy** for the API: service, operation, input, output, error, member, trait, model resource
   (with its lifecycle operations), shape, and the shape types. A service's ID is its `sdkId`,
@@ -22,36 +22,36 @@ Slipwork uses AWS's own words, with AWS's meaning, and doesn't redefine them:
 CloudFormation resource is a **stack resource** (CloudFormation's own API says `StackResource`).
 "Resource type" stays as is: only CloudFormation has one.
 
-## Slipwork's terms
+## AWS Emulator UI's terms
 
 | Term       | Definition                                                                                   |
 | ---------- | -------------------------------------------------------------------------------------------- |
 | Release    | One version of the AWS Emulator: `1.0.1296`                                                  |
-| Catalog    | What Slipwork knows about one release: its Smithy models and its coverage, extracted from the release's source |
+| Catalog    | What AWS Emulator UI knows about one release: its Smithy models and its coverage, extracted from the release's source |
 | Coverage   | Whether a release handles an operation or a resource type. An operation is **implemented** or **not implemented**; a resource type is **created** or **not created** |
-| Instance   | One running AWS Emulator, identified by its port: `9297`. **Managed** when Slipwork started it, **external** otherwise |
+| Instance   | One running AWS Emulator, identified by its port: `9297`. **Managed** when AWS Emulator UI started it, **external** otherwise |
 | Call       | One operation sent to one instance                                                           |
 | Deployment | One run that bootstraps an instance if needed, then deploys an assembly onto it through the CDK's toolkit |
 | Console    | The app's pages for one service, as in "the S3 console": **generic** (built from its model) until a **custom** one replaces it |
-| Category   | The group AWS's console puts a service in: Compute, Storage, Database, Networking & Content Delivery, … Slipwork's own data, since AWS's models don't carry it |
+| Category   | The group AWS's console puts a service in: Compute, Storage, Database, Networking & Content Delivery, … AWS Emulator UI's own data, since AWS's models don't carry it |
 | Enabled service | A service the person chose to see. The left panel shows only enabled services, by category, each with its operations and its custom pages if any, and its generic console (listed when it has no custom one; otherwise reached from its operations). None is enabled until the person picks it |
-| Engine     | Slipwork's core, in the app's main process: runs instances, calls and deployments for the app |
-| App        | The Electron desktop app; the only way people use Slipwork                                   |
+| Engine     | AWS Emulator UI's core, in the app's main process: runs instances, calls and deployments for the app |
+| App        | The Electron desktop app; the only way people use AWS Emulator UI                                   |
 
 ## Rules
 
 | #  | Rule | Enforced by |
 | -- | ---- | ----------- |
-| 1  | Never stop an external instance. Never start an instance on a busy port. Telemetry is off for every instance Slipwork starts. | Tests: `src/engine/test/instances.test.ts` |
+| 1  | Never stop an external instance. Never start an instance on a busy port. Telemetry is off for every instance AWS Emulator UI starts. | Tests: `src/engine/test/instances.test.ts` |
 | 2  | A release's services, operations and shapes come from its own Smithy models, never from another release or an outside model. | Tests: `src/engine/test/catalog.test.ts` |
 | 3  | Coverage comes only from the release's source, through the extractor; never set by hand. An operation is not implemented when its handler is a scaffolded stub or isn't wired; a resource type is not created when CloudFormation doesn't recognise it or creates nothing for it. Everything else is implemented or created. Neither means correct: the app marks only "not implemented" and "not created", and never claims more. | Extractor tests: `src/engine/test/catalog.test.ts` |
 | 4  | An instance uses its own release's catalog. When that release has none, it uses the newest catalog, and the app says so. | Tests: `src/engine/test/catalog.test.ts` |
 | 5  | The app never decides coverage or reads emulator files; it shows what the engine returns. | The UI's types are the engine's protocol (`src/frontend/src/api/types.ts` re-exports it) |
 | 6  | A generic console holds no per-service code; it's built only from the service's model. | Review of `src/frontend/src/features/console/`; the smoke test opens S3's |
-| 7  | Slipwork never synthesizes an assembly or runs its code, never writes into it, and reads it only from a folder the person chose. Stripping writes a new assembly, only into an empty folder or one it stripped before. | Tests: `src/engine/test/cdk.test.ts` (strip, and a deployment leaves its assembly as it was); method flags (`mainOnly`) and chosen folders (`src/desktop/src/ipc.ts`) |
+| 7  | AWS Emulator UI never synthesizes an assembly or runs its code, never writes into it, and reads it only from a folder the person chose. Stripping writes a new assembly, only into an empty folder or one it stripped before. | Tests: `src/engine/test/cdk.test.ts` (strip, and a deployment leaves its assembly as it was); method flags (`mainOnly`) and chosen folders (`src/desktop/src/ipc.ts`) |
 | 8  | Deploy only onto a managed instance. Updating an existing stack is destructive, and the app confirms it first. | Tests: `src/engine/test/cdk.test.ts`; the desktop smoke test |
 | 9  | A deployment's result lists every resource type the release doesn't create, and every custom resource, even when CloudFormation reports success: the emulator's CloudFormation has reported success while skipping them. | Tests: `src/engine/test/cdk.test.ts`, e2e (emulator mode) |
-| 10 | Bootstrap, asset publishing and stack deployment go through the CDK's toolkit; Slipwork doesn't reimplement them. | Review |
+| 10 | Bootstrap, asset publishing and stack deployment go through the CDK's toolkit; AWS Emulator UI doesn't reimplement them. | Review |
 | 11 | Every catalogued service has exactly one category. | Tests: `src/engine/test/catalog.test.ts` (the shipped catalogs; categories in `src/engine/src/catalog/categories.ts`) |
 | 12 | Enabling a service changes only what the person sees, never what the engine can call: every catalogued service stays reachable from the catalog. | The desktop smoke test (`src/desktop/test/smoke.mjs`): a service that isn't enabled stays in the Catalog page's list, with its operations and generic console |
 
@@ -64,7 +64,7 @@ CloudFormation resource is a **stack resource** (CloudFormation's own API says `
 | works, partial, verified, supported (as coverage) | implemented, created | The source can't show an operation behaves correctly |
 | request, response (for an operation's data) | input, output | Smithy's words; request and response mean the HTTP exchange |
 | schema, type (for a Smithy shape) | shape | Smithy's word |
-| app (for what a person deploys) | assembly  | "App" is Slipwork's desktop app |
+| app (for what a person deploys) | assembly  | "App" is AWS Emulator UI's desktop app |
 | view, page (for a service's pages) | console | AWS's word; a page is one route within a console |
 | section (for a group of services) | category | AWS's console calls them categories |
 | resource (unqualified) | model resource, stack resource | Smithy and CloudFormation both use it |

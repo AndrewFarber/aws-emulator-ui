@@ -49,8 +49,8 @@ export function CoveragePreview({ instance, body }: { instance: string; body: st
       </Table>
       {coverage.data === null && (
         <p className="text-xs text-muted-foreground">
-          This release's catalog doesn't cover resource types, so Slipwork can't tell which it
-          creates.
+          This release's catalog doesn't cover resource types, so AWS Emulator UI can't tell which
+          it creates.
         </p>
       )}
       <Alert>

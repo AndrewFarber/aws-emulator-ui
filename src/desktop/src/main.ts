@@ -1,10 +1,10 @@
 // The desktop app's main process: it holds the engine, answers the UI's calls
 // through it, and owns the window. Only it talks to the engine; the renderer
-// reaches it through the preload's window.slipwork.
+// reaches it through the preload's window.awsEmulatorUi.
 //
 // Environment:
-//   SLIPWORK_RENDERER_DIR  the built UI (default: ../renderer next to this file)
-//   SLIPWORK_DEV_URL       load the UI from Vite's dev server instead; that page
+//   EMU_UI_RENDERER_DIR  the built UI (default: ../renderer next to this file)
+//   EMU_UI_DEV_URL       load the UI from Vite's dev server instead; that page
 //                          gets the whole bridge, so the Nix package unsets it
 
 import { join } from "node:path"
@@ -15,8 +15,8 @@ import { appOrigin, isAppPage } from "./guards"
 import { registerIpc } from "./ipc"
 import { createWindow, guardContents, registerAppScheme, serveRenderer } from "./window"
 
-const devUrl = process.env.SLIPWORK_DEV_URL
-const rendererDir = process.env.SLIPWORK_RENDERER_DIR ?? join(__dirname, "..", "renderer")
+const devUrl = process.env.EMU_UI_DEV_URL
+const rendererDir = process.env.EMU_UI_RENDERER_DIR ?? join(__dirname, "..", "renderer")
 
 let window: BrowserWindow | undefined
 let shutDown = false
@@ -30,7 +30,7 @@ const engine = new Engine(
     watchdog: { node: process.execPath, script: join(__dirname, "watchdog.cjs") },
     deployWorker: { node: process.execPath, script: join(__dirname, "deploy-worker.cjs") },
   },
-  (method, params) => window?.webContents.send("slipwork:notification", { method, params }),
+  (method, params) => window?.webContents.send("aws-emulator-ui:notification", { method, params }),
 )
 
 /** Whether a URL is one of the app's own pages, here (with or without a dev server). */

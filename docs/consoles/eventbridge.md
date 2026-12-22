@@ -161,7 +161,7 @@ operations' counts are inflated by test setup and teardown.
   (REST and HTTP), AWS API, API destination, AppSync, another bus, Firehose, ECS task, Redshift
   query, SQS queue (`messageGroupId` for FIFO) and SNS topic. Most targets take a
   `deadLetterQueue` and retry settings (`retryAttempts`, `maxEventAge`). The log group target
-  makes a custom resource (for the log group's resource policy, unverified), which Slipwork's
+  makes a custom resource (for the log group's resource policy, unverified), which AWS Emulator UI's
   Deploy page may strip; the rest need none.
   [aws_events readme](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_events-readme.html),
   [aws_events_targets readme](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_events_targets-readme.html)

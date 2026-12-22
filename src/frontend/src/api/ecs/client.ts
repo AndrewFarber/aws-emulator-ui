@@ -171,7 +171,7 @@ export const ecs = {
       taskDefinition: run.taskDefinition,
       count: run.count,
       launchType: "FARGATE",
-      startedBy: "slipwork",
+      startedBy: "emulator-ui",
       networkConfiguration: {
         awsvpcConfiguration: {
           subnets: [run.subnet],
@@ -195,7 +195,7 @@ export const ecs = {
     await ecsCall<ECS.StopTaskRequest, ECS.StopTaskResponse>(instance, "StopTask", {
       cluster: clusterName,
       task: id,
-      reason: "Stopped from Slipwork",
+      reason: "Stopped from AWS Emulator UI",
     })
   },
 

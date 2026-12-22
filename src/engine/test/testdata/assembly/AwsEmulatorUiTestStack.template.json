@@ -3,7 +3,7 @@
   "Queue": {
    "Type": "AWS::SQS::Queue",
    "Properties": { "VisibilityTimeout": 30 },
-   "Metadata": { "aws:cdk:path": "SlipworkTestStack/Queue/Resource" }
+   "Metadata": { "aws:cdk:path": "AwsEmulatorUiTestStack/Queue/Resource" }
   },
   "Greeting": {
    "Type": "Custom::Greeting",

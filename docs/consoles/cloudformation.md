@@ -174,7 +174,7 @@ CloudFormation themselves: the CDK, SAM or the CLI does.
   `cdk diff` creates a read-only change set, or compares templates with GetTemplate
   ([cdk diff](https://docs.aws.amazon.com/cdk/v2/guide/ref-cli-cmd-diff.html)). The toolkit
   also offers list, rollback, destroy, refactor and drift; watch and hotswap need a synth,
-  which Slipwork never does (ontology rule 7). What a CDK app puts in its templates: nested
+  which AWS Emulator UI never does (ontology rule 7). What a CDK app puts in its templates: nested
   stacks (`NestedStack`), `Fn::ImportValue` across stacks (exports), `AWS::CDK::Metadata`, an
   `aws:cdk:path` on every stack resource, and custom resources for anything the CloudFormation
   resource types can't do (`BucketDeployment`, `autoDeleteObjects`, `AwsCustomResource`, log
@@ -295,8 +295,8 @@ so only known pages were fetched.
 - **LocalStack's web app:** a CloudFormation page that creates a stack from a template file or
   URL with parameters, shows status and stack resources, and deletes; by default its engine ignores
   a resource type it can't deploy and resolves references to it as `unknown`, so it too can
-  report success without the stack resource. Worth taking: nothing beyond what Slipwork has; its
-  silent skipping is why Slipwork's completeness banner matters.
+  report success without the stack resource. Worth taking: nothing beyond what AWS Emulator UI has; its
+  silent skipping is why AWS Emulator UI's completeness banner matters.
   [LocalStack CloudFormation](https://docs.localstack.cloud/aws/services/cloudformation/)
 - **Pulumi Cloud:** stacks with Overview and README tabs, outputs shown (secrets masked),
   grouping by tag. Its graph of stack resources and update history weren't on the page read

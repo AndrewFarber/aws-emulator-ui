@@ -17,7 +17,7 @@ protection, tags, metric filters, a pattern tester))
 resources; a log group is addressed by its name (`logGroupName`) or, in newer operations, by
 `logGroupIdentifier` (a name or an ARN). Member names are camelCase, as the model has them.
 
-Two operations have a streaming output, which Slipwork's calls refuse: `StartLiveTail` (an
+Two operations have a streaming output, which AWS Emulator UI's calls refuse: `StartLiveTail` (an
 event stream of new events) and `GetLogObject` (a large logging object). Live Tail in a console
 would need an engine method of its own, or polling with `FilterLogEvents` instead.
 
@@ -177,7 +177,7 @@ shared with Athena and CloudTrail Lake, so their counts overstate Logs Insights.
   from `aws-logs-destinations`; `QueryDefinition` (not created by this release); a
   `ResourcePolicy` made by `addToResourcePolicy` or the group's grants; transformers.
   `LogRetention` is a custom resource that sets retention on groups made outside the stack (such
-  as Lambda's own), and Slipwork's Deploy page may strip it, leaving those groups without the
+  as Lambda's own), and AWS Emulator UI's Deploy page may strip it, leaving those groups without the
   retention the stack asked for.
   [aws_logs readme](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_logs-readme.html).
   From general knowledge (unverified): most log groups a person sees locally aren't in their
@@ -413,7 +413,7 @@ What the probe should look for, from the model and AWS's docs:
 - Lambda's own group: `/aws/lambda/<name>` created on the first invoke, the stream name's form,
   `START`, `END` and `REPORT` lines.
 - `StartLiveTail` through the CLI (host prefix injection off): implemented as an event stream or
-  not. Slipwork's calls refuse it either way, so this only tells whether an engine method could
+  not. AWS Emulator UI's calls refuse it either way, so this only tells whether an engine method could
   use it.
 - Deletion protection blocking `DeleteLogGroup`, and its error's name.
 - Errors by name: `ResourceAlreadyExistsException`, `ResourceNotFoundException`,
@@ -707,7 +707,7 @@ check "a stream named like 2026/12/18/[\$LATEST]<hex>"
 logs filter-log-events --log-group-name /aws/lambda/probe-fn --query 'events[].message'
 check "START RequestId, the two printed lines, END, REPORT (Duration, Billed, Memory)"
 
-step "Live Tail (an event stream; Slipwork's calls refuse streaming operations)"
+step "Live Tail (an event stream; AWS Emulator UI's calls refuse streaming operations)"
 AWS_DISABLE_HOST_PREFIX_INJECTION=true timeout 8 aws logs start-live-tail \
   --log-group-identifiers "$arn" --mode print-only >"$tmp/tail.txt" 2>&1 &
 sleep 3

@@ -297,8 +297,8 @@ A. **Clusters, and a cluster's page with tabs (recommended).** Like ECS and RDS:
    Connect                                                               ⧉
      export AWS_CONFIG_FILE=…/9297/config
      export AWS_SHARED_CREDENTIALS_FILE=…/9297/emulator_credentials
-     aws eks update-kubeconfig --name shop --kubeconfig ~/.kube/slipwork-9297
-     export KUBECONFIG=~/.kube/slipwork-9297
+     aws eks update-kubeconfig --name shop --kubeconfig ~/.kube/emulator-ui-9297
+     export KUBECONFIG=~/.kube/emulator-ui-9297
      kubectl get namespaces
    Endpoint https://127.0.0.1:37859 ⧉   OIDC issuer https://127.0.0.1:9297/id/… ⧉
    ```
@@ -323,7 +323,7 @@ Built 2026-12-19, layout A.
   namespace in `src/sdk.ts`.
 - `api/eks/connect.ts`: the lines that connect kubectl (the instance's own AWS CLI profile from
   its run folder, or its endpoint and region for an external one; a kubeconfig of its own,
-  `~/.kube/slipwork-<port>`), the next minor version, a node group behind its cluster, scaling
+  `~/.kube/emulator-ui-<port>`), the next minor version, a node group behind its cluster, scaling
   checked. `map.ts`: clusters (region from the ARN), node groups, updates, add-ons and their
   versions for a Kubernetes version, insights. `client.ts`, `queries.ts`: the calls (every page,
   by `nextToken`) and hooks; whatever is creating or updating polls every 2 s.

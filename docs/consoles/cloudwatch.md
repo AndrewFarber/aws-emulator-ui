@@ -15,7 +15,7 @@ statistic and a period, with the alarms that watch it; put one datapoint)
 ### Model
 
 59 operations, 56 implemented (API 2010-08-01; the model offers JSON 1.0, Query and Query
-compatibility, and Slipwork calls it with JSON 1.0, the first in `sdk-service.ts`'s order). The
+compatibility, and AWS Emulator UI calls it with JSON 1.0, the first in `sdk-service.ts`'s order). The
 model binds no model resources; an alarm is addressed by its name, a metric by its namespace,
 name and dimensions together, a dashboard by its name. Not implemented:
 `CreateResourceMetricsConfiguration`, `DeleteResourceMetricsConfiguration` and

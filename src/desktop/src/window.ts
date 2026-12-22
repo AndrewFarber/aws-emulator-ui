@@ -28,7 +28,7 @@ export function registerAppScheme(): void {
   ])
 }
 
-/** Serves files from rendererDir at app://slipwork/. */
+/** Serves files from rendererDir at app://aws-emulator-ui/. */
 export function serveRenderer(rendererDir: string): void {
   const root = resolve(rendererDir)
   protocol.handle("app", async (request) => {
@@ -76,7 +76,7 @@ export function createWindow(
   const window = new BrowserWindow({
     width: 1280,
     height: 820,
-    title: "Slipwork",
+    title: "AWS Emulator UI",
     icon: iconPath,
     webPreferences: {
       preload: preloadPath,

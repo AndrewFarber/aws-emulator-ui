@@ -33,7 +33,7 @@ export function App() {
           {/* Decorative: the name beside it says what it is. One per theme. */}
           <img src={headerIcon} alt="" className="size-6 rounded dark:hidden" />
           <img src={headerIconDark} alt="" className="hidden size-6 dark:block" />
-          Slipwork
+          AWS Emulator UI
         </span>
         <InstanceMenu />
         {ready && <TopNav instance={current.id} />}

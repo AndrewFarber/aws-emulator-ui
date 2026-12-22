@@ -25,7 +25,7 @@ esac
 }
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 APP="$ROOT/examples/python-cdk"
-WORK="$ROOT/.slipwork/test-$MODE"
+WORK="$ROOT/.aws-emulator-ui/test-$MODE"
 rm -rf "$WORK" && mkdir -p "$WORK"
 
 # Prove the path is Docker-free: any docker call fails.
@@ -39,7 +39,7 @@ if (exec 3<>"/dev/tcp/127.0.0.1/$PORT") 2>/dev/null; then
   exit 1
 fi
 
-# Synthesizing runs the sample's own code; Slipwork never does (ontology rule 7),
+# Synthesizing runs the sample's own code; AWS Emulator UI never does (ontology rule 7),
 # so the test does it with the CDK CLI. It needs no emulator: the sample pins its
 # account and region.
 unset AWS_PROFILE AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN \

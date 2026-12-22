@@ -22,7 +22,7 @@ import { spawn } from "node:child_process"
 import { writeSync } from "node:fs"
 
 /** How long the emulator gets after SIGTERM before SIGKILL. */
-const graceMs = Number(process.env.SLIPWORK_WATCHDOG_GRACE_MS ?? 10_000)
+const graceMs = Number(process.env.EMU_UI_WATCHDOG_GRACE_MS ?? 10_000)
 
 /**
  * Writes one event to fd 3. Synchronously, so a process.exit right after it

@@ -273,7 +273,7 @@ Ideas ranked for a person running the emulator locally:
 
 1. A segment panel by kind, not raw JSON: overview (times, status, HTTP), annotations,
    metadata, the AWS call (operation, function, table, request ID, with a link to that
-   service's console where Slipwork has one), SQL, and exceptions with their stack, with the
+   service's console where AWS Emulator UI has one), SQL, and exceptions with their stack, with the
    JSON one tab away (AWS's tabs, Datadog's Span Info).
 2. Click to filter: an annotation, URL, status, user or service in a row or a segment adds to
    the filter expression (AWS's "Add to query", Azure's values with counts); a trace ID typed
@@ -735,7 +735,7 @@ Last [15 minutes v]                                    3 traces since 10:02 (ear
 A trace keeps its timeline and its services table; choosing a span opens a panel beside the
 timeline with tabs Overview (name, IDs, times, status, HTTP, user), Annotations (each with "Add
 to filter"), Metadata, AWS call (operation, table, queue or function, request ID; a link to
-Slipwork's console for that service where one exists), SQL, Exceptions (message, type, stack),
+AWS Emulator UI's console for that service where one exists), SQL, Exceptions (message, type, stack),
 and JSON. Tabs with nothing to show are hidden. The tab is named "AWS call", not AWS's
 "Resources", since the ontology bars unqualified "resource".
 
@@ -843,7 +843,7 @@ Traces. Resembles S3's objects with their panel and CloudWatch's metric chart. A
 files, with the most changes to today's Traces page.
 
 Recommended: **A**. It keeps today's pages and the smoke test's steps, answers eight of the nine
-use cases fully and the ninth (the service map) as a table, uses patterns Slipwork already has,
+use cases fully and the ninth (the service map) as a table, uses patterns AWS Emulator UI already has,
 and needs no new component, package or protocol method. B's picture of the map rests on probe
 checks that haven't run; it can be added as a page later, once the probe shows GetServiceGraph
 returns edges and statistics.
@@ -900,7 +900,7 @@ Added:
   SQS queue an AWS call names
 - `src/frontend/src/features/xray/segment-panel.tsx`: the panel beside the timeline; empty tabs
   hidden; Exceptions first when there are some; an annotation opens Traces filtered by it; an
-  SQS call links to the queue in Slipwork's SQS console
+  SQS call links to the queue in AWS Emulator UI's SQS console
 - `src/frontend/src/features/xray/groups.ts`, `groups-page.tsx`, `group-dialogs.tsx`: groups
   (name, filter expression, insights, notifications, ARN), with create, edit, clone
   (`<name>-clone`, with its tags), view traces, and delete (ConfirmDelete); the Default group

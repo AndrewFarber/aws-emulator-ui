@@ -53,7 +53,7 @@ export async function upload(client: ServiceClient, params: UploadParams): Promi
  */
 export async function download(client: ServiceClient, params: DownloadParams): Promise<number> {
   const output = await send(client, "GetObject", { Bucket: params.bucket, Key: params.key })
-  const folder = await mkdtemp(join(dirname(params.path), ".slipwork-download-"))
+  const folder = await mkdtemp(join(dirname(params.path), ".aws-emulator-ui-download-"))
   const temporary = join(folder, basename(params.path))
   try {
     await pipeline(output.Body as Readable, createWriteStream(temporary))

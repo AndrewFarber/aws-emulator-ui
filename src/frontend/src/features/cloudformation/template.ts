@@ -8,7 +8,7 @@ export type TemplateResource = { logicalId: string; type: string }
 
 /** A template that creates an SQS queue and an SNS topic, and publishes both as outputs. */
 export const starterTemplate = `AWSTemplateFormatVersion: "2010-09-09"
-Description: An SQS queue and an SNS topic, from Slipwork's starter template.
+Description: An SQS queue and an SNS topic, from AWS Emulator UI's starter template.
 Parameters:
   QueueVisibility:
     Type: Number

@@ -64,7 +64,7 @@ export class CatalogStore {
     }
     const newest = releases.at(-1)
     if (newest === undefined) {
-      throw new EngineError("unavailable", "slipwork has no catalogs")
+      throw new EngineError("unavailable", "AWS Emulator UI has no catalogs")
     }
     return newest
   }

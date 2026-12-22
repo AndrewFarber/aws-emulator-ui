@@ -158,7 +158,7 @@ CDK, not the SDK.
   `AWS::Route53::HealthCheck`. Custom stack resources: `CrossAccountZoneDelegationRecord`, and
   `deleteExisting` on a record. `enableDnssec()` makes a key-signing key (not created) and an
   `AWS::Route53::DNSSEC` (not recognised). `HostedZone.fromLookup` calls Route 53 at synth
-  time, which Slipwork never runs. ACM's `CertificateValidation.fromDns(zone)` puts validation
+  time, which AWS Emulator UI never runs. ACM's `CertificateValidation.fromDns(zone)` puts validation
   CNAMEs in the zone (unverified).
   [aws_route53 readme](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_route53-readme.html)
 

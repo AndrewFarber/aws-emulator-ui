@@ -2,7 +2,7 @@
   "compilerOptions": {
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.test.tsbuildinfo",
     "target": "es2023",
-    /* DOM: each api/<service>/map.ts takes its types from client.ts, which calls window.slipwork */
+    /* DOM: each api/<service>/map.ts takes its types from client.ts, which calls window.awsEmulatorUi */
     "lib": ["ES2023", "DOM"],
     "module": "esnext",
     "moduleResolution": "bundler",

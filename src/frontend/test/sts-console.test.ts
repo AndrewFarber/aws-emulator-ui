@@ -162,17 +162,17 @@ describe("credentials to paste", () => {
   })
 
   test("a profile has the keys for credentials and the instance for config", () => {
-    const block = profileBlock(keys, instance, "slipwork")
-    assert.match(block, /^\[slipwork\]\naws_access_key_id = EMULKEY\n/m)
+    const block = profileBlock(keys, instance, "emulator-ui")
+    assert.match(block, /^\[emulator-ui\]\naws_access_key_id = EMULKEY\n/m)
     assert.match(block, /^aws_session_token = token$/m)
-    assert.match(block, /^\[profile slipwork\]\nendpoint_url = https:\/\/127\.0\.0\.1:9297\n/m)
+    assert.match(block, /^\[profile emulator-ui\]\nendpoint_url = https:\/\/127\.0\.0\.1:9297\n/m)
     assert.match(block, /^ca_bundle = \/home\/me\/\.aws\/emulator\/9297\/ca\.pem$/m)
   })
 
   test("a profile's name comes from the session's name", () => {
     assert.equal(profileName("ci@deploy"), "ci-deploy")
-    assert.equal(profileName("slipwork"), "slipwork")
-    assert.equal(profileName(""), "slipwork")
+    assert.equal(profileName("emulator-ui"), "emulator-ui")
+    assert.equal(profileName(""), "emulator-ui")
   })
 })
 

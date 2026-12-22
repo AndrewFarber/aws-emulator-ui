@@ -5,7 +5,7 @@ import { keys, useInstances } from "@/api/queries"
 import type { InstanceStatus } from "@/api/types"
 
 /** Where the chosen instance is remembered between runs of the app. */
-const storageKey = "slipwork.instance"
+const storageKey = "aws-emulator-ui.instance"
 
 interface InstanceChoice {
   /** Every instance the engine knows, once loaded. */

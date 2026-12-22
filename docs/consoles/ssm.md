@@ -139,7 +139,7 @@ with forks, vendored code and tests.
   [aws_ssm](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_ssm-readme.html)
 - **Every deployment:** the bootstrap stack writes `/cdk-bootstrap/<qualifier>/version`
   (`hnb659fds` by default), and a deployment fails with "SSM parameter
-  /cdk-bootstrap/hnb659fds/version not found" when it's missing. So every instance Slipwork
+  /cdk-bootstrap/hnb659fds/version not found" when it's missing. So every instance AWS Emulator UI
   deployed onto holds at least that parameter.
   [bootstrapping-env](https://docs.aws.amazon.com/cdk/v2/guide/bootstrapping-env.html)
 

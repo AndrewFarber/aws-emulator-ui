@@ -32,7 +32,7 @@ export function InstanceOfflineAlert() {
         {current ? `${current.id} isn't answering` : "No instance is running"}
       </AlertTitle>
       <AlertDescription>
-        <p>Start one here, or start AWS Emulator yourself; Slipwork finds it on its own.</p>
+        <p>Start one here, or start AWS Emulator yourself; AWS Emulator UI finds it on its own.</p>
         {lastRun && <p className="font-mono text-xs">Last run: {lastRun}</p>}
       </AlertDescription>
       <AlertAction className="flex gap-2">

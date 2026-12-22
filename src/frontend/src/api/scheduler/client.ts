@@ -23,13 +23,14 @@ function schedulerCall<Input, Output>(
 }
 
 /** The role the console creates for schedules, when asked. */
-export const schedulerRoleName = "slipwork-scheduler"
+export const schedulerRoleName = "emulator-ui-scheduler"
 
 /** The console's role for schedules: Scheduler may assume it, and call any service here. */
 export const schedulerRole: ServiceRole = {
   name: schedulerRoleName,
   service: schedulerPrincipal,
-  description: "Lets EventBridge Scheduler call any service on this instance (made by Slipwork)",
+  description:
+    "Lets EventBridge Scheduler call any service on this instance (made by AWS Emulator UI)",
   permissions: { inlinePolicy: "call-any-service", document: anyActionPolicy },
 }
 
@@ -221,7 +222,7 @@ export const scheduler = {
         return `Started an execution of ${target.name}`
       case "eventbridge":
         await eventBridge.putEvent(instance, s.target.arn, {
-          source: s.target.eventSource ?? "slipwork.scheduler",
+          source: s.target.eventSource ?? "emulator-ui.scheduler",
           detailType: s.target.eventDetailType ?? "Scheduled Event",
           detail: input,
         })

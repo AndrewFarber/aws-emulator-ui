@@ -116,7 +116,7 @@ function AssumeRoleForm({
   const [roleArn, setRoleArn] = useState(
     roles.some((role) => role.arn === initialRole) ? (initialRole ?? "") : "",
   )
-  const [sessionName, setSessionName] = useState("slipwork")
+  const [sessionName, setSessionName] = useState("emulator-ui")
   const [duration, setDuration] = useState(String(defaultRoleMaximum))
   const [externalId, setExternalId] = useState("")
   const [sourceIdentity, setSourceIdentity] = useState("")

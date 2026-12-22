@@ -8,7 +8,7 @@ pkgs.mkShell {
   packages =
     pkgs.lib.optional (aws-emulator != null) aws-emulator
     ++ [
-      # The official CDK CLI synthesizes e2e's sample app (Slipwork itself never
+      # The official CDK CLI synthesizes e2e's sample app (AWS Emulator UI itself never
       # synthesizes; it deploys through the CDK's toolkit library)
       aws-cdk
 

@@ -1,8 +1,8 @@
 {
-  "name": "slipwork-engine",
+  "name": "aws-emulator-ui-engine",
   "private": true,
   "version": "0.1.0",
-  "description": "The slipwork engine: runs AWS Emulator instances, calls and deployments for the desktop app",
+  "description": "The AWS Emulator UI engine: runs AWS Emulator instances, calls and deployments for the desktop app",
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit -p .",

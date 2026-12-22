@@ -329,7 +329,7 @@ Ideas ranked for a person running the emulator locally:
 5. Data keys in Try it: GenerateDataKey shows the plaintext and encrypted data key, then
    decrypts the encrypted one to check; ReEncrypt to another key; GenerateRandom (the top Python
    count; nothing in AWS's console).
-6. Details AWS shows that Slipwork lacks: description (editable), tags (editable), last used
+6. Details AWS shows that AWS Emulator UI lacks: description (editable), tags (editable), last used
    (`GetKeyLastUsage`), and the key policy as formatted JSON with Edit (AWS's General
    configuration, Tags and Key policy tabs).
 7. Reset in bulk: tick several keys and disable, enable or schedule deletion (7 days by

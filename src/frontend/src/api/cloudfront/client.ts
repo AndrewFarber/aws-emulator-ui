@@ -246,7 +246,7 @@ async function originAccessControlFor(instance: string, originDomain: string): P
   >(instance, cloudFrontService, "CreateOriginAccessControl", {
     OriginAccessControlConfig: {
       Name: originDomain,
-      Description: "Lets CloudFront read the bucket (made by Slipwork)",
+      Description: "Lets CloudFront read the bucket (made by AWS Emulator UI)",
       OriginAccessControlOriginType: "s3",
       SigningBehavior: "always",
       SigningProtocol: "sigv4",
@@ -348,7 +348,7 @@ export const cloudFront = {
       CloudFront.CreateDistributionResult
     >(instance, cloudFrontService, "CreateDistribution", {
       DistributionConfig: {
-        CallerReference: `slipwork-${crypto.randomUUID()}`,
+        CallerReference: `emulator-ui-${crypto.randomUUID()}`,
         Comment: distribution.comment.trim(),
         Enabled: true,
         DefaultRootObject: distribution.defaultRootObject.trim(),
@@ -481,7 +481,7 @@ export const cloudFront = {
       {
         DistributionId: id,
         InvalidationBatch: {
-          CallerReference: `slipwork-${crypto.randomUUID()}`,
+          CallerReference: `emulator-ui-${crypto.randomUUID()}`,
           Paths: toDistributionItems(paths),
         },
       },

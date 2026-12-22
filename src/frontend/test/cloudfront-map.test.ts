@@ -174,7 +174,7 @@ test("a distribution's details list its origins, then the default behavior first
     InProgressInvalidationBatches: 0,
     DomainName: "127.0.0.1:4600",
     DistributionConfig: {
-      CallerReference: "slipwork-1",
+      CallerReference: "emulator-ui-1",
       Comment: "Site",
       Enabled: true,
       PriceClass: "PriceClass_All",

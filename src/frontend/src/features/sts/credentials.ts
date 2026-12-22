@@ -62,5 +62,5 @@ export function profileBlock(
 /** A profile name from a role session's name: letters, digits, dots, dashes and underscores. */
 export function profileName(sessionName: string): string {
   const cleaned = sessionName.replace(/[^\w.-]/g, "-")
-  return cleaned === "" ? "slipwork" : cleaned
+  return cleaned === "" ? "emulator-ui" : cleaned
 }

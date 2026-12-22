@@ -20,8 +20,8 @@ test("the connect lines use the instance's own profile and a kubeconfig of their
     [
       "export AWS_CONFIG_FILE=/home/me/.aws/emulator/9297/config",
       "export AWS_SHARED_CREDENTIALS_FILE=/home/me/.aws/emulator/9297/emulator_credentials",
-      "aws eks update-kubeconfig --name shop --kubeconfig ~/.kube/slipwork-9297",
-      "export KUBECONFIG=~/.kube/slipwork-9297",
+      "aws eks update-kubeconfig --name shop --kubeconfig ~/.kube/emulator-ui-9297",
+      "export KUBECONFIG=~/.kube/emulator-ui-9297",
       "kubectl get namespaces",
     ].join("\n"),
   )

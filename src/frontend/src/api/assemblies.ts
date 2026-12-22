@@ -10,24 +10,24 @@ import type { AssemblyCheck, DeploymentProgress, DeployResult, StripReport } fro
 export const updateNeedsConfirmation = "UpdateNeedsConfirmation"
 
 export const assemblies = {
-  chooseFolder: (title: string): Promise<FolderChoice> => window.slipwork.chooseFolder(title),
+  chooseFolder: (title: string): Promise<FolderChoice> => window.awsEmulatorUi.chooseFolder(title),
 
   check: async (instance: string, assembly: string): Promise<AssemblyCheck> =>
-    unwrap(await window.slipwork.checkAssembly(instance, assembly)),
+    unwrap(await window.awsEmulatorUi.checkAssembly(instance, assembly)),
 
   strip: async (assembly: string, destination: string): Promise<StripReport> =>
-    unwrap(await window.slipwork.stripAssembly(assembly, destination)),
+    unwrap(await window.awsEmulatorUi.stripAssembly(assembly, destination)),
 
   deploy: async (
     instance: string,
     assembly: string,
     confirmUpdate: boolean,
   ): Promise<DeployResult> =>
-    unwrap(await window.slipwork.deployAssembly(instance, assembly, confirmUpdate)),
+    unwrap(await window.awsEmulatorUi.deployAssembly(instance, assembly, confirmUpdate)),
 
   /** Calls listener with each line of a deployment's progress on the instance. */
   onProgress: (instance: string, listener: (progress: DeploymentProgress) => void) =>
-    window.slipwork.onNotification((notification) => {
+    window.awsEmulatorUi.onNotification((notification) => {
       if (
         notification.method === "deployment.progress" &&
         notification.params.instance === instance

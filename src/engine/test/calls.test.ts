@@ -427,7 +427,7 @@ describe("calls to a real emulator", { skip: skipWithoutEmulator }, () => {
   })
 
   test("the KeyValueStore client reaches the instance's own host, signed with SigV4", async () => {
-    const created = await call("cloudfront", "CreateKeyValueStore", { Name: "slipwork-test" })
+    const created = await call("cloudfront", "CreateKeyValueStore", { Name: "emulator-ui-test" })
     const arn = (created.KeyValueStore as { ARN: string }).ARN
     const described = await call("cloudfrontkeyvaluestore", "DescribeKeyValueStore", {
       KvsARN: arn,
@@ -439,14 +439,14 @@ describe("calls to a real emulator", { skip: skipWithoutEmulator }, () => {
     const client = await emulator.caller.client(emulator.instance, "s3")
     const folder = tempDir()
     const source = join(folder, "hello.txt")
-    writeFileSync(source, "hello from slipwork")
+    writeFileSync(source, "hello from emulator-ui")
     const params = { instance: emulator.instance.id, bucket: "demo", key: "greetings/hello.txt" }
     await upload(client, { ...params, path: source, contentType: "text/plain" })
 
     const destination = join(folder, "downloaded.txt")
     const size = await download(client, { ...params, path: destination })
-    assert.equal(readFileSync(destination, "utf8"), "hello from slipwork")
-    assert.equal(size, "hello from slipwork".length)
+    assert.equal(readFileSync(destination, "utf8"), "hello from emulator-ui")
+    assert.equal(size, "hello from emulator-ui".length)
 
     const empty = tempDir()
     await rejectsWith(

@@ -5,7 +5,7 @@
 # Debian runs this with /bin/sh, which needn't support pipefail; there are no pipes.
 set -eu
 
-profile=/etc/apparmor.d/slipwork-desktop
+profile=/etc/apparmor.d/aws-emulator-ui
 
 if [ "$1" = remove ] || [ "$1" = purge ]; then
   if [ -f "$profile" ]; then

@@ -112,13 +112,13 @@ export type LambdaEventSourceMapping = {
 export type LambdaSqsMappingRequest = { queueUrl: string; batchSize: number }
 
 /** The basic execution role the create form offers when the account has no roles. */
-export const lambdaBasicRoleName = "slipwork-lambda-role"
+export const lambdaBasicRoleName = "emulator-ui-lambda-role"
 
 /** The basic execution role: Lambda may assume it, and it lets a function write its logs. */
 export const lambdaBasicRole: ServiceRole = {
   name: lambdaBasicRoleName,
   service: "lambda.amazonaws.com",
-  description: "Lets Lambda functions run and write their logs (made by Slipwork)",
+  description: "Lets Lambda functions run and write their logs (made by AWS Emulator UI)",
   permissions: {
     managedPolicyArn: "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
   },

@@ -67,7 +67,7 @@ function ServiceCards({ instance }: { instance: string }) {
       <p className="text-sm text-muted-foreground">
         {instance} runs {releaseText(release, catalog)}.
         {assumed &&
-          " Slipwork has no catalog for its release, so it uses the newest catalog it has."}{" "}
+          " AWS Emulator UI has no catalog for its release, so it uses the newest catalog it has."}{" "}
         {catalogsText(catalogs)}
       </p>
       {all.length === 0 ? (
@@ -78,7 +78,7 @@ function ServiceCards({ instance }: { instance: string }) {
             </EmptyMedia>
             <EmptyTitle>No catalog for this release</EmptyTitle>
             <EmptyDescription>
-              Slipwork doesn't know what this release covers. Calls still work.
+              AWS Emulator UI doesn't know what this release covers. Calls still work.
             </EmptyDescription>
           </EmptyHeader>
         </Empty>

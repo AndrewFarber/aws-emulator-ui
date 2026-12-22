@@ -1,5 +1,5 @@
 // The contract between the UI and the desktop app's main process: what the
-// preload script exposes as `window.slipwork`. Types only, so the desktop
+// preload script exposes as `window.awsEmulatorUi`. Types only, so the desktop
 // app's main process and preload import this file too.
 
 import type {
@@ -42,7 +42,7 @@ export type EngineNotification = {
   [M in keyof Notifications]: { method: M; params: Notifications[M] }
 }[keyof Notifications]
 
-export interface SlipworkBridge {
+export interface AwsEmulatorUiBridge {
   /** Calls an engine method the renderer may call (not mainOnly). */
   invoke<M extends MethodName>(
     method: M,
@@ -73,6 +73,6 @@ export interface SlipworkBridge {
 
 declare global {
   interface Window {
-    slipwork: SlipworkBridge
+    awsEmulatorUi: AwsEmulatorUiBridge
   }
 }

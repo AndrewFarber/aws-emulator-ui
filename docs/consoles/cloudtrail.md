@@ -253,7 +253,7 @@ Ideas ranked for a person running the emulator locally:
 
 1. An event's detail with a summary above the JSON: identity (type, ARN, access key), source
    IP and user agent, request parameters, response, and error code and message; the things it
-   names linked to their Slipwork consoles (a queue, a bucket, a role); a copy button (AWS's
+   names linked to their AWS Emulator UI consoles (a queue, a bucket, a role); a copy button (AWS's
    event page, made readable).
 2. Failed calls in red, and filters on the loaded events that LookupEvents can't do: errors
    only, read or write alongside another attribute, a text match on event name (the viewer
@@ -634,7 +634,7 @@ that this release doesn't create `AWS::CloudTrail::Trail` comes from the engine'
 - Look at an absolute range: pick a start and end in local time (LookupEvents with `StartTime`
   and `EndTime`), on Event history. Probe: "`EndTime` before `StartTime`".
 - Jump to what a call touched: from an event, follow a link to the queue, bucket, role, key or
-  function in its Slipwork console, from its `Resources` or, failing that, from the request
+  function in its AWS Emulator UI console, from its `Resources` or, failing that, from the request
   parameters of the services that have a custom console (LookupEvents), on the event's panel.
   Probe: "whether `Resources` is filled".
 - Make a trail that delivers to S3: name, bucket (with "let CloudTrail write to the bucket"),
@@ -700,7 +700,7 @@ Event history                                   [Follow from now]  [Pause]
 (`/cloudtrail/events`) keeps its table and gains the same filters, follow and red rows as A;
 choosing an event opens a panel at the side (`?event=<EventId>` in the URL, so a reload reopens
 it), as S3's object panel and SSM's parameter panel do: Summary (who, from where, error),
-Request, Response, Resources (links to their Slipwork consoles) and Record (JSON, copy). The
+Request, Response, Resources (links to their AWS Emulator UI consoles) and Record (JSON, copy). The
 table stays in view and keeps following while the panel is open. Trails (`/cloudtrail/trails`)
 keeps its list, lighter (status every 30 seconds, no folder walk), and each name opens the
 trail's page (`/cloudtrail/trails/$trail`) with AWS's sections, each with its own Edit: General
@@ -845,7 +845,7 @@ them `resources`, as the model does.
 Files added (all under `src/frontend/`):
 
 - `src/features/cloudtrail/`: `event-panel.tsx` (the event's panel: Summary, Request, Response,
-  Referenced and Record tabs, with lookups from each value and "Open in Slipwork" links through
+  Referenced and Record tabs, with lookups from each value and "Open in AWS Emulator UI" links through
   CloudFormation's `resource-pages.ts`), `trail-page.tsx` (the trail's page), `trail-general.tsx`
   (general settings and their Edit dialog), `trail-logs.tsx` (CloudWatch Logs group and role),
   `trail-events-recorded.tsx` (basic and advanced event selectors; Insights shown read-only),

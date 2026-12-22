@@ -177,7 +177,7 @@ Terraform, not the SDK; the Describe operations lead because code looks a networ
   an internet gateway, `10.0.0.0/16`; `natGateways: 0` makes isolated subnets instead.
   `restrictDefaultSecurityGroup` (on through a feature flag in new projects) removes the
   default group's rules; it runs as a custom resource (`Custom::VpcRestrictDefaultSG`,
-  unverified on a page), which Slipwork's Deploy page may strip. `gatewayEndpoints` adds S3 or
+  unverified on a page), which AWS Emulator UI's Deploy page may strip. `gatewayEndpoints` adds S3 or
   DynamoDB gateway endpoints; `flowLogs` adds flow logs. Security groups default to no inbound
   and all outbound; `connections.allowFrom` and `allowTo` write an ingress rule on one group
   and an egress rule on the other. Lambda, RDS, ECS and load balancer constructs each add

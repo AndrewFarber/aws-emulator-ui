@@ -36,8 +36,8 @@ export function DeployPage() {
         Deploy a CDK app
       </h1>
       <p className="text-sm text-muted-foreground">
-        Choose an assembly (the cdk.out folder a CDK app synthesizes). Slipwork deploys it as it is,
-        through the CDK's own toolkit; it never synthesizes the app or runs its code.
+        Choose an assembly (the cdk.out folder a CDK app synthesizes). AWS Emulator UI deploys it as
+        it is, through the CDK's own toolkit; it never synthesizes the app or runs its code.
       </p>
       <Deploy instance={instance} />
     </section>

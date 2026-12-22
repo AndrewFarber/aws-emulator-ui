@@ -1,21 +1,21 @@
 // Electron Forge's configuration, for the .deb that people without Nix install
-// (nix/slipwork-deb.nix builds it; `just build-deb`). The Nix package
-// (nix/slipwork-desktop.nix) doesn't use Forge.
+// (nix/aws-emulator-ui-deb.nix builds it; `just build-deb`). The Nix package
+// (nix/aws-emulator-ui.nix) doesn't use Forge.
 //
 // Forge packages the app (package.json, the esbuild output in dist/ and the built
 // UI in renderer/) next to Electron's official Linux binary, then makes the .deb
-// with electron-installer-debian. It installs to /usr/lib/slipwork-desktop, with
-// /usr/bin/slipwork-desktop linked to it. aws-emulator isn't in it: the app runs
+// with electron-installer-debian. It installs to /usr/lib/aws-emulator-ui, with
+// /usr/bin/aws-emulator-ui linked to it. aws-emulator isn't in it: the app runs
 // whichever one it finds on PATH.
 
 // The Electron zips, fetched by Nix with their hashes: Forge never downloads them.
-const electronZipDir = process.env.SLIPWORK_ELECTRON_ZIP_DIR
+const electronZipDir = process.env.EMU_UI_ELECTRON_ZIP_DIR
 if (!electronZipDir) {
-  throw new Error("SLIPWORK_ELECTRON_ZIP_DIR is not set: build the .deb with `just build-deb`")
+  throw new Error("EMU_UI_ELECTRON_ZIP_DIR is not set: build the .deb with `just build-deb`")
 }
 
 // The desktop menu's icon at each size of the freedesktop icon theme: the .deb installs
-// them as /usr/share/icons/hicolor/<size>x<size>/apps/slipwork-desktop.png.
+// them as /usr/share/icons/hicolor/<size>x<size>/apps/aws-emulator-ui.png.
 const desktopIconSizes = [16, 24, 32, 48, 64, 128, 256, 512]
 const desktopIcons = Object.fromEntries(
   desktopIconSizes.map((size) => [
@@ -38,7 +38,7 @@ function ignored(path) {
 
 export default {
   packagerConfig: {
-    executableName: "slipwork-desktop",
+    executableName: "aws-emulator-ui",
     electronZipDir,
     ignore: ignored,
     // No asar archive: the CDK toolkit in dist/node_modules reads files next to its own
@@ -50,16 +50,20 @@ export default {
       name: "@electron-forge/maker-deb",
       config: {
         options: {
-          productName: "Slipwork",
+          // The package, /usr/lib/<name> and /usr/bin/<name>; without these they'd be
+          // package.json's name (aws-emulator-ui-desktop). deb/postinst names the paths.
+          name: "aws-emulator-ui",
+          bin: "aws-emulator-ui",
+          productName: "AWS Emulator UI",
           genericName: "AWS Emulator console",
           description:
             "Run the AWS Emulator locally, see what it holds, and deploy CDK apps onto it",
           productDescription:
-            "Slipwork starts the AWS Emulator, shows what each service holds, calls any " +
+            "AWS Emulator UI starts the AWS Emulator, shows what each service holds, calls any " +
             "operation, and deploys CDK apps onto it. Install aws-emulator separately and " +
-            "put it on PATH: Slipwork runs the one it finds there.",
+            "put it on PATH: AWS Emulator UI runs the one it finds there.",
           maintainer: "Andrew Farber",
-          homepage: "https://github.com/AndrewFarber/slipwork",
+          homepage: "https://github.com/AndrewFarber/aws-emulator-ui",
           section: "devel",
           categories: ["Development"],
           icon: desktopIcons,

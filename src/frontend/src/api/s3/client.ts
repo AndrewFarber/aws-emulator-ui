@@ -145,7 +145,7 @@ export const s3 = {
 
   upload: async (instance: string, bucket: string, key: string, file: File) =>
     unwrap(
-      await window.slipwork.upload({
+      await window.awsEmulatorUi.upload({
         instance,
         bucket,
         key,
@@ -156,7 +156,7 @@ export const s3 = {
 
   download: async (instance: string, bucket: string, key: string): Promise<DownloadOutcome> =>
     unwrap(
-      await window.slipwork.download({
+      await window.awsEmulatorUi.download({
         instance,
         bucket,
         key,

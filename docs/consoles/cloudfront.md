@@ -180,7 +180,7 @@ orders of magnitude below S3's: most people never call CloudFront from code; the
   weren't in the parts of the page read; their types are created by the release (unverified
   as to the construct's props). `BucketDeployment` with `distribution` and
   `distributionPaths` invalidates after a deploy through a custom resource (unverified), which
-  Slipwork's Deploy page may strip.
+  AWS Emulator UI's Deploy page may strip.
 
 Tiers:
 

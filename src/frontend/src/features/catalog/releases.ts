@@ -1,4 +1,4 @@
-// The releases Slipwork has catalogs for, in words. Plain functions, no
+// The releases AWS Emulator UI has catalogs for, in words. Plain functions, no
 // React, so they test under plain Node.
 
 /** "1.0.1296", "1.0.1296 and 1.0.1325", "1.0.1046, 1.0.1296 and 1.0.1325". */
@@ -12,8 +12,8 @@ export function listInWords(items: string[]): string {
 /** The Catalog page's line about which releases have catalogs. */
 export function catalogsText(catalogs: string[]): string {
   if (catalogs.length === 0) {
-    return "Slipwork has no catalogs."
+    return "AWS Emulator UI has no catalogs."
   }
   const noun = catalogs.length === 1 ? "a catalog" : "catalogs"
-  return `Slipwork has ${noun} for AWS Emulator ${listInWords(catalogs)}.`
+  return `AWS Emulator UI has ${noun} for AWS Emulator ${listInWords(catalogs)}.`
 }

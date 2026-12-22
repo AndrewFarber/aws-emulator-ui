@@ -193,8 +193,8 @@ function Details({ instance }: { instance: InstanceStatus }) {
       </dl>
       <p className="text-muted-foreground text-sm">
         {instance.ownership === "external"
-          ? "Slipwork didn't start this instance, so it never stops it. Its log goes wherever it was started."
-          : "Slipwork started this instance; it stops when you stop it or quit Slipwork. Its state lives in memory."}
+          ? "AWS Emulator UI didn't start this instance, so it never stops it. Its log goes wherever it was started."
+          : "AWS Emulator UI started this instance; it stops when you stop it or quit AWS Emulator UI. Its state lives in memory."}
       </p>
     </div>
   )

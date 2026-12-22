@@ -56,7 +56,7 @@ export function parseEvent<Event>(line: string): Event | undefined {
   }
 }
 
-/** One emulator process slipwork started. It can be started again after it stops. */
+/** One emulator process AWS Emulator UI started. It can be started again after it stops. */
 export class EmulatorProcess {
   readonly logs: LogBuffer
   private readonly options: ProcessOptions
@@ -98,7 +98,7 @@ export class EmulatorProcess {
   /** Runs the watchdog; resolves once the emulator's process runs. */
   private launch(): Promise<void> {
     const { bin, port, watchdog } = this.options
-    this.logs.write(`slipwork: starting ${bin} ${emulatorArgs(port).join(" ")}\n`)
+    this.logs.write(`AWS Emulator UI: starting ${bin} ${emulatorArgs(port).join(" ")}\n`)
     const child = spawn(watchdog.node, [watchdog.script, bin, ...emulatorArgs(port)], {
       env: { ...process.env, ELECTRON_RUN_AS_NODE: "1", EMULATOR_TELEMETRY: "off" },
       stdio: ["pipe", "pipe", "pipe", "pipe"],
@@ -135,7 +135,7 @@ export class EmulatorProcess {
           await recordingExit
           if (this.active()) {
             this.state = { state: "exited", error: "the watchdog ended unexpectedly" }
-            this.logs.write(`slipwork: ${this.state.error}\n`)
+            this.logs.write(`AWS Emulator UI: ${this.state.error}\n`)
           }
           if (!settled) {
             failed(this.state.error ?? "the watchdog ended unexpectedly")
@@ -147,12 +147,12 @@ export class EmulatorProcess {
       events.on("line", (line) => {
         const event = parseEvent<WatchdogEvent>(line)
         if (!event) {
-          this.logs.write(`slipwork: the watchdog wrote a line that isn't JSON: ${line}\n`)
+          this.logs.write(`AWS Emulator UI: the watchdog wrote a line that isn't JSON: ${line}\n`)
         } else if (event.pid !== undefined) {
           this.state = { state: "starting", pid: event.pid, started: new Date().toISOString() }
           started()
         } else if (event.error !== undefined) {
-          this.logs.write(`slipwork: start failed: ${event.error}\n`)
+          this.logs.write(`AWS Emulator UI: start failed: ${event.error}\n`)
           this.state = { state: "exited", error: event.error }
           failed(event.error)
         } else {
@@ -170,7 +170,7 @@ export class EmulatorProcess {
   private async onExit(code?: number | null, signal?: string | null): Promise<void> {
     if (this.state.state === "stopping" && !this.state.error) {
       this.state = { state: "stopped" }
-      this.logs.write("slipwork: emulator stopped\n")
+      this.logs.write("AWS Emulator UI: emulator stopped\n")
       return
     }
     let message = signal ? `exited on ${signal}` : `exited with code ${code}`
@@ -184,7 +184,7 @@ export class EmulatorProcess {
       }
     }
     this.state = { state: "exited", error: this.state.error || message }
-    this.logs.write(`slipwork: emulator ${this.state.error}\n`)
+    this.logs.write(`AWS Emulator UI: emulator ${this.state.error}\n`)
   }
 
   /** Moves from starting to running once the emulator answers; stops one that never does. */
@@ -200,7 +200,7 @@ export class EmulatorProcess {
         await this.options.ready()
         await this.checkOwnsPort()
         this.state = { ...this.state, state: "running" }
-        this.logs.write("slipwork: emulator is healthy\n")
+        this.logs.write("AWS Emulator UI: emulator is healthy\n")
         return
       } catch (error) {
         lastError = error
@@ -215,7 +215,7 @@ export class EmulatorProcess {
   }
 
   /**
-   * Makes sure the emulator answering is the one slipwork started: a process
+   * Makes sure the emulator answering is the one AWS Emulator UI started: a process
    * in its group must hold the listening socket, where the system can tell.
    * Otherwise one someone else started on the port, between the port check and
    * our child's bind, would pass for ours.
@@ -228,7 +228,7 @@ export class EmulatorProcess {
     const listening = await groupListensOn(pid, this.options.port)
     if (listening === "no") {
       throw new Error(
-        `port ${this.options.port} answers, but not from the emulator slipwork started (pid ${pid})`,
+        `port ${this.options.port} answers, but not from the emulator AWS Emulator UI started (pid ${pid})`,
       )
     }
   }
@@ -241,7 +241,7 @@ export class EmulatorProcess {
     }
     if (this.state.state !== "stopping") {
       this.state = { ...this.state, state: "stopping" }
-      this.logs.write("slipwork: stopping emulator\n")
+      this.logs.write("AWS Emulator UI: stopping emulator\n")
       watchdog.stdin?.end()
     }
     const finished = await Promise.race([

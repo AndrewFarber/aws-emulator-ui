@@ -132,7 +132,7 @@ async function ecrTestImageBlobs(): Promise<{ config: EcrBlob; layer: EcrBlob }>
     os: "linux",
     config: {},
     rootfs: { type: "layers", diff_ids: [layerDigest] },
-    history: [{ created_by: "Slipwork: a test image pushed through the ECR API" }],
+    history: [{ created_by: "AWS Emulator UI: a test image pushed through the ECR API" }],
   }
   const configBytes = new TextEncoder().encode(JSON.stringify(config))
   return {

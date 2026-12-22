@@ -279,7 +279,7 @@ list columns or the topic page's tabs.
   (`MyTopic-sub`), so a new topic can be published to and read at once; the topic's Messages
   tab has "Publish message"; a subscription's Messages tab has "Pull", with a warning that one
   pull may return nothing. Worth taking: a topic that comes with somewhere to see its messages
-  (for Slipwork, offering to create and subscribe a queue in one step).
+  (for AWS Emulator UI, offering to create and subscribe a queue in one step).
   [publish-receive-messages-console](https://docs.cloud.google.com/pubsub/docs/publish-receive-messages-console?hl=en)
 - **Azure Service Bus topics (portal):** a subscription's page has a Filters section, where
   its rules live; rules are SQL filters (`user.Code LIKE 'order-%'`) or correlation filters on
@@ -316,7 +316,7 @@ Ideas ranked for a person running the emulator locally:
 1. Publish and see where it went: after publishing, list each subscription with what should
    have happened (filtered out, delivered, pending, no queue policy), and for queues, their
    message counts and a link to peek (new; AWS's console stops at the message ID). Whether
-   Slipwork evaluates filter policies itself, or only observes queues, is a plan decision: the
+   AWS Emulator UI evaluates filter policies itself, or only observes queues, is a plan decision: the
    first would be the app deciding something the emulator does.
 2. Subscriptions shown in full: filter policy (formatted JSON, its scope), raw delivery and
    dead-letter queue as columns or badges, each subscription's settings editable on a detail

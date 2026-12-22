@@ -117,7 +117,7 @@ describe("engine", () => {
 
     const logs = await engine.request("instances.logs", { instance, after: -1 })
     assert.ok(logs.ok)
-    assert.ok(logs.result.lines.some((line) => line.text.startsWith("slipwork: starting")))
+    assert.ok(logs.result.lines.some((line) => line.text.startsWith("AWS Emulator UI: starting")))
     assert.equal(logs.result.lines[0].seq, 0)
     await engine.request("unsubscribe", { topic: "instance.log", key: instance })
   })
@@ -134,7 +134,9 @@ describe("engine", () => {
 
     await engine.request("instances.start", { port })
     await waitUntil(() =>
-      notifications.some((n) => n.lines.some((l) => l.text.startsWith("slipwork: starting"))),
+      notifications.some((n) =>
+        n.lines.some((l) => l.text.startsWith("AWS Emulator UI: starting")),
+      ),
     )
     await engine.request("unsubscribe", { topic: "instance.log", key: instance })
     await engine.shutdown()

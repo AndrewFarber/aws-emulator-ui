@@ -29,13 +29,13 @@ const historyLimit = 5_000
 const executionsLimit = 5_000
 
 /** The role the console creates for state machines, when asked. */
-export const executionRoleName = "slipwork-step-functions"
+export const executionRoleName = "emulator-ui-step-functions"
 
 /** The console's execution role: Step Functions may assume it, and call any service here. */
 export const executionRole: ServiceRole = {
   name: executionRoleName,
   service: statesPrincipal,
-  description: "Lets Step Functions call any service on this instance (made by Slipwork)",
+  description: "Lets Step Functions call any service on this instance (made by AWS Emulator UI)",
   permissions: { inlinePolicy: "call-any-service", document: anyActionPolicy },
 }
 
@@ -183,7 +183,7 @@ export const stepFunctions = {
     await sfn<SFN.StopExecutionInput, SFN.StopExecutionOutput>(instance, "StopExecution", {
       executionArn: arn,
       error: "Stopped",
-      cause: "Stopped from Slipwork",
+      cause: "Stopped from AWS Emulator UI",
     })
   },
 

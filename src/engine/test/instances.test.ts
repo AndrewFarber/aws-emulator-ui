@@ -123,7 +123,7 @@ describe("process", () => {
       `fake emulator -p ${port} -b 127.0.0.1 --auth on --telemetry off`,
       "telemetry=off",
       "got TERM",
-      "slipwork: emulator stopped",
+      "AWS Emulator UI: emulator stopped",
     ]) {
       assert.ok(logs.includes(want), `logs miss ${JSON.stringify(want)}:\n${logs}`)
     }
@@ -215,7 +215,7 @@ describe("process", () => {
   })
 
   test("an emulator that ignores SIGTERM is killed after the grace period", async () => {
-    globalThis.process.env.SLIPWORK_WATCHDOG_GRACE_MS = "300"
+    globalThis.process.env.EMU_UI_WATCHDOG_GRACE_MS = "300"
     try {
       const process = newProcess(fakeEmulator({ ignoreTerm: true }), await freePort())
       await process.start()
@@ -225,7 +225,7 @@ describe("process", () => {
       assert.equal(process.status().state, "stopped")
       assert.equal(alive(pid), false)
     } finally {
-      delete globalThis.process.env.SLIPWORK_WATCHDOG_GRACE_MS
+      delete globalThis.process.env.EMU_UI_WATCHDOG_GRACE_MS
     }
   })
 
@@ -237,7 +237,7 @@ describe("process", () => {
     const server = createServer().listen(port, "127.0.0.1")
     try {
       await waitUntil(() => process.status().state === "exited", 10_000)
-      assert.match(process.status().error ?? "", /not from the emulator slipwork started/)
+      assert.match(process.status().error ?? "", /not from the emulator AWS Emulator UI started/)
     } finally {
       server.close()
     }

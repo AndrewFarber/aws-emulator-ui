@@ -49,7 +49,7 @@ One page, Caller identity (`/sts`, files in `src/frontend/src/features/sts/` and
 `src/frontend/src/api/sts/`; the smoke test assumes `smoke-role` and copies its credentials):
 
 - **Caller identity:** the account, ARN and user ID the instance's calls are signed as
-  (`GetCallerIdentity`), with a note that Slipwork calls with the instance's own long-term key.
+  (`GetCallerIdentity`), with a note that AWS Emulator UI calls with the instance's own long-term key.
 - **Try it**, four tabs:
   - Assume a role: a role picker (IAM `ListRoles`, every role), a session name, a duration of
     900 to 3600 seconds and an optional session policy; shows the assumed-role ARN and the
@@ -68,8 +68,8 @@ What's missing or awkward, against the use cases below:
    real AWS. ECR's push commands already build such lines from the instance's endpoint and run
    folder (`features/ecr/push-commands.tsx`); this page doesn't. No `~/.aws/credentials`
    profile block either.
-2. **Nothing can be done as the session inside Slipwork.** The person can't check "can this
-   role do X" without leaving the app: every call Slipwork makes is signed with the instance's
+2. **Nothing can be done as the session inside AWS Emulator UI.** The person can't check "can this
+   role do X" without leaving the app: every call AWS Emulator UI makes is signed with the instance's
    own key. A first check, GetCallerIdentity as the session, is missing too.
 3. **The duration is capped at 3600 seconds** for both forms. A role's maximum can be 12 hours
    (IAM's role page already shows `MaxSessionDuration`), and `GetSessionToken` and
@@ -129,13 +129,13 @@ scripts and tools, which is itself a use case here.
   (`AccountPrincipal`, `ServicePrincipal`, `WebIdentityPrincipal`, `FederatedPrincipal`, the
   `withSessionTags()` and `withConditions()` variants) and `externalIds` decide who may call
   `AssumeRole` on a role; `grantAssumeRole` grants it to IAM identities.
-  `OpenIdConnectProvider` is a custom resource (stripped on Slipwork's Deploy page);
+  `OpenIdConnectProvider` is a custom resource (stripped on AWS Emulator UI's Deploy page);
   `OidcProviderNative` is the plain `AWS::IAM::OIDCProvider`.
   [aws_iam readme](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_iam-readme.html).
   Bootstrapping creates the deployment, file publishing, image publishing and lookup roles, which
   the CDK CLI assumes on every deployment; template version 29 rejects an `ExternalId` by default.
   [bootstrapping-env](https://docs.aws.amazon.com/cdk/v2/guide/bootstrapping-env.html).
-  So a Slipwork deployment likely calls `AssumeRole` on the instance too (unverified here), and
+  So an AWS Emulator UI deployment likely calls `AssumeRole` on the instance too (unverified here), and
   the bootstrap roles are the first assumable roles a person sees there.
 
 Tiers:
@@ -191,7 +191,7 @@ AWS's console has no STS console. STS shows in two places, researched 2026-12-18
   implicitly denied or explicitly denied, with a short reason. A resource-based policy can be
   included for S3, SQS, SNS and Glacier.
   [policies_policy-simulator-how-to](https://docs.aws.amazon.com/IAM/latest/UserGuide/policies_policy-simulator-how-to.html).
-  Slipwork's IAM console already has one (`features/iam/policy-simulator.tsx`).
+  AWS Emulator UI's IAM console already has one (`features/iam/policy-simulator.tsx`).
 - AWS's CloudShell runs as the console's identity, so `aws sts get-caller-identity` there shows
   the switched role (unverified, well known).
 
@@ -230,7 +230,7 @@ Ideas ranked for a person running the emulator locally:
 1. Credentials that work at once against this instance: export lines and a credentials-file
    profile that include the endpoint (`AWS_ENDPOINT_URL`) and the CA (`AWS_CA_BUNDLE`), as
    ECR's push commands do (new; none of the tools above has an emulator to point at).
-2. Act as a role session inside Slipwork: GetCallerIdentity as it at once, then any operation
+2. Act as a role session inside AWS Emulator UI: GetCallerIdentity as it at once, then any operation
    as it, to see allowed or `AccessDenied` (AWS's Switch role, gcloud's per-call impersonation).
    A display of "calling as" in the page, like AWS's colored display name. This needs an engine
    method that signs with given credentials, and possibly a new term (a role session) for the
@@ -283,7 +283,7 @@ which the CLI reads as a profile named "", so it was fixed to leave the variable
 
 What the probe should look for, from the model and AWS's docs:
 
-- `GetCallerIdentity` with the instance's key: the account and ARN Slipwork shows today
+- `GetCallerIdentity` with the instance's key: the account and ARN AWS Emulator UI shows today
   (`000000000000` in the smoke test); as a role session, the assumed-role ARN and the role ID
   with the session name.
 - `AssumeRole`: the ARN's form, the key's prefix (`ASIA` on AWS; the current page claims
@@ -556,10 +556,10 @@ STS / Caller identity
 Account 000000000000  ARN arn:aws:iam::000000000000:user/emulator
 [Assume a role] [Session token] [Lookups]
   Role [smoke-role ▾]  (this account may assume it · max 1 h)
-  Session name [slipwork]   Lifetime [3600] s = 1 h
+  Session name [AWS Emulator UI]   Lifetime [3600] s = 1 h
   ▸ More options: external ID, source identity, tags, managed policies, session policy
   [Assume role]
-  Role session  arn:aws:sts::…:assumed-role/smoke-role/slipwork
+  Role session  arn:aws:sts::…:assumed-role/smoke-role/emulator-ui
   [Reveal] → [Copy as environment variables] [Copy as profile] [Hide]
 Sessions this run
   Role | Session name | ARN | Expires
@@ -578,7 +578,7 @@ Layout A, Claude's call (delegated by Andrew, 2026-12-19: "I don't want to be bo
 the review"). Built with the probe's facts in the page's copy (keys start `EMUL`; trust,
 policies and session policies are enforced), replacing the "partial" note the ontology forbids.
 
-Not built, needing Andrew first: acting as a session inside Slipwork (idea 2). The engine would
+Not built, needing Andrew first: acting as a session inside AWS Emulator UI (idea 2). The engine would
 sign calls with credentials the renderer passes, which crosses the IPC boundary with secrets
 and changes the protocol: a security trade-off CLAUDE.md says to ask about. The probe shows it
 would be worth it: the emulator enforces a session's policies.
@@ -612,7 +612,7 @@ Checks: `just verify` passed; `just smoke-desktop 9483` passed, screenshot `22-s
 
 Left for the next iteration:
 
-- Acting as a session inside Slipwork (see Decision): ask first.
+- Acting as a session inside AWS Emulator UI (see Decision): ask first.
 - Web identity, once there's a local identity provider the release can fetch keys from (the
   Cognito user pool's issuer may be one: probe it).
 

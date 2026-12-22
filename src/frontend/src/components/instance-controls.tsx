@@ -32,7 +32,7 @@ function suggestedPort(instances: InstanceStatus[] | undefined): number {
   return port
 }
 
-/** Whether Slipwork can start an instance here: aws-emulator is installed. */
+/** Whether AWS Emulator UI can start an instance here: aws-emulator is installed. */
 function useCanManage() {
   return useHello().data?.canManage === true
 }
@@ -101,7 +101,7 @@ export function StartInstanceDialog({
           <DialogHeader>
             <DialogTitle>Start AWS Emulator</DialogTitle>
             <DialogDescription>
-              It runs until you stop it or quit Slipwork. Its state lives in memory.
+              It runs until you stop it or quit AWS Emulator UI. Its state lives in memory.
             </DialogDescription>
           </DialogHeader>
           <Field data-invalid={start.isError || undefined}>

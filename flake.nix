@@ -1,9 +1,9 @@
 {
-  description = "slipwork: run AWS Emulator locally, see what it can do, and deploy CDK apps onto it";
+  description = "AWS Emulator UI: run AWS Emulator locally, see what it can do, and deploy CDK apps onto it";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    # AWS Emulator, packaged from AWS's signed Linux builds. Slipwork doesn't
+    # AWS Emulator, packaged from AWS's signed Linux builds. AWS Emulator UI doesn't
     # ship it: people install it themselves. The dev shell, the tests and CI
     # use this one; `nix flake update` moves it with nixpkgs.
     aws-emulator = {
@@ -38,12 +38,12 @@
         # The desktop app: nixpkgs' Electron around the UI, with the engine. It
         # starts the aws-emulator it finds on PATH.
         // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
-          slipwork-desktop = pkgs.callPackage ./nix/slipwork-desktop.nix { };
+          aws-emulator-ui = pkgs.callPackage ./nix/aws-emulator-ui.nix { };
           # The .deb (amd64 and arm64), for Debian and Ubuntu without Nix.
-          slipwork-deb = pkgs.callPackage ./nix/slipwork-deb.nix {
-            inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) slipwork-desktop;
+          aws-emulator-ui-deb = pkgs.callPackage ./nix/aws-emulator-ui-deb.nix {
+            inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) aws-emulator-ui;
           };
-          default = self.packages.${pkgs.stdenv.hostPlatform.system}.slipwork-desktop;
+          default = self.packages.${pkgs.stdenv.hostPlatform.system}.aws-emulator-ui;
         }
       );
 

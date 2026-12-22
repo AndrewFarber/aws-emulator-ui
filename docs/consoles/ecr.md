@@ -164,7 +164,7 @@ Docker, the CDK or CI, not through the SDK.
   `ContainerImage.fromAsset`) is built with Docker and pushed to a repository the bootstrap
   creates, tagged with a hash of its contents.
   [build-containers](https://docs.aws.amazon.com/cdk/v2/guide/build-containers.html)
-  Its name, `cdk-hnb659fds-container-assets-<account>-<region>`, is (unverified). Slipwork's
+  Its name, `cdk-hnb659fds-container-assets-<account>-<region>`, is (unverified). AWS Emulator UI's
   e2e is Docker-free, so a person sees this repository fill only when they deploy with Docker.
 
 Tiers:

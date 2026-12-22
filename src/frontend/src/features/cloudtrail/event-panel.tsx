@@ -230,7 +230,7 @@ function Resources({ event }: { event: CloudTrailEvent }) {
       )}
       {links.length > 0 && (
         <div className="flex flex-col gap-1">
-          <h3 className="text-sm font-medium">Open in Slipwork</h3>
+          <h3 className="text-sm font-medium">Open in AWS Emulator UI</h3>
           {links.map((link) => (
             <Button
               key={`${link.type} ${link.id}`}

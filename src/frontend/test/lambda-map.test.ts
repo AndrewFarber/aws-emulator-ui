@@ -17,8 +17,8 @@ import { arnName } from "../src/lib/arn.ts"
 const functionArn = "arn:aws:lambda:us-east-1:000000000000:function:hello"
 
 test("a role's name is the last part of its ARN, after any path", () => {
-  const arn = "arn:aws:iam::000000000000:role/service-role/slipwork-lambda-role"
-  assert.equal(arnName(arn), "slipwork-lambda-role")
+  const arn = "arn:aws:iam::000000000000:role/service-role/emulator-ui-lambda-role"
+  assert.equal(arnName(arn), "emulator-ui-lambda-role")
 })
 
 test("a function's configuration keeps its settings", () => {
@@ -26,7 +26,7 @@ test("a function's configuration keeps its settings", () => {
     FunctionName: "hello",
     FunctionArn: functionArn,
     Runtime: "python3.12",
-    Role: "arn:aws:iam::000000000000:role/slipwork-lambda-role",
+    Role: "arn:aws:iam::000000000000:role/emulator-ui-lambda-role",
     Handler: "index.handler",
     CodeSize: 312,
     Description: "Says hello",
@@ -46,7 +46,7 @@ test("a function's configuration keeps its settings", () => {
     packageType: "Zip",
     runtime: "python3.12",
     handler: "index.handler",
-    role: "arn:aws:iam::000000000000:role/slipwork-lambda-role",
+    role: "arn:aws:iam::000000000000:role/emulator-ui-lambda-role",
     description: "Says hello",
     memory: 256,
     timeout: 10,

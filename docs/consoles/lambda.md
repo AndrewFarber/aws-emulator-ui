@@ -81,7 +81,7 @@ panel:
   and state, from `ListFunctions` (all pages) and then `GetFunctionConfiguration` per function,
   because `ListFunctions` leaves out `State` and `LastUpdateStatus`. Delete per row, confirmed.
   **Create function**: a name; an execution role picked from IAM, or "Create basic execution
-  role" (`slipwork-lambda-role` with `AWSLambdaBasicExecutionRole`); memory, timeout and
+  role" (`emulator-ui-lambda-role` with `AWSLambdaBasicExecutionRole`); memory, timeout and
   environment variables; and either inline code (one file, a runtime from five, a handler, a
   hello-world template, zipped in the renderer) or a container image picked from an ECR
   repository's tags. It waits until the function is `Active`.

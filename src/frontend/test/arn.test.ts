@@ -9,8 +9,8 @@ test("an ARN's name: after its resource's last slash, else its last colon", () =
   assert.equal(arnName("arn:aws:sns:us-east-1:000000000000:orders"), "orders")
   assert.equal(arnName("arn:aws:sqs:us-east-1:000000000000:orders-dlq"), "orders-dlq")
   assert.equal(
-    arnName("arn:aws:iam::000000000000:role/service/slipwork-lambda-role"),
-    "slipwork-lambda-role",
+    arnName("arn:aws:iam::000000000000:role/service/emulator-ui-lambda-role"),
+    "emulator-ui-lambda-role",
   )
   assert.equal(
     arnName("arn:aws:acm:us-east-1:000000000000:certificate/9f2b6a1c-4e1d"),

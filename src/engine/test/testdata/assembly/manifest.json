@@ -1,11 +1,11 @@
 {
  "version": "55.0.0",
  "artifacts": {
-  "SlipworkTestStack": {
+  "AwsEmulatorUiTestStack": {
    "type": "aws:cloudformation:stack",
    "environment": "aws://unknown-account/unknown-region",
    "properties": {
-    "templateFile": "SlipworkTestStack.template.json",
+    "templateFile": "AwsEmulatorUiTestStack.template.json",
     "validateOnSynth": false
    }
   }

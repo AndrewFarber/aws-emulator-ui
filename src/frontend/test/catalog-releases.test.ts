@@ -13,10 +13,13 @@ test("releases read as a list in words", () => {
 })
 
 test("the catalogs line names every release with one", () => {
-  assert.equal(catalogsText(["1.0.1325"]), "Slipwork has a catalog for AWS Emulator 1.0.1325.")
+  assert.equal(
+    catalogsText(["1.0.1325"]),
+    "AWS Emulator UI has a catalog for AWS Emulator 1.0.1325.",
+  )
   assert.equal(
     catalogsText(["1.0.1296", "1.0.1325"]),
-    "Slipwork has catalogs for AWS Emulator 1.0.1296 and 1.0.1325.",
+    "AWS Emulator UI has catalogs for AWS Emulator 1.0.1296 and 1.0.1325.",
   )
-  assert.equal(catalogsText([]), "Slipwork has no catalogs.")
+  assert.equal(catalogsText([]), "AWS Emulator UI has no catalogs.")
 })

@@ -5,11 +5,11 @@
 //
 // Environment:
 //   ELECTRON_PATH          the Electron binary (nixpkgs' electron)
-//   SLIPWORK_RENDERER_DIR  the built UI
+//   EMU_UI_RENDERER_DIR  the built UI
 //   SMOKE_PORT             a free port for the instance; the next port must be free too
 //   SMOKE_SCREENSHOTS      optional folder for screenshots
 //   SMOKE_APP_DIR          optional app folder (default: src/desktop), such as the
-//                          packaged app's share/slipwork-desktop
+//                          packaged app's share/aws-emulator-ui
 //
 // It runs with a temporary HOME (and XDG_CONFIG_HOME and XDG_CACHE_HOME inside it), so it
 // never touches ~/.aws/emulator or the app's own data, such as its enabled services.
@@ -28,12 +28,12 @@ const port = process.env.SMOKE_PORT
 const screenshots = process.env.SMOKE_SCREENSHOTS
 const timeout = 60_000
 
-for (const name of ["ELECTRON_PATH", "SLIPWORK_RENDERER_DIR", "SMOKE_PORT"]) {
+for (const name of ["ELECTRON_PATH", "EMU_UI_RENDERER_DIR", "SMOKE_PORT"]) {
   assert.ok(process.env[name], `${name} is required`)
 }
 
-const home = mkdtempSync(join(tmpdir(), "slipwork-smoke-"))
-const files = mkdtempSync(join(tmpdir(), "slipwork-smoke-files-"))
+const home = mkdtempSync(join(tmpdir(), "aws-emulator-ui-smoke-"))
+const files = mkdtempSync(join(tmpdir(), "aws-emulator-ui-smoke-files-"))
 const upload = join(files, "hello.txt")
 const downloaded = join(files, "downloaded.txt")
 writeFileSync(upload, "hello from the smoke test\n")
@@ -637,8 +637,8 @@ await s3Card.getByText("112 implemented", { exact: false }).waitFor()
 await s3Card.getByText("3 not implemented", { exact: true }).waitFor()
 const sqsCard = serviceCard("Amazon Simple Queue Service")
 await sqsCard.getByText("0 not implemented", { exact: true }).waitFor()
-// Every release Slipwork has a catalog for, the instance's among them.
-await window.getByText(/Slipwork has (a catalog|catalogs) for AWS Emulator .*\d/).waitFor()
+// Every release AWS Emulator UI has a catalog for, the instance's among them.
+await window.getByText(/AWS Emulator UI has (a catalog|catalogs) for AWS Emulator .*\d/).waitFor()
 await shot("6-catalog")
 
 console.log("a pause on a card shows the service's documentation")
@@ -1402,7 +1402,7 @@ await window.getByRole("combobox", { name: "Role" }).getByText("smoke-role").wai
 await window.getByText(/^Trusts this account; sessions last at most 1 h\.$/).waitFor()
 await window.getByRole("button", { name: "Assume role" }).click()
 await window
-  .getByText("arn:aws:sts::000000000000:assumed-role/smoke-role/slipwork")
+  .getByText("arn:aws:sts::000000000000:assumed-role/smoke-role/emulator-ui")
   .first()
   .waitFor()
 await window
@@ -1635,7 +1635,7 @@ await window.getByRole("button", { name: "Create function" }).click()
 const fnDialog = window.getByRole("dialog")
 await fnDialog.getByLabel("Function name").fill("smoke-fn")
 await fnDialog.getByRole("button", { name: "Create basic execution role" }).click()
-await fnDialog.getByText("slipwork-lambda-role").first().waitFor()
+await fnDialog.getByText("emulator-ui-lambda-role").first().waitFor()
 await fnDialog.getByRole("button", { name: "Create", exact: true }).click()
 await window.getByRole("heading", { name: "smoke-fn", exact: true }).waitFor()
 await window.getByRole("button", { name: "Run test" }).click()
@@ -1966,7 +1966,7 @@ await machineDialog.getByLabel("Name").fill("smoke-machine")
 await machineDialog.getByRole("button", { name: "Create a role for Step Functions" }).click()
 await machineDialog
   .getByRole("combobox", { name: "Execution role" })
-  .getByText("slipwork-step-functions")
+  .getByText("emulator-ui-step-functions")
   .waitFor()
 const smokeQueueUrl = `https://127.0.0.1:${port}/000000000000/smoke-queue`
 await machineDialog.getByRole("textbox", { name: "Definition" }).fill(
@@ -2140,7 +2140,7 @@ await window.getByRole("table", { name: "API keys" }).getByText("smoke-key").wai
 console.log("Load balancers: one a stack would make; its rules, the route tester, target health")
 // The console reads load balancers; a stack makes them. These calls stand in for one.
 async function callService(service, operation, input) {
-  const envelope = await window.evaluate((params) => window.slipwork.invoke("call", params), {
+  const envelope = await window.evaluate((params) => window.awsEmulatorUi.invoke("call", params), {
     instance: port,
     service,
     operation,
@@ -2283,7 +2283,7 @@ await scheduleDialog.getByLabel("Input").fill('{"from": "smoke"}')
 await scheduleDialog.getByRole("button", { name: "Create a role for Scheduler" }).click()
 await scheduleDialog
   .getByRole("combobox", { name: "Role" })
-  .getByText("slipwork-scheduler")
+  .getByText("emulator-ui-scheduler")
   .waitFor()
 await scheduleDialog.getByRole("button", { name: "Create", exact: true }).click()
 await window.getByRole("table", { name: "Schedules" }).getByText("queue smoke-scheduled").waitFor()
@@ -2401,7 +2401,7 @@ const assemblyFolder = join(
   dirname(fileURLToPath(import.meta.url)),
   "../../engine/test/testdata/assembly",
 )
-const strippedFolder = mkdtempSync(join(tmpdir(), "slipwork-smoke-stripped-"))
+const strippedFolder = mkdtempSync(join(tmpdir(), "aws-emulator-ui-smoke-stripped-"))
 await app.evaluate(
   ({ dialog }, folders) => {
     const answers = [...folders]
@@ -2425,7 +2425,7 @@ await window
   .getByText("A successful deploy doesn't prove every stack resource exists")
   .waitFor({ timeout: 180_000 })
 await window
-  .getByText(/^https:\/\/127\.0\.0\.1:\d+\/000000000000\/SlipworkTestStack-Queue-/)
+  .getByText(/^https:\/\/127\.0\.0\.1:\d+\/000000000000\/AwsEmulatorUiTestStack-Queue-/)
   .waitFor()
 await shot("42-deploy")
 await window.getByRole("main").getByRole("button", { name: "Deploy", exact: true }).click()
@@ -2504,7 +2504,7 @@ await window.getByRole("button", { name: answering(port) }).click()
 await window.getByRole("menuitem", { name: "Manage instances" }).click()
 await window
   .getByRole("log")
-  .getByText(/slipwork: starting/)
+  .getByText(/AWS Emulator UI: starting/)
   .waitFor()
 await shot("47-instances")
 

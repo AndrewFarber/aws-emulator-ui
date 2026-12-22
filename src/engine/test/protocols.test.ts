@@ -58,12 +58,12 @@ const roundTrips: RoundTrip[] = [
       const { ApiId } = await client.send("CreateApi", {
         Name: "protocols",
         ProtocolType: "HTTP",
-        Tags: { team: "slipwork" },
+        Tags: { team: "emulator-ui" },
       })
       // ApiId travels in the path; CreatedDate comes back as a timestamp.
       const api = await client.send("GetApi", { ApiId })
       assert.equal(api.Name, "protocols")
-      assert.deepEqual(api.Tags, { team: "slipwork" })
+      assert.deepEqual(api.Tags, { team: "emulator-ui" })
       assert.ok(api.CreatedDate instanceof Date, String(api.CreatedDate))
     },
   },
@@ -74,10 +74,10 @@ const roundTrips: RoundTrip[] = [
       await client.send("CreateBucket", { Bucket: "protocols" })
       await client.send("PutBucketTagging", {
         Bucket: "protocols",
-        Tagging: { TagSet: [{ Key: "team", Value: "slipwork" }] },
+        Tagging: { TagSet: [{ Key: "team", Value: "emulator-ui" }] },
       })
       const { TagSet } = await client.send("GetBucketTagging", { Bucket: "protocols" })
-      assert.deepEqual(TagSet, [{ Key: "team", Value: "slipwork" }])
+      assert.deepEqual(TagSet, [{ Key: "team", Value: "emulator-ui" }])
     },
   },
   {
@@ -87,7 +87,7 @@ const roundTrips: RoundTrip[] = [
       await client.send("CreateRole", {
         RoleName: "protocols",
         AssumeRolePolicyDocument: JSON.stringify({ Version: "2012-10-17", Statement: [] }),
-        Tags: [{ Key: "team", Value: "slipwork" }],
+        Tags: [{ Key: "team", Value: "emulator-ui" }],
       })
       const { Role } = await client.send("GetRole", { RoleName: "protocols" })
       const role = Role as { RoleName: string; CreateDate: unknown }

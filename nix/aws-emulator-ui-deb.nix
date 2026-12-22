@@ -1,7 +1,7 @@
-# The .deb, for people without Nix (`sudo apt install ./slipwork-desktop_<version>_amd64.deb`).
-# Nix users install slipwork-desktop instead.
+# The .deb, for people without Nix (`sudo apt install ./aws-emulator-ui_<version>_amd64.deb`).
+# Nix users install aws-emulator-ui instead.
 #
-# It's slipwork-desktop's build (the same npm dependencies, engine bundle and UI)
+# It's aws-emulator-ui's build (the same npm dependencies, engine bundle and UI)
 # packaged by Electron Forge (src/desktop/forge.config.mjs) around Electron's
 # official Linux binaries rather than nixpkgs' Electron, so nothing in it points
 # into /nix/store and it runs on the system's own libraries. Both architectures
@@ -12,7 +12,7 @@
   fetchurl,
   linkFarm,
   dpkg,
-  slipwork-desktop,
+  aws-emulator-ui,
 }:
 
 let
@@ -47,13 +47,13 @@ let
 
   archs = lib.concatStringsSep "," (lib.attrNames electronHashes);
 in
-slipwork-desktop.overrideAttrs (old: {
-  pname = "slipwork-deb";
+aws-emulator-ui.overrideAttrs (old: {
+  pname = "aws-emulator-ui-deb";
 
   src = lib.fileset.toSource {
     root = ../src;
     fileset = lib.fileset.unions [
-      slipwork-desktop.passthru.desktopFiles
+      aws-emulator-ui.passthru.desktopFiles
       ../src/desktop/forge.config.mjs
       ../src/desktop/deb
     ];
@@ -62,11 +62,11 @@ slipwork-desktop.overrideAttrs (old: {
   # electron-installer-debian runs dpkg-deb; it sets root ownership itself.
   nativeBuildInputs = old.nativeBuildInputs ++ [ dpkg ];
 
-  # A copy of the engine's dependencies, not slipwork-desktop's link to them:
+  # A copy of the engine's dependencies, not aws-emulator-ui's link to them:
   # esbuild names each bundled module's real path in a comment, which through
   # the link is a /nix/store path.
   preBuild = ''
-    cp -r ${slipwork-desktop.passthru.engineDeps}/node_modules ../engine/node_modules
+    cp -r ${aws-emulator-ui.passthru.engineDeps}/node_modules ../engine/node_modules
   '';
 
   # After `npm run build` (the engine bundle in dist/): the scripts in the CDK
@@ -77,11 +77,11 @@ slipwork-desktop.overrideAttrs (old: {
     grep --recursive --files-with-matches --null '^#!/nix/store/' dist/node_modules |
       xargs --null --no-run-if-empty \
         sed --in-place --regexp-extended '1s|^#!/nix/store/[^ ]*/bin/([^ ]+)|#!/usr/bin/env \1|'
-    cp -r ${slipwork-desktop.passthru.web} renderer
+    cp -r ${aws-emulator-ui.passthru.web} renderer
     chmod -R u+w renderer
     # Forge's system check and its caches want a writable home.
     export HOME="$TMPDIR"
-    SLIPWORK_ELECTRON_ZIP_DIR=${electronZips} \
+    EMU_UI_ELECTRON_ZIP_DIR=${electronZips} \
       ./node_modules/.bin/electron-forge make --platform linux --arch ${archs}
   '';
 
@@ -109,6 +109,6 @@ slipwork-desktop.overrideAttrs (old: {
 
   # A .deb, not a program to run.
   meta = removeAttrs old.meta [ "mainProgram" ] // {
-    description = "The slipwork desktop app as a .deb, for Debian and Ubuntu without Nix";
+    description = "The AWS Emulator UI desktop app as a .deb, for Debian and Ubuntu without Nix";
   };
 })

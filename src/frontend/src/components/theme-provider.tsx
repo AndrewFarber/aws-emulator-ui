@@ -3,7 +3,7 @@ import * as React from "react"
 import { type ResolvedTheme, resolveTheme, type Theme, toggledTheme } from "./theme"
 
 /** Where the theme is remembered between runs of the app. */
-const storageKey = "slipwork.theme"
+const storageKey = "aws-emulator-ui.theme"
 /** Where it was remembered before; read only while storageKey holds nothing. */
 const oldStorageKey = "theme"
 const defaultTheme: Theme = "system"

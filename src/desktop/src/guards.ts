@@ -8,12 +8,12 @@ import type { ErrorKind } from "../../engine/src/errors.ts"
 import { type MethodName, methodInfos } from "../../engine/src/protocol.ts"
 import type { Envelope } from "../../frontend/src/api/bridge"
 
-/** The host of every app:// URL: app://slipwork/... */
-export const appHost = "slipwork"
+/** The host of every app:// URL: app://aws-emulator-ui/... */
+export const appHost = "aws-emulator-ui"
 export const appOrigin = `app://${appHost}`
 
 /**
- * Whether a URL is one of the app's own pages: under app://slipwork/, or on
+ * Whether a URL is one of the app's own pages: under app://aws-emulator-ui/, or on
  * Vite's dev server when the app runs on one (devUrl).
  */
 export function isAppPage(url: string, devUrl: string | undefined): boolean {

@@ -22,7 +22,7 @@ export const deployWorker: WatchdogCommand = {
 
 /** A fresh temporary folder. */
 export function tempDir(): string {
-  return mkdtempSync(join(tmpdir(), "slipwork-engine-test-"))
+  return mkdtempSync(join(tmpdir(), "aws-emulator-ui-engine-test-"))
 }
 
 /** A port nothing listens on right now. */

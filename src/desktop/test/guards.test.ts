@@ -22,14 +22,14 @@ const devUrl = "http://localhost:5173"
 
 describe("isAppPage", () => {
   test("app:// pages under the app's own host are the app's", () => {
-    assert.equal(isAppPage("app://slipwork/", undefined), true)
-    assert.equal(isAppPage("app://slipwork/sqs/my-queue", undefined), true)
+    assert.equal(isAppPage("app://aws-emulator-ui/", undefined), true)
+    assert.equal(isAppPage("app://aws-emulator-ui/sqs/my-queue", undefined), true)
   })
 
   test("a host that only starts with the app's isn't the app's", () => {
-    assert.equal(isAppPage("app://slipwork.evil/", undefined), false)
-    assert.equal(isAppPage("app://slipworks/", undefined), false)
-    assert.equal(isAppPage("app://slipwork", undefined), false)
+    assert.equal(isAppPage("app://aws-emulator-ui.evil/", undefined), false)
+    assert.equal(isAppPage("app://aws-emulator-uis/", undefined), false)
+    assert.equal(isAppPage("app://aws-emulator-ui", undefined), false)
   })
 
   test("web pages aren't the app's, and the dev server counts only when given", () => {
@@ -45,12 +45,19 @@ describe("permissionAllowed", () => {
   const appOnly = (url: string) => isAppPage(url, undefined)
 
   test("an app page may write to the clipboard", () => {
-    assert.equal(permissionAllowed("clipboard-sanitized-write", "app://slipwork/", appOnly), true)
+    assert.equal(
+      permissionAllowed("clipboard-sanitized-write", "app://aws-emulator-ui/", appOnly),
+      true,
+    )
   })
 
   test("reading the clipboard, and every other permission, stays refused", () => {
     for (const permission of ["clipboard-read", "media", "notifications", "geolocation"]) {
-      assert.equal(permissionAllowed(permission, "app://slipwork/", appOnly), false, permission)
+      assert.equal(
+        permissionAllowed(permission, "app://aws-emulator-ui/", appOnly),
+        false,
+        permission,
+      )
     }
   })
 
@@ -128,7 +135,7 @@ describe("assemblyRefusal", () => {
 })
 
 describe("files on disk", () => {
-  const root = mkdtempSync(join(tmpdir(), "slipwork-guards-"))
+  const root = mkdtempSync(join(tmpdir(), "aws-emulator-ui-guards-"))
   const renderer = join(root, "renderer")
   mkdirSync(join(renderer, "assets"), { recursive: true })
   writeFileSync(join(renderer, "index.html"), "<!doctype html>")

@@ -1,6 +1,6 @@
 ---
 name: custom-console
-description: Research, plan and build a custom console for one AWS service in Slipwork, or iterate on an existing one, keeping the reasoning in docs/consoles/<service>.md. Use when asked to add, design, redesign or extend a service's custom console ("a console for DynamoDB", "/custom-console dynamodb", "/custom-console acm plan", "rethink the SQS pages").
+description: Research, plan and build a custom console for one AWS service in AWS Emulator UI, or iterate on an existing one, keeping the reasoning in docs/consoles/<service>.md. Use when asked to add, design, redesign or extend a service's custom console ("a console for DynamoDB", "/custom-console dynamodb", "/custom-console acm plan", "rethink the SQS pages").
 argument-hint: <service-id> [research|plan|build]
 ---
 
@@ -56,7 +56,7 @@ deploy here), the CloudFormation resource types, and code search counts
 signal. Sort operations into core, common and rare. Production-only operations (billing,
 quotas, organizations, cross-account) are usually rare for a local emulator.
 
-**Use cases.** Slipwork's person runs the emulator locally: they inspect what a deployed stack
+**Use cases.** AWS Emulator UI's person runs the emulator locally: they inspect what a deployed stack
 or their code created, seed test data, trigger a flow and watch what happens, and reset state.
 Rank the service's use cases for that person, not for an operator of production.
 
@@ -169,7 +169,7 @@ step for the pages.
 
 - `just verify` (formatting, lints, type-checks, engine and UI unit tests)
 - `just smoke-desktop 9483` (a spare port; it uses that port and the next), then look at the
-  screenshots in `.slipwork/smoke/`, the new console's especially, in light and dark if the step
+  screenshots in `.aws-emulator-ui/smoke/`, the new console's especially, in light and dark if the step
   shows both
 - `just build`, since the engine's npm dependencies changed
 - `just check` before calling it done

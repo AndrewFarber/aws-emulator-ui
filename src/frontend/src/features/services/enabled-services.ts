@@ -7,7 +7,7 @@
 import { useSyncExternalStore } from "react"
 
 /** Where the enabled services are remembered: a JSON list of service IDs. */
-const storageKey = "slipwork.enabledServices"
+const storageKey = "aws-emulator-ui.enabledServices"
 
 /** Reads the remembered list; an empty one when there is none or it can't be read. */
 function remembered(): readonly string[] {

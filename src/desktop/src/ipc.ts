@@ -51,28 +51,31 @@ export function registerIpc(
   // methods take (ontology rule 7). The renderer can name one it was given,
   // never invent one.
   const chosenFolders = new Set<string>()
-  ipcMain.handle("slipwork:choose-folder", async (event, title: string): Promise<FolderChoice> => {
-    if (!fromApp(event)) {
-      return { canceled: true }
-    }
-    const parent = window()
-    const options: OpenDialogOptions = {
-      title: String(title),
-      properties: ["openDirectory", "createDirectory"],
-    }
-    const choice = parent
-      ? await dialog.showOpenDialog(parent, options)
-      : await dialog.showOpenDialog(options)
-    const path = choice.filePaths[0]
-    if (choice.canceled || !path) {
-      return { canceled: true }
-    }
-    chosenFolders.add(path)
-    return { canceled: false, path }
-  })
+  ipcMain.handle(
+    "aws-emulator-ui:choose-folder",
+    async (event, title: string): Promise<FolderChoice> => {
+      if (!fromApp(event)) {
+        return { canceled: true }
+      }
+      const parent = window()
+      const options: OpenDialogOptions = {
+        title: String(title),
+        properties: ["openDirectory", "createDirectory"],
+      }
+      const choice = parent
+        ? await dialog.showOpenDialog(parent, options)
+        : await dialog.showOpenDialog(options)
+      const path = choice.filePaths[0]
+      if (choice.canceled || !path) {
+        return { canceled: true }
+      }
+      chosenFolders.add(path)
+      return { canceled: false, path }
+    },
+  )
 
   ipcMain.handle(
-    "slipwork:assembly",
+    "aws-emulator-ui:assembly",
     async (event, method: AssemblyMethod, params: AssemblyRequest) => {
       if (!fromApp(event)) {
         return refusal("invalid", "not from the app's page")
@@ -85,7 +88,7 @@ export function registerIpc(
     },
   )
 
-  ipcMain.handle("slipwork:invoke", async (event, method: MethodName, params: unknown) => {
+  ipcMain.handle("aws-emulator-ui:invoke", async (event, method: MethodName, params: unknown) => {
     if (!fromApp(event)) {
       return refusal("invalid", "not from the app's page")
     }
@@ -96,7 +99,7 @@ export function registerIpc(
     return engine.request(method, params as never)
   })
 
-  ipcMain.handle("slipwork:upload", async (event, request: UploadWithPath) => {
+  ipcMain.handle("aws-emulator-ui:upload", async (event, request: UploadWithPath) => {
     if (!fromApp(event)) {
       return refusal("invalid", "not from the app's page")
     }
@@ -114,7 +117,7 @@ export function registerIpc(
   })
 
   ipcMain.handle(
-    "slipwork:download",
+    "aws-emulator-ui:download",
     async (event, request: DownloadRequest): Promise<Envelope<DownloadOutcome>> => {
       if (!fromApp(event)) {
         return refusal("invalid", "not from the app's page")

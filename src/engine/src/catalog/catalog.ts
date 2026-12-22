@@ -1,4 +1,4 @@
-// A catalog: what Slipwork knows about one release, extracted from its source
+// A catalog: what AWS Emulator UI knows about one release, extracted from its source
 // by `just catalog`. A release's folder holds catalog.json and each service's
 // Smithy model as <service>.json.gz (gzip-compressed JSON).
 

@@ -296,7 +296,7 @@ counts and, per message, Virtual Deliverability Manager's message insights (unve
   ID or sender; `DELETE` clears them), and saves each as JSON in its state folder. Its resource
   browser creates identities, lists the sent emails per identity with their details, and sends
   new ones (To, CC, BCC, text or HTML). Identities verify on their own. Worth taking: sent mail
-  listed per identity, with a detail page. Slipwork can only do this through operations the
+  listed per identity, with a detail page. AWS Emulator UI can only do this through operations the
   model has (ontology rule 5: the app reads no emulator files).
   [ses](https://docs.localstack.cloud/aws/services/ses/)
 - **aws-ses-v2-local** (a stand-in SES server for tests): a built-in web viewer with a live

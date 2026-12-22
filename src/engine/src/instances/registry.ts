@@ -212,7 +212,10 @@ export class Registry {
   async stop(id: InstanceID): Promise<Instance> {
     const instance = this.get(id)
     if (!instance.process) {
-      throw new EngineError("conflict", `instance ${id} is external: slipwork never stops it`)
+      throw new EngineError(
+        "conflict",
+        `instance ${id} is external: AWS Emulator UI never stops it`,
+      )
     }
     await instance.process.stop()
     return instance

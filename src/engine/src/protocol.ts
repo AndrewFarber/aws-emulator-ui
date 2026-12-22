@@ -13,7 +13,7 @@ export { type Category, categories } from "./catalog/categories.ts"
 /** An instance's ID: its port, in decimal ("9297"). */
 export type InstanceID = string
 
-/** Who started an instance: Slipwork (managed) or someone else (external). */
+/** Who started an instance: AWS Emulator UI (managed) or someone else (external). */
 export type Ownership = "managed" | "external"
 
 /** Where a managed instance's process is in its life. */
@@ -413,7 +413,7 @@ export interface HelloResult {
   version: string
   /** Whether an aws-emulator binary is here, so the app can start instances. */
   canManage: boolean
-  /** The releases Slipwork has a catalog for, oldest first: ["1.0.1296", "1.0.1325"]. */
+  /** The releases AWS Emulator UI has a catalog for, oldest first: ["1.0.1296", "1.0.1325"]. */
   catalogs: string[]
 }
 

@@ -43,7 +43,7 @@ jobs:
         run: nix develop -c scripts/catalog-if-missing.sh
       - name: Check
         run: nix develop -c just check
-      # Every package the flake exposes ("default" is slipwork-desktop).
+      # Every package the flake exposes ("default" is aws-emulator-ui).
       - name: Build packages
         run: |
           nix eval --json .#packages.x86_64-linux --apply builtins.attrNames |
@@ -62,16 +62,16 @@ jobs:
       # Ubuntu's AppArmor rules for user namespaces.
       - name: Install the .deb
         run: |
-          nix build .#slipwork-deb -o .slipwork/deb
+          nix build .#aws-emulator-ui-deb -o .aws-emulator-ui/deb
           sudo apt-get update
-          sudo apt-get install --yes ./.slipwork/deb/slipwork-desktop_*_amd64.deb
+          sudo apt-get install --yes ./.aws-emulator-ui/deb/aws-emulator-ui_*_amd64.deb
       - name: Desktop smoke test (.deb)
         run: nix develop -c just smoke-desktop-deb
       - name: Show e2e logs
         if: failure()
         run: |
           shopt -s nullglob
-          for f in .slipwork/test-strip/*.log; do
+          for f in .aws-emulator-ui/test-strip/*.log; do
             echo "::group::$f"
             cat "$f"
             echo "::endgroup::"
@@ -84,7 +84,7 @@ jobs:
         with:
           name: failure-diagnostics
           path: |
-            .slipwork/smoke/
-            .slipwork/test-strip/*.log
+            .aws-emulator-ui/smoke/
+            .aws-emulator-ui/test-strip/*.log
           if-no-files-found: ignore
           retention-days: 14

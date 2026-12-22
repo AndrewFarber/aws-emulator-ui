@@ -162,7 +162,7 @@ secretsmanager.Secret(` 3,628, `Secret.fromSecretNameV2` 1,544, `secretValueFrom
   custom resources.
   [aws_secretsmanager](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws%5Fsecretsmanager-readme.html)
 - **Other services' secrets:** RDS can keep a database's master password in a secret it
-  manages (`OwningService`), which Slipwork's RDS console already links to; AWS's console can't
+  manages (`OwningService`), which AWS Emulator UI's RDS console already links to; AWS's console can't
   change such a secret's managing service.
   [manage_update-secret](https://docs.aws.amazon.com/secretsmanager/latest/userguide/manage_update-secret.html)
 
@@ -264,7 +264,7 @@ general knowledge of the console, not from a page read.
   [add-secret-version](https://docs.cloud.google.com/secret-manager/docs/add-secret-version)
 - **Azure Key Vault:** Secrets, Generate/Import, a name and value; selecting a secret lists its
   versions, and the current version's pane hides the value until Show Secret Value. Worth
-  taking: little beyond what Slipwork does; Azure's copy button and content type are not
+  taking: little beyond what AWS Emulator UI does; Azure's copy button and content type are not
   described on the page read.
   [quick-create-portal](https://learn.microsoft.com/azure/key-vault/quick-create-portal)
 - **Doppler (a secrets manager's dashboard):** a config's secrets as one list; a value type
@@ -836,7 +836,7 @@ flat JSON object unfolds into a row per field, each with copy and edit in place.
 page keeps Versions, Rotation, Tags and Resource policy. The left panel is unchanged. Serves
 comparing and copying values across many secrets at once (every `app/dev/*` password); it
 reveals many values with one switch, which today's Reveal-per-secret avoids on purpose, rests
-on `BatchGetSecretValue`'s unprobed `Errors`, and is unlike every other Slipwork console.
+on `BatchGetSecretValue`'s unprobed `Errors`, and is unlike every other AWS Emulator UI console.
 Resembles CloudFront KeyValueStore's key list most closely. No new component. About 10 new
 files, 8 changed.
 

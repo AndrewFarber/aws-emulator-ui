@@ -48,7 +48,7 @@ export function assemblyStacks(assembly: string): string[] {
  * instance only: its checked endpoint, region and keys, and its CA.
  */
 export async function runDeployment(run: WorkerRun): Promise<DeployedStack[]> {
-  const work = mkdtempSync(join(tmpdir(), "slipwork-deploy-"))
+  const work = mkdtempSync(join(tmpdir(), "aws-emulator-ui-deploy-"))
   try {
     const assembly = join(work, "assembly")
     copyAssembly(run.assembly, assembly)
