@@ -68,7 +68,11 @@ ontology first.
     schemas, protocol, signing name and errors (`sdk-service.ts`); one client per service and
     instance built from them (`clients.ts`); JSON to SDK values from the release's shapes
     (`shapes.ts`); S3 bodies a JSON call can't carry: uploads, downloads, an object's start
-    for its preview, typed text (`transfers.ts`); presigned URLs (`presign.ts`). The SDK's
+    for its preview, typed text (`transfers.ts`); presigned URLs (`presign.ts`); active services
+    (`active.ts`: every page of CloudTrail's LookupEvents, write calls that didn't fail, each
+    event source mapped to services by their models' `cloudTrailEventSource` (else the SigV4
+    signing name's host), which the store
+    reads from every model once per release, `sourcesOf`). The SDK's
     schema format is its own internal one: `test/protocols.test.ts` round-trips every protocol
     against the real emulator, so an SDK bump that changes it fails there
   - `src/catalog/`: catalogs and coverage (`store.ts`: shipped catalogs, then downloaded ones), and
@@ -112,13 +116,13 @@ ontology first.
     `instances/`, `catalog/`
     (coverage, and a call to any operation), `services/` (Choose services, and the enabled
     services: a per-person list of service IDs in the renderer's `localStorage`,
-    `aws-emulator-ui.enabledServices`) and `console/`: the generic console any service has
+    `aws-emulator-ui.enabledServices`), `active/` (Active services, ontology rule 14) and `console/`: the generic console any service has
     (`/catalog/<service>/console`), built only from its model (`groups.ts` finds what it lists,
     reads, creates and deletes: model resources, then operations grouped by noun); `src/components/shape-field.tsx`: forms built from shapes;
     `src/components/ui/`: shadcn components
   - Navigation: the top bar's instance dropdown (`components/instance-menu.tsx`) picks the
-    instance, and the Catalog and Choose services buttons beside it (`components/top-nav.tsx`)
-    open `/catalog` and `/services`; the left panel
+    instance, and the Catalog, Active services and Settings buttons beside it
+    (`components/top-nav.tsx`) open `/catalog`, `/active` and `/services` (Choose services); the left panel
     (`components/side-nav.tsx`, scrolling on its own below the sticky header) lists only the
     enabled services, under their categories in the protocol's (none enabled: no panel)
     order (`categories`, from the engine). Each has Operations, then its custom console's pages

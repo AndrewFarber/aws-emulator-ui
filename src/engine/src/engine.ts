@@ -6,6 +6,7 @@ import { join } from "node:path"
 
 import { getTrustedRoot } from "@sigstore/tuf"
 
+import { activeServices, writeEvents } from "./calls/active.ts"
 import { Caller } from "./calls/caller.ts"
 import { presign } from "./calls/presign.ts"
 import { download, putText, readObject, upload } from "./calls/transfers.ts"
@@ -20,6 +21,7 @@ import { EngineError, toErrorData } from "./errors.ts"
 import type { WatchdogCommand } from "./instances/process.ts"
 import { type Instance, Registry } from "./instances/registry.ts"
 import type {
+  ActiveServiceList,
   AssemblyCheck,
   CatalogDownloadResult,
   DeployParams,
@@ -153,6 +155,7 @@ export class Engine {
         this.store.shapes(this.catalogOf(instance), service, ids ?? []),
       "resourceTypes.list": async ({ instance }) =>
         this.store.resourceTypes(this.catalogOf(instance)),
+      "services.active": async ({ instance }) => this.activeServices(instance),
       "catalogs.download": async ({ release }) => this.downloadCatalog(release),
       "s3.upload": async (params) => {
         await upload(await this.caller.client(this.registry.get(params.instance), "s3"), params)
@@ -208,6 +211,14 @@ export class Engine {
     }
     await download
     return { catalogs: this.store.releases() }
+  }
+
+  /** The instance's active services, from its CloudTrail event history alone (rule 14). */
+  private async activeServices(instance: string): Promise<ActiveServiceList> {
+    const catalog = this.catalogOf(instance)
+    const sources = await this.store.sourcesOf(catalog)
+    const events = await writeEvents(this.caller, instance)
+    return { catalog, services: activeServices(events, sources) }
   }
 
   /** Every stack resource of an assembly, with whether the instance's release creates its type. */

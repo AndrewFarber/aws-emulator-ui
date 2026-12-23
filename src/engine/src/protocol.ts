@@ -240,6 +240,24 @@ export interface ResourceTypeList {
   resourceTypes: ResourceTypeCoverage[]
 }
 
+/**
+ * An active service: one with a successful write call in the instance's
+ * CloudTrail event history (ontology rule 14).
+ */
+export interface ActiveService {
+  service: ServiceID
+  /** How many successful write calls the history holds for it. */
+  calls: number
+  /** When the newest of them happened, as an ISO 8601 time. */
+  lastCall: string
+}
+
+export interface ActiveServiceList {
+  catalog: string
+  /** Newest last call first. */
+  services: ActiveService[]
+}
+
 // --- Calls -----------------------------------------------------------------
 
 export interface Call {
@@ -450,6 +468,7 @@ export interface Methods {
   "services.describe": { params: ServiceParams; result: ServiceDescription }
   "shapes.get": { params: ShapesParams; result: Shape[] }
   "resourceTypes.list": { params: InstanceParams; result: ResourceTypeList }
+  "services.active": { params: InstanceParams; result: ActiveServiceList }
   "catalogs.download": { params: CatalogDownloadParams; result: CatalogDownloadResult }
   "s3.upload": { params: UploadParams; result: Empty }
   "s3.download": { params: DownloadParams; result: DownloadResult }
@@ -487,6 +506,7 @@ export const methodFlags: Record<MethodName, Omit<MethodInfo, "name">> = {
   "services.describe": { mainOnly: false },
   "shapes.get": { mainOnly: false },
   "resourceTypes.list": { mainOnly: false },
+  "services.active": { mainOnly: false },
   // Takes a release, not a path: the engine chooses where the catalog goes.
   "catalogs.download": { mainOnly: false },
   "s3.upload": { mainOnly: true },

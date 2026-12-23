@@ -79,6 +79,7 @@ export const engine = {
 /** What instances' releases cover, and calls to any operation. */
 export const services = {
   list: (instance: string) => invoke("services.list", { instance }),
+  active: (instance: string) => invoke("services.active", { instance }),
   describe: (instance: string, service: string) =>
     invoke("services.describe", { instance, service }),
   shapes: (instance: string, service: string, ids: string[]) =>

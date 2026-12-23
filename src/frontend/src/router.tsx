@@ -3,6 +3,7 @@ import { createRootRoute, createRoute, createRouter, redirect } from "@tanstack/
 import { App } from "@/App"
 import { CertificatePage } from "@/features/acm/certificate-page"
 import { CertificatesPage } from "@/features/acm/certificates-page"
+import { ActiveServicesPage } from "@/features/active/active-services-page"
 import { ApiPage } from "@/features/apigateway/api-page"
 import { ApisPage } from "@/features/apigateway/apis-page"
 import { ApiKeysPage } from "@/features/apigateway-rest/api-keys-page"
@@ -135,6 +136,12 @@ const servicesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/services",
   component: ServicesPage,
+})
+
+const activeServicesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/active",
+  component: ActiveServicesPage,
 })
 
 const instancesRoute = createRoute({
@@ -820,6 +827,7 @@ const routeTree = rootRoute.addChildren([
   indexRoute,
   instancesRoute,
   servicesRoute,
+  activeServicesRoute,
   catalogRoute,
   serviceRoute,
   bucketsRoute,

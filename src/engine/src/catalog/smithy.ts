@@ -88,6 +88,7 @@ const trait = {
   readonly: "smithy.api#readonly",
   title: "smithy.api#title",
   awsService: "aws.api#service",
+  sigv4: "aws.auth#sigv4",
 } as const
 
 const preludeNamespace = "smithy.api#"
@@ -131,6 +132,35 @@ export function mergeDocuments(documents: SmithyDocument[]): SmithyDocument {
     }
   }
   return { smithy: "2.0", shapes }
+}
+
+/** What CloudTrail's events call a service, and the operations its events can name. */
+export interface EventSource {
+  /**
+   * The service's cloudTrailEventSource: "states.amazonaws.com". When its model
+   * names none, its SigV4 signing name's host: "scheduler.amazonaws.com". None
+   * when the model names neither.
+   */
+  source?: string
+  /** Every operation's name: "CreateStateMachine". */
+  operations: string[]
+}
+
+/**
+ * The service's event source, from its aws.api#service trait or else its
+ * aws.auth#sigv4 trait, and its operations' names.
+ */
+export function eventSourceOf(document: SmithyDocument): EventSource {
+  const shapes = Object.entries(document.shapes ?? {})
+  const traits = shapes.find(([, shape]) => shape.type === "service")?.[1].traits ?? {}
+  const awsService = traits[trait.awsService] as { cloudTrailEventSource?: string } | undefined
+  const sigv4 = traits[trait.sigv4] as { name?: string } | undefined
+  const signingHost = sigv4?.name ? `${sigv4.name}.amazonaws.com` : undefined
+  const operations = shapes.filter(([, shape]) => shape.type === "operation")
+  return {
+    source: awsService?.cloudTrailEventSource || signingHost,
+    operations: operations.map(([id]) => shapeName(id)),
+  }
 }
 
 /** Reads a merged Smithy document into its service's model. */
