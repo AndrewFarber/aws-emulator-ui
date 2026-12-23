@@ -35,6 +35,7 @@ CloudFormation resource is a **stack resource** (CloudFormation's own API says `
 | Console    | The app's pages for one service, as in "the S3 console": **generic** (built from its model) until a **custom** one replaces it |
 | Category   | The group AWS's console puts a service in: Compute, Storage, Database, Networking & Content Delivery, … AWS Emulator UI's own data, since AWS's models don't carry it. **Other** is AWS Emulator UI's own, last: for a service the app names no category for, as a downloaded catalog of another release may have |
 | Enabled service | A service the person chose to see. The left panel shows only enabled services, by category, each with its operations and its custom pages if any, and its generic console (listed when it has no custom one; otherwise reached from its operations). None is enabled until the person picks it |
+| Active service | A service with at least one successful write call in the instance's CloudTrail event history: an event with `ReadOnly` false and no error code, whoever made the call (the app, a deployment, anyone else). It stays active after what it made is deleted, until the instance stops. A service whose calls the release doesn't record in CloudTrail is never active, whatever it holds |
 | Engine     | AWS Emulator UI's core, in the app's main process: runs instances, calls and deployments for the app |
 | App        | The Electron desktop app; the only way people use AWS Emulator UI                                   |
 
@@ -55,6 +56,7 @@ CloudFormation resource is a **stack resource** (CloudFormation's own API says `
 | 11 | Every catalogued service has exactly one category. The app names one for every service of the release it ships; any other service is in Other. | Tests: `src/engine/test/catalog.test.ts` (the shipped catalogs; categories in `src/engine/src/catalog/categories.ts`) |
 | 12 | Enabling a service changes only what the person sees, never what the engine can call: every catalogued service stays reachable from the catalog. | The desktop smoke test (`src/desktop/test/smoke.mjs`): a service that isn't enabled stays in the Catalog page's list, with its operations and generic console |
 | 13 | Every catalog comes from this project's GitHub releases, published once per release by its publish-catalog workflow on main and never changed, so every version of the app reads every catalog: a catalog's fields only ever grow. The shipped catalog is the one the app's manifest names (`src/engine/shipped-catalog.json`): its attestation is checked when the app is pointed at it, and every file is fetched by its SHA-256. A catalog is downloaded only when the person asks, and is kept only when its attestation verifies (signed through Sigstore by that workflow on main) and every file matches the attested manifest. A catalog that fails is never written. | Tests: `src/engine/test/catalog-download.test.ts` |
+| 14 | Whether a service is active comes only from the instance's CloudTrail event history; the app never infers it by listing what a service holds or from its own record of calls. The page that lists active services says they are active since the instance started. | Tests: `src/engine/test/active.test.ts` (a real emulator's history: writes count, reads and failed calls don't); the desktop smoke test (a fresh instance has none) |
 
 ## Words
 
@@ -69,3 +71,5 @@ CloudFormation resource is a **stack resource** (CloudFormation's own API says `
 | view, page (for a service's pages) | console | AWS's word; a page is one route within a console |
 | section (for a group of services) | category | AWS's console calls them categories |
 | resource (unqualified) | model resource, stack resource | Smithy and CloudFormation both use it |
+| touched, in use, populated (for a service) | active service | One term; it reports calls, not what the service holds |
+| active (alone, for a service or what it holds) | active service, or AWS's own status | AWS uses ACTIVE as a status, such as an EKS cluster's |

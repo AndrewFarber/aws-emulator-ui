@@ -19,9 +19,18 @@ import type {
 } from "../protocol.ts"
 import { type Catalog, catalogFile, modelFile } from "./catalog.ts"
 import { type Category, otherCategory, serviceCategories } from "./categories.ts"
-import { loadService, type ServiceModel, type SmithyDocument } from "./smithy.ts"
+import { eventSourceOf, loadService, type ServiceModel, type SmithyDocument } from "./smithy.ts"
 
 const gunzipBuffer = promisify(gunzip)
+
+/** One service an event source names, with the operations its model has. */
+export interface SourceService {
+  service: ServiceID
+  operations: ReadonlySet<string>
+}
+
+/** Each event source CloudTrail names, with the services whose models name it. */
+export type EventSources = ReadonlyMap<string, SourceService[]>
 
 export class CatalogStore {
   private readonly dirs: string[]
@@ -29,6 +38,7 @@ export class CatalogStore {
   private readonly catalogs = new Map<string, Promise<Catalog>>()
   private readonly documents = new Map<string, Promise<SmithyDocument>>()
   private readonly services = new Map<string, Promise<ServiceModel>>()
+  private readonly eventSources = new Map<string, Promise<EventSources>>()
 
   /**
    * dirs are the folders of catalogs, shipped first, then downloaded: each holds
@@ -189,6 +199,38 @@ export class CatalogStore {
       visit(shapeId)
     }
     return [...found.values()]
+  }
+
+  /**
+   * Each event source the release's models name, with the services naming it:
+   * usually one, but some share one (EventBridge and CloudWatch Events both
+   * name events.amazonaws.com). Read from every model once per release; the
+   * models aren't kept, only what this needs of them.
+   */
+  sourcesOf(release: string): Promise<EventSources> {
+    let sources = this.eventSources.get(release)
+    if (!sources) {
+      sources = this.readEventSources(release)
+      this.eventSources.set(release, sources)
+      sources.catch(() => this.eventSources.delete(release))
+    }
+    return sources
+  }
+
+  private async readEventSources(release: string): Promise<EventSources> {
+    const catalog = await this.catalog(release)
+    const sources = new Map<string, SourceService[]>()
+    for (const coverage of catalog.services) {
+      const document = await this.read<SmithyDocument>(release, modelFile(coverage.service))
+      const { source, operations } = eventSourceOf(document)
+      if (source === undefined) {
+        continue
+      }
+      const named = sources.get(source) ?? []
+      named.push({ service: coverage.service, operations: new Set(operations) })
+      sources.set(source, named)
+    }
+    return sources
   }
 
   async resourceTypes(release: string): Promise<ResourceTypeList> {

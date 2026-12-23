@@ -13,7 +13,7 @@ import { useEnabledServices } from "@/features/services/enabled-services"
 
 /**
  * The layout around every route (the root route's component): the top bar
- * picks the instance and opens the catalog or Choose services, the left panel
+ * picks the instance and opens the catalog, Active services or Settings (Choose services), the left panel
  * opens the enabled services' pages.
  */
 export function App() {

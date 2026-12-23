@@ -173,12 +173,20 @@ console.log("with no service enabled, the app opens on Choose services, with no 
 const mainNav = window.getByRole("navigation", { name: "Main" })
 await window.getByRole("heading", { name: "Choose services", exact: true }).waitFor()
 assert.equal(await mainNav.count(), 0)
-// The catalog and Choose services are in the top bar.
+// The catalog, Active services and Settings (which opens Choose services) are in the top bar.
 const topNav = window.getByRole("navigation", { name: "Top" })
 await topNav.getByRole("button", { name: "Catalog", exact: true }).waitFor()
-const chooseEntry = topNav.getByRole("button", { name: "Choose services", exact: true })
-assert.equal(await chooseEntry.getAttribute("aria-current"), "page")
+const settingsEntry = topNav.getByRole("button", { name: "Settings", exact: true })
+assert.equal(await settingsEntry.getAttribute("aria-current"), "page")
 await shot("2-no-service-enabled")
+
+console.log("a fresh instance has no active service: its defaults aren't write calls")
+const activeEntry = topNav.getByRole("button", { name: "Active services", exact: true })
+await activeEntry.click()
+assert.equal(await activeEntry.getAttribute("aria-current"), "page")
+await window.getByText("No service is active yet.").waitFor()
+await settingsEntry.click()
+await window.getByRole("heading", { name: "Choose services", exact: true }).waitFor()
 
 console.log("native parts, such as scrollbars, follow the theme")
 const scheme = await window.evaluate(() => ({
@@ -475,7 +483,7 @@ await window.getByRole("alertdialog").getByRole("button", { name: "Delete" }).cl
 await window.getByText("This bucket is empty").waitFor()
 
 console.log("change one bucket setting of each kind")
-await window.getByRole("button", { name: "Settings", exact: true }).click()
+await window.getByRole("main").getByRole("button", { name: "Settings", exact: true }).click()
 const settingsNav = window.getByRole("navigation", { name: "Settings" })
 // Toasts stack at the bottom right, where a long setting's Save button ends up. Their timers
 // pause while the window is inactive (always, under Xvfb) or the pointer is over them, so they
@@ -1666,6 +1674,20 @@ await window.getByRole("button", { name: "Add tag" }).click()
 await window.getByRole("cell", { name: "env", exact: true }).waitFor()
 await window.getByRole("heading", { name: "Events recorded" }).waitFor()
 await shot("25-cloudtrail-trail")
+
+console.log("Active services: SQS and CloudTrail are active; SQS opens its custom console")
+await activeEntry.click()
+const activeIntegration = window.getByRole("table", {
+  name: "Application Integration active services",
+})
+await activeIntegration.getByRole("link", { name: "SQS", exact: true }).waitFor()
+await window
+  .getByRole("table", { name: "Management & Governance active services" })
+  .getByRole("link", { name: "CloudTrail", exact: true })
+  .waitFor()
+await shot("25-active-services")
+await activeIntegration.getByRole("link", { name: "SQS", exact: true }).click()
+await window.getByRole("table", { name: "Queues" }).waitFor()
 
 console.log(
   "Lambda: smoke-fn from inline Python; a test, then an SQS event with its report; its logs",

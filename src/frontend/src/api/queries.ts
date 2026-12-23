@@ -9,6 +9,7 @@ export const keys = {
   instances: ["instances"] as const,
   hello: ["hello"] as const,
   serviceList: (instance: string) => ["services", instance, "list"] as const,
+  activeServices: (instance: string) => ["services", instance, "active"] as const,
   service: (instance: string, service: string) => ["services", instance, service] as const,
   shapes: (instance: string, service: string, ids: string[]) =>
     ["services", instance, service, "shapes", ...ids] as const,
@@ -83,6 +84,19 @@ export function useServices(instance: string) {
   return useQuery({
     queryKey: keys.serviceList(instance),
     queryFn: () => services.list(instance),
+  })
+}
+
+/**
+ * The instance's active services, from its CloudTrail event history (ontology
+ * rule 14). Read when the page opens and when the person refreshes, not
+ * polled: the engine reads every page of the history each time.
+ */
+export function useActiveServices(instance: string) {
+  return useQuery({
+    queryKey: keys.activeServices(instance),
+    queryFn: () => services.active(instance),
+    refetchOnWindowFocus: false,
   })
 }
 

@@ -50,7 +50,7 @@ function navServices(enabled: readonly string[], summaries: ServiceSummary[]): N
 /**
  * The left panel, shown while any service is enabled: each enabled service
  * under its category (in the protocol's
- * order); the catalog and Choose services are in the top bar. A service opens
+ * order); the catalog, Active services and Settings are in the top bar. A service opens
  * out to its pages while one of them is showing; its chevron collapses or
  * expands it, so every service can be collapsed. A service lists its
  * operations, then its custom console's pages; one without a custom console
