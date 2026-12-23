@@ -7,14 +7,15 @@ import { useInstanceChoice } from "@/components/instance-provider"
 import { InstanceOfflineAlert } from "@/components/instance-status"
 import { SideNav } from "@/components/side-nav"
 import { ThemeToggle } from "@/components/theme-toggle"
-import { TopNav } from "@/components/top-nav"
+import { InboxButton, TopNav } from "@/components/top-nav"
 import { Toaster } from "@/components/ui/toast"
 import { useEnabledServices } from "@/features/services/enabled-services"
 
 /**
  * The layout around every route (the root route's component): the top bar
- * picks the instance and opens the catalog, Active services or Settings (Choose services), the left panel
- * opens the enabled services' pages.
+ * picks the instance and opens the catalog, Active services or Settings (Choose
+ * services), and on its right the inbox; the left panel opens the enabled
+ * services' pages.
  */
 export function App() {
   const pathname = useLocation({ select: (l) => l.pathname })
@@ -37,7 +38,8 @@ export function App() {
         </span>
         <InstanceMenu />
         {ready && <TopNav instance={current.id} />}
-        <div className="ml-auto">
+        <div className="ml-auto flex items-center gap-1">
+          {ready && <InboxButton />}
           <ThemeToggle />
         </div>
       </header>

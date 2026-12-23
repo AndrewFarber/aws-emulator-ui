@@ -105,8 +105,10 @@ What's missing or awkward, measured against the use cases below:
   (`REFRESH_TOKEN_AUTH`), no ADMIN_USER_PASSWORD_AUTH (which needs no password flow on the
   client's side), no machine-to-machine token (`GetClientToken`), no MFA challenge.
 - **Sign-ups stuck in UNCONFIRMED:** an app's `SignUp` leaves a user UNCONFIRMED waiting for a
-  code that goes nowhere locally. The console has no Confirm (`AdminConfirmSignUp`), and no
-  way to see where the emulator puts confirmation codes (to find out in the probe).
+  code that goes nowhere locally. The console has no Confirm (`AdminConfirmSignUp`). The
+  emulator (1.0.1325) keeps each code in its own state, logs none, and no operation returns
+  one; its custom sender triggers are the only way out, so the app's Inbox (`/inbox`, ontology
+  rule 15) captures every code and temporary password through them.
 - **Users:** no search (`ListUsers`' `Filter` by email, status or `sub`), so a pool with many
   test users is a long table; no paging, since every page loads first. Attributes are
   read-only: no edit (`AdminUpdateUserAttributes`), so no "mark email verified" and no custom

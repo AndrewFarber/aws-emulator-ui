@@ -59,6 +59,7 @@ import { RolePage } from "@/features/iam/role-page"
 import { RolesPage } from "@/features/iam/roles-page"
 import { UserPage } from "@/features/iam/user-page"
 import { UsersPage } from "@/features/iam/users-page"
+import { InboxPage } from "@/features/inbox/inbox-page"
 import { InstancesPage } from "@/features/instances/instances-page"
 import { StreamPage } from "@/features/kinesis/stream-page"
 import { streamSearch } from "@/features/kinesis/stream-tabs"
@@ -142,6 +143,12 @@ const activeServicesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/active",
   component: ActiveServicesPage,
+})
+
+const inboxRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/inbox",
+  component: InboxPage,
 })
 
 const instancesRoute = createRoute({
@@ -829,6 +836,7 @@ const routeTree = rootRoute.addChildren([
   servicesRoute,
   activeServicesRoute,
   catalogRoute,
+  inboxRoute,
   serviceRoute,
   bucketsRoute,
   objectsRoute,

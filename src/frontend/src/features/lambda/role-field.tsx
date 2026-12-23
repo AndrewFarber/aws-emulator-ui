@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
+import { isCaptureForwarder } from "@/features/inbox/inbox-data"
 import { errorMessage } from "@/lib/format"
 
 /** The service principal a role's trust policy names when Lambda may assume it. */
@@ -45,8 +46,10 @@ export function RoleField({
     return <FieldError>Couldn't list IAM roles: {errorMessage(roles.error)}</FieldError>
   }
 
-  const lambdaRoles = roles.data.filter((r) => r.trustPolicy.includes(lambdaPrincipal))
-  const otherRoles = roles.data.filter((r) => !r.trustPolicy.includes(lambdaPrincipal))
+  // The inbox's forwarder role is AWS Emulator UI's own, never a function's to run as.
+  const pickable = roles.data.filter((r) => !isCaptureForwarder(r.name))
+  const lambdaRoles = pickable.filter((r) => r.trustPolicy.includes(lambdaPrincipal))
+  const otherRoles = pickable.filter((r) => !r.trustPolicy.includes(lambdaPrincipal))
   // Roles Lambda may assume first; the others still work on the emulator, which doesn't check.
   const ordered = [...lambdaRoles, ...otherRoles]
   const basicRoleExists = roles.data.some((r) => r.name === lambdaBasicRoleName)
@@ -78,7 +81,7 @@ export function RoleField({
       {lambdaRoles.length === 0 && !basicRoleExists && (
         <div className="flex flex-col items-start gap-2">
           <FieldDescription>
-            {roles.data.length === 0
+            {pickable.length === 0
               ? "There are no IAM roles yet."
               : "No role lets Lambda assume it yet."}{" "}
             Create {lambdaBasicRoleName}: Lambda may assume it, and it may write logs to CloudWatch

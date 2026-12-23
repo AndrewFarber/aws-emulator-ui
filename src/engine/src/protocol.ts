@@ -419,6 +419,75 @@ export interface DeploymentProgress {
   message: string
 }
 
+// --- The inbox -------------------------------------------------------------
+
+/**
+ * The prefix of every name capture gives what it creates on an instance (its
+ * key's alias, queue, role and function), so the app can leave them out where
+ * a person picks their own: a function's execution role, say.
+ */
+export const captureName = "aws-emulator-ui-inbox"
+
+/** The name of capture's forwarder: its Lambda function and that function's IAM role. */
+export const captureForwarder = `${captureName}-forwarder`
+
+/** One message the emulator would have delivered to a person, as the engine captured it. */
+export interface InboxMessage {
+  /** The SQS message ID it arrived as: unique within the instance. */
+  id: string
+  /** When the engine received it, as an ISO 8601 time. */
+  received: string
+  userPoolId: string
+  userName: string
+  /** Cognito's triggerSource: "CustomEmailSender_SignUp", "CustomSMSSender_ForgotPassword", … */
+  trigger: string
+  medium: "email" | "sms"
+  /** The user's email address or phone number, from the attributes Cognito sent. */
+  destination?: string
+  /** The code, or for an AdminCreateUser invitation the temporary password. */
+  code?: string
+  /** Why the code couldn't be decrypted, when it couldn't. */
+  error?: string
+}
+
+/**
+ * Where an instance's capture is. Waiting: on, but the instance has no user
+ * pool yet, so capture has set nothing up there (it makes no write call until
+ * one exists).
+ */
+export type CaptureState = "off" | "waiting" | "starting" | "on" | "failed"
+
+/** Whether one user pool's messages reach the inbox. */
+export interface PoolCapture {
+  userPoolId: string
+  name: string
+  captured: boolean
+  /** Why it isn't captured, when it isn't: the pool has its own custom sender trigger. */
+  reason?: string
+}
+
+/** An instance's capture (ontology rule 15). */
+export interface CaptureStatus {
+  state: CaptureState
+  /** Whether the person may switch it: only on an external instance; a managed one is always on. */
+  switchable: boolean
+  /** Why setting it up or keeping it up failed, when it did. */
+  error?: string
+  pools: PoolCapture[]
+}
+
+export interface InboxResult {
+  capture: CaptureStatus
+  /** Newest first. */
+  messages: InboxMessage[]
+}
+
+export interface CaptureParams {
+  instance: InstanceID
+  /** On sets capture up on the instance; off removes it (an external instance only). */
+  on: boolean
+}
+
 // --- The engine ------------------------------------------------------------
 
 export interface MethodInfo {
@@ -478,6 +547,9 @@ export interface Methods {
   "assembly.check": { params: AssemblyParams; result: AssemblyCheck }
   "assembly.strip": { params: StripParams; result: StripReport }
   "assembly.deploy": { params: DeployParams; result: DeployResult }
+  "inbox.list": { params: InstanceParams; result: InboxResult }
+  "inbox.capture": { params: CaptureParams; result: CaptureStatus }
+  "inbox.clear": { params: InstanceParams; result: Empty }
 }
 
 export type MethodName = keyof Methods
@@ -517,6 +589,9 @@ export const methodFlags: Record<MethodName, Omit<MethodInfo, "name">> = {
   "assembly.check": { mainOnly: true },
   "assembly.strip": { mainOnly: true },
   "assembly.deploy": { mainOnly: true },
+  "inbox.list": { mainOnly: false },
+  "inbox.capture": { mainOnly: false },
+  "inbox.clear": { mainOnly: false },
 }
 
 /** Every method with its flags, for the desktop app's checks on what the renderer calls. */
