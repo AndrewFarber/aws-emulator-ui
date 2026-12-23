@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from "@tanstack/react-router"
-import { ListChecksIcon, RadarIcon, SettingsIcon } from "lucide-react"
+import { InboxIcon, ListChecksIcon, RadarIcon, SettingsIcon } from "lucide-react"
 
 import { useServices } from "@/api/queries"
 import { Button } from "@/components/ui/button"
@@ -52,5 +52,24 @@ export function TopNav({ instance }: { instance: string }) {
         Settings
       </Button>
     </nav>
+  )
+}
+
+/** The top bar's Inbox entry, on its right beside the theme toggle. */
+export function InboxButton() {
+  const pathname = useLocation({ select: (l) => l.pathname })
+  const navigate = useNavigate()
+  const current = pathname === "/inbox"
+
+  return (
+    <Button
+      variant={current ? "secondary" : "ghost"}
+      size="sm"
+      aria-current={current ? "page" : undefined}
+      onClick={() => navigate({ to: "/inbox" })}
+    >
+      <InboxIcon data-icon="inline-start" />
+      Inbox
+    </Button>
   )
 }

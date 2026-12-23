@@ -1,0 +1,706 @@
+// The inbox: decrypting a code as Cognito encrypts it, the forwarder's zip,
+// the pool update that changes only the custom senders, and, against the real
+// emulator, capture end to end: a sign-up's code reaches the inbox and confirms
+// the user, every other pool setting survives, a pool's own custom sender is
+// left alone, and switching capture off removes it (ontology rule 15).
+
+import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
+import { after, before, describe, test } from "node:test"
+import { crc32 } from "node:zlib"
+
+import { EngineError } from "../src/errors.ts"
+import {
+  type CaptureSetup,
+  capturePools,
+  poolTriggers,
+  poolUpdate,
+  receiveMessages,
+  tearDownCapture,
+  withCapture,
+  withoutCapture,
+} from "../src/inbox/capture.ts"
+import { decryptMessage, readEncryptedMessage } from "../src/inbox/encryption-sdk.ts"
+import { Inbox, type InboxInstance } from "../src/inbox/inbox.ts"
+import { zipOneFile } from "../src/inbox/zip.ts"
+import { captureName } from "../src/protocol.ts"
+import { waitUntil } from "./fixtures/helpers.ts"
+import {
+  type RealEmulator,
+  skipWithoutEmulator,
+  startRealEmulator,
+} from "./fixtures/real-emulator.ts"
+
+const fixture = JSON.parse(
+  readFileSync(new URL("testdata/inbox/custom-email-sender.json", import.meta.url), "utf8"),
+) as { ciphertext: string; dataKey: string; keyArn: string; code: string }
+
+const ciphertext = () => Buffer.from(fixture.ciphertext, "base64")
+const dataKey = () => Buffer.from(fixture.dataKey, "base64")
+
+function isInvalid(error: unknown): boolean {
+  return error instanceof EngineError && error.kind === "invalid"
+}
+
+describe("an encrypted code", () => {
+  test("decrypts to the code Cognito sent, leading zero and all", () => {
+    const message = readEncryptedMessage(ciphertext())
+    assert.deepEqual(
+      message.dataKeys.map((key) => [key.providerId, key.providerInfo]),
+      [["aws-kms", fixture.keyArn]],
+    )
+    assert.equal(decryptMessage(message, dataKey()), fixture.code)
+  })
+
+  test("is refused when a byte of its body changed", () => {
+    const bytes = ciphertext()
+    // Inside the final frame's content, before its 16-byte tag.
+    bytes[bytes.length - 18] ^= 0x01
+    assert.throws(() => decryptMessage(readEncryptedMessage(bytes), dataKey()), isInvalid)
+  })
+
+  test("is refused under the wrong data key", () => {
+    const wrongKey = Buffer.alloc(32, 7)
+    assert.throws(() => decryptMessage(readEncryptedMessage(ciphertext()), wrongKey), isInvalid)
+  })
+
+  test("is refused in an algorithm suite it doesn't read", () => {
+    const bytes = ciphertext()
+    // 0x0578: the same suite with an ECDSA signature.
+    bytes.writeUInt16BE(0x0578, 1)
+    assert.throws(() => readEncryptedMessage(bytes), isInvalid)
+  })
+
+  test("is refused when it ends early", () => {
+    const bytes = ciphertext().subarray(0, 60)
+    assert.throws(() => readEncryptedMessage(bytes), isInvalid)
+  })
+})
+
+describe("the forwarder's zip", () => {
+  test("holds one stored file, its checksum and offsets consistent", () => {
+    const text = "def handler(event, context):\n    pass\n"
+    const zip = zipOneFile("forwarder.py", text)
+    const nameLength = zip.readUInt16LE(26)
+    assert.equal(zip.readUInt32LE(0), 0x04034b50)
+    assert.equal(zip.subarray(30, 30 + nameLength).toString(), "forwarder.py")
+    const data = zip.subarray(30 + nameLength, 30 + nameLength + zip.readUInt32LE(18))
+    assert.equal(data.toString(), text)
+    assert.equal(zip.readUInt32LE(14), crc32(Buffer.from(text)))
+    const end = zip.subarray(zip.length - 22)
+    assert.equal(end.readUInt32LE(0), 0x06054b50)
+    const centralOffset = end.readUInt32LE(16)
+    assert.equal(zip.readUInt32LE(centralOffset), 0x02014b50)
+    assert.equal(zip.readUInt32LE(centralOffset + 16), crc32(Buffer.from(text)))
+  })
+})
+
+const setup: CaptureSetup = {
+  keyArn: "arn:aws:kms:us-east-1:000000000000:key/ours",
+  queueUrl: "https://127.0.0.1:9297/000000000000/aws-emulator-ui-inbox",
+  functionArn: `arn:aws:lambda:us-east-1:000000000000:function:${captureName}-forwarder`,
+}
+
+describe("a pool's triggers", () => {
+  const preSignUp = "arn:aws:lambda:us-east-1:000000000000:function:their-pre-sign-up"
+
+  test("are captured once both senders and the key are capture's", () => {
+    assert.equal(poolTriggers({}, setup.keyArn), "none")
+    const captured = withCapture({ PreSignUp: preSignUp }, setup)
+    assert.equal(poolTriggers(captured, setup.keyArn), "captured")
+  })
+
+  test("stay capture's, though stale, when capture's key was made again", () => {
+    const captured = withCapture({}, setup)
+    const newKey = "arn:aws:kms:us-east-1:000000000000:key/made-again"
+    assert.equal(poolTriggers(captured, newKey), "stale")
+  })
+
+  test("are someone else's when a sender or the key isn't capture's", () => {
+    const sender = { LambdaVersion: "V1_0", LambdaArn: "arn:aws:lambda:::function:theirs" }
+    assert.equal(poolTriggers({ CustomSMSSender: sender }, setup.keyArn), "theirs")
+    assert.equal(poolTriggers({ KMSKeyID: "arn:aws:kms:::key/theirs" }, setup.keyArn), "theirs")
+  })
+
+  test("keep every other trigger when capture is added and removed", () => {
+    const captured = withCapture({ PreSignUp: preSignUp }, setup)
+    assert.equal(captured.PreSignUp, preSignUp)
+    assert.deepEqual(captured.CustomEmailSender, {
+      LambdaVersion: "V1_0",
+      LambdaArn: setup.functionArn,
+    })
+    assert.deepEqual(withoutCapture(captured), { PreSignUp: preSignUp })
+  })
+
+  test("are written back with every setting UpdateUserPool takes, as it was read", () => {
+    const pool = {
+      Id: "us-east-1_abc",
+      Name: "people",
+      Arn: "arn:aws:cognito-idp:us-east-1:000000000000:userpool/us-east-1_abc",
+      Policies: { PasswordPolicy: { MinimumLength: 12 } },
+      AutoVerifiedAttributes: ["email"],
+      LambdaConfig: { PreSignUp: preSignUp },
+    }
+    const members = [
+      "UserPoolId",
+      "Policies",
+      "AutoVerifiedAttributes",
+      "LambdaConfig",
+      "MfaConfiguration",
+    ]
+    const lambdaConfig = withCapture(pool.LambdaConfig, setup)
+    assert.deepEqual(poolUpdate(pool, members, lambdaConfig), {
+      UserPoolId: "us-east-1_abc",
+      Policies: { PasswordPolicy: { MinimumLength: 12 } },
+      AutoVerifiedAttributes: ["email"],
+      LambdaConfig: lambdaConfig,
+    })
+  })
+})
+
+/** A call to a stand-in instance: "service.Operation" and its input. */
+interface RecordedCall {
+  name: string
+  input: Record<string, unknown>
+}
+
+/**
+ * A stand-in instance that answers capture's setup and any handler given,
+ * recording every call. A handler may throw, as the instance would.
+ */
+function standIn(handlers: Record<string, (input: Record<string, unknown>) => unknown> = {}) {
+  const calls: RecordedCall[] = []
+  const answers: Record<string, (input: Record<string, unknown>) => unknown> = {
+    "kms.DescribeKey": () => ({ KeyMetadata: { Arn: setup.keyArn, KeyId: "ours" } }),
+    "sqs.CreateQueue": () => ({ QueueUrl: setup.queueUrl }),
+    "sqs.GetQueueUrl": () => ({ QueueUrl: setup.queueUrl }),
+    "sqs.GetQueueAttributes": () => ({ Attributes: { QueueArn: "arn:aws:sqs:::inbox" } }),
+    "iam.GetRole": () => ({ Role: { Arn: "arn:aws:iam:::role/inbox" } }),
+    "lambda.GetFunction": () => ({ Configuration: { FunctionArn: setup.functionArn } }),
+    "lambda.GetFunctionConfiguration": () => ({ State: "Active" }),
+    // One pool, captured already, so the loop gets past waiting and has nothing to update.
+    "cognitoidentityprovider.ListUserPools": () => ({ UserPools: [{ Id: "us-east-1_abc" }] }),
+    "cognitoidentityprovider.DescribeUserPool": () => ({
+      UserPool: { Id: "us-east-1_abc", Name: "people", LambdaConfig: withCapture({}, setup) },
+    }),
+    "sqs.ReceiveMessage": () => ({ Messages: [] }),
+    ...handlers,
+  }
+  const call = async (service: string, operation: string, input?: unknown) => {
+    const name = `${service}.${operation}`
+    calls.push({ name, input: (input ?? {}) as Record<string, unknown> })
+    return ((await answers[name]?.((input ?? {}) as Record<string, unknown>)) ?? {}) as Record<
+      string,
+      unknown
+    >
+  }
+  const instance: InboxInstance = {
+    ownership: "external",
+    call,
+    updateMembers: async () => ["UserPoolId", "LambdaConfig", "Policies"],
+  }
+  return { calls, call, instance }
+}
+
+/** A trigger event as the forwarder puts it on the queue, carrying the fixture's code. */
+function queued(id: string, receives = 1, body?: string) {
+  const event = {
+    triggerSource: "CustomEmailSender_SignUp",
+    userPoolId: "us-east-1_abc",
+    userName: "alice",
+    request: { code: fixture.ciphertext, userAttributes: { email: "alice@example.com" } },
+  }
+  return {
+    MessageId: id,
+    ReceiptHandle: `handle-${id}`,
+    Body: body ?? JSON.stringify(event),
+    Attributes: { ApproximateReceiveCount: String(receives) },
+  }
+}
+
+const unwrapped = () => ({ Plaintext: fixture.dataKey })
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+describe("capture against a stand-in instance", () => {
+  test("one pool UpdateUserPool refuses doesn't keep the others from being captured", async () => {
+    const pools = [
+      { Id: "us-east-1_bad", Name: "bad" },
+      { Id: "us-east-1_good", Name: "good" },
+    ]
+    const { call, calls } = standIn({
+      "cognitoidentityprovider.ListUserPools": () => ({ UserPools: pools }),
+      "cognitoidentityprovider.DescribeUserPool": (input) => ({
+        UserPool: pools.find((pool) => pool.Id === input.UserPoolId),
+      }),
+      "cognitoidentityprovider.UpdateUserPool": (input) => {
+        if (input.UserPoolId === "us-east-1_bad") {
+          throw new EngineError("instance", "that setting can't be written", "InvalidParameter")
+        }
+        return {}
+      },
+    })
+    const captured = await capturePools(call, setup, ["UserPoolId", "LambdaConfig"])
+    assert.deepEqual(
+      captured.map((pool) => [pool.name, pool.captured]),
+      [
+        ["bad", false],
+        ["good", true],
+      ],
+    )
+    assert.match(captured[0].reason ?? "", /that setting can't be written/)
+    const updates = calls.filter((c) => c.name === "cognitoidentityprovider.UpdateUserPool")
+    assert.equal(updates.length, 2)
+  })
+
+  test("a queued message that isn't a trigger event is shown and deleted; the others still come", async () => {
+    const { call, calls } = standIn({
+      "sqs.ReceiveMessage": () => ({ Messages: [queued("junk", 1, "hello"), queued("code")] }),
+      "kms.Decrypt": unwrapped,
+    })
+    const messages = await receiveMessages(call, setup)
+    assert.deepEqual(
+      messages.map((m) => [m.id, m.code, m.error === undefined]),
+      [
+        ["junk", undefined, false],
+        ["code", fixture.code, true],
+      ],
+    )
+    const deleted = calls.filter((c) => c.name === "sqs.DeleteMessage").map((c) => c.input)
+    assert.deepEqual(
+      deleted.map((input) => input.ReceiptHandle),
+      ["handle-junk", "handle-code"],
+    )
+  })
+
+  test("a code KMS couldn't unwrap for now stays queued, until its last try shows the error", async () => {
+    const unanswered = () => {
+      throw new EngineError("unavailable", "the instance didn't answer")
+    }
+    const first = standIn({
+      "sqs.ReceiveMessage": () => ({ Messages: [queued("code", 1)] }),
+      "kms.Decrypt": unanswered,
+    })
+    assert.deepEqual(await receiveMessages(first.call, setup), [])
+    assert.equal(first.calls.filter((c) => c.name === "sqs.DeleteMessage").length, 0)
+
+    const last = standIn({
+      "sqs.ReceiveMessage": () => ({ Messages: [queued("code", 3)] }),
+      "kms.Decrypt": unanswered,
+    })
+    const [message] = await receiveMessages(last.call, setup)
+    assert.match(message.error ?? "", /didn't answer/)
+    assert.equal(last.calls.filter((c) => c.name === "sqs.DeleteMessage").length, 1)
+  })
+
+  test("teardown gets past what's gone already, and deletes the rest", async () => {
+    const { call, calls } = standIn({
+      "lambda.DeleteFunction": () => {
+        throw new EngineError("notFound", "no such function", "ResourceNotFoundException")
+      },
+      "iam.DeleteRolePolicy": () => {
+        throw new EngineError("instance", "no such role", "NoSuchEntity")
+      },
+    })
+    await tearDownCapture(call)
+    const names = calls.map((c) => c.name)
+    for (const name of ["iam.DeleteRole", "sqs.DeleteQueue", "kms.ScheduleKeyDeletion"]) {
+      assert.ok(names.includes(name), `${name} wasn't called: ${names.join(", ")}`)
+    }
+  })
+
+  test("switched off with no loop running, as after an app restart, it still tears down", async () => {
+    const { instance, calls } = standIn()
+    const status = await new Inbox().capture("4566", instance, false)
+    assert.equal(status.state, "off")
+    assert.ok(calls.some((c) => c.name === "lambda.DeleteFunction"))
+    assert.ok(calls.some((c) => c.name === "kms.ScheduleKeyDeletion"))
+  })
+
+  test("a message whose delete fails is still kept, and only once when SQS hands it out again", async () => {
+    const { instance } = standIn({
+      "sqs.ReceiveMessage": () => ({ Messages: [queued("code")] }),
+      "sqs.DeleteMessage": () => {
+        throw new EngineError("unavailable", "connection reset")
+      },
+      "kms.Decrypt": unwrapped,
+    })
+    const inbox = new Inbox({ tickMs: 20 })
+    await inbox.capture("4566", instance, true)
+    await waitUntil(() => inbox.list("4566", "external").messages.length > 0)
+    await sleep(100)
+    const { messages } = inbox.list("4566", "external")
+    inbox.shutdown()
+    assert.deepEqual(
+      messages.map((m) => [m.id, m.code]),
+      [["code", fixture.code]],
+    )
+  })
+
+  test("a code KMS refuses is shown failed at once; one KMS throttled is tried again", async () => {
+    const refused = standIn({
+      "sqs.ReceiveMessage": () => ({ Messages: [queued("code", 1)] }),
+      "kms.Decrypt": () => {
+        throw new EngineError("instance", "bad ciphertext", "InvalidCiphertextException")
+      },
+    })
+    const [message] = await receiveMessages(refused.call, setup)
+    assert.match(message.error ?? "", /bad ciphertext/)
+
+    const throttled = standIn({
+      "sqs.ReceiveMessage": () => ({ Messages: [queued("code", 1)] }),
+      "kms.Decrypt": () => {
+        throw new EngineError("instance", "slow down", "ThrottlingException")
+      },
+    })
+    assert.deepEqual(await receiveMessages(throttled.call, setup), [])
+  })
+
+  test("a pool deleted mid-scan is skipped; each pool is read right before it's updated", async () => {
+    const { call, calls } = standIn({
+      "cognitoidentityprovider.ListUserPools": () => ({
+        UserPools: [{ Id: "gone" }, { Id: "a" }, { Id: "b" }],
+      }),
+      "cognitoidentityprovider.DescribeUserPool": (input) => {
+        if (input.UserPoolId === "gone") {
+          throw new EngineError("instance", "no such pool", "ResourceNotFoundException")
+        }
+        return { UserPool: { Id: input.UserPoolId, Name: input.UserPoolId } }
+      },
+    })
+    const pools = await capturePools(call, setup, ["UserPoolId", "LambdaConfig"])
+    assert.deepEqual(
+      pools.map((pool) => pool.userPoolId),
+      ["a", "b"],
+    )
+    const order = calls
+      .filter((c) => c.name.startsWith("cognitoidentityprovider.") && c.input.UserPoolId !== "gone")
+      .map((c) => `${c.name.split(".")[1]} ${c.input.UserPoolId ?? ""}`.trim())
+    assert.deepEqual(order, [
+      "ListUserPools",
+      "DescribeUserPool a",
+      "UpdateUserPool a",
+      "DescribeUserPool b",
+      "UpdateUserPool b",
+    ])
+  })
+
+  test("a pool scan that fails keeps the setup, rather than setting capture up again", async () => {
+    const failing = standIn()
+    failing.instance.updateMembers = async () => {
+      throw new EngineError("notFound", "no UpdateUserPool in this model")
+    }
+    const inbox = new Inbox({ tickMs: 20 })
+    await inbox.capture("4566", failing.instance, true)
+    await sleep(250)
+    const status = inbox.list("4566", "external").capture
+    inbox.shutdown()
+    assert.equal(status.state, "failed")
+    assert.equal(failing.calls.filter((c) => c.name === "kms.DescribeKey").length, 1)
+  })
+
+  test("capture an earlier run left on an external instance resumes; one never set up stays off", async () => {
+    const leftOn = standIn()
+    const inbox = new Inbox({ tickMs: 20 })
+    await inbox.resume("4566", leftOn.instance)
+    assert.notEqual(inbox.list("4566", "external").capture.state, "off")
+    inbox.shutdown()
+
+    const never = standIn({
+      "lambda.GetFunction": () => {
+        throw new EngineError("notFound", "no such function", "ResourceNotFoundException")
+      },
+    })
+    const fresh = new Inbox({ tickMs: 20 })
+    await fresh.resume("4567", never.instance)
+    assert.equal(fresh.list("4567", "external").capture.state, "off")
+  })
+
+  test("switched off, it never resumes on its own, even though its forwarder is still there", async () => {
+    const { instance } = standIn({
+      // Teardown leaves the forwarder: its delete is refused.
+      "lambda.DeleteFunction": () => {
+        throw new EngineError("instance", "refused", "AccessDeniedException")
+      },
+    })
+    const inbox = new Inbox({ tickMs: 20 })
+    await assert.rejects(inbox.capture("4566", instance, false), /didn't finish/)
+    await inbox.resume("4566", instance)
+    assert.equal(inbox.list("4566", "external").capture.state, "failed")
+  })
+
+  test("a switch-off one pool refuses still releases the others and tears down, and says what's left", async () => {
+    const pools = ["refuses", "releases"]
+    const { instance, calls } = standIn({
+      "cognitoidentityprovider.ListUserPools": () => ({ UserPools: pools.map((Id) => ({ Id })) }),
+      "cognitoidentityprovider.DescribeUserPool": (input) => ({
+        UserPool: { Id: input.UserPoolId, LambdaConfig: withCapture({}, setup) },
+      }),
+      "cognitoidentityprovider.UpdateUserPool": (input) => {
+        if (input.UserPoolId === "refuses") {
+          throw new EngineError("instance", "can't write that pool", "InvalidParameterException")
+        }
+        return {}
+      },
+    })
+    const inbox = new Inbox({ tickMs: 20 })
+    await assert.rejects(inbox.capture("4566", instance, false), /refuses: can't write that pool/)
+    const released = calls.filter((c) => c.name === "cognitoidentityprovider.UpdateUserPool")
+    assert.deepEqual(
+      released.map((c) => c.input.UserPoolId),
+      ["refuses", "releases"],
+    )
+    assert.ok(calls.some((c) => c.name === "kms.ScheduleKeyDeletion"))
+    const status = inbox.list("4566", "external").capture
+    assert.equal(status.state, "failed")
+    assert.match(status.error ?? "", /refuses/)
+  })
+
+  test("switched off while its forwarder is still Pending, it gives up at once", async () => {
+    const { instance } = standIn({
+      "lambda.GetFunction": () => {
+        throw new EngineError("notFound", "no such function", "ResourceNotFoundException")
+      },
+      "lambda.CreateFunction": () => ({ FunctionArn: setup.functionArn }),
+      "lambda.GetFunctionConfiguration": () => ({ State: "Pending" }),
+    })
+    const inbox = new Inbox({ tickMs: 20 })
+    await inbox.capture("4566", instance, true)
+    await sleep(100)
+    const started = Date.now()
+    await inbox.capture("4566", instance, false)
+    assert.ok(Date.now() - started < 3_000, `switching off took ${Date.now() - started} ms`)
+  })
+
+  test("with no user pool, it waits, setting nothing up and making no write call", async () => {
+    const { instance, calls } = standIn({
+      "cognitoidentityprovider.ListUserPools": () => ({ UserPools: [] }),
+    })
+    const inbox = new Inbox({ tickMs: 20 })
+    await inbox.capture("4566", instance, true)
+    await sleep(150)
+    const status = inbox.list("4566", "external").capture
+    inbox.shutdown()
+    assert.equal(status.state, "waiting")
+    const names = new Set(calls.map((c) => c.name))
+    assert.deepEqual([...names], ["cognitoidentityprovider.ListUserPools"])
+  })
+
+  test("failing again and again, it backs off instead of retrying every tick", async () => {
+    const { instance, calls } = standIn({
+      "kms.DescribeKey": () => {
+        throw new EngineError("unavailable", "the instance didn't answer")
+      },
+    })
+    const inbox = new Inbox({ tickMs: 20 })
+    await inbox.capture("4566", instance, true)
+    await sleep(400)
+    inbox.shutdown()
+    // Every 20 ms would be about 20 tries; doubling waits 20, 40, 80, 160 ms: about 5.
+    const tries = calls.filter((c) => c.name === "kms.DescribeKey").length
+    assert.ok(tries <= 6, `${tries} tries in 400 ms`)
+    assert.equal(inbox.list("4566", "external").capture.state, "off")
+  })
+
+  test("a failure that isn't something missing keeps the setup, rather than redoing it", async () => {
+    const { instance, calls } = standIn({
+      "sqs.ReceiveMessage": () => {
+        throw new EngineError("instance", "throttled", "RequestThrottled")
+      },
+    })
+    const inbox = new Inbox({ tickMs: 20 })
+    await inbox.capture("4566", instance, true)
+    await sleep(300)
+    const status = inbox.list("4566", "external").capture
+    inbox.shutdown()
+    assert.equal(status.state, "failed")
+    assert.equal(calls.filter((c) => c.name === "kms.DescribeKey").length, 1)
+    assert.ok(calls.filter((c) => c.name === "sqs.ReceiveMessage").length > 1)
+  })
+
+  test("two switches on at once leave one loop, which switching off stops", async () => {
+    const { instance, calls } = standIn()
+    const inbox = new Inbox({ tickMs: 20 })
+    await Promise.all([
+      inbox.capture("4566", instance, true),
+      inbox.capture("4566", instance, true),
+    ])
+    await sleep(100)
+    await inbox.capture("4566", instance, false)
+    const after = calls.length
+    await sleep(150)
+    assert.equal(calls.length, after, "a loop kept calling the instance after capture was off")
+  })
+})
+
+describe("capture on a real emulator", { skip: skipWithoutEmulator }, () => {
+  let emulator: RealEmulator
+  let inbox: Inbox
+  let instance: InboxInstance
+  let id: string
+
+  const call = (service: string, operation: string, input?: unknown) =>
+    instance.call(service, operation, input)
+
+  before(async () => {
+    emulator = await startRealEmulator()
+    id = emulator.instance.id
+    const { caller, store } = emulator
+    // As the engine builds it, but external, so capture can be switched off.
+    instance = {
+      ownership: "external",
+      call: async (service, operation, input) => {
+        const result = await caller.call({ instance: id, service, operation, input })
+        return result.output as Record<string, unknown>
+      },
+      updateMembers: async () => {
+        const model = await store.service(
+          store.catalogFor(emulator.instance.release),
+          "cognitoidentityprovider",
+        )
+        const update = model.operations.find((operation) => operation.name === "UpdateUserPool")
+        return (model.shapes.get(update?.input ?? "")?.members ?? []).map((member) => member.name)
+      },
+    }
+    inbox = new Inbox()
+  })
+
+  after(async () => {
+    await inbox.shutdown()
+    await emulator.stop()
+  })
+
+  /** A user pool with settings an UpdateUserPool that forgot them would reset. */
+  async function createPool(name: string, lambdaConfig?: object): Promise<string> {
+    const created = await call("cognitoidentityprovider", "CreateUserPool", {
+      ...(lambdaConfig ? { LambdaConfig: lambdaConfig } : {}),
+      PoolName: name,
+      AutoVerifiedAttributes: ["email"],
+      Policies: {
+        PasswordPolicy: { MinimumLength: 12, RequireSymbols: false, RequireUppercase: true },
+      },
+      EmailVerificationSubject: "Your code for the probe",
+      EmailVerificationMessage: "Your code is {####}",
+      AccountRecoverySetting: {
+        RecoveryMechanisms: [{ Name: "verified_email", Priority: 1 }],
+      },
+      UserPoolTags: { team: "inbox" },
+    })
+    return (created.UserPool as { Id: string }).Id
+  }
+
+  async function describePool(poolId: string): Promise<Record<string, unknown>> {
+    const described = await call("cognitoidentityprovider", "DescribeUserPool", {
+      UserPoolId: poolId,
+    })
+    return described.UserPool as Record<string, unknown>
+  }
+
+  /** A pool's settings, without the ones capture changes and the ones any update changes. */
+  function settings(pool: Record<string, unknown>): Record<string, unknown> {
+    const { LambdaConfig, LastModifiedDate, ...rest } = pool
+    return rest
+  }
+
+  test("captures a sign-up's code, which confirms the user, and keeps the pool's settings", async () => {
+    const poolId = await createPool("captured")
+    const before = await describePool(poolId)
+    const client = await call("cognitoidentityprovider", "CreateUserPoolClient", {
+      UserPoolId: poolId,
+      ClientName: "app",
+      ExplicitAuthFlows: ["ALLOW_USER_PASSWORD_AUTH", "ALLOW_REFRESH_TOKEN_AUTH"],
+    })
+    const clientId = (client.UserPoolClient as { ClientId: string }).ClientId
+
+    const status = await inbox.capture(id, instance, true)
+    assert.equal(status.switchable, true)
+    await waitUntil(() => {
+      const pools = inbox.list(id, "external").capture.pools
+      return pools.some((pool) => pool.userPoolId === poolId && pool.captured)
+    }, 90_000)
+    assert.deepEqual(settings(await describePool(poolId)), settings(before))
+
+    await call("cognitoidentityprovider", "SignUp", {
+      ClientId: clientId,
+      Username: "alice",
+      Password: "Passw0rdPassw0rd",
+      UserAttributes: [{ Name: "email", Value: "alice@example.com" }],
+    })
+    await waitUntil(() => inbox.list(id, "external").messages.length > 0, 30_000)
+    const [message] = inbox.list(id, "external").messages
+    assert.equal(message.error, undefined)
+    assert.equal(message.trigger, "CustomEmailSender_SignUp")
+    assert.equal(message.medium, "email")
+    assert.equal(message.userPoolId, poolId)
+    assert.equal(message.userName, "alice")
+    assert.equal(message.destination, "alice@example.com")
+    assert.match(message.code ?? "", /^\d{6}$/)
+
+    await call("cognitoidentityprovider", "ConfirmSignUp", {
+      ClientId: clientId,
+      Username: "alice",
+      ConfirmationCode: message.code,
+    })
+    const user = await call("cognitoidentityprovider", "AdminGetUser", {
+      UserPoolId: poolId,
+      Username: "alice",
+    })
+    assert.equal(user.UserStatus, "CONFIRMED")
+
+    await call("cognitoidentityprovider", "ForgotPassword", {
+      ClientId: clientId,
+      Username: "alice",
+    })
+    await waitUntil(
+      () => inbox.list(id, "external").messages[0]?.trigger === "CustomEmailSender_ForgotPassword",
+      30_000,
+    )
+    const reset = inbox.list(id, "external").messages[0]
+    await call("cognitoidentityprovider", "ConfirmForgotPassword", {
+      ClientId: clientId,
+      Username: "alice",
+      ConfirmationCode: reset.code,
+      Password: "NewPassw0rd2026",
+    })
+  })
+
+  test("leaves a pool with its own custom sender key alone", async () => {
+    const key = await call("kms", "CreateKey", { Description: "the person's own" })
+    const theirKey = (key.KeyMetadata as { Arn: string }).Arn
+    const poolId = await createPool("theirs", { KMSKeyID: theirKey })
+    await waitUntil(() => {
+      const pools = inbox.list(id, "external").capture.pools
+      return pools.some((pool) => pool.userPoolId === poolId)
+    }, 30_000)
+    const listed = inbox
+      .list(id, "external")
+      .capture.pools.find((pool) => pool.userPoolId === poolId)
+    assert.equal(listed?.captured, false)
+    const config = (await describePool(poolId)).LambdaConfig as Record<string, unknown>
+    assert.deepEqual(config, { KMSKeyID: theirKey })
+  })
+
+  test("switched off after a restart, with its forwarder gone, removes the triggers and the rest", async () => {
+    const pools = inbox.list(id, "external").capture.pools.filter((pool) => pool.captured)
+    assert.ok(pools.length > 0)
+    // As if the app quit with capture on, and the person deleted the forwarder meanwhile.
+    inbox.shutdown()
+    await call("lambda", "DeleteFunction", { FunctionName: `${captureName}-forwarder` })
+    const status = await new Inbox().capture(id, instance, false)
+    assert.equal(status.state, "off")
+    for (const pool of pools) {
+      const config = ((await describePool(pool.userPoolId)).LambdaConfig ?? {}) as Record<
+        string,
+        unknown
+      >
+      assert.equal(config.CustomEmailSender, undefined)
+      assert.equal(config.CustomSMSSender, undefined)
+      assert.equal(config.KMSKeyID, undefined)
+    }
+    await assert.rejects(
+      call("lambda", "GetFunction", { FunctionName: `${captureName}-forwarder` }),
+      (error) => error instanceof EngineError && error.code === "ResourceNotFoundException",
+    )
+    const queues = await call("sqs", "ListQueues", { QueueNamePrefix: captureName })
+    assert.deepEqual(queues.QueueUrls ?? [], [])
+  })
+})

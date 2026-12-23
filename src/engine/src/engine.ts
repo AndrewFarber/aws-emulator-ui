@@ -18,6 +18,7 @@ import { checkAssembly, coverageLookup } from "./cdk/check.ts"
 import { assemblyStacks, runDeployment } from "./cdk/deploy.ts"
 import { stripAssembly } from "./cdk/strip.ts"
 import { EngineError, toErrorData } from "./errors.ts"
+import { Inbox, type InboxInstance } from "./inbox/inbox.ts"
 import type { WatchdogCommand } from "./instances/process.ts"
 import { type Instance, Registry } from "./instances/registry.ts"
 import type {
@@ -72,6 +73,8 @@ export class Engine {
   private readonly subscriptions = new Map<string, () => void>()
   /** Catalog downloads in progress, by release: asking twice waits for the same one. */
   private readonly downloads = new Map<string, Promise<void>>()
+  /** Each instance's captured messages, and the capture that takes them (rule 15). */
+  private readonly inbox = new Inbox()
   private readonly handlers: Handlers
 
   constructor(options: EngineOptions, notify: Notify) {
@@ -112,6 +115,7 @@ export class Engine {
       stop()
     }
     this.subscriptions.clear()
+    this.inbox.shutdown()
     await this.registry.shutdown()
   }
 
@@ -137,10 +141,21 @@ export class Engine {
         await this.registry.discover().catch(() => {})
         return Promise.all(this.registry.all().map((instance) => this.status(instance)))
       },
-      "instances.start": async ({ port }) => this.status(await this.registry.start(port)),
-      "instances.stop": async ({ instance }) => this.status(await this.registry.stop(instance)),
+      "instances.start": async ({ port }) => {
+        const instance = await this.registry.start(port)
+        // Capture is always on for a managed instance (rule 15).
+        this.inbox.start(instance.id, this.inboxInstance(instance.id))
+        return this.status(instance)
+      },
+      "instances.stop": async ({ instance }) => {
+        // Stop first: an external instance is never stopped, and its capture stays on.
+        const stopped = await this.registry.stop(instance)
+        this.inbox.forget(instance)
+        return this.status(stopped)
+      },
       "instances.forget": async ({ instance }) => {
         this.registry.forget(instance)
+        this.inbox.forget(instance)
         return {}
       },
       "instances.logs": async ({ instance, after }) => {
@@ -178,6 +193,37 @@ export class Engine {
       "assembly.check": async ({ instance, assembly }) => this.check(instance, assembly),
       "assembly.strip": async ({ assembly, destination }) => stripAssembly(assembly, destination),
       "assembly.deploy": async (params) => this.deploy(params),
+      "inbox.list": async ({ instance }) => {
+        // Capture an earlier run left on an external instance picks up where it was.
+        await this.inbox.resume(instance, this.inboxInstance(instance))
+        return this.inbox.list(instance, this.registry.get(instance).ownership)
+      },
+      "inbox.capture": async ({ instance, on }) =>
+        this.inbox.capture(instance, this.inboxInstance(instance), on),
+      "inbox.clear": async ({ instance }) => {
+        this.inbox.clear(instance)
+        return {}
+      },
+    }
+  }
+
+  /** What the inbox needs to capture on an instance: calls to it, and its release's model. */
+  private inboxInstance(id: string): InboxInstance {
+    return {
+      ownership: this.registry.get(id).ownership,
+      call: async (service, operation, input) => {
+        const result = await this.caller.call({ instance: id, service, operation, input })
+        return result.output as Record<string, unknown>
+      },
+      updateMembers: async () => {
+        const model = await this.store.service(this.catalogOf(id), "cognitoidentityprovider")
+        const update = model.operations.find((operation) => operation.name === "UpdateUserPool")
+        const input = update?.input ? model.shapes.get(update.input) : undefined
+        if (!input?.members) {
+          throw new EngineError("unavailable", "this release's Cognito model has no UpdateUserPool")
+        }
+        return input.members.map((member) => member.name)
+      },
     }
   }
 

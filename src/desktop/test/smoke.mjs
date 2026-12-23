@@ -1542,6 +1542,65 @@ await window
   .waitFor()
 await shot("20-cognito-generic-console")
 
+console.log("Inbox: a sign-up's code, captured on the managed instance, confirms the user")
+// A pool that verifies email sends a code on sign-up; capture points it at its forwarder.
+const inboxPool = (
+  await callService("cognitoidentityprovider", "CreateUserPool", {
+    PoolName: "smoke-inbox",
+    AutoVerifiedAttributes: ["email"],
+  })
+).UserPool.Id
+const inboxClient = (
+  await callService("cognitoidentityprovider", "CreateUserPoolClient", {
+    UserPoolId: inboxPool,
+    ClientName: "smoke-inbox-client",
+  })
+).UserPoolClient.ClientId
+async function inboxList() {
+  const envelope = await window.evaluate(
+    (instance) => window.awsEmulatorUi.invoke("inbox.list", { instance }),
+    port,
+  )
+  assert.ok(envelope.ok, `inbox.list failed: ${JSON.stringify(envelope.error)}`)
+  return envelope.result
+}
+const captureDeadline = Date.now() + timeout
+for (;;) {
+  const { capture } = await inboxList()
+  if (capture.pools.some((pool) => pool.userPoolId === inboxPool && pool.captured)) break
+  assert.ok(
+    Date.now() < captureDeadline,
+    `capture never covered the pool: ${JSON.stringify(capture)}`,
+  )
+  await new Promise((resolve) => setTimeout(resolve, 500))
+}
+await callService("cognitoidentityprovider", "SignUp", {
+  ClientId: inboxClient,
+  Username: "smoke-inbox-user",
+  Password: "Smoke-pass1",
+  UserAttributes: [{ Name: "email", Value: "smoke@example.com" }],
+})
+await window.getByRole("banner").getByRole("button", { name: "Inbox", exact: true }).click()
+await window.getByRole("heading", { name: "Inbox", exact: true }).waitFor()
+const inboxRow = window
+  .getByRole("table", { name: "Messages" })
+  .getByRole("row", { name: /smoke-inbox-user/ })
+await inboxRow.getByText("smoke@example.com").waitFor()
+await inboxRow.getByText("Sign-up", { exact: true }).waitFor()
+const inboxCode = await inboxRow.locator("code").textContent()
+assert.match(inboxCode, /^\d{6}$/)
+await callService("cognitoidentityprovider", "ConfirmSignUp", {
+  ClientId: inboxClient,
+  Username: "smoke-inbox-user",
+  ConfirmationCode: inboxCode,
+})
+const inboxUser = await callService("cognitoidentityprovider", "AdminGetUser", {
+  UserPoolId: inboxPool,
+  Username: "smoke-inbox-user",
+})
+assert.equal(inboxUser.UserStatus, "CONFIRMED")
+await shot("20-inbox")
+
 console.log(
   "SES: a template rendered, a paused configuration set, an address verified, two sends counted",
 )
@@ -1638,19 +1697,31 @@ await window.getByRole("option", { name: "Event name" }).click()
 await window.getByLabel("Attribute value").fill("CreateQueue")
 await window.getByRole("button", { name: "Look up", exact: true }).click()
 const events = window.getByRole("table", { name: "Events" })
-// Newest first: SQS's generic console created smoke-console-queue after
-// smoke-queue, so smoke-queue's event is the last CreateQueue.
-await events
-  .getByRole("button", { name: /^Open event CreateQueue/ })
-  .last()
-  .click()
+// The rows don't name the queue, and the inbox's capture created a queue of its
+// own (more than once, if its setup was retried), so open each CreateQueue,
+// oldest first, until the record is smoke-queue's.
+const createQueues = events.getByRole("button", { name: /^Open event CreateQueue/ })
+await createQueues.first().waitFor()
 const eventPanel = window.getByRole("complementary", { name: "CreateQueue" })
-await eventPanel.getByText("Event source", { exact: true }).waitFor()
-await eventPanel.getByRole("tab", { name: "Record" }).click()
-await eventPanel
-  .getByText(/smoke-queue/)
-  .first()
-  .waitFor()
+const oldest = (await createQueues.count()) - 1
+let smokeQueueEvent = false
+for (let i = oldest; i >= 0 && !smokeQueueEvent; i--) {
+  await createQueues.nth(i).click()
+  // The panel opens on its details; once on the record, it stays there for the next event.
+  if (i === oldest) {
+    await eventPanel.getByText("Event source", { exact: true }).waitFor()
+  }
+  await eventPanel.getByRole("tab", { name: "Record" }).click()
+  smokeQueueEvent = await eventPanel
+    .getByText(/smoke-queue/)
+    .first()
+    .waitFor({ timeout: 5_000 })
+    .then(
+      () => true,
+      () => false,
+    )
+}
+assert.ok(smokeQueueEvent, "no CreateQueue event's record names smoke-queue")
 await shot("25-cloudtrail-events")
 // Following reads only the events since the press, until stopped.
 await window.getByRole("button", { name: "Follow from now" }).click()

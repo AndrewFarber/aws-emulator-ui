@@ -1,0 +1,7 @@
+{
+  "comment": "A CustomEmailSender_SignUp code AWS Emulator 1.0.1325 encrypted, with the data key KMS Decrypt unwrapped from it, and the code it holds.",
+  "ciphertext": "AgR42Zl0Cq95GzU1tGRzqipC6dhJ/nYVc+JJMbFKftyO5DEAAAABAAdhd3Mta21zAEthcm46YXdzOmttczp1cy1lYXN0LTE6MDAwMDAwMDAwMDAwOmtleS85NTBlODEyNS0zMjg3LTQxYWYtOTM4Zi0zODRkOWQ0ZWYyYmQAYgEkOTUwZTgxMjUtMzI4Ny00MWFmLTkzOGYtMzg0ZDlkNGVmMmJkLpWKMgL6qk5AoTWT+VjKd5SGFkPSFobiiV5q7k9I65KJyrsHVqAX3oYhuI/7y3fiGQsVEpM2V/5tWjN6AgAAEAD48n8NDfXv4eKpW/n8Qg5ZgA5dQ6uaoGXzMFYMlKhm9UHz/HBgv9n9uJvclHX74o7/////AAAAAQAAAAAAAAAAAAAAAQAAAAYq+3mjXoH1Lfd9QHRetUewt820KDKf",
+  "dataKey": "IU5VnfQJMLCZRUIfbZBuaMyBRMgCB0thIMpJClWWSC8=",
+  "keyArn": "arn:aws:kms:us-east-1:000000000000:key/950e8125-3287-41af-938f-384d9d4ef2bd",
+  "code": "099533"
+}

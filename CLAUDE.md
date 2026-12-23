@@ -87,6 +87,20 @@ ontology first.
     SHA-256 matching the manifest. `test/testdata/sigstore/` holds a real GitHub Actions
     attestation and a trusted root, so the tests run offline
   - `src/cdk/`: strip and check an assembly; deploy one (`deploy.ts`, through `deploy-worker.ts`)
+  - `src/inbox/`: the inbox and capture (ontology rule 15). `capture.ts` sets up a KMS key, an
+    SQS queue, an IAM role and a Python forwarder (`zip.ts` zips it) named
+    `aws-emulator-ui-inbox`, points every user pool's custom sender triggers at it (an
+    `UpdateUserPool` that writes back every other member of the release's input shape), and
+    reads the queue; `encryption-sdk.ts` decrypts each code (AWS Encryption SDK message
+    version 2, suite 0x0478 only, as the emulator writes it); `inbox.ts` runs one loop per
+    instance: always on a managed one, switched by the person on an external one. A pool is
+    capture's when its senders name the forwarder; switching off finds what capture made by
+    name (not from memory), so it works after a failed setup or a restart. It sets nothing up
+    until the instance has a user pool (so a fresh instance shows no active services), resumes
+    on an external instance an earlier run left it on, backs off while it fails, and sets up
+    again only when part of its own setup is missing.
+    `test/inbox.test.ts` decrypts a real captured code (`testdata/inbox/`) and runs capture end
+    to end against the real emulator
   - `extract/`: the catalog extractor `scripts/catalog.sh` runs (`publish-catalog.yml`, or
     `just catalog` to try a change). It finds the
     services itself: every `services/service-com-amazonaws-*` folder with a `smithy-model/`,
@@ -122,7 +136,9 @@ ontology first.
     `src/components/ui/`: shadcn components
   - Navigation: the top bar's instance dropdown (`components/instance-menu.tsx`) picks the
     instance, and the Catalog, Active services and Settings buttons beside it
-    (`components/top-nav.tsx`) open `/catalog`, `/active` and `/services` (Choose services); the left panel
+    (`components/top-nav.tsx`) open `/catalog`, `/active` and `/services` (Choose services);
+    Inbox, on the bar's right beside the theme toggle, opens `/inbox` (`features/inbox/`,
+    `api/inbox.ts`); the left panel
     (`components/side-nav.tsx`, scrolling on its own below the sticky header) lists only the
     enabled services, under their categories in the protocol's (none enabled: no panel)
     order (`categories`, from the engine). Each has Operations, then its custom console's pages
