@@ -14,6 +14,7 @@ import { EngineError } from "../src/errors.ts"
 import {
   type CaptureSetup,
   capturePools,
+  enabledRegions,
   forwarderName,
   inAnyRegion,
   poolTriggers,
@@ -24,7 +25,7 @@ import {
   withoutCapture,
 } from "../src/inbox/capture.ts"
 import { decryptMessage, readEncryptedMessage } from "../src/inbox/encryption-sdk.ts"
-import { captureRegions, Inbox, type InboxInstance } from "../src/inbox/inbox.ts"
+import { captureRegions, enabledAmong, Inbox, type InboxInstance } from "../src/inbox/inbox.ts"
 import { zipOneFile } from "../src/inbox/zip.ts"
 import { captureName } from "../src/protocol.ts"
 import { waitUntil } from "./fixtures/helpers.ts"
@@ -181,7 +182,10 @@ interface RecordedCall {
  * A stand-in instance that answers capture's setup and any handler given,
  * recording every call. A handler may throw, as the instance would.
  */
-function standIn(handlers: Record<string, (input: Record<string, unknown>) => unknown> = {}) {
+function standIn(
+  handlers: Record<string, (input: Record<string, unknown>) => unknown> = {},
+  region = "us-east-1",
+) {
   const calls: RecordedCall[] = []
   const answers: Record<string, (input: Record<string, unknown>) => unknown> = {
     "kms.DescribeKey": () => ({ KeyMetadata: { Arn: setup.keyArn, KeyId: "ours" } }),
@@ -192,9 +196,9 @@ function standIn(handlers: Record<string, (input: Record<string, unknown>) => un
     "lambda.GetFunction": () => ({ Configuration: { FunctionArn: setup.functionArn } }),
     "lambda.GetFunctionConfiguration": () => ({ State: "Active" }),
     // One pool, captured already, so the loop gets past waiting and has nothing to update.
-    "cognitoidentityprovider.ListUserPools": () => ({ UserPools: [{ Id: "us-east-1_abc" }] }),
+    "cognitoidentityprovider.ListUserPools": () => ({ UserPools: [{ Id: `${region}_abc` }] }),
     "cognitoidentityprovider.DescribeUserPool": () => ({
-      UserPool: { Id: "us-east-1_abc", Name: "people", LambdaConfig: withCapture({}, setup) },
+      UserPool: { Id: `${region}_abc`, Name: "people", LambdaConfig: withCapture({}, setup) },
     }),
     "sqs.ReceiveMessage": () => ({ Messages: [] }),
     ...handlers,
@@ -210,6 +214,7 @@ function standIn(handlers: Record<string, (input: Record<string, unknown>) => un
   const instance: InboxInstance = {
     ownership: "external",
     regions: ["us-east-1"],
+    enabledRegions: async () => ["us-east-1"],
     callIn: () => call,
     updateMembers: async () => ["UserPoolId", "LambdaConfig", "Policies"],
   }
@@ -372,10 +377,10 @@ describe("capture against a stand-in instance", () => {
   test("a pool deleted mid-scan is skipped; each pool is read right before it's updated", async () => {
     const { call, calls } = standIn({
       "cognitoidentityprovider.ListUserPools": () => ({
-        UserPools: [{ Id: "gone" }, { Id: "a" }, { Id: "b" }],
+        UserPools: [{ Id: "us-east-1_gone" }, { Id: "us-east-1_a" }, { Id: "us-east-1_b" }],
       }),
       "cognitoidentityprovider.DescribeUserPool": (input) => {
-        if (input.UserPoolId === "gone") {
+        if (input.UserPoolId === "us-east-1_gone") {
           throw new EngineError("instance", "no such pool", "ResourceNotFoundException")
         }
         return { UserPool: { Id: input.UserPoolId, Name: input.UserPoolId } }
@@ -384,17 +389,20 @@ describe("capture against a stand-in instance", () => {
     const pools = await capturePools(call, "us-east-1", setup, ["UserPoolId", "LambdaConfig"])
     assert.deepEqual(
       pools.map((pool) => pool.userPoolId),
-      ["a", "b"],
+      ["us-east-1_a", "us-east-1_b"],
     )
     const order = calls
-      .filter((c) => c.name.startsWith("cognitoidentityprovider.") && c.input.UserPoolId !== "gone")
+      .filter(
+        (c) =>
+          c.name.startsWith("cognitoidentityprovider.") && c.input.UserPoolId !== "us-east-1_gone",
+      )
       .map((c) => `${c.name.split(".")[1]} ${c.input.UserPoolId ?? ""}`.trim())
     assert.deepEqual(order, [
       "ListUserPools",
-      "DescribeUserPool a",
-      "UpdateUserPool a",
-      "DescribeUserPool b",
-      "UpdateUserPool b",
+      "DescribeUserPool us-east-1_a",
+      "UpdateUserPool us-east-1_a",
+      "DescribeUserPool us-east-1_b",
+      "UpdateUserPool us-east-1_b",
     ])
   })
 
@@ -439,18 +447,21 @@ describe("capture against a stand-in instance", () => {
     const inbox = new Inbox({ tickMs: 20 })
     await assert.rejects(inbox.capture("4566", instance, false), /didn't finish/)
     await inbox.resume("4566", instance)
-    assert.equal(inbox.list("4566", "external").capture.state, "failed")
+    // Still off, and still saying what's left: a resumed loop would have cleared that.
+    const { capture } = inbox.list("4566", "external")
+    assert.equal(capture.state, "off")
+    assert.match(capture.error ?? "", /didn't finish/)
   })
 
   test("a switch-off one pool refuses still releases the others and tears down, and says what's left", async () => {
-    const pools = ["refuses", "releases"]
+    const pools = ["us-east-1_refuses", "us-east-1_releases"]
     const { instance, calls } = standIn({
       "cognitoidentityprovider.ListUserPools": () => ({ UserPools: pools.map((Id) => ({ Id })) }),
       "cognitoidentityprovider.DescribeUserPool": (input) => ({
         UserPool: { Id: input.UserPoolId, LambdaConfig: withCapture({}, setup) },
       }),
       "cognitoidentityprovider.UpdateUserPool": (input) => {
-        if (input.UserPoolId === "refuses") {
+        if (input.UserPoolId === "us-east-1_refuses") {
           throw new EngineError("instance", "can't write that pool", "InvalidParameterException")
         }
         return {}
@@ -461,11 +472,11 @@ describe("capture against a stand-in instance", () => {
     const released = calls.filter((c) => c.name === "cognitoidentityprovider.UpdateUserPool")
     assert.deepEqual(
       released.map((c) => c.input.UserPoolId),
-      ["refuses", "releases"],
+      ["us-east-1_refuses", "us-east-1_releases"],
     )
     assert.ok(calls.some((c) => c.name === "kms.ScheduleKeyDeletion"))
     const status = inbox.list("4566", "external").capture
-    assert.equal(status.state, "failed")
+    assert.equal(status.state, "off")
     assert.match(status.error ?? "", /refuses/)
   })
 
@@ -536,6 +547,7 @@ describe("capture against a stand-in instance", () => {
     return {
       ownership: "external",
       regions: Object.keys(byRegion),
+      enabledRegions: async () => Object.keys(byRegion),
       callIn: (region) => byRegion[region].call,
       updateMembers: async () => ["UserPoolId", "LambdaConfig"],
     }
@@ -548,10 +560,13 @@ describe("capture against a stand-in instance", () => {
 
   test("follows each pool's region: sets up only where a pool is, and names its region", async () => {
     const east = noPools()
-    const west = standIn({
-      "sqs.ReceiveMessage": () => ({ Messages: [queued("w1")] }),
-      "kms.Decrypt": unwrapped,
-    })
+    const west = standIn(
+      {
+        "sqs.ReceiveMessage": () => ({ Messages: [queued("w1")] }),
+        "kms.Decrypt": unwrapped,
+      },
+      "eu-west-1",
+    )
     const inbox = new Inbox({ tickMs: 20 })
     await inbox.capture("4566", regional({ "us-east-1": east, "eu-west-1": west }), true)
     await waitUntil(() => inbox.list("4566", "external").messages.length > 0, 2_000)
@@ -564,10 +579,34 @@ describe("capture against a stand-in instance", () => {
     )
     assert.deepEqual(
       capture.pools.map((pool) => [pool.region, pool.userPoolId]),
-      [["eu-west-1", "us-east-1_abc"]],
+      [["eu-west-1", "eu-west-1_abc"]],
     )
     assert.equal(messages[0].region, "eu-west-1")
     assert.equal(capture.state, "on")
+  })
+
+  test("takes only a region's own pools, though the emulator lists every region's in each", async () => {
+    // 1.0.1325's ListUserPools answers the same in every region.
+    const everyRegion = () => ({
+      UserPools: [{ Id: "eu-west-1_west" }, { Id: "us-east-1_abc" }],
+    })
+    const east = standIn({ "cognitoidentityprovider.ListUserPools": everyRegion })
+    const south = standIn({ "cognitoidentityprovider.ListUserPools": everyRegion }, "af-south-1")
+    const instance = regional({ "us-east-1": east, "af-south-1": south })
+    instance.enabledRegions = async () => ["us-east-1"]
+    const inbox = new Inbox({ tickMs: 20 })
+    await inbox.capture("4566", instance, true)
+    await waitUntil(() => inbox.list("4566", "external").capture.state === "on", 2_000)
+    const { capture } = inbox.list("4566", "external")
+    inbox.shutdown()
+    assert.deepEqual(
+      capture.pools.map((pool) => [pool.region, pool.userPoolId]),
+      [["us-east-1", "us-east-1_abc"]],
+    )
+    const described = east.calls.filter(
+      (c) => c.name === "cognitoidentityprovider.DescribeUserPool",
+    )
+    assert.ok(described.every((c) => c.input.UserPoolId === "us-east-1_abc"))
   })
 
   test("a region that fails doesn't keep another region's codes waiting", async () => {
@@ -576,10 +615,13 @@ describe("capture against a stand-in instance", () => {
         throw new EngineError("instance", "throttled", "RequestThrottled")
       },
     })
-    const working = standIn({
-      "sqs.ReceiveMessage": () => ({ Messages: [queued("ok")] }),
-      "kms.Decrypt": unwrapped,
-    })
+    const working = standIn(
+      {
+        "sqs.ReceiveMessage": () => ({ Messages: [queued("ok")] }),
+        "kms.Decrypt": unwrapped,
+      },
+      "eu-west-1",
+    )
     const inbox = new Inbox({ tickMs: 20 })
     await inbox.capture("4566", regional({ "us-east-1": failing, "eu-west-1": working }), true)
     await waitUntil(() => inbox.list("4566", "external").messages.length > 0, 2_000)
@@ -594,7 +636,7 @@ describe("capture against a stand-in instance", () => {
 
   test("switched off, it releases and tears down in every region, and deletes the role once", async () => {
     const east = standIn()
-    const west = standIn()
+    const west = standIn({}, "eu-west-1")
     const instance = regional({ "us-east-1": east, "eu-west-1": west })
     await new Inbox({ tickMs: 20 }).capture("4566", instance, false)
     for (const region of [east, west]) {
@@ -633,7 +675,7 @@ describe("capture against a stand-in instance", () => {
         throw new EngineError("instance", "throttled", "RequestThrottled")
       },
     })
-    const working = standIn()
+    const working = standIn({}, "eu-west-1")
     const inbox = new Inbox({ tickMs: 20 })
     await inbox.capture("4566", regional({ "us-east-1": failing, "eu-west-1": working }), true)
     await sleep(400)
@@ -647,6 +689,18 @@ describe("capture against a stand-in instance", () => {
     assert.ok(receives(working.calls) >= 10, `${receives(working.calls)} looks in the working one`)
   })
 
+  /** A stand-in whose Account service lists these regions as enabled, two to a page. */
+  function enabling(enabled: string[]) {
+    return standIn({
+      "account.ListRegions": (input) => {
+        const start = Number(input.NextToken ?? 0)
+        const page = enabled.slice(start, start + 2).map((name) => ({ RegionName: name }))
+        const more = start + 2 < enabled.length
+        return { Regions: page, NextToken: more ? String(start + 2) : undefined }
+      },
+    })
+  }
+
   test("looks in the run folder's region too, when the app doesn't offer it", () => {
     assert.deepEqual(captureRegions(["eu-west-1", "us-east-1"], "us-east-1"), [
       "eu-west-1",
@@ -655,6 +709,123 @@ describe("capture against a stand-in instance", () => {
     assert.deepEqual(captureRegions(["us-east-1"], "us-gov-west-1"), ["us-east-1", "us-gov-west-1"])
     assert.deepEqual(captureRegions(["us-east-1"], undefined), ["us-east-1"])
     assert.deepEqual(captureRegions(["us-east-1"], "not a region"), ["us-east-1"])
+  })
+
+  test("the enabled regions are those Account lists as enabled, from every page", async () => {
+    const { call, calls } = enabling(["ap-south-1", "eu-west-1", "us-east-1"])
+    const offered = ["af-south-1", "ap-south-1", "eu-west-1", "me-south-1", "us-east-1"]
+    assert.deepEqual(await enabledAmong(offered, call), ["ap-south-1", "eu-west-1", "us-east-1"])
+    const asked = calls.filter((c) => c.name === "account.ListRegions")
+    assert.deepEqual(asked[0].input.RegionOptStatusContains, ["ENABLED", "ENABLED_BY_DEFAULT"])
+    assert.equal(asked.length, 2)
+  })
+
+  test("a release whose Account service can't say has every region enabled; other failures throw", async () => {
+    const offered = ["af-south-1", "us-east-1"]
+    const failingWith = (error: EngineError) =>
+      standIn({
+        "account.ListRegions": () => {
+          throw error
+        },
+      }).call
+    const stub = new EngineError("unsupported", "not implemented")
+    assert.deepEqual(await enabledAmong(offered, failingWith(stub)), offered)
+    const unknown = new EngineError("notFound", "no operation ListRegions")
+    assert.deepEqual(await enabledAmong(offered, failingWith(unknown)), offered)
+    const busy = new EngineError("instance", "throttled", "ThrottlingException")
+    await assert.rejects(enabledAmong(offered, failingWith(busy)), /throttled/)
+  })
+
+  test("lists a region's pools as not captured while it isn't enabled, and writes nothing there", async () => {
+    const east = standIn()
+    const south = standIn({
+      "cognitoidentityprovider.ListUserPools": () => ({
+        UserPools: [{ Id: "af-south-1_abc", Name: "southern" }],
+      }),
+    })
+    const instance = regional({ "us-east-1": east, "af-south-1": south })
+    instance.enabledRegions = async () => ["us-east-1"]
+    const inbox = new Inbox({ tickMs: 20 })
+    await inbox.capture("4566", instance, true)
+    await waitUntil(() => inbox.list("4566", "external").capture.pools.length === 2, 2_000)
+    const { capture } = inbox.list("4566", "external")
+    inbox.shutdown()
+    const southern = capture.pools.find((pool) => pool.region === "af-south-1")
+    assert.equal(southern?.captured, false)
+    assert.equal(southern?.reason, "af-south-1 isn't enabled on this instance")
+    assert.deepEqual(writes(south.calls), [], "capture wrote in a region that isn't enabled")
+    assert.equal(capture.state, "on")
+  })
+
+  test("a failed look at the enabled regions keeps the last answer, and capture on", async () => {
+    let looks = 0
+    const { instance, calls } = standIn()
+    instance.enabledRegions = async () => {
+      looks += 1
+      if (looks > 1) {
+        throw new EngineError("instance", "busy", "ThrottlingException")
+      }
+      return ["us-east-1"]
+    }
+    const inbox = new Inbox({ tickMs: 20 })
+    await inbox.capture("4566", instance, true)
+    await waitUntil(() => looks > 2, 2_000)
+    await sleep(40)
+    const { capture } = inbox.list("4566", "external")
+    inbox.shutdown()
+    assert.equal(capture.state, "on")
+    assert.equal(capture.error, undefined)
+    assert.ok(calls.filter((c) => c.name === "sqs.ReceiveMessage").length > 10)
+  })
+
+  test("switched off, it releases pools in a region that isn't enabled and says its setup is left", async () => {
+    const east = standIn()
+    const south = standIn({}, "af-south-1")
+    const instance = regional({ "us-east-1": east, "af-south-1": south })
+    instance.enabledRegions = async () => ["us-east-1"]
+    const inbox = new Inbox({ tickMs: 20 })
+    await assert.rejects(
+      inbox.capture("4566", instance, false),
+      /the setup in af-south-1: it isn't enabled on this instance/,
+    )
+    const southNames = south.calls.map((c) => c.name)
+    assert.ok(southNames.includes("cognitoidentityprovider.UpdateUserPool"))
+    assert.ok(!southNames.includes("lambda.DeleteFunction"), "tore down in a disabled region")
+    assert.ok(east.calls.some((c) => c.name === "lambda.DeleteFunction"))
+  })
+
+  test("switched off, a region that isn't enabled and has none of capture's pools is no leftover", async () => {
+    const east = standIn()
+    const south = standIn({
+      "cognitoidentityprovider.ListUserPools": () => ({ UserPools: [] }),
+      "sqs.GetQueueUrl": () => {
+        throw new EngineError("instance", "The security token included in the request is invalid.")
+      },
+    })
+    const instance = regional({ "us-east-1": east, "af-south-1": south })
+    instance.enabledRegions = async () => ["us-east-1"]
+    const status = await new Inbox({ tickMs: 20 }).capture("4566", instance, false)
+    assert.equal(status.state, "off")
+    assert.deepEqual(writes(south.calls), [])
+  })
+
+  test("switched off without knowing the enabled regions, it still tries everything and the role", async () => {
+    const { instance, calls } = standIn()
+    instance.enabledRegions = async () => {
+      throw new EngineError("instance", "Account is down")
+    }
+    const inbox = new Inbox({ tickMs: 20 })
+    await assert.rejects(
+      inbox.capture("4566", instance, false),
+      /the enabled regions: Account is down/,
+    )
+    const names = calls.map((c) => c.name)
+    assert.ok(names.includes("lambda.DeleteFunction"))
+    assert.ok(names.includes("iam.DeleteRole"))
+    // Capture is off, and says what switching it off left.
+    const { capture } = inbox.list("4566", "external")
+    assert.equal(capture.state, "off")
+    assert.match(capture.error ?? "", /^switching capture off didn't finish; retry/)
   })
 
   test("its role may send to capture's queue in any region", () => {
@@ -695,7 +866,9 @@ describe("capture on a real emulator", { skip: skipWithoutEmulator }, () => {
     // As the engine builds it, but external, so capture can be switched off.
     instance = {
       ownership: "external",
-      regions: ["us-east-1", "eu-west-1"],
+      // af-south-1 is an opt-in region the emulator keeps disabled: capture must skip it.
+      regions: ["af-south-1", "eu-west-1", "us-east-1"],
+      enabledRegions: () => enabledAmong(["af-south-1", "eu-west-1", "us-east-1"], call),
       callIn: (region) => async (service, operation, input) => {
         const result = await caller.call({
           instance: id,
@@ -877,6 +1050,26 @@ describe("capture on a real emulator", { skip: skipWithoutEmulator }, () => {
     assert.deepEqual(config, { KMSKeyID: theirKey })
   })
 
+  test("lists a pool in a region that isn't enabled as not captured, and only there", async () => {
+    const south = instance.callIn("af-south-1")
+    const created = await south("cognitoidentityprovider", "CreateUserPool", { PoolName: "south" })
+    const poolId = (created.UserPool as { Id: string }).Id
+    await waitUntil(() => {
+      const pools = inbox.list(id, "external").capture.pools
+      return pools.some((pool) => pool.userPoolId === poolId)
+    }, 30_000)
+    const listed = inbox.list(id, "external").capture.pools.filter((p) => p.userPoolId === poolId)
+    assert.deepEqual(listed, [
+      {
+        region: "af-south-1",
+        userPoolId: poolId,
+        name: "south",
+        captured: false,
+        reason: "af-south-1 isn't enabled on this instance",
+      },
+    ])
+  })
+
   test("switched off after a restart, with its forwarder gone, removes the triggers and the rest", async () => {
     const pools = inbox.list(id, "external").capture.pools.filter((pool) => pool.captured)
     assert.ok(pools.length > 0)
@@ -911,5 +1104,12 @@ describe("capture on a real emulator", { skip: skipWithoutEmulator }, () => {
       })
       assert.deepEqual(queues.QueueUrls ?? [], [], `capture's queue is left in ${region}`)
     }
+  })
+
+  test("the emulator keeps opt-in regions disabled, and refuses SQS there", async () => {
+    const enabled = await enabledRegions(call)
+    assert.ok(enabled.includes("us-east-1"))
+    assert.ok(!enabled.includes("af-south-1"))
+    await assert.rejects(instance.callIn("af-south-1")("sqs", "ListQueues", {}), /token/)
   })
 })

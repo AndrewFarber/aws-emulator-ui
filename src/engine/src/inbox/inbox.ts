@@ -4,7 +4,7 @@
 // (ontology rule 15). It follows each user pool's region: every region with a
 // pool gets its own setup. Messages are kept only while the app runs.
 
-import { checkRegion } from "../calls/regions.ts"
+import { checkRegion, homeRegions } from "../calls/regions.ts"
 import { EngineError } from "../errors.ts"
 import type {
   CaptureState,
@@ -19,9 +19,11 @@ import {
   type CallInstance,
   type CaptureSetup,
   capturePools,
+  enabledRegions,
   forwarderExists,
   hasUserPools,
   isMissing,
+  notEnabledPools,
   receiveMessages,
   releasePools,
   setUpCapture,
@@ -39,8 +41,14 @@ const maxMessages = 500
 /** What the inbox needs from the engine for one instance. */
 export interface InboxInstance {
   ownership: Ownership
-  /** The regions capture looks for user pools in (the engine: every region the app offers). */
+  /** The regions capture looks for user pools in (the engine: every region the app offers, and the run folder's). */
   regions: readonly string[]
+  /**
+   * Of those, the ones the instance has enabled, where capture may set up
+   * (rule 15). Asked again on every pool scan and every switch off: the
+   * person may enable one.
+   */
+  enabledRegions(): Promise<readonly string[]>
   /** Calls to the instance in one region (rule 16). */
   callIn(region: string): CallInstance
   /** The members of the instance's release's UpdateUserPool input. */
@@ -70,8 +78,12 @@ class InstanceCapture {
   messages: InboxMessage[] = []
   /** What capture set up, by region: each region with a user pool has its own (rule 15). */
   private readonly setups = new Map<string, CaptureSetup>()
-  /** How each set-up region's pools stand, by region. */
+  /** How each set-up region's pools stand, by region, and the pools of each region that isn't enabled. */
   private readonly poolsByRegion = new Map<string, PoolCapture[]>()
+  /** The instance's enabled regions, as it last said; kept while a later look fails. */
+  private enabled?: ReadonlySet<string>
+  /** The last pool scan's failure that's no one region's, kept until the next scan looks again. */
+  private general: unknown
   private ticks = 0
   /** Whether the next tick looks for pools whatever the tick: a region's setup went missing. */
   private scanNext = false
@@ -144,12 +156,12 @@ class InstanceCapture {
   private async tick(): Promise<void> {
     const tried = new Set<string>()
     const failed = new Map<string, unknown>()
-    let general: unknown
     // A sign-up right after a fresh instance's first pool mustn't wait for the next scan.
     if (this.setups.size === 0 || this.scanNext || this.ticks % poolTicks === 0) {
       this.scanNext = false
-      await this.setUpNewRegions(tried, failed)
-      general = await this.capturePools(tried, failed)
+      const scanFailure = await this.setUpNewRegions(tried, failed)
+      const poolsFailure = await this.capturePools(tried, failed)
+      this.general = scanFailure ?? poolsFailure
     }
     // A stopped loop takes nothing more off a queue: a new loop may read it.
     if (this.stopped) {
@@ -160,7 +172,7 @@ class InstanceCapture {
     if (this.stopped) {
       return
     }
-    this.settle(tried, failed, general)
+    this.settle(tried, failed, this.general)
   }
 
   /** Whether a region is tried this tick: it isn't backing off, and hasn't failed already. */
@@ -170,11 +182,28 @@ class InstanceCapture {
     return due && !failed.has(region)
   }
 
-  /** Sets capture up in each region not set up yet that has a user pool. */
-  private async setUpNewRegions(tried: Set<string>, failed: Map<string, unknown>): Promise<void> {
+  /**
+   * Sets capture up in each enabled region not set up yet that has a user
+   * pool, and lists the pools of every region that isn't enabled as not
+   * captured. Returns the failure that's no one region's, if any: the enabled
+   * regions were never known.
+   */
+  private async setUpNewRegions(
+    tried: Set<string>,
+    failed: Map<string, unknown>,
+  ): Promise<unknown> {
+    try {
+      this.enabled = new Set(await this.instance.enabledRegions())
+    } catch (error) {
+      // A look that fails keeps the last answer, so set-up regions keep their pace.
+      if (this.enabled === undefined) {
+        return error
+      }
+    }
+    const enabled = this.enabled
     for (const region of this.instance.regions) {
       if (this.stopped) {
-        return
+        return undefined
       }
       if (this.setups.has(region) || !this.ready(region, failed)) {
         continue
@@ -182,13 +211,20 @@ class InstanceCapture {
       tried.add(region)
       const call = this.instance.callIn(region)
       try {
-        if (await hasUserPools(call)) {
+        if (!enabled.has(region)) {
+          this.poolsByRegion.set(region, await notEnabledPools(call, region))
+          continue
+        }
+        // Enabled since its pools were listed: they're this region's setup's to list now.
+        this.poolsByRegion.delete(region)
+        if (await hasUserPools(call, region)) {
           this.setups.set(region, await setUpCapture(call, region, () => this.stopped))
         }
       } catch (error) {
         failed.set(region, error)
       }
     }
+    return undefined
   }
 
   /**
@@ -329,6 +365,35 @@ export function captureRegions(
   }
 }
 
+/**
+ * Of these regions, the ones the instance has enabled (rule 15). A release
+ * whose Account service can't say (no ListRegions, or a stub) has them all,
+ * as before the emulator kept any disabled. Any other failure is thrown.
+ */
+export async function enabledAmong(
+  regions: readonly string[],
+  call: CallInstance,
+): Promise<readonly string[]> {
+  let enabled: Set<string>
+  try {
+    enabled = new Set(await enabledRegions(call))
+  } catch (error) {
+    if (cannotSay(error)) {
+      return regions
+    }
+    throw error
+  }
+  return regions.filter((region) => enabled.has(region))
+}
+
+/** Whether the instance's release lacks the operation: unknown to its model, or not implemented (501). */
+function cannotSay(error: unknown): boolean {
+  if (!(error instanceof EngineError)) {
+    return false
+  }
+  return error.kind === "notFound" || error.kind === "unsupported"
+}
+
 export class Inbox {
   private readonly captures = new Map<InstanceID, InstanceCapture>()
   /** External instances already looked at for capture left on by an earlier run of the app. */
@@ -403,15 +468,33 @@ export class Inbox {
     } catch (error) {
       leftovers.push(`the pools: ${errorText(error)}`)
     }
+    // Not knowing which regions are enabled, it tries the teardown in every region.
+    let enabled: ReadonlySet<string> | undefined
+    try {
+      enabled = new Set(await instance.enabledRegions())
+    } catch (error) {
+      leftovers.push(`the enabled regions: ${errorText(error)}`)
+    }
     for (const region of instance.regions) {
       const call = instance.callIn(region)
+      // Cognito answers in every region, enabled or not, so every pool is released.
+      let released = 0
       if (members !== undefined) {
         try {
-          const notReleased = await releasePools(call, members)
-          leftovers.push(...notReleased.map((pool) => `pool ${region} ${pool}`))
+          const release = await releasePools(call, region, members)
+          released = release.released
+          leftovers.push(...release.failures.map((pool) => `pool ${region} ${pool}`))
         } catch (error) {
           leftovers.push(`the pools in ${region}: ${errorText(error)}`)
         }
+      }
+      if (enabled !== undefined && !enabled.has(region)) {
+        // Its key, queue and forwarder can't be reached. A pool capture had set
+        // shows capture was set up there before the region was disabled.
+        if (released > 0) {
+          leftovers.push(`the setup in ${region}: it isn't enabled on this instance; enable it`)
+        }
+        continue
       }
       try {
         await tearDownRegion(call, region)
@@ -419,17 +502,14 @@ export class Inbox {
         leftovers.push(`the setup in ${region}: ${errorText(error)}`)
       }
     }
-    // The role last: every region's forwarder used it. IAM is global, so any region's calls reach it.
-    const [anyRegion] = instance.regions
-    if (anyRegion !== undefined) {
-      try {
-        await tearDownRole(instance.callIn(anyRegion))
-      } catch (error) {
-        leftovers.push(`the role: ${errorText(error)}`)
-      }
+    // The role last: every region's forwarder used it. IAM is global: its home region reaches it.
+    try {
+      await tearDownRole(instance.callIn(homeRegions.iam))
+    } catch (error) {
+      leftovers.push(`the role: ${errorText(error)}`)
     }
     if (leftovers.length > 0) {
-      const message = `switching capture off didn't finish; switch it off again to retry. Not removed from ${leftovers.join("; ")}`
+      const message = `switching capture off didn't finish; retry to remove the rest. Not removed from ${leftovers.join("; ")}`
       this.leftovers.set(id, message)
       throw new EngineError("instance", message)
     }
@@ -442,10 +522,11 @@ export class Inbox {
     if (capture) {
       return { capture: capture.status(), messages: capture.messages }
     }
+    // Capture is off, its loop stopped; the error says what switching it off left behind.
     const leftover = this.leftovers.get(id)
     if (leftover) {
-      const failed: CaptureStatus = { ...offStatus(ownership), state: "failed", error: leftover }
-      return { capture: failed, messages: [] }
+      const unfinished: CaptureStatus = { ...offStatus(ownership), error: leftover }
+      return { capture: unfinished, messages: [] }
     }
     return { capture: offStatus(ownership), messages: [] }
   }

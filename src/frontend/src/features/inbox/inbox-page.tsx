@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/table"
 import { toast } from "@/components/ui/toast"
 import { errorMessage, formatDate } from "@/lib/format"
-import { captureSummary, flowLabel, secretLabel } from "./inbox-data"
+import { captureErrorTitle, captureSummary, flowLabel, secretLabel } from "./inbox-data"
 
 /**
  * The instance's inbox: every code and temporary password Cognito would have
@@ -97,10 +97,21 @@ function CaptureSection({ instance, capture }: { instance: string; capture: Capt
       )}
       {capture.error && (
         <Alert variant="destructive">
-          <AlertTitle>
-            {capture.state === "failed" ? "Capture failed" : "Capture failed in some regions"}
-          </AlertTitle>
-          <AlertDescription>{capture.error}</AlertDescription>
+          <AlertTitle>{captureErrorTitle(capture)}</AlertTitle>
+          <AlertDescription>
+            {capture.error}
+            {capture.state === "off" && capture.switchable && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-2"
+                disabled={switchCapture.isPending}
+                onClick={() => onSwitch(false)}
+              >
+                Retry switching off
+              </Button>
+            )}
+          </AlertDescription>
         </Alert>
       )}
       {notCaptured.length > 0 && <NotCaptured pools={notCaptured} />}

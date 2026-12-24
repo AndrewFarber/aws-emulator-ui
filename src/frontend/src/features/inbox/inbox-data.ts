@@ -37,14 +37,32 @@ export function captureSummary(capture: CaptureStatus): string {
   const pools = captured === 1 ? "1 user pool" : `${captured} user pools`
   switch (capture.state) {
     case "off":
-      return "Capture is off on this instance."
+      // An error while off: switching it off may have left part of capture on the instance.
+      return capture.error
+        ? "Capture is off on this instance, but switching it off may not have removed everything."
+        : "Capture is off on this instance."
     case "waiting":
-      return "Capture starts once this instance has a user pool; until then it sets nothing up."
+      // Pools while waiting are ones capture can't take: their regions aren't enabled.
+      return capture.pools.length > 0
+        ? "No user pool on this instance can be captured yet; each one below says why."
+        : "Capture starts once this instance has a user pool; until then it sets nothing up."
     case "starting":
       return "Setting capture up on this instance…"
     case "failed":
       return "Capture failed on this instance; it's trying again."
     case "on":
       return `Capturing every code Cognito sends from ${pools}.`
+  }
+}
+
+/** The title over capture's error: what failed. */
+export function captureErrorTitle(capture: CaptureStatus): string {
+  switch (capture.state) {
+    case "off":
+      return "Switching capture off didn't finish"
+    case "failed":
+      return "Capture failed"
+    default:
+      return "Capture failed in some regions"
   }
 }
