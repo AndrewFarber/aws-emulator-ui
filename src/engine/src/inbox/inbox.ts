@@ -4,6 +4,7 @@
 // (ontology rule 15). It follows each user pool's region: every region with a
 // pool gets its own setup. Messages are kept only while the app runs.
 
+import { checkRegion } from "../calls/regions.ts"
 import { EngineError } from "../errors.ts"
 import type {
   CaptureState,
@@ -51,6 +52,13 @@ export interface InboxOptions {
   tickMs?: number
 }
 
+/** A region whose last try failed: why, how many times in a row, and the tick it's tried again on. */
+interface RegionFailure {
+  error: unknown
+  failures: number
+  retryTick: number
+}
+
 /** One instance's capture: its loop, its state and its messages. */
 class InstanceCapture {
   private readonly instance: InboxInstance
@@ -65,7 +73,11 @@ class InstanceCapture {
   /** How each set-up region's pools stand, by region. */
   private readonly poolsByRegion = new Map<string, PoolCapture[]>()
   private ticks = 0
-  /** Ticks that failed in a row, which lengthen the wait before the next. */
+  /** Whether the next tick looks for pools whatever the tick: a region's setup went missing. */
+  private scanNext = false
+  /** The regions whose last try failed. Each backs off on its own, so the others keep their pace. */
+  private readonly failing = new Map<string, RegionFailure>()
+  /** Ticks in a row that failed in no one region (the release's model), which lengthen every wait. */
   private failures = 0
   private stopped = false
   private timer?: NodeJS.Timeout
@@ -122,105 +134,118 @@ class InstanceCapture {
   }
 
   /**
-   * One look at the instance. Every poolTicks ticks it looks for user pools in
-   * each region not set up yet, sets capture up where it finds one, and points
-   * each set-up region's pools at its forwarder; every tick it reads each
-   * set-up region's queue. Each region fails apart from the others: a region
-   * that fails mustn't keep codes from another waiting.
+   * One look at the instance. Every poolTicks ticks, and every tick until a
+   * region is set up, it looks for user pools in each region not set up yet,
+   * sets capture up where it finds one, and points each set-up region's pools
+   * at its forwarder; every tick it reads each set-up region's queue. Each
+   * region fails apart from the others: a region that fails mustn't keep
+   * codes from another waiting.
    */
   private async tick(): Promise<void> {
-    const errors: unknown[] = []
-    if (this.ticks % poolTicks === 0) {
-      await this.setUpNewRegions(errors)
-      await this.capturePools(errors)
+    const tried = new Set<string>()
+    const failed = new Map<string, unknown>()
+    let general: unknown
+    // A sign-up right after a fresh instance's first pool mustn't wait for the next scan.
+    if (this.setups.size === 0 || this.scanNext || this.ticks % poolTicks === 0) {
+      this.scanNext = false
+      await this.setUpNewRegions(tried, failed)
+      general = await this.capturePools(tried, failed)
     }
-    this.ticks += 1
     // A stopped loop takes nothing more off a queue: a new loop may read it.
     if (this.stopped) {
       return
     }
-    await this.receive(errors)
+    await this.receive(tried, failed)
+    this.ticks += 1
     if (this.stopped) {
       return
     }
-    this.pools = [...this.poolsByRegion.values()].flat()
-    if (errors.length > 0) {
-      this.fail(errors)
-      return
-    }
-    // Nothing to capture until a user pool exists, so nothing is set up either.
-    this.state = this.setups.size > 0 ? "on" : "waiting"
-    this.error = undefined
-    this.failures = 0
+    this.settle(tried, failed, general)
+  }
+
+  /** Whether a region is tried this tick: it isn't backing off, and hasn't failed already. */
+  private ready(region: string, failed: Map<string, unknown>): boolean {
+    const failure = this.failing.get(region)
+    const due = failure === undefined || this.ticks >= failure.retryTick
+    return due && !failed.has(region)
   }
 
   /** Sets capture up in each region not set up yet that has a user pool. */
-  private async setUpNewRegions(errors: unknown[]): Promise<void> {
+  private async setUpNewRegions(tried: Set<string>, failed: Map<string, unknown>): Promise<void> {
     for (const region of this.instance.regions) {
       if (this.stopped) {
         return
       }
-      if (this.setups.has(region)) {
+      if (this.setups.has(region) || !this.ready(region, failed)) {
         continue
       }
+      tried.add(region)
       const call = this.instance.callIn(region)
       try {
         if (await hasUserPools(call)) {
           this.setups.set(region, await setUpCapture(call, region, () => this.stopped))
         }
       } catch (error) {
-        errors.push(inRegion(region, error))
+        failed.set(region, error)
       }
     }
   }
 
   /**
    * Points each set-up region's pools at its forwarder. A pool scan that fails
-   * keeps the region's setup: a pool isn't part of it.
+   * keeps the region's setup: a pool isn't part of it. Returns the failure
+   * that's no one region's, if any.
    */
-  private async capturePools(errors: unknown[]): Promise<void> {
+  private async capturePools(tried: Set<string>, failed: Map<string, unknown>): Promise<unknown> {
     if (this.setups.size === 0 || this.stopped) {
-      return
+      return undefined
     }
     let members: string[]
     try {
       members = await this.instance.updateMembers()
     } catch (error) {
-      errors.push(error)
-      return
+      return error
     }
     for (const [region, setup] of this.setups) {
       if (this.stopped) {
-        return
+        return undefined
       }
+      if (!this.ready(region, failed)) {
+        continue
+      }
+      tried.add(region)
       try {
         const call = this.instance.callIn(region)
         this.poolsByRegion.set(region, await capturePools(call, region, setup, members))
       } catch (error) {
-        errors.push(inRegion(region, error))
+        failed.set(region, error)
       }
     }
+    return undefined
   }
 
   /**
    * Reads each set-up region's queue. A region whose setup is partly gone (the
    * instance restarted, or someone deleted it) is set up again on the next
-   * look; any other failure retries as is.
+   * tick; any other failure retries as is.
    */
-  private async receive(errors: unknown[]): Promise<void> {
+  private async receive(tried: Set<string>, failed: Map<string, unknown>): Promise<void> {
     for (const [region, setup] of this.setups) {
       if (this.stopped) {
         return
       }
+      if (!this.ready(region, failed)) {
+        continue
+      }
+      tried.add(region)
       try {
         this.keep(await receiveMessages(this.instance.callIn(region), region, setup))
       } catch (error) {
-        errors.push(inRegion(region, error))
+        failed.set(region, error)
         if (isMissing(error)) {
           this.setups.delete(region)
           this.poolsByRegion.delete(region)
-          // The next tick looks for pools, and so sets the region up again.
-          this.ticks = 0
+          this.scanNext = true
         }
       }
     }
@@ -233,23 +258,75 @@ class InstanceCapture {
     this.messages = [...fresh, ...this.messages].slice(0, maxMessages)
   }
 
-  private fail(errors: unknown[]): void {
-    this.state = "failed"
-    this.error = errors.map(errorText).join("; ")
-    this.failures += 1
+  /**
+   * Records how the tick went: each region tried backs off while it fails, or
+   * stops backing off, and capture is on while any set-up region works.
+   */
+  private settle(tried: Set<string>, failed: Map<string, unknown>, general: unknown): void {
+    for (const region of tried) {
+      this.recordTry(region, failed.get(region))
+    }
+    this.failures = general === undefined ? 0 : this.failures + 1
+    this.pools = [...this.poolsByRegion.values()].flat()
+    const errors = this.errorTexts(general)
+    const working = [...this.setups.keys()].some((region) => !this.failing.has(region))
+    if (errors.length === 0) {
+      // Nothing to capture until a user pool exists, so nothing is set up either.
+      this.state = this.setups.size > 0 ? "on" : "waiting"
+      this.error = undefined
+      return
+    }
+    // A failure that's no one region's (the release's model) keeps every pool uncaptured.
+    this.state = working && general === undefined ? "on" : "failed"
+    this.error = errors.join("; ")
   }
-}
 
-/** An error, with the region it happened in in front of its message. */
-function inRegion(region: string, error: unknown): EngineError {
-  if (error instanceof EngineError) {
-    return new EngineError(error.kind, `${region}: ${error.message}`, error.code)
+  /** Clears a region's failure when its try worked; else waits twice as long before its next. */
+  private recordTry(region: string, error: unknown): void {
+    if (error === undefined) {
+      this.failing.delete(region)
+      return
+    }
+    const failures = (this.failing.get(region)?.failures ?? 0) + 1
+    // A region whose setup went missing is set up again on the next tick.
+    const wait = isMissing(error) ? 1 : Math.min(2 ** failures, maxBackoffMs / this.tickMs)
+    // This tick is this.ticks - 1: ticks was counted already.
+    this.failing.set(region, { error, failures, retryTick: this.ticks - 1 + wait })
   }
-  return new EngineError("instance", `${region}: ${errorText(error)}`)
+
+  /** Why capture fails: the failure that's no one region's, then each failing region's, regions with the same failure together. */
+  private errorTexts(general: unknown): string[] {
+    const regionsByText = new Map<string, string[]>()
+    for (const [region, failure] of this.failing) {
+      const text = errorText(failure.error)
+      regionsByText.set(text, [...(regionsByText.get(text) ?? []), region])
+    }
+    const regional = [...regionsByText].map(([text, failing]) => `${failing.join(", ")}: ${text}`)
+    return general === undefined ? regional : [errorText(general), ...regional]
+  }
 }
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
+}
+
+/**
+ * The regions capture looks for user pools in: those the app offers, and the
+ * instance's run-folder region when the app doesn't offer it (an emulator
+ * set up for a region outside the list still has its pools there).
+ */
+export function captureRegions(
+  offered: readonly string[],
+  runFolderRegion: string | undefined,
+): readonly string[] {
+  if (runFolderRegion === undefined || offered.includes(runFolderRegion)) {
+    return offered
+  }
+  try {
+    return [...offered, checkRegion(runFolderRegion)]
+  } catch {
+    return offered
+  }
 }
 
 export class Inbox {

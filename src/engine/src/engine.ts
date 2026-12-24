@@ -19,7 +19,7 @@ import { checkAssembly, coverageLookup } from "./cdk/check.ts"
 import { assemblyStacks, checkStackRegions, runDeployment } from "./cdk/deploy.ts"
 import { stripAssembly } from "./cdk/strip.ts"
 import { EngineError, toErrorData } from "./errors.ts"
-import { Inbox, type InboxInstance } from "./inbox/inbox.ts"
+import { captureRegions, Inbox, type InboxInstance } from "./inbox/inbox.ts"
 import type { WatchdogCommand } from "./instances/process.ts"
 import { type Instance, Registry } from "./instances/registry.ts"
 import type {
@@ -146,7 +146,7 @@ export class Engine {
       "instances.start": async ({ port }) => {
         const instance = await this.registry.start(port)
         // Capture is always on for a managed instance (rule 15).
-        this.inbox.start(instance.id, this.inboxInstance(instance.id))
+        this.inbox.start(instance.id, await this.inboxInstance(instance.id))
         return this.status(instance)
       },
       "instances.stop": async ({ instance }) => {
@@ -193,11 +193,11 @@ export class Engine {
       "assembly.deploy": async (params) => this.deploy(params),
       "inbox.list": async ({ instance }) => {
         // Capture an earlier run left on an external instance picks up where it was.
-        await this.inbox.resume(instance, this.inboxInstance(instance))
+        await this.inbox.resume(instance, await this.inboxInstance(instance))
         return this.inbox.list(instance, this.registry.get(instance).ownership)
       },
       "inbox.capture": async ({ instance, on }) =>
-        this.inbox.capture(instance, this.inboxInstance(instance), on),
+        this.inbox.capture(instance, await this.inboxInstance(instance), on),
       "inbox.clear": async ({ instance }) => {
         this.inbox.clear(instance)
         return {}
@@ -208,13 +208,16 @@ export class Engine {
   /**
    * What the inbox needs to capture on an instance: calls to it, and its
    * release's model. Capture follows each user pool's region (rule 15), so
-   * it looks in every region the app offers; a global service's calls (IAM's)
-   * go to its home region (rule 16).
+   * it looks in every region the app offers, and the run folder's; a global
+   * service's calls (IAM's) go to its home region (rule 16).
    */
-  private inboxInstance(id: string): InboxInstance {
+  private async inboxInstance(id: string): Promise<InboxInstance> {
+    const instance = this.registry.get(id)
+    // An instance that doesn't answer yet has its run folder's region read on its next start.
+    const connection = await instance.connection().catch(() => undefined)
     return {
-      ownership: this.registry.get(id).ownership,
-      regions,
+      ownership: instance.ownership,
+      regions: captureRegions(regions, connection?.region),
       callIn: (region) => async (service, operation, input) => {
         const signedFor = regionFor(service, region)
         const call = { instance: id, region: signedFor, service, operation, input }

@@ -89,14 +89,17 @@ function CaptureSection({ instance, capture }: { instance: string; capture: Capt
       </div>
       {capture.switchable && (
         <p className="text-sm text-muted-foreground">
-          This instance is external, so capture is on only while you want it. It creates a KMS key,
-          an SQS queue, an IAM role and a Lambda function named aws-emulator-ui-inbox, and points
-          every user pool&apos;s custom sender triggers at them; switching it off removes them all.
+          This instance is external, so capture is on only while you want it. In each region with a
+          user pool it creates a KMS key, an SQS queue and a Lambda function, with one IAM role for
+          them all, each named aws-emulator-ui-inbox, and points the region&apos;s user pools&apos;
+          custom sender triggers at them; switching it off removes them all.
         </p>
       )}
-      {capture.state === "failed" && capture.error && (
+      {capture.error && (
         <Alert variant="destructive">
-          <AlertTitle>Capture failed</AlertTitle>
+          <AlertTitle>
+            {capture.state === "failed" ? "Capture failed" : "Capture failed in some regions"}
+          </AlertTitle>
           <AlertDescription>{capture.error}</AlertDescription>
         </Alert>
       )}

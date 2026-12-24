@@ -114,7 +114,8 @@ function AssemblySteps({
           <StripButton assembly={assembly} onStripped={onStripped} />
         </>
       )}
-      <DeployButton where={where} assembly={assembly} />
+      {/* A confirmation holds for the stacks checked in one region only: another starts fresh. */}
+      <DeployButton key={whereText(where)} where={where} assembly={assembly} />
     </div>
   )
 }

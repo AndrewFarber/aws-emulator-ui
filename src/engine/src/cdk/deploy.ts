@@ -4,7 +4,7 @@
 import { spawn } from "node:child_process"
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { isAbsolute, join, relative, resolve } from "node:path"
 import { createInterface } from "node:readline"
 import type { Readable } from "node:stream"
 
@@ -36,11 +36,18 @@ interface AssemblyStack {
 interface Manifest {
   artifacts?: Record<
     string,
-    { type?: string; environment?: string; properties?: { stackName?: string } }
+    {
+      type?: string
+      environment?: string
+      properties?: { stackName?: string; directoryName?: string }
+    }
   >
 }
 
-/** The stacks an assembly declares, from its manifest. */
+/**
+ * The stacks an assembly declares, from its manifest, with those of every
+ * nested assembly (a CDK Stage's), which the toolkit deploys too.
+ */
 function manifestStacks(assembly: string): AssemblyStack[] {
   let manifest: Manifest
   try {
@@ -51,12 +58,28 @@ function manifestStacks(assembly: string): AssemblyStack[] {
       `${assembly} is not a cloud assembly (no readable manifest.json)`,
     )
   }
-  return Object.entries(manifest.artifacts ?? {})
-    .filter(([, artifact]) => artifact.type === "aws:cloudformation:stack")
-    .map(([id, artifact]) => ({
-      name: artifact.properties?.stackName ?? id,
-      region: environmentRegion(artifact.environment),
-    }))
+  const stacks: AssemblyStack[] = []
+  for (const [id, artifact] of Object.entries(manifest.artifacts ?? {})) {
+    if (artifact.type === "aws:cloudformation:stack") {
+      const name = artifact.properties?.stackName ?? id
+      stacks.push({ name, region: environmentRegion(artifact.environment) })
+    }
+    if (artifact.type === "cdk:cloud-assembly") {
+      const nested = nestedAssembly(assembly, artifact.properties?.directoryName ?? id)
+      stacks.push(...manifestStacks(nested))
+    }
+  }
+  return stacks
+}
+
+/** A nested assembly's folder, refused unless it's inside the assembly's own. */
+function nestedAssembly(assembly: string, directoryName: string): string {
+  const folder = resolve(assembly, directoryName)
+  const inside = relative(resolve(assembly), folder)
+  if (inside === "" || inside.startsWith("..") || isAbsolute(inside)) {
+    throw new EngineError("invalid", `${assembly} nests an assembly outside it: ${directoryName}`)
+  }
+  return folder
 }
 
 /**

@@ -99,7 +99,8 @@ export async function regionWriteEvents(
   const events = ownEvents.filter((event) => !isGlobal(event))
   const homes = [...new Set(Object.values(homeRegions))].sort()
   for (const home of homes) {
-    const homeEvents = await writeEvents(caller, instance, home)
+    // In a home region, its own history has its global services' events already.
+    const homeEvents = home === region ? ownEvents : await writeEvents(caller, instance, home)
     const global = homeEvents.filter((event) =>
       servicesOf(event, sources).some((service) => homeRegions[service] === home),
     )

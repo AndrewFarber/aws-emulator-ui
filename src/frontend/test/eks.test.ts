@@ -10,7 +10,7 @@ import { eksSearch } from "../src/features/eks/cluster-tabs.ts"
 test("the connect lines use the instance's own profile and a kubeconfig of their own", () => {
   const lines = connectLines({
     cluster: "shop",
-    region: "us-east-1",
+    region: "eu-west-1",
     endpoint: "https://127.0.0.1:9297",
     port: "9297",
     runDir: "/home/me/.aws/emulator/9297",
@@ -20,6 +20,7 @@ test("the connect lines use the instance's own profile and a kubeconfig of their
     [
       "export AWS_CONFIG_FILE=/home/me/.aws/emulator/9297/config",
       "export AWS_SHARED_CREDENTIALS_FILE=/home/me/.aws/emulator/9297/emulator_credentials",
+      "export AWS_REGION=eu-west-1",
       "aws eks update-kubeconfig --name shop --kubeconfig ~/.kube/emulator-ui-9297",
       "export KUBECONFIG=~/.kube/emulator-ui-9297",
       "kubectl get namespaces",

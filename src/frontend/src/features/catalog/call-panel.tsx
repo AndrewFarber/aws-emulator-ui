@@ -84,9 +84,9 @@ export function CallPanel({ where, service, operation, onCalled }: Props) {
           <ConfirmButton
             trigger={<Button variant="destructive" disabled={call.isPending} />}
             title={`Call ${operation.name}?`}
-            description={`This sends ${operation.name} to ${whereText(where)}, which may delete data there.`}
+            description={`This sends ${operation.name} to ${whereText(where, service)}, which may delete data there.`}
             confirmLabel={`Call ${operation.name}`}
-            agentConfirm={`Calls ${service} ${operation.name} on ${whereText(where)}`}
+            agentConfirm={`Calls ${service} ${operation.name} on ${whereText(where, service)}`}
             done={`${operation.name} answered`}
             failed={`${operation.name} failed`}
             onConfirm={send}

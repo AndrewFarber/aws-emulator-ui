@@ -96,12 +96,14 @@ ontology first.
     member of the release's input shape), and reads its queue; `encryption-sdk.ts` decrypts
     each code (AWS Encryption SDK message version 2, suite 0x0478 only, as the emulator writes
     it); `inbox.ts` runs one loop per instance: always on a managed one, switched by the person
-    on an external one. Every fifth tick it looks for user pools in every region the app offers
-    (the engine's `regions`). A pool is capture's when its senders name a forwarder; switching
+    on an external one. It looks for user pools in every region the app offers (the engine's
+    `regions`) and the run folder's: every tick until a region is set up, then every fifth. A
+    pool is capture's when its senders name a forwarder, by its exact name; switching
     off finds what capture made in every region by name (not from memory), so it works after a
     failed setup or a restart. It sets nothing up in a region until that region has a user pool
     (so a fresh instance shows no active services), resumes on an external instance an earlier
-    run left it on, backs off while it fails, keeps each region's failures apart, and sets a
+    run left it on, backs off in each region on its own while that region fails (capture stays
+    on while any set-up region works), and sets a
     region up again only when part of its setup there is missing.
     `test/inbox.test.ts` decrypts a real captured code (`testdata/inbox/`) and runs capture end
     to end against the real emulator

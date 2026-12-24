@@ -31,3 +31,13 @@ test("no page renders where (instance and region) as text", () => {
   )
   assert.deepEqual(found, [], "use {whereText(where)} instead")
 })
+
+test("the pages that call any service by name say where that service's calls go", () => {
+  // A global service is called in its home region, so the copy names that one.
+  const anyService = ["features/catalog/call-panel.tsx", "features/console/generic-console.tsx"]
+  const withoutService = /whereText\((props\.)?where\)/
+  const found = anyService.filter((file) =>
+    withoutService.test(readFileSync(join(src, file), "utf8")),
+  )
+  assert.deepEqual(found, [], "use whereText(where, service)")
+})

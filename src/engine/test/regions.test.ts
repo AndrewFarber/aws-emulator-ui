@@ -3,7 +3,7 @@
 // services' history, and assemblies synthesized for another region.
 
 import assert from "node:assert/strict"
-import { writeFileSync } from "node:fs"
+import { mkdirSync, writeFileSync } from "node:fs"
 import { createServer } from "node:http"
 import type { AddressInfo } from "node:net"
 import { join } from "node:path"
@@ -17,7 +17,7 @@ import { SdkService } from "../src/calls/sdk-service.ts"
 import type { SmithyDocument } from "../src/catalog/smithy.ts"
 import type { EventSources } from "../src/catalog/store.ts"
 import { CatalogStore } from "../src/catalog/store.ts"
-import { checkStackRegions, runDeployment } from "../src/cdk/deploy.ts"
+import { assemblyStacks, checkStackRegions, runDeployment } from "../src/cdk/deploy.ts"
 import { EngineError } from "../src/errors.ts"
 import type { Call, CallResult } from "../src/protocol.ts"
 import { tempDir } from "./fixtures/helpers.ts"
@@ -181,6 +181,13 @@ describe("the history of a region", () => {
       ["CreateQueue", "CreateRole"],
     )
   })
+
+  test("reads each region's history once, the home region's too", async () => {
+    const { caller, read } = regionCaller({})
+    await regionWriteEvents(caller, "9297", "us-east-1", sources)
+    const homes = new Set(Object.values(homeRegions))
+    assert.deepEqual([...read].sort(), [...homes].sort())
+  })
 })
 
 describe("deploying into a region", () => {
@@ -212,6 +219,60 @@ describe("deploying into a region", () => {
         error instanceof EngineError &&
         error.kind === "invalid" &&
         error.message.includes("There (us-west-2)"),
+    )
+  })
+
+  // A CDK Stage synthesizes into a nested assembly, and the toolkit deploys
+  // its stacks too (ALL_STACKS selects recursively).
+  function stagedAssembly(environment: string): string {
+    const folder = tempDir()
+    const top = {
+      version: "48.0.0",
+      artifacts: {
+        "assembly-Prod": {
+          type: "cdk:cloud-assembly",
+          properties: { directoryName: "assembly-Prod", displayName: "Prod" },
+        },
+      },
+    }
+    const nested = {
+      version: "48.0.0",
+      artifacts: {
+        ProdApi: {
+          type: "aws:cloudformation:stack",
+          environment,
+          properties: { stackName: "Prod-Api" },
+        },
+      },
+    }
+    mkdirSync(join(folder, "assembly-Prod"))
+    writeFileSync(join(folder, "manifest.json"), JSON.stringify(top))
+    writeFileSync(join(folder, "assembly-Prod", "manifest.json"), JSON.stringify(nested))
+    return folder
+  }
+
+  test("a Stage's stacks count: their names, and their regions", () => {
+    assert.deepEqual(assemblyStacks(stagedAssembly("aws://123456789012/eu-west-1")), ["Prod-Api"])
+    checkStackRegions(stagedAssembly("aws://123456789012/eu-west-1"), "eu-west-1")
+    assert.throws(
+      () => checkStackRegions(stagedAssembly("aws://123456789012/us-west-2"), "eu-west-1"),
+      (error: unknown) =>
+        error instanceof EngineError && error.message.includes("Prod-Api (us-west-2)"),
+    )
+  })
+
+  test("a nested assembly outside the assembly's folder is refused", () => {
+    const folder = tempDir()
+    const top = {
+      version: "48.0.0",
+      artifacts: {
+        Out: { type: "cdk:cloud-assembly", properties: { directoryName: "../elsewhere" } },
+      },
+    }
+    writeFileSync(join(folder, "manifest.json"), JSON.stringify(top))
+    assert.throws(
+      () => assemblyStacks(folder),
+      (error: unknown) => error instanceof EngineError && error.kind === "invalid",
     )
   })
 

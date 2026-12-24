@@ -24,7 +24,7 @@ import {
   withoutCapture,
 } from "../src/inbox/capture.ts"
 import { decryptMessage, readEncryptedMessage } from "../src/inbox/encryption-sdk.ts"
-import { Inbox, type InboxInstance } from "../src/inbox/inbox.ts"
+import { captureRegions, Inbox, type InboxInstance } from "../src/inbox/inbox.ts"
 import { zipOneFile } from "../src/inbox/zip.ts"
 import { captureName } from "../src/protocol.ts"
 import { waitUntil } from "./fixtures/helpers.ts"
@@ -117,6 +117,16 @@ describe("a pool's triggers", () => {
     const captured = withCapture({}, setup)
     const newKey = "arn:aws:kms:us-east-1:000000000000:key/made-again"
     assert.equal(poolTriggers(captured, newKey), "stale")
+  })
+
+  test("are capture's only for its forwarder's exact names, not a lookalike", () => {
+    const lambda = "arn:aws:lambda:eu-west-1:000000000000:function:"
+    const both = (name: string) => {
+      const sender = { LambdaVersion: "V1_0", LambdaArn: `${lambda}${name}` }
+      return { CustomEmailSender: sender, CustomSMSSender: sender, KMSKeyID: setup.keyArn }
+    }
+    assert.equal(poolTriggers(both(forwarderName("eu-west-1")), setup.keyArn), "captured")
+    assert.equal(poolTriggers(both(`${captureName}-forwarder-mine`), setup.keyArn), "theirs")
   })
 
   test("are someone else's when a sender or the key isn't capture's", () => {
@@ -577,7 +587,8 @@ describe("capture against a stand-in instance", () => {
     const { capture, messages } = inbox.list("4566", "external")
     inbox.shutdown()
     assert.equal(messages[0].region, "eu-west-1")
-    assert.equal(capture.state, "failed")
+    // Capture is on where it works, and says where it fails.
+    assert.equal(capture.state, "on")
     assert.match(capture.error ?? "", /^us-east-1: throttled/)
   })
 
@@ -594,6 +605,56 @@ describe("capture against a stand-in instance", () => {
     }
     const roleDeletes = [...east.calls, ...west.calls].filter((c) => c.name === "iam.DeleteRole")
     assert.equal(roleDeletes.length, 1)
+  })
+
+  test("a fresh instance's first pool is set up on the next tick, not the next pool scan", async () => {
+    let looks = 0
+    const { instance, calls } = standIn({
+      "cognitoidentityprovider.ListUserPools": () => {
+        looks += 1
+        return { UserPools: looks === 1 ? [] : [{ Id: "us-east-1_abc" }] }
+      },
+    })
+    const inbox = new Inbox({ tickMs: 20 })
+    await inbox.capture("4566", instance, true)
+    await waitUntil(() => calls.some((c) => c.name === "kms.DescribeKey"), 2_000)
+    inbox.shutdown()
+    const beforeSetup = calls.slice(
+      0,
+      calls.findIndex((c) => c.name === "kms.DescribeKey"),
+    )
+    const scans = beforeSetup.filter((c) => c.name === "cognitoidentityprovider.ListUserPools")
+    assert.equal(scans.length, 2)
+  })
+
+  test("a failing region backs off on its own; the others keep their pace", async () => {
+    const failing = standIn({
+      "sqs.ReceiveMessage": () => {
+        throw new EngineError("instance", "throttled", "RequestThrottled")
+      },
+    })
+    const working = standIn()
+    const inbox = new Inbox({ tickMs: 20 })
+    await inbox.capture("4566", regional({ "us-east-1": failing, "eu-west-1": working }), true)
+    await sleep(400)
+    inbox.shutdown()
+    const receives = (calls: RecordedCall[]) =>
+      calls.filter((c) => c.name === "sqs.ReceiveMessage").length
+    assert.ok(
+      receives(failing.calls) <= 6,
+      `${receives(failing.calls)} tries in the failing region`,
+    )
+    assert.ok(receives(working.calls) >= 10, `${receives(working.calls)} looks in the working one`)
+  })
+
+  test("looks in the run folder's region too, when the app doesn't offer it", () => {
+    assert.deepEqual(captureRegions(["eu-west-1", "us-east-1"], "us-east-1"), [
+      "eu-west-1",
+      "us-east-1",
+    ])
+    assert.deepEqual(captureRegions(["us-east-1"], "us-gov-west-1"), ["us-east-1", "us-gov-west-1"])
+    assert.deepEqual(captureRegions(["us-east-1"], undefined), ["us-east-1"])
+    assert.deepEqual(captureRegions(["us-east-1"], "not a region"), ["us-east-1"])
   })
 
   test("its role may send to capture's queue in any region", () => {

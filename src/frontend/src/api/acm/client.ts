@@ -320,7 +320,7 @@ export const acm = {
       const zone = acmZoneForRecord(zones, record.name)
       if (!zone) {
         throw new Error(
-          `No public Route 53 hosted zone on ${whereText(where)} answers for ${record.name}`,
+          `No public Route 53 hosted zone on ${whereText(where, "route53")} answers for ${record.name}`,
         )
       }
       placed.push({ record, zone })

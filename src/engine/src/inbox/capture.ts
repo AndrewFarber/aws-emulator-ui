@@ -308,14 +308,16 @@ export type PoolTriggers = "captured" | "stale" | "theirs" | "none"
 
 /**
  * Whether a function's ARN names capture's forwarder, whichever function by
- * that name it was: a region's, or the single-region name it had before.
+ * that name it was: its region's (the region the ARN names), or the
+ * single-region name it had before. Exact names only, so a function of the
+ * person's that merely starts the same way stays theirs (rule 15).
  */
 export function isCaptureFunction(arn: string | undefined): boolean {
-  const name = arn?.split(":function:")[1]
+  const [, , , region, , , name] = arn?.split(":") ?? []
   if (name === undefined) {
     return false
   }
-  return name === singleRegionFunction || name.startsWith(`${captureForwarder}-`)
+  return name === singleRegionFunction || name === forwarderName(region)
 }
 
 /**

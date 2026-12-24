@@ -445,9 +445,9 @@ function DeleteItem(props: {
     <ConfirmButton
       trigger={<Button variant="ghost" size="icon-sm" aria-label={`Delete ${props.label}`} />}
       title={`Delete ${props.label}?`}
-      description={`This sends ${props.operation.name} to ${whereText(props.where)}.`}
+      description={`This sends ${props.operation.name} to ${whereText(props.where, props.service)}.`}
       confirmLabel="Delete"
-      agentConfirm={`Calls ${props.service} ${props.operation.name} on ${whereText(props.where)}`}
+      agentConfirm={`Calls ${props.service} ${props.operation.name} on ${whereText(props.where, props.service)}`}
       done={`${props.operation.name} answered`}
       failed={`${props.operation.name} failed`}
       onConfirm={() => remove.mutateAsync()}

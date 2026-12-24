@@ -161,7 +161,7 @@ function SecretView({ where, secret }: { where: RegionParams; secret: string }) 
             )}
           </section>
         )}
-        <References name={name} arn={details.data.arn} />
+        <References where={where} name={name} arn={details.data.arn} />
         <Details where={where} secret={name} details={details.data} scheduled={scheduled} />
         {scheduled ? (
           <TagList details={details.data} />
@@ -217,7 +217,7 @@ function ScheduledForDeletion({
  * name, its ARN, a CloudFormation reference to its value, and an AWS CLI
  * command that prints the value from the instance.
  */
-function References({ name, arn }: { name: string; arn: string }) {
+function References({ where, name, arn }: { where: RegionParams; name: string; arn: string }) {
   const { current } = useInstanceChoice()
   const rows = [
     { label: "Name", text: name, what: "name" },
@@ -227,7 +227,7 @@ function References({ name, arn }: { name: string; arn: string }) {
   if (current?.runDir) {
     rows.push({
       label: "AWS CLI",
-      text: getValueCommand(current.runDir, name),
+      text: getValueCommand(current.runDir, where.region, name),
       what: "get-secret-value command",
     })
   }

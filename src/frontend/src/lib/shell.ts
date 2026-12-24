@@ -21,12 +21,14 @@ export function exportLine(name: string, value: string): string {
 
 /**
  * The variables that point the AWS CLI at an instance through its run folder,
- * as NAME=value words: its config names the endpoint, region and CA, and its
- * credentials file holds the instance's own keys.
+ * as NAME=value words: its config names the endpoint and CA, its credentials
+ * file holds the instance's own keys, and AWS_REGION, which the CLI prefers to
+ * the config's region (always us-east-1), names the region chosen (rule 16).
  */
-export function runFolderEnv(runDir: string): string[] {
+export function runFolderEnv(runDir: string, region: string): string[] {
   return [
     `AWS_CONFIG_FILE=${shellQuote(`${runDir}/config`)}`,
     `AWS_SHARED_CREDENTIALS_FILE=${shellQuote(`${runDir}/emulator_credentials`)}`,
+    `AWS_REGION=${shellQuote(region)}`,
   ]
 }

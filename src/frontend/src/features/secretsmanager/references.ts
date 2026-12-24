@@ -16,13 +16,13 @@ export function resolveReference(name: string, key?: string): string {
 }
 
 /**
- * The AWS CLI command that prints a secret's current value from the instance:
- * the instance's run folder holds its endpoint, CA and keys, as for ECR's push
- * commands.
+ * The AWS CLI command that prints a secret's current value from the instance,
+ * in the chosen region: the instance's run folder holds its endpoint, CA and
+ * keys, as for ECR's push commands.
  */
-export function getValueCommand(runDir: string, name: string): string {
+export function getValueCommand(runDir: string, region: string, name: string): string {
   return [
-    ...runFolderEnv(runDir),
+    ...runFolderEnv(runDir, region),
     `aws secretsmanager get-secret-value --secret-id ${shellQuote(name)}`,
     "--query SecretString --output text",
   ].join(" ")

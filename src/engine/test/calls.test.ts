@@ -10,6 +10,7 @@ import { after, before, describe, test } from "node:test"
 import { fileURLToPath } from "node:url"
 
 import { presign } from "../src/calls/presign.ts"
+import { homeRegions } from "../src/calls/regions.ts"
 import { download, putText, readObject, upload } from "../src/calls/transfers.ts"
 import { EngineError } from "../src/errors.ts"
 import { tempDir } from "./fixtures/helpers.ts"
@@ -305,6 +306,193 @@ describe("calls to a real emulator", { skip: skipWithoutEmulator }, () => {
     await callIn("eu-west-1", "sqs", "DeleteQueue", { QueueUrl: created.QueueUrl })
     await callIn("us-east-1", "iam", "DeleteRole", { RoleName: "region-test" })
     await rejectsWith(callIn("eu-west-1\n", "sqs", "ListQueues", {}), "invalid")
+  })
+
+  test("every global service with a write is global: made in its home region, read in another", async () => {
+    const callIn = async (region: string, service: string, operation: string, input?: unknown) => {
+      const result = await emulator.caller.call({
+        instance: emulator.instance.id,
+        region,
+        service,
+        operation,
+        input,
+      })
+      return result.output as Record<string, unknown>
+    }
+    const identity = await callIn("us-east-1", "sts", "GetCallerIdentity", {})
+    const account = identity.Account as string
+    const contact = {
+      FirstName: "Region",
+      LastName: "Test",
+      ContactType: "PERSON",
+      AddressLine1: "1 Main St",
+      City: "Seattle",
+      State: "WA",
+      CountryCode: "US",
+      ZipCode: "98101",
+      PhoneNumber: "+1.2065550100",
+      Email: "region-test@example.com",
+    }
+    /** Each makes something in the service's home region and returns what names it. */
+    const writes: Record<string, (home: string) => Promise<string>> = {
+      account: async (home) => {
+        await callIn(home, "account", "PutContactInformation", {
+          ContactInformation: {
+            FullName: "Region Test",
+            AddressLine1: "1 Main St",
+            City: "Seattle",
+            StateOrRegion: "WA",
+            PostalCode: "98101",
+            CountryCode: "US",
+            PhoneNumber: "+12065550100",
+          },
+        })
+        return "Region Test"
+      },
+      budgets: async (home) => {
+        await callIn(home, "budgets", "CreateBudget", {
+          AccountId: account,
+          Budget: {
+            BudgetName: "region-test",
+            BudgetLimit: { Amount: "10", Unit: "USD" },
+            TimeUnit: "MONTHLY",
+            BudgetType: "COST",
+          },
+        })
+        return "region-test"
+      },
+      cloudfront: async (home) => {
+        const made = await callIn(home, "cloudfront", "CreateCachePolicy", {
+          CachePolicyConfig: {
+            Name: "region-test",
+            MinTTL: 0,
+            ParametersInCacheKeyAndForwardedToOrigin: {
+              EnableAcceptEncodingGzip: false,
+              HeadersConfig: { HeaderBehavior: "none" },
+              CookiesConfig: { CookieBehavior: "none" },
+              QueryStringsConfig: { QueryStringBehavior: "none" },
+            },
+          },
+        })
+        return (made.CachePolicy as { Id: string }).Id
+      },
+      cloudfrontkeyvaluestore: async (home) => {
+        const made = await callIn(home, "cloudfront", "CreateKeyValueStore", {
+          Name: "region-test",
+        })
+        return (made.KeyValueStore as { ARN: string }).ARN
+      },
+      costexplorer: async (home) => {
+        const made = await callIn(home, "costexplorer", "CreateCostCategoryDefinition", {
+          Name: "region-test",
+          RuleVersion: "CostCategoryExpression.v1",
+          Rules: [
+            { Value: "v", Rule: { Dimensions: { Key: "LINKED_ACCOUNT", Values: [account] } } },
+          ],
+        })
+        return made.CostCategoryArn as string
+      },
+      globalaccelerator: async (home) => {
+        const made = await callIn(home, "globalaccelerator", "CreateAccelerator", {
+          Name: "region-test",
+          IdempotencyToken: "region-test",
+        })
+        return (made.Accelerator as { AcceleratorArn: string }).AcceleratorArn
+      },
+      iam: async (home) => {
+        await callIn(home, "iam", "CreateUser", { UserName: "region-test" })
+        return "region-test"
+      },
+      networkmanager: async (home) => {
+        const made = await callIn(home, "networkmanager", "CreateGlobalNetwork", {
+          Description: "region-test",
+        })
+        return (made.GlobalNetwork as { GlobalNetworkId: string }).GlobalNetworkId
+      },
+      organizations: async (home) => {
+        // The emulator starts the account in an organization another account runs.
+        await callIn(home, "organizations", "LeaveOrganization", {})
+        const made = await callIn(home, "organizations", "CreateOrganization", {
+          FeatureSet: "ALL",
+        })
+        return (made.Organization as { Id: string }).Id
+      },
+      route53: async (home) => {
+        const made = await callIn(home, "route53", "CreateHostedZone", {
+          Name: "region-test.example.com",
+          CallerReference: "region-test",
+        })
+        return (made.HostedZone as { Id: string }).Id
+      },
+      route53domains: async (home) => {
+        await callIn(home, "route53domains", "RegisterDomain", {
+          DomainName: "region-test-domain.com",
+          DurationInYears: 1,
+          AdminContact: contact,
+          RegistrantContact: contact,
+          TechContact: contact,
+        })
+        return "region-test-domain.com"
+      },
+      route53recoverycontrolconfig: async (home) => {
+        const made = await callIn(home, "route53recoverycontrolconfig", "CreateCluster", {
+          ClusterName: "region-test",
+          ClientToken: "region-test",
+        })
+        return (made.Cluster as { ClusterArn: string }).ClusterArn
+      },
+      shield: async (home) => {
+        await callIn(home, "shield", "CreateSubscription", {})
+        await callIn(home, "shield", "CreateProtectionGroup", {
+          ProtectionGroupId: "region-test",
+          Aggregation: "SUM",
+          Pattern: "ALL",
+        })
+        return "region-test"
+      },
+      waf: async (home) => {
+        const token = await callIn(home, "waf", "GetChangeToken", {})
+        await callIn(home, "waf", "CreateIPSet", {
+          Name: "region-test",
+          ChangeToken: token.ChangeToken,
+        })
+        return "region-test"
+      },
+    }
+    /** Each reads, in another region, where the write shows. */
+    const reads: Record<string, (region: string, made: string) => Promise<unknown>> = {
+      account: (region) => callIn(region, "account", "GetContactInformation", {}),
+      budgets: (region) => callIn(region, "budgets", "DescribeBudgets", { AccountId: account }),
+      cloudfront: (region) => callIn(region, "cloudfront", "ListCachePolicies", { Type: "custom" }),
+      cloudfrontkeyvaluestore: (region, arn) =>
+        callIn(region, "cloudfrontkeyvaluestore", "DescribeKeyValueStore", { KvsARN: arn }),
+      costexplorer: (region) => callIn(region, "costexplorer", "ListCostCategoryDefinitions", {}),
+      globalaccelerator: (region) => callIn(region, "globalaccelerator", "ListAccelerators", {}),
+      iam: (region) => callIn(region, "iam", "ListUsers", {}),
+      networkmanager: (region) => callIn(region, "networkmanager", "DescribeGlobalNetworks", {}),
+      organizations: (region) => callIn(region, "organizations", "DescribeOrganization", {}),
+      route53: (region) => callIn(region, "route53", "ListHostedZones", {}),
+      route53domains: (region) => callIn(region, "route53domains", "ListDomains", {}),
+      route53recoverycontrolconfig: (region) =>
+        callIn(region, "route53recoverycontrolconfig", "ListClusters", {}),
+      shield: (region) => callIn(region, "shield", "ListProtectionGroups", {}),
+      waf: (region) => callIn(region, "waf", "ListIPSets", {}),
+    }
+    // Health and Support refuse every call without a support plan (SubscriptionRequiredException),
+    // and nothing the emulator implements gives one: AWS's own docs make them global.
+    const untestable = ["health", "support"]
+    assert.deepEqual(
+      [...Object.keys(writes), ...untestable].sort(),
+      Object.keys(homeRegions).sort(),
+      "every global service is checked here, or named untestable",
+    )
+    for (const [service, write] of Object.entries(writes)) {
+      const home = homeRegions[service]
+      const made = await write(home)
+      const elsewhere = home === "eu-west-1" ? "us-east-1" : "eu-west-1"
+      const read = await reads[service](elsewhere, made)
+      assert.ok(JSON.stringify(read).includes(made), `${service} isn't global: ${made}`)
+    }
   })
 
   test("S3 over restXml: create, list, set and read a setting", async () => {

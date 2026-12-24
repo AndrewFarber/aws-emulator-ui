@@ -2592,6 +2592,13 @@ await window
 await shot("42-deploy")
 await window.getByRole("main").getByRole("button", { name: "Deploy", exact: true }).click()
 await window.getByText("Confirm the update").waitFor()
+// A confirmation is for the region its stacks were checked in: another region asks again.
+await chooseRegion("us-east-1", "eu-west-1")
+await window.getByRole("main").getByRole("button", { name: "Deploy", exact: true }).waitFor()
+assert.equal(await window.getByRole("button", { name: "Update existing stacks" }).count(), 0)
+await chooseRegion("eu-west-1", "us-east-1")
+await window.getByRole("main").getByRole("button", { name: "Deploy", exact: true }).click()
+await window.getByText("Confirm the update").waitFor()
 await window.getByRole("button", { name: "Update existing stacks" }).click()
 await window.getByRole("alertdialog").getByRole("button", { name: "Update stacks" }).click()
 await window

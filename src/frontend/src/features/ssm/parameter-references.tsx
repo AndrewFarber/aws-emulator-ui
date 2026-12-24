@@ -1,6 +1,6 @@
 import type { ParameterSummary } from "@/api/ssm/client"
 import { CopyButton } from "@/components/copy-button"
-import { useInstanceChoice } from "@/components/instance-provider"
+import { useInstanceChoice, useWhere } from "@/components/instance-provider"
 import { cliCommand, resolveReference } from "./values"
 
 /**
@@ -16,7 +16,8 @@ export function ParameterReferences({
   /** The value as shown, or undefined while a SecureString's is hidden. */
   value: string | undefined
 }) {
-  const { current: instance, region } = useInstanceChoice()
+  const { current: instance } = useInstanceChoice()
+  const { region } = useWhere()
   const rows: Array<{ label: string; what: string; text: string }> = [
     { label: "Name", what: "name", text: parameter.name },
     { label: "ARN", what: "ARN", text: parameter.arn },

@@ -32,20 +32,20 @@ export function resolveReference(name: string, type: ParameterType, version?: nu
 }
 
 /** Where the CLI command reaches the instance: its run folder when known, else its endpoint. */
-export type CliTarget = { endpoint: string; region?: string; runDir?: string }
+export type CliTarget = { endpoint: string; region: string; runDir?: string }
 
 /**
- * The AWS CLI command that reads a parameter from the instance; a SecureString
- * decrypted. With the run folder it uses the instance's own profile (endpoint,
- * region, CA and keys), as Secrets Manager's command does; an external
- * instance gets its endpoint and region instead.
+ * The AWS CLI command that reads a parameter from the instance in the chosen
+ * region; a SecureString decrypted. With the run folder it uses the
+ * instance's own profile (endpoint, CA and keys), as Secrets Manager's
+ * command does; an external instance gets its endpoint instead.
  */
 export function cliCommand(name: string, type: ParameterType, target: CliTarget): string {
   const command = ["aws", "ssm", "get-parameter", "--name", shellQuote(name)]
   if (type === "SecureString") command.push("--with-decryption")
-  if (target.runDir) return [...runFolderEnv(target.runDir), ...command].join(" ")
+  if (target.runDir) return [...runFolderEnv(target.runDir, target.region), ...command].join(" ")
   command.push("--endpoint-url", shellQuote(target.endpoint))
-  if (target.region) command.push("--region", shellQuote(target.region))
+  command.push("--region", shellQuote(target.region))
   return command.join(" ")
 }
 

@@ -221,7 +221,7 @@ function AssociateDialog({ where, acl }: { where: RegionParams; acl: WafWebAcl }
             />
             <FieldDescription>
               An API Gateway REST API stage, Application Load Balancer, AppSync API, Cognito user
-              pool, App Runner service, Verified Access where, Amplify app or Bedrock AgentCore
+              pool, App Runner service, Verified Access instance, Amplify app or Bedrock AgentCore
               gateway. HTTP APIs (API Gateway v2) can't have a web ACL.
             </FieldDescription>
           </Field>
