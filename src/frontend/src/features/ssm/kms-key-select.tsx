@@ -1,4 +1,5 @@
 import { useKmsKeys } from "@/api/kms/queries"
+import type { RegionParams } from "@/api/types"
 import {
   Select,
   SelectContent,
@@ -16,15 +17,15 @@ import { defaultKey } from "./values"
  * key (alias/aws/ssm). The value is the key's first alias, else its ID.
  */
 export function KmsKeySelect({
-  instance,
+  where,
   value,
   onChange,
 }: {
-  instance: string
+  where: RegionParams
   value: string
   onChange: (value: string) => void
 }) {
-  const keys = useKmsKeys(instance)
+  const keys = useKmsKeys(where)
   if (keys.isPending) return <Skeleton className="h-8" />
   if (keys.isError) {
     return (

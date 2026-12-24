@@ -1,5 +1,4 @@
 import { ShieldCheckIcon } from "lucide-react"
-
 import type { SesAccount } from "@/api/ses/client"
 import {
   useDeleteSesSuppressedDestination,
@@ -7,9 +6,10 @@ import {
   useSesAccount,
   useSesSuppressedDestinations,
 } from "@/api/ses/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -32,7 +32,7 @@ import { SuppressAddressDialog } from "./suppress-address-dialog"
  * send count and limits, and the addresses it won't send to.
  */
 export function SentPage() {
-  const instance = useInstance()
+  const where = useWhere()
   return (
     <section className="flex flex-col gap-6" aria-labelledby="sending-title">
       <div className="flex flex-col gap-4">
@@ -46,14 +46,14 @@ export function SentPage() {
           and the addresses it won't send to.
         </p>
       </div>
-      <AccountSection instance={instance} />
-      <SuppressionSection instance={instance} />
+      <AccountSection where={where} />
+      <SuppressionSection where={where} />
     </section>
   )
 }
 
-function AccountSection({ instance }: { instance: string }) {
-  const account = useSesAccount(instance)
+function AccountSection({ where }: { where: RegionParams }) {
+  const account = useSesAccount(where)
 
   if (account.isPending) {
     return <Skeleton className="h-32" />
@@ -83,7 +83,7 @@ function AccountSection({ instance }: { instance: string }) {
           Account
         </h2>
         {!a.productionAccessEnabled && a.productionAccessReview !== "PENDING" && (
-          <RequestProductionAccessButton instance={instance} />
+          <RequestProductionAccessButton where={where} />
         )}
       </div>
       <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
@@ -110,8 +110,8 @@ function productionAccessLabel(account: SesAccount): string {
 }
 
 /** Asks to leave the sandbox; the emulator grants it within a second. */
-function RequestProductionAccessButton({ instance }: { instance: string }) {
-  const request = useRequestSesProductionAccess(instance)
+function RequestProductionAccessButton({ where }: { where: RegionParams }) {
+  const request = useRequestSesProductionAccess(where)
 
   async function onClick() {
     try {
@@ -131,9 +131,9 @@ function RequestProductionAccessButton({ instance }: { instance: string }) {
   )
 }
 
-function SuppressionSection({ instance }: { instance: string }) {
-  const destinations = useSesSuppressedDestinations(instance)
-  const remove = useDeleteSesSuppressedDestination(instance)
+function SuppressionSection({ where }: { where: RegionParams }) {
+  const destinations = useSesSuppressedDestinations(where)
+  const remove = useDeleteSesSuppressedDestination(where)
 
   return (
     <section aria-labelledby="suppression-title" className="flex flex-col gap-3">
@@ -141,7 +141,7 @@ function SuppressionSection({ instance }: { instance: string }) {
         <h2 id="suppression-title" className="font-heading font-medium">
           Suppression list
         </h2>
-        <SuppressAddressDialog instance={instance} />
+        <SuppressAddressDialog where={where} />
       </div>
       {destinations.isPending && <Skeleton className="h-16" />}
       {destinations.isError && (

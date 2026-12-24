@@ -1,8 +1,8 @@
 import { PencilIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { SecretDetails } from "@/api/secretsmanager/client"
 import { useUpdateSecretDetails } from "@/api/secretsmanager/queries"
+import type { RegionParams } from "@/api/types"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
@@ -18,11 +18,11 @@ const defaultKeyAlias = "alias/aws/secretsmanager"
  * so no new version). A new key encrypts the versions written after it.
  */
 export function EditDetailsDialog({
-  instance,
+  where,
   secret,
   details,
 }: {
-  instance: string
+  where: RegionParams
   secret: string
   details: SecretDetails
 }) {
@@ -30,7 +30,7 @@ export function EditDetailsDialog({
   const savedKey = details.kmsKeyId === defaultKeyAlias ? "" : (details.kmsKeyId ?? "")
   const [description, setDescription] = useState(details.description ?? "")
   const [kmsKeyId, setKmsKeyId] = useState(savedKey)
-  const update = useUpdateSecretDetails(instance, secret)
+  const update = useUpdateSecretDetails(where, secret)
 
   const dialog = useFormDialog({
     mutation: update,
@@ -76,7 +76,7 @@ export function EditDetailsDialog({
           onValueChange={(value) => setDescription(value)}
         />
       </Field>
-      <KmsKeyField instance={instance} value={kmsKeyId} onChange={setKmsKeyId} />
+      <KmsKeyField where={where} value={kmsKeyId} onChange={setKmsKeyId} />
     </FormDialog>
   )
 }

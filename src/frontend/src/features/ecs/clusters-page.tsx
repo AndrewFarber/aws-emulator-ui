@@ -1,12 +1,12 @@
 import { useNavigate } from "@tanstack/react-router"
 import { BoxesIcon, PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import { useClusters, useCreateCluster, useDeleteCluster } from "@/api/ecs/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useFormDialog } from "@/components/form-dialog"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -33,9 +33,10 @@ import {
 } from "@/components/ui/table"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 
 export function ClustersPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const navigate = useNavigate()
   const open = (cluster: string) => navigate({ to: "/ecs/clusters/$cluster", params: { cluster } })
   return (
@@ -45,16 +46,16 @@ export function ClustersPage() {
         <h1 id="clusters-title" className="font-heading text-lg font-medium">
           ECS clusters
         </h1>
-        <CreateClusterDialog instance={instance} onCreated={open} />
+        <CreateClusterDialog where={where} onCreated={open} />
       </div>
-      <ClusterList instance={instance} onOpen={open} />
+      <ClusterList where={where} onOpen={open} />
     </section>
   )
 }
 
-function ClusterList({ instance, onOpen }: { instance: string; onOpen: (name: string) => void }) {
-  const clusters = useClusters(instance)
-  const remove = useDeleteCluster(instance)
+function ClusterList({ where, onOpen }: { where: RegionParams; onOpen: (name: string) => void }) {
+  const clusters = useClusters(where)
+  const remove = useDeleteCluster(where)
   if (clusters.isPending) return <Skeleton className="h-16" />
   if (clusters.isError) {
     return <CallFailed error={clusters.error}>Couldn&apos;t list clusters</CallFailed>
@@ -115,14 +116,14 @@ function ClusterList({ instance, onOpen }: { instance: string; onOpen: (name: st
 }
 
 function CreateClusterDialog({
-  instance,
+  where,
   onCreated,
 }: {
-  instance: string
+  where: RegionParams
   onCreated: (name: string) => void
 }) {
   const [name, setName] = useState("")
-  const create = useCreateCluster(instance)
+  const create = useCreateCluster(where)
 
   const dialog = useFormDialog({ mutation: create, onClose: () => setName("") })
 
@@ -143,7 +144,7 @@ function CreateClusterDialog({
         <form onSubmit={dialog.submit(save)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Create cluster</DialogTitle>
-            <DialogDescription>For Fargate tasks, in {instance} only.</DialogDescription>
+            <DialogDescription>For Fargate tasks, in {whereText(where)} only.</DialogDescription>
           </DialogHeader>
           <Field data-invalid={create.isError || undefined}>
             <FieldLabel htmlFor="cluster-name">Cluster name</FieldLabel>

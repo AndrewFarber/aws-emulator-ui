@@ -1,4 +1,5 @@
 import { Trash2Icon } from "lucide-react"
+import type { RegionParams } from "@/api/types"
 
 import type { WafWebAclSummary } from "@/api/waf/client"
 import { useDeleteWafWebAcl } from "@/api/waf/queries"
@@ -11,15 +12,15 @@ import { wafErrorMessage } from "./errors"
  * refuses while it is in front of a resource, so the dialog says so.
  */
 export function DeleteWebAclButton({
-  instance,
+  where,
   acl,
   onDeleted,
 }: {
-  instance: string
+  where: RegionParams
   acl: WafWebAclSummary
   onDeleted?: () => void
 }) {
-  const remove = useDeleteWafWebAcl(instance)
+  const remove = useDeleteWafWebAcl(where)
   const what = `web ACL ${acl.name}`
 
   async function confirm() {

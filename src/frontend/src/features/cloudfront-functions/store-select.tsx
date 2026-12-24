@@ -1,4 +1,5 @@
 import { useKeyValueStores } from "@/api/cloudfront-functions/queries"
+import type { RegionParams } from "@/api/types"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import {
   Select,
@@ -16,18 +17,18 @@ const noStore = "none"
  * function can be associated with at most one store.
  */
 export function StoreSelect({
-  instance,
+  where,
   value,
   onChange,
   disabled,
 }: {
-  instance: string
+  where: RegionParams
   /** The store's ARN, or undefined for none. */
   value: string | undefined
   onChange: (arn: string | undefined) => void
   disabled?: boolean
 }) {
-  const stores = useKeyValueStores(instance)
+  const stores = useKeyValueStores(where)
   const options = [
     { value: noStore, label: "None" },
     ...(stores.data ?? []).map((store) => ({ value: store.arn, label: store.name })),

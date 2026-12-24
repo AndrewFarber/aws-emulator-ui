@@ -1,10 +1,10 @@
 import { useNavigate } from "@tanstack/react-router"
 import { NetworkIcon } from "lucide-react"
-
 import { useApiGatewayApis, useDeleteApiGatewayApi } from "@/api/apigateway/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
@@ -27,7 +27,7 @@ export const deleteApiDescription =
 
 /** API Gateway: the APIs, with create and delete. */
 export function ApisPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const navigate = useNavigate()
   const openApi = (api: string) => navigate({ to: "/apigateway/$api", params: { api } })
 
@@ -38,16 +38,16 @@ export function ApisPage() {
         <h1 id="apis-title" className="font-heading text-lg font-medium">
           HTTP APIs
         </h1>
-        <CreateApiDialog instance={instance} onCreated={openApi} />
+        <CreateApiDialog where={where} onCreated={openApi} />
       </div>
-      <ApiTable instance={instance} onOpen={openApi} />
+      <ApiTable where={where} onOpen={openApi} />
     </section>
   )
 }
 
-function ApiTable({ instance, onOpen }: { instance: string; onOpen: (api: string) => void }) {
-  const apis = useApiGatewayApis(instance)
-  const remove = useDeleteApiGatewayApi(instance)
+function ApiTable({ where, onOpen }: { where: RegionParams; onOpen: (api: string) => void }) {
+  const apis = useApiGatewayApis(where)
+  const remove = useDeleteApiGatewayApi(where)
 
   if (apis.isPending) {
     return <ListSkeleton />

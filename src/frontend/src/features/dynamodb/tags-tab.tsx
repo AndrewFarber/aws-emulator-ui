@@ -1,6 +1,6 @@
 import { useState } from "react"
-
 import { useSaveTableTags, useTableTags } from "@/api/dynamodb/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { type Pair, pairsProblem } from "@/components/pairs"
 import { PairsEditor } from "@/components/pairs-editor"
@@ -12,15 +12,15 @@ import { errorMessage } from "@/lib/format"
 
 /** A table's tags, edited in place: saving tags what's new or changed and untags the rest. */
 export function TagsTab({
-  instance,
+  where,
   table,
   arn,
 }: {
-  instance: string
+  where: RegionParams
   table: string
   arn: string
 }) {
-  const tags = useTableTags(instance, arn)
+  const tags = useTableTags(where, arn)
   if (tags.isPending) return <Skeleton className="h-24" />
   if (tags.isError) {
     return <CallFailed error={tags.error}>Couldn&apos;t read the table&apos;s tags</CallFailed>
@@ -29,7 +29,7 @@ export function TagsTab({
   return (
     <TagsForm
       key={JSON.stringify(tags.data)}
-      instance={instance}
+      where={where}
       table={table}
       arn={arn}
       saved={tags.data}
@@ -37,9 +37,9 @@ export function TagsTab({
   )
 }
 
-function TagsForm(props: { instance: string; table: string; arn: string; saved: Pair[] }) {
+function TagsForm(props: { where: RegionParams; table: string; arn: string; saved: Pair[] }) {
   const [pairs, setPairs] = useState(props.saved)
-  const save = useSaveTableTags(props.instance, props.arn)
+  const save = useSaveTableTags(props.where, props.arn)
   const problem = pairsProblem(pairs)
   const changed = JSON.stringify(pairs) !== JSON.stringify(props.saved)
 

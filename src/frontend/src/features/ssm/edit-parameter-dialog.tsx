@@ -1,8 +1,8 @@
 import { PencilIcon } from "lucide-react"
 import { useState } from "react"
-
 import { type ParameterSummary, type ParameterType, parameterTypes } from "@/api/ssm/client"
 import { useDecryptedValue, useOverwriteParameter } from "@/api/ssm/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { Button } from "@/components/ui/button"
 import {
@@ -27,6 +27,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 import { typeDescriptions } from "./create-parameter-dialog"
 import { KmsKeySelect } from "./kms-key-select"
 import { keyChoice, keyIdOf } from "./values"
@@ -38,11 +39,11 @@ import { keyChoice, keyIdOf } from "./values"
  * undefined for a SecureString.
  */
 export function EditParameterDialog({
-  instance,
+  where,
   parameter,
   value,
 }: {
-  instance: string
+  where: RegionParams
   parameter: ParameterSummary
   value: string | undefined
 }) {
@@ -57,7 +58,7 @@ export function EditParameterDialog({
         {/* Mounted only while open, so every opening starts from the current version. */}
         {open && (
           <CurrentValue
-            instance={instance}
+            where={where}
             parameter={parameter}
             value={value}
             onDone={() => setOpen(false)}
@@ -70,18 +71,18 @@ export function EditParameterDialog({
 
 /** The edit form, once a SecureString's current value is decrypted. */
 function CurrentValue({
-  instance,
+  where,
   parameter,
   value,
   onDone,
 }: {
-  instance: string
+  where: RegionParams
   parameter: ParameterSummary
   value: string | undefined
   onDone: () => void
 }) {
   const decrypt = value === undefined
-  const decrypted = useDecryptedValue(instance, parameter.name, decrypt)
+  const decrypted = useDecryptedValue(where, parameter.name, decrypt)
   if (decrypt && decrypted.isPending) return <Skeleton className="h-64" />
   if (decrypt && decrypted.isError) {
     return (
@@ -90,7 +91,7 @@ function CurrentValue({
   }
   return (
     <EditForm
-      instance={instance}
+      where={where}
       parameter={parameter}
       current={value ?? decrypted.data ?? ""}
       onDone={onDone}
@@ -99,12 +100,12 @@ function CurrentValue({
 }
 
 function EditForm({
-  instance,
+  where,
   parameter,
   current,
   onDone,
 }: {
-  instance: string
+  where: RegionParams
   parameter: ParameterSummary
   current: string
   onDone: () => void
@@ -113,7 +114,7 @@ function EditForm({
   const [type, setType] = useState<ParameterType>(parameter.type)
   const [key, setKey] = useState(keyChoice(parameter.keyId))
   const [description, setDescription] = useState(parameter.description)
-  const overwrite = useOverwriteParameter(instance)
+  const overwrite = useOverwriteParameter(where)
   const name = parameter.name
 
   async function submit(e: React.FormEvent) {
@@ -139,8 +140,8 @@ function EditForm({
       <DialogHeader>
         <DialogTitle>Edit {name}</DialogTitle>
         <DialogDescription>
-          Saves version {parameter.version + 1}; the history keeps this one. In {instance} only;
-          nothing reaches real AWS.
+          Saves version {parameter.version + 1}; the history keeps this one. In {whereText(where)}{" "}
+          only; nothing reaches real AWS.
         </DialogDescription>
       </DialogHeader>
       <Field data-invalid={overwrite.isError || undefined}>
@@ -186,7 +187,7 @@ function EditForm({
       {type === "SecureString" && (
         <Field>
           <FieldLabel>KMS key</FieldLabel>
-          <KmsKeySelect instance={instance} value={key} onChange={setKey} />
+          <KmsKeySelect where={where} value={key} onChange={setKey} />
         </Field>
       )}
       <Field>

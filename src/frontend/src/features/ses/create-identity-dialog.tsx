@@ -1,7 +1,7 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import { useCreateSesIdentity } from "@/api/ses/queries"
+import type { RegionParams } from "@/api/types"
 import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
@@ -17,17 +17,18 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 
 /** Creates an email identity: an email address, or a domain when there's no "@". */
 export function CreateIdentityDialog({
-  instance,
+  where,
   onCreated,
 }: {
-  instance: string
+  where: RegionParams
   onCreated: (identity: string) => void
 }) {
   const [name, setName] = useState("")
-  const create = useCreateSesIdentity(instance)
+  const create = useCreateSesIdentity(where)
 
   const dialog = useFormDialog({ mutation: create, onClose: () => setName("") })
 
@@ -51,7 +52,8 @@ export function CreateIdentityDialog({
           <DialogHeader>
             <DialogTitle>Create identity</DialogTitle>
             <DialogDescription>
-              An address or domain SES may send from, in {instance} only; nothing reaches real AWS.
+              An address or domain SES may send from, in {whereText(where)} only; nothing reaches
+              real AWS.
             </DialogDescription>
           </DialogHeader>
           <Field data-invalid={create.isError || undefined}>

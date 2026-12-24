@@ -1,7 +1,7 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import { useCreateBucket } from "@/api/s3/queries"
+import type { RegionParams } from "@/api/types"
 import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
@@ -17,16 +17,17 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 
 export function CreateBucketDialog({
-  instance,
+  where,
   onCreated,
 }: {
-  instance: string
+  where: RegionParams
   onCreated: (name: string) => void
 }) {
   const [name, setName] = useState("")
-  const create = useCreateBucket(instance)
+  const create = useCreateBucket(where)
 
   const dialog = useFormDialog({ mutation: create, onClose: () => setName("") })
 
@@ -47,7 +48,9 @@ export function CreateBucketDialog({
         <form onSubmit={dialog.submit(save)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Create bucket</DialogTitle>
-            <DialogDescription>In {instance} only; nothing reaches real AWS.</DialogDescription>
+            <DialogDescription>
+              In {whereText(where)} only; nothing reaches real AWS.
+            </DialogDescription>
           </DialogHeader>
           <Field data-invalid={create.isError || undefined}>
             <FieldLabel htmlFor="bucket-name">Bucket name</FieldLabel>

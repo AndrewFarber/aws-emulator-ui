@@ -1,7 +1,7 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import { useCreateKmsAlias, useDeleteKmsAlias, useKmsKeyAliases } from "@/api/kms/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { CopyButton } from "@/components/copy-button"
@@ -22,17 +22,17 @@ import { errorMessage } from "@/lib/format"
 
 /** A key's aliases; a customer key's can be added and removed. */
 export function KeyAliases({
-  instance,
+  where,
   keyId,
   awsManaged,
 }: {
-  instance: string
+  where: RegionParams
   keyId: string
   /** AWS manages the key's aliases, so they can't be changed. */
   awsManaged: boolean
 }) {
-  const aliases = useKmsKeyAliases(instance, keyId)
-  const remove = useDeleteKmsAlias(instance)
+  const aliases = useKmsKeyAliases(where, keyId)
+  const remove = useDeleteKmsAlias(where)
 
   let body: React.ReactNode
   if (aliases.isPending) {
@@ -89,14 +89,14 @@ export function KeyAliases({
         Aliases
       </h2>
       {body}
-      {!awsManaged && <AddAliasForm instance={instance} keyId={keyId} />}
+      {!awsManaged && <AddAliasForm where={where} keyId={keyId} />}
     </section>
   )
 }
 
-function AddAliasForm({ instance, keyId }: { instance: string; keyId: string }) {
+function AddAliasForm({ where, keyId }: { where: RegionParams; keyId: string }) {
   const [alias, setAlias] = useState("")
-  const create = useCreateKmsAlias(instance, keyId)
+  const create = useCreateKmsAlias(where, keyId)
   const name = alias.trim()
 
   async function submit(e: React.FormEvent) {

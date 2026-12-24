@@ -1,7 +1,7 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import { useAddTrailTag, useRemoveTrailTag, useTrailTags } from "@/api/cloudtrail/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { Button } from "@/components/ui/button"
@@ -20,9 +20,9 @@ import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
 
 /** A trail's tags, with a form to add one and a button to remove each, as ACM's page has. */
-export function TrailTags({ instance, arn }: { instance: string; arn: string }) {
-  const tags = useTrailTags(instance, arn)
-  const removeTag = useRemoveTrailTag(instance, arn)
+export function TrailTags({ where, arn }: { where: RegionParams; arn: string }) {
+  const tags = useTrailTags(where, arn)
+  const removeTag = useRemoveTrailTag(where, arn)
 
   return (
     <section aria-labelledby="tags-title" className="flex flex-col gap-3">
@@ -61,16 +61,16 @@ export function TrailTags({ instance, arn }: { instance: string; arn: string }) 
           </TableBody>
         </Table>
       )}
-      <AddTagForm instance={instance} arn={arn} />
+      <AddTagForm where={where} arn={arn} />
     </section>
   )
 }
 
 /** Adds a tag, or changes the value of the tag with the same key. */
-function AddTagForm({ instance, arn }: { instance: string; arn: string }) {
+function AddTagForm({ where, arn }: { where: RegionParams; arn: string }) {
   const [key, setKey] = useState("")
   const [value, setValue] = useState("")
-  const addTag = useAddTrailTag(instance, arn)
+  const addTag = useAddTrailTag(where, arn)
 
   const tagKey = key.trim()
 

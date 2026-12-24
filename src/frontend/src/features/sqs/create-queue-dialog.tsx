@@ -1,6 +1,5 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import { fifoSuffix } from "@/api/sqs/map"
 import { useCreateQueue } from "@/api/sqs/queries"
 import {
@@ -9,6 +8,7 @@ import {
   type SettingsForm,
   settingsProblems,
 } from "@/api/sqs/settings"
+import type { RegionParams } from "@/api/types"
 import { useFormDialog } from "@/components/form-dialog"
 import { pairsProblem } from "@/components/pairs"
 import { PairsEditor } from "@/components/pairs-editor"
@@ -27,6 +27,7 @@ import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 import { SettingsFields } from "./settings-fields"
 
 /**
@@ -34,17 +35,17 @@ import { SettingsFields } from "./settings-fields"
  * queue and tags. Numbers left empty keep SQS's defaults.
  */
 export function CreateQueueDialog({
-  instance,
+  where,
   onCreated,
 }: {
-  instance: string
+  where: RegionParams
   onCreated: (name: string) => void
 }) {
   const [name, setName] = useState("")
   const [fifo, setFifo] = useState(false)
   const [settings, setSettings] = useState<SettingsForm>(newQueueSettings)
   const [tags, setTags] = useState<Pair[]>([])
-  const create = useCreateQueue(instance)
+  const create = useCreateQueue(where)
 
   const dialog = useFormDialog({
     mutation: create,
@@ -85,7 +86,9 @@ export function CreateQueueDialog({
         <form onSubmit={dialog.submit(save)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Create queue</DialogTitle>
-            <DialogDescription>In {instance} only; nothing reaches real AWS.</DialogDescription>
+            <DialogDescription>
+              In {whereText(where)} only; nothing reaches real AWS.
+            </DialogDescription>
           </DialogHeader>
           <div className="flex items-center gap-3 text-sm">
             <Switch aria-label="FIFO queue" checked={fifo} onCheckedChange={onFifoChange} />
@@ -110,7 +113,7 @@ export function CreateQueueDialog({
             {create.isError && <FieldError>{errorMessage(create.error)}</FieldError>}
           </Field>
           <SettingsFields
-            instance={instance}
+            where={where}
             fifo={fifo}
             form={settings}
             onChange={setSettings}

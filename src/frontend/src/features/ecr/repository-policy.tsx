@@ -1,11 +1,11 @@
 import { SaveIcon, Trash2Icon } from "lucide-react"
 import { useState } from "react"
-
 import {
   useDeleteEcrRepositoryPolicy,
   useEcrRepositoryPolicy,
   useSetEcrRepositoryPolicy,
 } from "@/api/ecr/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { Button } from "@/components/ui/button"
@@ -18,16 +18,16 @@ import { JsonDocumentField } from "./json-document-field"
 
 /** A repository's policy: who else may push or pull. Edit, save or delete it. */
 export function RepositoryPolicy({
-  instance,
+  where,
   repository,
   account,
 }: {
-  instance: string
+  where: RegionParams
   repository: string
   /** The repository's account, for the starter policy. */
   account: string
 }) {
-  const policy = useEcrRepositoryPolicy(instance, repository)
+  const policy = useEcrRepositoryPolicy(where, repository)
 
   let body: React.ReactNode
   if (policy.isPending) {
@@ -39,7 +39,7 @@ export function RepositoryPolicy({
     body = (
       <RepositoryPolicyEditor
         key={policy.data ?? ""}
-        instance={instance}
+        where={where}
         repository={repository}
         saved={policy.data}
         starter={starterRepositoryPolicy(account)}
@@ -58,19 +58,19 @@ export function RepositoryPolicy({
 }
 
 function RepositoryPolicyEditor({
-  instance,
+  where,
   repository,
   saved,
   starter,
 }: {
-  instance: string
+  where: RegionParams
   repository: string
   /** The repository's policy, or null when it has none. */
   saved: string | null
   starter: string
 }) {
   const [draft, setDraft] = useState(saved ? prettyJson(saved) : starter)
-  const set = useSetEcrRepositoryPolicy(instance, repository)
+  const set = useSetEcrRepositoryPolicy(where, repository)
   const problem = repositoryPolicyProblem(draft)
 
   async function save() {
@@ -101,9 +101,7 @@ function RepositoryPolicyEditor({
           <SaveIcon data-icon="inline-start" />
           {set.isPending ? "Saving…" : "Save repository policy"}
         </Button>
-        {saved !== null && (
-          <DeleteRepositoryPolicyButton instance={instance} repository={repository} />
-        )}
+        {saved !== null && <DeleteRepositoryPolicyButton where={where} repository={repository} />}
       </div>
       {set.isError && <FieldError>{errorMessage(set.error)}</FieldError>}
     </div>
@@ -111,13 +109,13 @@ function RepositoryPolicyEditor({
 }
 
 function DeleteRepositoryPolicyButton({
-  instance,
+  where,
   repository,
 }: {
-  instance: string
+  where: RegionParams
   repository: string
 }) {
-  const remove = useDeleteEcrRepositoryPolicy(instance, repository)
+  const remove = useDeleteEcrRepositoryPolicy(where, repository)
   return (
     <ConfirmButton
       trigger={<Button variant="outline" />}

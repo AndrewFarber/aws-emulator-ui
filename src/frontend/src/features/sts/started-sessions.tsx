@@ -1,4 +1,5 @@
 import { useStartedSessions } from "@/api/sts/queries"
+import type { RegionParams } from "@/api/types"
 import {
   Table,
   TableBody,
@@ -10,8 +11,8 @@ import {
 import { formatDate } from "@/lib/format"
 
 /** The role sessions started from this page while the app runs, without their credentials. */
-export function StartedSessions({ instance }: { instance: string }) {
-  const sessions = useStartedSessions(instance)
+export function StartedSessions({ where }: { where: RegionParams }) {
+  const sessions = useStartedSessions(where)
   const rows = sessions.data ?? []
   if (rows.length === 0) return null
 

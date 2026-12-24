@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-
 import { EngineError, services } from "@/api/client"
 import { s3Keys } from "@/api/s3/queries"
+import type { RegionParams } from "@/api/types"
 import type { Output, SettingSpec } from "./specs"
 
 /** A setting as read: its output, or unset when S3 answered that it has none. */
@@ -16,16 +16,16 @@ function unset(err: unknown): boolean {
   return err instanceof EngineError && err.kind === "notFound" && err.code !== "NoSuchBucket"
 }
 
-const settingKey = (instance: string, bucket: string, spec: SettingSpec) =>
-  [...s3Keys.bucket(instance, bucket), "settings", spec.id] as const
+const settingKey = (where: RegionParams, bucket: string, spec: SettingSpec) =>
+  [...s3Keys.bucket(where, bucket), "settings", spec.id] as const
 
 /** Reads one setting of a bucket. */
-export function useSetting(instance: string, bucket: string, spec: SettingSpec) {
+export function useSetting(where: RegionParams, bucket: string, spec: SettingSpec) {
   return useQuery({
-    queryKey: settingKey(instance, bucket, spec),
+    queryKey: settingKey(where, bucket, spec),
     queryFn: async (): Promise<SettingState> => {
       try {
-        const result = await services.call(instance, "s3", spec.get, { Bucket: bucket })
+        const result = await services.call(where, "s3", spec.get, { Bucket: bucket })
         return { set: true, output: (result.output ?? {}) as Output }
       } catch (err) {
         if (unset(err)) return { set: false }
@@ -36,20 +36,20 @@ export function useSetting(instance: string, bucket: string, spec: SettingSpec) 
 }
 
 /** Sets and removes one setting; each refetches it. */
-export function useSettingChanges(instance: string, bucket: string, spec: SettingSpec) {
+export function useSettingChanges(where: RegionParams, bucket: string, spec: SettingSpec) {
   const qc = useQueryClient()
   const settled = () => {
-    void qc.invalidateQueries({ queryKey: settingKey(instance, bucket, spec) })
+    void qc.invalidateQueries({ queryKey: settingKey(where, bucket, spec) })
   }
   const save = useMutation({
     mutationFn: (input: object) =>
-      services.call(instance, "s3", spec.put, { Bucket: bucket, ...input }),
+      services.call(where, "s3", spec.put, { Bucket: bucket, ...input }),
     onSettled: settled,
   })
   const remove = useMutation({
     mutationFn: (input: object | undefined) => {
       if (!spec.remove) throw new Error(`S3 can't remove ${spec.title}`)
-      return services.call(instance, "s3", spec.remove, { Bucket: bucket, ...input })
+      return services.call(where, "s3", spec.remove, { Bucket: bucket, ...input })
     },
     onSettled: settled,
   })

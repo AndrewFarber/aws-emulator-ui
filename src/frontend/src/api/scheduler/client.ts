@@ -1,6 +1,7 @@
 // EventBridge Scheduler: its calls through the engine, with the AWS SDK's own
 // types; and Run now, which calls a schedule's target itself.
 
+import type { RegionParams } from "@/api/types"
 import { sdkCall } from "../client"
 import { eventBridge } from "../eventbridge/client"
 import type { ServiceRole } from "../iam/client"
@@ -15,11 +16,11 @@ import { schedulerPrincipal, type TargetKind } from "./targets"
 
 /** One Scheduler call, its input and output typed by the SDK. */
 function schedulerCall<Input, Output>(
-  instance: string,
+  where: RegionParams,
   operation: string,
   input: Jsonified<Input>,
 ) {
-  return sdkCall<Input, Output>(instance, "scheduler", operation, input)
+  return sdkCall<Input, Output>(where, "scheduler", operation, input)
 }
 
 /** The role the console creates for schedules, when asked. */
@@ -67,12 +68,12 @@ function scheduleInput(f: ScheduleForm) {
 
 export const scheduler = {
   /** Every schedule, read whole (ListSchedules leaves out the expression). */
-  async schedules(instance: string): Promise<Schedule[]> {
+  async schedules(where: RegionParams): Promise<Schedule[]> {
     const summaries: Jsonified<Scheduler.ScheduleSummary>[] = []
     let token: string | undefined
     do {
       const out = await schedulerCall<Scheduler.ListSchedulesInput, Scheduler.ListSchedulesOutput>(
-        instance,
+        where,
         "ListSchedules",
         token ? { NextToken: token } : {},
       )
@@ -80,15 +81,15 @@ export const scheduler = {
       token = out.NextToken
     } while (token)
     const all = await Promise.all(
-      summaries.map((s) => scheduler.raw(instance, s.GroupName ?? "default", s.Name ?? "")),
+      summaries.map((s) => scheduler.raw(where, s.GroupName ?? "default", s.Name ?? "")),
     )
     return all.map(schedule).sort((a, b) => a.name.localeCompare(b.name))
   },
 
   /** A schedule as GetSchedule gives it, to read or to send back changed. */
-  raw(instance: string, group: string, name: string) {
+  raw(where: RegionParams, group: string, name: string) {
     return schedulerCall<Scheduler.GetScheduleInput, Scheduler.GetScheduleOutput>(
-      instance,
+      where,
       "GetSchedule",
       {
         Name: name,
@@ -97,54 +98,59 @@ export const scheduler = {
     )
   },
 
-  async schedule(instance: string, group: string, name: string): Promise<Schedule> {
-    return schedule(await scheduler.raw(instance, group, name))
+  async schedule(where: RegionParams, group: string, name: string): Promise<Schedule> {
+    return schedule(await scheduler.raw(where, group, name))
   },
 
-  async create(instance: string, f: ScheduleForm): Promise<void> {
+  async create(where: RegionParams, f: ScheduleForm): Promise<void> {
     await schedulerCall<Scheduler.CreateScheduleInput, Scheduler.CreateScheduleOutput>(
-      instance,
+      where,
       "CreateSchedule",
       scheduleInput(f),
     )
   },
 
   /** Saves the form over a schedule, keeping what the form doesn't edit. */
-  async update(instance: string, f: ScheduleForm): Promise<void> {
-    const current = await scheduler.raw(instance, f.group, f.name)
+  async update(where: RegionParams, f: ScheduleForm): Promise<void> {
+    const current = await scheduler.raw(where, f.group, f.name)
     await schedulerCall<Scheduler.UpdateScheduleInput, Scheduler.UpdateScheduleOutput>(
-      instance,
+      where,
       "UpdateSchedule",
       scheduleUpdate(current, f),
     )
   },
 
   /** Enables or disables a schedule, keeping the rest as it is. */
-  async setState(instance: string, group: string, name: string, enabled: boolean): Promise<void> {
-    const current = await scheduler.raw(instance, group, name)
+  async setState(
+    where: RegionParams,
+    group: string,
+    name: string,
+    enabled: boolean,
+  ): Promise<void> {
+    const current = await scheduler.raw(where, group, name)
     await schedulerCall<Scheduler.UpdateScheduleInput, Scheduler.UpdateScheduleOutput>(
-      instance,
+      where,
       "UpdateSchedule",
       stateUpdate(current, enabled ? "ENABLED" : "DISABLED"),
     )
   },
 
-  async delete(instance: string, group: string, name: string): Promise<void> {
+  async delete(where: RegionParams, group: string, name: string): Promise<void> {
     await schedulerCall<Scheduler.DeleteScheduleInput, Scheduler.DeleteScheduleOutput>(
-      instance,
+      where,
       "DeleteSchedule",
       { Name: name, GroupName: group },
     )
   },
 
-  async groups(instance: string): Promise<{ name: string; arn: string; state: string }[]> {
+  async groups(where: RegionParams): Promise<{ name: string; arn: string; state: string }[]> {
     const groups: { name: string; arn: string; state: string }[] = []
     let token: string | undefined
     do {
       const out = await schedulerCall<
         Scheduler.ListScheduleGroupsInput,
         Scheduler.ListScheduleGroupsOutput
-      >(instance, "ListScheduleGroups", token ? { NextToken: token } : {})
+      >(where, "ListScheduleGroups", token ? { NextToken: token } : {})
       for (const g of out.ScheduleGroups ?? []) {
         groups.push({ name: g.Name ?? "", arn: g.Arn ?? "", state: g.State ?? "" })
       }
@@ -153,37 +159,37 @@ export const scheduler = {
     return groups.sort((a, b) => a.name.localeCompare(b.name))
   },
 
-  async createGroup(instance: string, name: string): Promise<void> {
+  async createGroup(where: RegionParams, name: string): Promise<void> {
     await schedulerCall<Scheduler.CreateScheduleGroupInput, Scheduler.CreateScheduleGroupOutput>(
-      instance,
+      where,
       "CreateScheduleGroup",
       { Name: name },
     )
   },
 
   /** Deletes a group and every schedule in it. */
-  async deleteGroup(instance: string, name: string): Promise<void> {
+  async deleteGroup(where: RegionParams, name: string): Promise<void> {
     await schedulerCall<Scheduler.DeleteScheduleGroupInput, Scheduler.DeleteScheduleGroupOutput>(
-      instance,
+      where,
       "DeleteScheduleGroup",
       { Name: name },
     )
   },
 
   /** What a schedule can target: queues, functions, topics, state machines, event buses. */
-  async candidates(instance: string): Promise<Candidate[]> {
+  async candidates(where: RegionParams): Promise<Candidate[]> {
     const [queues, functions, topics, machines, buses] = await Promise.all([
-      sqs.listQueues(instance),
-      lambda.listFunctions(instance),
-      sns.listTopics(instance),
-      stepFunctions.listStateMachines(instance),
-      eventBridge.listEventBuses(instance),
+      sqs.listQueues(where),
+      lambda.listFunctions(where),
+      sns.listTopics(where),
+      stepFunctions.listStateMachines(where),
+      eventBridge.listEventBuses(where),
     ])
     const queueArns = await Promise.all(
       queues.map(async (q) => ({
         kind: "sqs" as const,
         name: q.name,
-        arn: (await sqs.attributes(instance, q.url)).QueueArn ?? "",
+        arn: (await sqs.attributes(where, q.url)).QueueArn ?? "",
       })),
     )
     return [
@@ -199,29 +205,29 @@ export const scheduler = {
    * Calls a schedule's target itself, with its input: what the schedule would
    * deliver, sent now. Not a Scheduler invocation: the API has none.
    */
-  async runNow(instance: string, s: Schedule, target: TargetKind): Promise<string> {
+  async runNow(where: RegionParams, s: Schedule, target: TargetKind): Promise<string> {
     const input = s.target.input || "{}"
     switch (target.kind) {
       case "sqs": {
-        const url = await sqs.queueUrl(instance, target.name)
-        await sqs.sendMessage(instance, url, { body: input, groupId: s.target.sqsGroupId })
+        const url = await sqs.queueUrl(where, target.name)
+        await sqs.sendMessage(where, url, { body: input, groupId: s.target.sqsGroupId })
         return `Sent the input to queue ${target.name}`
       }
       case "lambda":
-        await lambda.invokeAsync(instance, target.name, input)
+        await lambda.invokeAsync(where, target.name, input)
         return `Invoked function ${target.name} with the input`
       case "sns":
-        await sns.publish(instance, s.target.arn, {
+        await sns.publish(where, s.target.arn, {
           body: input,
           attributes: [],
           perProtocol: false,
         })
         return `Published the input to topic ${target.name}`
       case "stepfunctions":
-        await stepFunctions.startExecution(instance, s.target.arn, input, undefined)
+        await stepFunctions.startExecution(where, s.target.arn, input, undefined)
         return `Started an execution of ${target.name}`
       case "eventbridge":
-        await eventBridge.putEvent(instance, s.target.arn, {
+        await eventBridge.putEvent(where, s.target.arn, {
           source: s.target.eventSource ?? "emulator-ui.scheduler",
           detailType: s.target.eventDetailType ?? "Scheduled Event",
           detail: input,

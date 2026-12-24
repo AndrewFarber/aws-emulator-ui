@@ -1,11 +1,11 @@
 import { useNavigate } from "@tanstack/react-router"
 import { ScrollTextIcon } from "lucide-react"
 import { useState } from "react"
-
 import { useDeleteLogGroup, useLogGroups } from "@/api/cloudwatchlogs/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
@@ -25,7 +25,7 @@ import { formatMillis, retentionLabel } from "./format"
 
 /** CloudWatch Logs: the log groups, filtered by what their names contain. */
 export function LogGroupsPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const navigate = useNavigate()
   const openGroup = (group: string) => navigate({ to: "/cloudwatchlogs/$group", params: { group } })
 
@@ -36,24 +36,24 @@ export function LogGroupsPage() {
         <h1 id="log-groups-title" className="font-heading text-lg font-medium">
           Log groups
         </h1>
-        <CreateLogGroupDialog instance={instance} onCreated={openGroup} />
+        <CreateLogGroupDialog where={where} onCreated={openGroup} />
       </div>
-      <LogGroupTable instance={instance} onOpen={openGroup} />
+      <LogGroupTable where={where} onOpen={openGroup} />
     </section>
   )
 }
 
 function LogGroupTable({
-  instance,
+  where,
   onOpen,
 }: {
-  instance: string
+  where: RegionParams
   onOpen: (group: string) => void
 }) {
   const [contains, setContains] = useState("")
   const trimmed = contains.trim()
-  const groups = useLogGroups(instance, trimmed)
-  const deleteGroup = useDeleteLogGroup(instance)
+  const groups = useLogGroups(where, trimmed)
+  const deleteGroup = useDeleteLogGroup(where)
 
   let body: React.ReactNode
   if (groups.isPending) {

@@ -1,11 +1,11 @@
 import { useNavigate } from "@tanstack/react-router"
 import { UsersIcon } from "lucide-react"
 import { useId, useState } from "react"
-
 import { pendingConfirmation } from "@/api/sns/client"
 import { useAllSubscriptions } from "@/api/sns/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -25,7 +25,7 @@ import { arnName } from "@/lib/arn"
 
 /** Every subscription of every topic: what feeds each queue, function or endpoint. */
 export function SubscriptionsPage() {
-  const instance = useInstance()
+  const where = useWhere()
   return (
     <section className="flex flex-col gap-4" aria-labelledby="subscriptions-title">
       <PageBreadcrumb crumbs={[{ label: "SNS" }, { label: "Subscriptions" }]} />
@@ -35,13 +35,13 @@ export function SubscriptionsPage() {
       <p className="text-sm text-muted-foreground">
         Every topic&apos;s subscriptions, to see what feeds a queue or a function.
       </p>
-      <SubscriptionTable instance={instance} />
+      <SubscriptionTable where={where} />
     </section>
   )
 }
 
-function SubscriptionTable({ instance }: { instance: string }) {
-  const subscriptions = useAllSubscriptions(instance)
+function SubscriptionTable({ where }: { where: RegionParams }) {
+  const subscriptions = useAllSubscriptions(where)
   const navigate = useNavigate()
   const [filter, setFilter] = useState("")
   const filterId = useId()

@@ -1,10 +1,10 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import {
   useCreateDistributionInvalidation,
   useDistributionInvalidations,
 } from "@/api/cloudfront/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { Badge } from "@/components/ui/badge"
@@ -30,8 +30,8 @@ function parsePaths(text: string): string[] {
 }
 
 /** A distribution's invalidations, newest first, with create. */
-export function InvalidationsSection({ instance, id }: { instance: string; id: string }) {
-  const invalidations = useDistributionInvalidations(instance, id)
+export function InvalidationsSection({ where, id }: { where: RegionParams; id: string }) {
+  const invalidations = useDistributionInvalidations(where, id)
 
   let body: React.ReactNode
   if (invalidations.isPending) {
@@ -76,8 +76,8 @@ export function InvalidationsSection({ instance, id }: { instance: string; id: s
           Invalidations
         </h2>
         <div className="flex gap-2">
-          <InvalidateEverything instance={instance} id={id} />
-          <CreateInvalidationDialog instance={instance} id={id} />
+          <InvalidateEverything where={where} id={id} />
+          <CreateInvalidationDialog where={where} id={id} />
         </div>
       </div>
       {body}
@@ -86,9 +86,9 @@ export function InvalidationsSection({ instance, id }: { instance: string; id: s
 }
 
 /** Removes objects from the distribution's edge caches, so the next request fetches them again. */
-function CreateInvalidationDialog({ instance, id }: { instance: string; id: string }) {
+function CreateInvalidationDialog({ where, id }: { where: RegionParams; id: string }) {
   const [paths, setPaths] = useState("/*")
-  const create = useCreateDistributionInvalidation(instance, id)
+  const create = useCreateDistributionInvalidation(where, id)
 
   const dialog = useFormDialog({
     mutation: create,
@@ -144,8 +144,8 @@ function CreateInvalidationDialog({ instance, id }: { instance: string; id: stri
 }
 
 /** Invalidates every path (/*) in one click: the usual reset after changing an origin's files. */
-function InvalidateEverything({ instance, id }: { instance: string; id: string }) {
-  const create = useCreateDistributionInvalidation(instance, id)
+function InvalidateEverything({ where, id }: { where: RegionParams; id: string }) {
+  const create = useCreateDistributionInvalidation(where, id)
   async function onClick() {
     try {
       await create.mutateAsync(["/*"])

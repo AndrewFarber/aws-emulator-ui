@@ -1,12 +1,13 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
-
+import type { RegionParams } from "@/api/types"
 import { useCreateVpc } from "@/api/vpc/queries"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { toast } from "@/components/ui/toast"
+import { whereText } from "@/lib/region-choice"
 import { cidrProblem } from "./cidr"
 
 /** The CIDR block a new VPC starts with. */
@@ -14,16 +15,16 @@ const defaultCidr = "10.0.0.0/16"
 
 /** Creates a VPC from an IPv4 CIDR block, with an optional name and DNS hostnames. */
 export function CreateVpcDialog({
-  instance,
+  where,
   onCreated,
 }: {
-  instance: string
+  where: RegionParams
   onCreated: (vpcId: string) => void
 }) {
   const [cidr, setCidr] = useState(defaultCidr)
   const [name, setName] = useState("")
   const [dnsHostnames, setDnsHostnames] = useState(false)
-  const create = useCreateVpc(instance)
+  const create = useCreateVpc(where)
 
   const dialog = useFormDialog({
     mutation: create,
@@ -55,8 +56,8 @@ export function CreateVpcDialog({
       title="Create VPC"
       description={
         <>
-          In {instance} only; nothing reaches real AWS. It comes with a main route table, a default
-          security group and a network ACL.
+          In {whereText(where)} only; nothing reaches real AWS. It comes with a main route table, a
+          default security group and a network ACL.
         </>
       }
       mutation={create}

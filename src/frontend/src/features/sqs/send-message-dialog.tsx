@@ -1,6 +1,5 @@
 import { SendIcon } from "lucide-react"
 import { useState } from "react"
-
 import { useSendCopies, useSendMessage } from "@/api/sqs/queries"
 import {
   type AttributeRow,
@@ -11,6 +10,7 @@ import {
   needsDeduplicationId,
   type OutgoingMessage,
 } from "@/api/sqs/send"
+import type { RegionParams } from "@/api/types"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -26,6 +26,7 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 import { AttributeRows } from "./attribute-rows"
 
 /**
@@ -34,13 +35,13 @@ import { AttributeRows } from "./attribute-rows"
  * generated, shown here before it's sent and in the result after.
  */
 export function SendMessageDialog({
-  instance,
+  where,
   queue,
   url,
   fifo,
   contentBasedDeduplication,
 }: {
-  instance: string
+  where: RegionParams
   queue: string
   url: string
   fifo: boolean
@@ -56,8 +57,8 @@ export function SendMessageDialog({
   const [failures, setFailures] = useState<string[]>([])
   // The ID a FIFO message gets when the field is left empty, made when the dialog opens.
   const [generated, setGenerated] = useState(() => crypto.randomUUID())
-  const send = useSendMessage(instance)
-  const sendCopies = useSendCopies(instance, url)
+  const send = useSendMessage(where)
+  const sendCopies = useSendCopies(where, url)
   const generates = needsDeduplicationId(fifo, contentBasedDeduplication)
 
   function onOpenChange(next: boolean) {
@@ -143,7 +144,9 @@ export function SendMessageDialog({
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Send a message to {queue}</DialogTitle>
-            <DialogDescription>In {instance} only; nothing reaches real AWS.</DialogDescription>
+            <DialogDescription>
+              In {whereText(where)} only; nothing reaches real AWS.
+            </DialogDescription>
           </DialogHeader>
           <Field>
             <FieldLabel htmlFor="message-body">Body</FieldLabel>

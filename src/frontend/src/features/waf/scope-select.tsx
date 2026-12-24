@@ -1,4 +1,4 @@
-import { type WafScope, wafScopes } from "@/api/waf/client"
+import { cloudFrontScopeRegion, type WafScope, wafScopes } from "@/api/waf/client"
 import {
   Select,
   SelectContent,
@@ -36,6 +36,10 @@ export function ScopeSelect({
         {wafScopes.map((s) => (
           <SelectItem key={s.value} value={s.value} label={s.label}>
             {s.label}
+            {/* AWS keeps the CloudFront scope in one region, whichever is chosen (rule 16). */}
+            {s.value === "CLOUDFRONT" && (
+              <span className="text-muted-foreground">in {cloudFrontScopeRegion}</span>
+            )}
           </SelectItem>
         ))}
       </SelectContent>

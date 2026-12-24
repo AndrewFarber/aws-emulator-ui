@@ -18,6 +18,7 @@ import {
   stageUrl,
 } from "@/api/apigateway-rest/requests"
 import { lambdaFunctionName } from "@/api/lambda/map"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
 import { useInstanceChoice } from "@/components/instance-provider"
@@ -35,8 +36,8 @@ import { functionArnOf } from "../../api/lambda/invoke-permission"
  * An API's resources as a tree, each method a button; the chosen method's
  * integration (and its Lambda permission), and a form that calls it.
  */
-export function ResourcesTab({ instance, apiId }: { instance: string; apiId: string }) {
-  const resources = useResources(instance, apiId)
+export function ResourcesTab({ where, apiId }: { where: RegionParams; apiId: string }) {
+  const resources = useResources(where, apiId)
   const [chosen, setChosen] = useState<{ resourceId: string; method: string }>()
   if (resources.isPending) return <Skeleton className="h-40" />
   if (resources.isError) {
@@ -85,7 +86,7 @@ export function ResourcesTab({ instance, apiId }: { instance: string; apiId: str
       {resource && method ? (
         <MethodPanel
           key={`${resource.id}-${method.httpMethod}`}
-          instance={instance}
+          where={where}
           apiId={apiId}
           resource={resource}
           method={method}
@@ -100,12 +101,12 @@ export function ResourcesTab({ instance, apiId }: { instance: string; apiId: str
 }
 
 function MethodPanel({
-  instance,
+  where,
   apiId,
   resource,
   method,
 }: {
-  instance: string
+  where: RegionParams
   apiId: string
   resource: Resource
   method: Method
@@ -130,24 +131,24 @@ function MethodPanel({
           <p className="truncate font-mono text-xs text-muted-foreground">{integration.uri}</p>
         )}
       </div>
-      {functionArn && <LambdaTarget instance={instance} apiId={apiId} functionArn={functionArn} />}
-      <TestForm instance={instance} apiId={apiId} resource={resource} method={method} />
+      {functionArn && <LambdaTarget where={where} apiId={apiId} functionArn={functionArn} />}
+      <TestForm where={where} apiId={apiId} resource={resource} method={method} />
     </section>
   )
 }
 
 /** The method's Lambda function, and whether its resource policy lets this API invoke it. */
 function LambdaTarget({
-  instance,
+  where,
   apiId,
   functionArn,
 }: {
-  instance: string
+  where: RegionParams
   apiId: string
   functionArn: string
 }) {
-  const allowed = useInvokeAllowed(instance, apiId, functionArn)
-  const allow = useAllowInvoke(instance, apiId)
+  const allowed = useInvokeAllowed(where, apiId, functionArn)
+  const allow = useAllowInvoke(where, apiId)
   const navigate = useNavigate()
   const name = lambdaFunctionName(functionArn) ?? functionArn
   return (
@@ -189,12 +190,12 @@ function LambdaTarget({
  * API Gateway's log); Copy as curl targets a stage's invoke URL.
  */
 function TestForm({
-  instance,
+  where,
   apiId,
   resource,
   method,
 }: {
-  instance: string
+  where: RegionParams
   apiId: string
   resource: Resource
   method: Method
@@ -204,8 +205,8 @@ function TestForm({
   const [query, setQuery] = useState("")
   const [headers, setHeaders] = useState(method.apiKeyRequired ? "x-api-key: " : "")
   const [body, setBody] = useState("")
-  const test = useTestMethod(instance, apiId)
-  const stages = useStages(instance, apiId)
+  const test = useTestMethod(where, apiId)
+  const stages = useStages(where, apiId)
   const endpoint = useInstanceChoice().current?.endpoint
   const path = fillPath(resource.path, values)
   const sendsBody = !["GET", "HEAD", "OPTIONS"].includes(method.httpMethod)

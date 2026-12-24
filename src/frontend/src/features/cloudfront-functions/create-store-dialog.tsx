@@ -1,7 +1,7 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import { useCreateKeyValueStore } from "@/api/cloudfront-functions/queries"
+import type { RegionParams } from "@/api/types"
 import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 import { parseKeys } from "../../api/cloudfront-functions/kvs-data"
 
 /** A store name CloudFront accepts: 1 to 64 letters, numbers, hyphens and underscores. */
@@ -27,11 +28,11 @@ const namePattern = /^[a-zA-Z0-9_-]{1,64}$/
  * Creates a key value store, optionally with its first keys (pasted, since the
  * release can't import from S3); the list shows it PROVISIONING until it's READY.
  */
-export function CreateStoreDialog({ instance }: { instance: string }) {
+export function CreateStoreDialog({ where }: { where: RegionParams }) {
   const [name, setName] = useState("")
   const [comment, setComment] = useState("")
   const [keysText, setKeysText] = useState("")
-  const create = useCreateKeyValueStore(instance)
+  const create = useCreateKeyValueStore(where)
 
   const dialog = useFormDialog({
     mutation: create,
@@ -63,8 +64,8 @@ export function CreateStoreDialog({ instance }: { instance: string }) {
           <DialogHeader>
             <DialogTitle>Create key value store</DialogTitle>
             <DialogDescription>
-              Keys a CloudFront function reads at the edge. In {instance} only; nothing reaches real
-              AWS.
+              Keys a CloudFront function reads at the edge. In {whereText(where, "cloudfront")}{" "}
+              only; nothing reaches real AWS.
             </DialogDescription>
           </DialogHeader>
           <Field data-invalid={(name !== "" && !nameValid) || undefined}>

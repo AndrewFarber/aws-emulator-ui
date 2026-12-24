@@ -1,6 +1,6 @@
 import { useState } from "react"
-
 import { useStackEvents } from "@/api/cloudformation/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { Badge } from "@/components/ui/badge"
 import { Label } from "@/components/ui/label"
@@ -30,15 +30,15 @@ function formatEventTime(iso: string): string {
 
 /** A stack's events, newest first; polled while the stack is changing. */
 export function StackEvents({
-  instance,
+  where,
   stack,
   status,
 }: {
-  instance: string
+  where: RegionParams
   stack: string
   status: string
 }) {
-  const events = useStackEvents(instance, stack, status)
+  const events = useStackEvents(where, stack, status)
   const [failuresOnly, setFailuresOnly] = useState(false)
 
   if (events.isPending) {

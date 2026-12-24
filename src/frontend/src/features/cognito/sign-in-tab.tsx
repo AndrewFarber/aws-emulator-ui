@@ -1,8 +1,8 @@
 import { LogInIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { SignInOutcome, SignInTokens, UserPoolDetails } from "@/api/cognito/client"
 import { useAppClients, useCognitoNewPassword, useCognitoSignIn } from "@/api/cognito/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -27,18 +27,18 @@ type PendingChallenge = { session: string; username: string; requiredAttributes:
  * tokens. Tokens live in this component's state only.
  */
 export function SignInTab({
-  instance,
+  where,
   pool,
   initialUsername,
 }: {
-  instance: string
+  where: RegionParams
   pool: UserPoolDetails
   /** A user to start from, when Sign in as on Users opened this tab. */
   initialUsername?: string
 }) {
-  const clients = useAppClients(instance, pool.id)
-  const signIn = useCognitoSignIn(instance)
-  const newPassword = useCognitoNewPassword(instance)
+  const clients = useAppClients(where, pool.id)
+  const signIn = useCognitoSignIn(where)
+  const newPassword = useCognitoNewPassword(where)
   const [chosenClient, setChosenClient] = useState<string | undefined>(undefined)
   const [username, setUsername] = useState(initialUsername ?? "")
   const [password, setPassword] = useState("")

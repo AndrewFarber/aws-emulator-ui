@@ -1,26 +1,27 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import { useCreateIamPolicy } from "@/api/iam/queries"
+import type { RegionParams } from "@/api/types"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { toast } from "@/components/ui/toast"
+import { whereText } from "@/lib/region-choice"
 import { policyDocumentProblem, starterPolicy } from "../../api/iam/policies"
 import { PolicyDocumentField } from "./policy-document-field"
 
 /** Creates a customer managed policy from a JSON document, then opens it. */
 export function CreatePolicyDialog({
-  instance,
+  where,
   onCreated,
 }: {
-  instance: string
+  where: RegionParams
   onCreated: (policy: string) => void
 }) {
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
   const [document, setDocument] = useState(starterPolicy)
-  const create = useCreateIamPolicy(instance)
+  const create = useCreateIamPolicy(where)
 
   const dialog = useFormDialog({
     mutation: create,
@@ -54,7 +55,7 @@ export function CreatePolicyDialog({
         </>
       }
       title="Create policy"
-      description={<>In {instance} only; nothing reaches real AWS.</>}
+      description={<>In {whereText(where, "iam")} only; nothing reaches real AWS.</>}
       mutation={create}
       onSubmit={save}
       submitLabel="Create"

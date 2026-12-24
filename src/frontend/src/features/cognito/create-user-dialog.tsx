@@ -1,8 +1,8 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { NewPoolUser, UserPoolDetails } from "@/api/cognito/client"
 import { useCreatePoolUser, usePoolGroups } from "@/api/cognito/queries"
+import type { RegionParams } from "@/api/types"
 import { useFormDialog } from "@/components/form-dialog"
 import { type Pair, pairsProblem } from "@/components/pairs"
 import { PairsEditor } from "@/components/pairs-editor"
@@ -30,7 +30,7 @@ import { errorMessage } from "@/lib/format"
  * permanent password makes it CONFIRMED at once; then its groups. In a pool
  * that signs in with email, the email is the username. No message is sent.
  */
-export function CreateUserDialog({ instance, pool }: { instance: string; pool: UserPoolDetails }) {
+export function CreateUserDialog({ where, pool }: { where: RegionParams; pool: UserPoolDetails }) {
   const [username, setUsername] = useState("")
   const [email, setEmail] = useState("")
   const [emailVerified, setEmailVerified] = useState(true)
@@ -38,8 +38,8 @@ export function CreateUserDialog({ instance, pool }: { instance: string; pool: U
   const [permanent, setPermanent] = useState(true)
   const [attributes, setAttributes] = useState<Pair[]>([])
   const [groups, setGroups] = useState<string[]>([])
-  const create = useCreatePoolUser(instance, pool.id)
-  const poolGroups = usePoolGroups(instance, pool.id)
+  const create = useCreatePoolUser(where, pool.id)
+  const poolGroups = usePoolGroups(where, pool.id)
   const emailIsUsername = pool.signInWith === "email"
 
   const dialog = useFormDialog({

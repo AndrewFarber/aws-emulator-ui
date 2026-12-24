@@ -1,10 +1,10 @@
 import { useNavigate } from "@tanstack/react-router"
 import { FileTextIcon } from "lucide-react"
 import { useState } from "react"
-
 import { useDeleteIamPolicy, useIamPolicies } from "@/api/iam/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
@@ -27,7 +27,7 @@ import { cleanups, DeleteWithCleanupButton } from "./delete-with-cleanup-button"
 
 /** Managed policies: this account's, and AWS's when asked. */
 export function PoliciesPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const navigate = useNavigate()
   const [includeAwsManaged, setIncludeAwsManaged] = useState(false)
   const [filter, setFilter] = useState("")
@@ -41,7 +41,7 @@ export function PoliciesPage() {
         <h1 id="policies-title" className="font-heading text-lg font-medium">
           IAM policies
         </h1>
-        <CreatePolicyDialog instance={instance} onCreated={openPolicy} />
+        <CreatePolicyDialog where={where} onCreated={openPolicy} />
       </div>
       <div className="flex items-center gap-3 text-sm">
         <Switch
@@ -60,7 +60,7 @@ export function PoliciesPage() {
         />
       </div>
       <PolicyTable
-        instance={instance}
+        where={where}
         includeAwsManaged={includeAwsManaged}
         filter={filter}
         onOpen={openPolicy}
@@ -70,18 +70,18 @@ export function PoliciesPage() {
 }
 
 function PolicyTable({
-  instance,
+  where,
   includeAwsManaged,
   filter,
   onOpen,
 }: {
-  instance: string
+  where: RegionParams
   includeAwsManaged: boolean
   filter: string
   onOpen: (policy: string) => void
 }) {
-  const policies = useIamPolicies(instance, includeAwsManaged)
-  const remove = useDeleteIamPolicy(instance)
+  const policies = useIamPolicies(where, includeAwsManaged)
+  const remove = useDeleteIamPolicy(where)
 
   if (policies.isPending) {
     return <ListSkeleton />

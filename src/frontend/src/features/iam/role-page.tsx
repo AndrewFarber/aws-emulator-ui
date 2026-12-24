@@ -1,9 +1,9 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
-
 import type { IamPrincipal } from "@/api/iam/client"
 import { useDeleteRole, useIamRole } from "@/api/iam/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -20,7 +20,7 @@ import { TrustPolicy } from "./trust-policy"
 
 /** One role: details, trust policy, policies, and the policy simulator. */
 export function RolePage() {
-  const instance = useInstance()
+  const where = useWhere()
   const { role } = useParams({ from: "/iam/roles/$role" })
   const navigate = useNavigate()
 
@@ -29,23 +29,23 @@ export function RolePage() {
       <PageBreadcrumb
         crumbs={[{ label: "IAM", onOpen: () => navigate({ to: "/iam/roles" }) }, { label: role }]}
       />
-      <RoleView instance={instance} role={role} onDeleted={() => navigate({ to: "/iam/roles" })} />
+      <RoleView where={where} role={role} onDeleted={() => navigate({ to: "/iam/roles" })} />
     </section>
   )
 }
 
 function RoleView({
-  instance,
+  where,
   role,
   onDeleted,
 }: {
-  instance: string
+  where: RegionParams
   role: string
   onDeleted: () => void
 }) {
   const navigate = useNavigate()
-  const details = useIamRole(instance, role)
-  const remove = useDeleteRole(instance)
+  const details = useIamRole(where, role)
+  const remove = useDeleteRole(where)
 
   if (details.isPending) {
     return <Skeleton className="h-32" />
@@ -100,11 +100,11 @@ function RoleView({
           { label: "Created", value: r.created ? formatDate(r.created) : "—" },
         ]}
       />
-      <TrustPolicy instance={instance} role={r.name} trustPolicy={r.trustPolicy} />
-      <EffectivePermissions instance={instance} principal={principal} />
-      <AttachedPolicies instance={instance} principal={principal} />
-      <InlinePolicies instance={instance} principal={principal} />
-      <PolicySimulator instance={instance} principalArn={r.arn} />
+      <TrustPolicy where={where} role={r.name} trustPolicy={r.trustPolicy} />
+      <EffectivePermissions where={where} principal={principal} />
+      <AttachedPolicies where={where} principal={principal} />
+      <InlinePolicies where={where} principal={principal} />
+      <PolicySimulator where={where} principalArn={r.arn} />
     </div>
   )
 }

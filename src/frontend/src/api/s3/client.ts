@@ -1,11 +1,13 @@
 // S3: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console works with.
 
+import type { RegionParams } from "@/api/types"
 import type { DownloadOutcome } from "../bridge"
 import { hasCode, invoke, sdkCall, unwrap } from "../client"
 import { type PolicyStatement, withStatements } from "../iam/policies"
 import type { S3 } from "../sdk"
 import type { ObjectStart } from "../types"
+import { createBucketInput, regionOfConstraint } from "./location"
 import { batches, copySource, type VersionRow, versionRows } from "./objects"
 
 export type Bucket = { name: string; created: string }
@@ -48,14 +50,14 @@ export type KeyVersion = { key: string; versionId?: string }
 
 export const s3 = {
   /** A bucket's region; a bucket in us-east-1 has no location constraint. */
-  bucketRegion: async (instance: string, bucket: string): Promise<string> => {
+  bucketRegion: async (where: RegionParams, bucket: string): Promise<string> => {
     const output = await sdkCall<S3.GetBucketLocationRequest, S3.GetBucketLocationOutput>(
-      instance,
+      where,
       "s3",
       "GetBucketLocation",
       { Bucket: bucket },
     )
-    return output.LocationConstraint || "us-east-1"
+    return regionOfConstraint(output.LocationConstraint)
   },
 
   /**
@@ -63,14 +65,14 @@ export const s3 = {
    * statements are kept (see withStatements). A bucket without one gets one.
    */
   addBucketPolicyStatements: async (
-    instance: string,
+    where: RegionParams,
     bucket: string,
     statements: PolicyStatement[],
   ) => {
     let current: string | undefined
     try {
       const output = await sdkCall<S3.GetBucketPolicyRequest, S3.GetBucketPolicyOutput>(
-        instance,
+        where,
         "s3",
         "GetBucketPolicy",
         { Bucket: bucket },
@@ -81,15 +83,15 @@ export const s3 = {
     }
     const policy = withStatements(current, statements)
     if (policy === undefined) return
-    await sdkCall<S3.PutBucketPolicyRequest, object>(instance, "s3", "PutBucketPolicy", {
+    await sdkCall<S3.PutBucketPolicyRequest, object>(where, "s3", "PutBucketPolicy", {
       Bucket: bucket,
       Policy: policy,
     })
   },
 
-  listBuckets: async (instance: string): Promise<Bucket[]> => {
+  listBuckets: async (where: RegionParams): Promise<Bucket[]> => {
     const output = await sdkCall<S3.ListBucketsRequest, S3.ListBucketsOutput>(
-      instance,
+      where,
       "s3",
       "ListBuckets",
       {},
@@ -100,22 +102,26 @@ export const s3 = {
     }))
   },
 
-  createBucket: (instance: string, bucket: string) =>
-    sdkCall<S3.CreateBucketRequest, S3.CreateBucketOutput>(instance, "s3", "CreateBucket", {
-      Bucket: bucket,
-    }),
+  /** Creates a bucket in the instance's region (rule 16). */
+  createBucket: (where: RegionParams, bucket: string) =>
+    sdkCall<S3.CreateBucketRequest, S3.CreateBucketOutput>(
+      where,
+      "s3",
+      "CreateBucket",
+      createBucketInput(bucket, where.region),
+    ),
 
-  deleteBucket: (instance: string, bucket: string) =>
-    sdkCall<S3.DeleteBucketRequest, object>(instance, "s3", "DeleteBucket", { Bucket: bucket }),
+  deleteBucket: (where: RegionParams, bucket: string) =>
+    sdkCall<S3.DeleteBucketRequest, object>(where, "s3", "DeleteBucket", { Bucket: bucket }),
 
   listObjects: async (
-    instance: string,
+    where: RegionParams,
     bucket: string,
     prefix: string,
     token?: string,
   ): Promise<ObjectPage> => {
     const output = await sdkCall<S3.ListObjectsV2Request, S3.ListObjectsV2Output>(
-      instance,
+      where,
       "s3",
       "ListObjectsV2",
       {
@@ -137,16 +143,16 @@ export const s3 = {
     }
   },
 
-  deleteObject: (instance: string, bucket: string, key: string) =>
-    sdkCall<S3.DeleteObjectRequest, S3.DeleteObjectOutput>(instance, "s3", "DeleteObject", {
+  deleteObject: (where: RegionParams, bucket: string, key: string) =>
+    sdkCall<S3.DeleteObjectRequest, S3.DeleteObjectOutput>(where, "s3", "DeleteObject", {
       Bucket: bucket,
       Key: key,
     }),
 
-  upload: async (instance: string, bucket: string, key: string, file: File) =>
+  upload: async (where: RegionParams, bucket: string, key: string, file: File) =>
     unwrap(
       await window.awsEmulatorUi.upload({
-        instance,
+        ...where,
         bucket,
         key,
         file,
@@ -154,19 +160,19 @@ export const s3 = {
       }),
     ),
 
-  download: async (instance: string, bucket: string, key: string): Promise<DownloadOutcome> =>
+  download: async (where: RegionParams, bucket: string, key: string): Promise<DownloadOutcome> =>
     unwrap(
       await window.awsEmulatorUi.download({
-        instance,
+        ...where,
         bucket,
         key,
         suggestedName: key.split("/").pop() || key,
       }),
     ),
 
-  head: async (instance: string, object: ObjectRef): Promise<ObjectDetails> => {
+  head: async (where: RegionParams, object: ObjectRef): Promise<ObjectDetails> => {
     const output = await sdkCall<S3.HeadObjectRequest, S3.HeadObjectOutput>(
-      instance,
+      where,
       "s3",
       "HeadObject",
       { Bucket: object.bucket, Key: object.key, VersionId: object.versionId },
@@ -184,18 +190,18 @@ export const s3 = {
   },
 
   /** The object's first bytes, for its preview (the engine reads the body). */
-  read: (instance: string, object: ObjectRef): Promise<ObjectStart> =>
-    invoke("s3.read", { instance, ...object }),
+  read: (where: RegionParams, object: ObjectRef): Promise<ObjectStart> =>
+    invoke("s3.read", { ...where, ...object }),
 
-  putText: (instance: string, bucket: string, key: string, text: string, contentType?: string) =>
-    invoke("s3.putText", { instance, bucket, key, text, contentType }),
+  putText: (where: RegionParams, bucket: string, key: string, text: string, contentType?: string) =>
+    invoke("s3.putText", { ...where, bucket, key, text, contentType }),
 
-  presign: async (instance: string, object: ObjectRef, expiresIn: number): Promise<string> =>
-    (await invoke("s3.presign", { instance, ...object, expiresIn })).url,
+  presign: async (where: RegionParams, object: ObjectRef, expiresIn: number): Promise<string> =>
+    (await invoke("s3.presign", { ...where, ...object, expiresIn })).url,
 
-  tags: async (instance: string, object: ObjectRef): Promise<Tag[]> => {
+  tags: async (where: RegionParams, object: ObjectRef): Promise<Tag[]> => {
     const output = await sdkCall<S3.GetObjectTaggingRequest, S3.GetObjectTaggingOutput>(
-      instance,
+      where,
       "s3",
       "GetObjectTagging",
       { Bucket: object.bucket, Key: object.key, VersionId: object.versionId },
@@ -204,11 +210,11 @@ export const s3 = {
   },
 
   /** Replaces the object's tags; no tags deletes its tag set. */
-  putTags: async (instance: string, object: ObjectRef, tags: Tag[]) => {
+  putTags: async (where: RegionParams, object: ObjectRef, tags: Tag[]) => {
     const target = { Bucket: object.bucket, Key: object.key, VersionId: object.versionId }
     if (tags.length === 0) {
       await sdkCall<S3.DeleteObjectTaggingRequest, S3.DeleteObjectTaggingOutput>(
-        instance,
+        where,
         "s3",
         "DeleteObjectTagging",
         target,
@@ -216,7 +222,7 @@ export const s3 = {
       return
     }
     await sdkCall<S3.PutObjectTaggingRequest, S3.PutObjectTaggingOutput>(
-      instance,
+      where,
       "s3",
       "PutObjectTagging",
       { ...target, Tagging: { TagSet: tags.map((t) => ({ Key: t.key, Value: t.value })) } },
@@ -228,12 +234,12 @@ export const s3 = {
    * given replace, with that content type and metadata instead.
    */
   copy: (
-    instance: string,
+    where: RegionParams,
     from: ObjectRef,
     to: { bucket: string; key: string },
     replace?: { contentType?: string; metadata: Record<string, string> },
   ) =>
-    sdkCall<S3.CopyObjectRequest, S3.CopyObjectOutput>(instance, "s3", "CopyObject", {
+    sdkCall<S3.CopyObjectRequest, S3.CopyObjectOutput>(where, "s3", "CopyObject", {
       Bucket: to.bucket,
       Key: to.key,
       CopySource: copySource(from.bucket, from.key, from.versionId),
@@ -246,18 +252,18 @@ export const s3 = {
         : {}),
     }),
 
-  deleteVersion: (instance: string, object: ObjectRef) =>
-    sdkCall<S3.DeleteObjectRequest, S3.DeleteObjectOutput>(instance, "s3", "DeleteObject", {
+  deleteVersion: (where: RegionParams, object: ObjectRef) =>
+    sdkCall<S3.DeleteObjectRequest, S3.DeleteObjectOutput>(where, "s3", "DeleteObject", {
       Bucket: object.bucket,
       Key: object.key,
       VersionId: object.versionId,
     }),
 
   /** Deletes the keys (or versions) in batches of 1000; fails naming the first that failed. */
-  deleteKeys: async (instance: string, bucket: string, items: KeyVersion[]): Promise<number> => {
+  deleteKeys: async (where: RegionParams, bucket: string, items: KeyVersion[]): Promise<number> => {
     for (const batch of batches(items)) {
       const output = await sdkCall<S3.DeleteObjectsRequest, S3.DeleteObjectsOutput>(
-        instance,
+        where,
         "s3",
         "DeleteObjects",
         {
@@ -277,12 +283,12 @@ export const s3 = {
   },
 
   /** Every key under the prefix, through every page. */
-  allKeys: async (instance: string, bucket: string, prefix: string): Promise<KeyVersion[]> => {
+  allKeys: async (where: RegionParams, bucket: string, prefix: string): Promise<KeyVersion[]> => {
     const keys: KeyVersion[] = []
     let token: string | undefined
     do {
       const output = await sdkCall<S3.ListObjectsV2Request, S3.ListObjectsV2Output>(
-        instance,
+        where,
         "s3",
         "ListObjectsV2",
         { Bucket: bucket, Prefix: prefix, ...(token ? { ContinuationToken: token } : {}) },
@@ -294,11 +300,11 @@ export const s3 = {
   },
 
   /** Every version and delete marker under the prefix, through every page. */
-  allVersions: async (instance: string, bucket: string, prefix = ""): Promise<KeyVersion[]> => {
+  allVersions: async (where: RegionParams, bucket: string, prefix = ""): Promise<KeyVersion[]> => {
     const items: KeyVersion[] = []
     let next: VersionPage["next"]
     do {
-      const page = await s3.versions(instance, bucket, prefix, next, false)
+      const page = await s3.versions(where, bucket, prefix, next, false)
       items.push(...page.rows.map((r) => ({ key: r.key, versionId: r.versionId })))
       next = page.next
     } while (next)
@@ -307,14 +313,14 @@ export const s3 = {
 
   /** One page of versions and delete markers under the prefix; by folder unless told not to. */
   versions: async (
-    instance: string,
+    where: RegionParams,
     bucket: string,
     prefix: string,
     after?: VersionPage["next"],
     byFolder = true,
   ): Promise<VersionPage> => {
     const output = await sdkCall<S3.ListObjectVersionsRequest, S3.ListObjectVersionsOutput>(
-      instance,
+      where,
       "s3",
       "ListObjectVersions",
       {

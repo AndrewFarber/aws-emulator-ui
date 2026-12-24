@@ -1,5 +1,6 @@
 import { PencilIcon } from "lucide-react"
 import { useState } from "react"
+import type { RegionParams } from "@/api/types"
 
 import { useSetEc2Name } from "@/api/vpc/queries"
 import { useFormDialog } from "@/components/form-dialog"
@@ -20,17 +21,17 @@ import { errorMessage } from "@/lib/format"
 
 /** Edits a resource's Name tag; an empty name removes the tag. */
 export function NameDialog({
-  instance,
+  where,
   resourceId,
   name,
 }: {
-  instance: string
+  where: RegionParams
   /** The ID of the VPC, subnet or other resource. */
   resourceId: string
   name: string
 }) {
   const [value, setValue] = useState(name)
-  const save = useSetEc2Name(instance)
+  const save = useSetEc2Name(where)
 
   // Each opening starts from the name as it is now.
   const dialog = useFormDialog({ mutation: save, onOpen: () => setValue(name) })

@@ -1,14 +1,14 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
 import { PlayIcon, Trash2Icon } from "lucide-react"
-
 import { describe, parseExpression } from "@/api/scheduler/expressions"
 import { type Schedule, wallLabel } from "@/api/scheduler/map"
 import { useDeleteSchedule, useRunNow, useSchedule, useSetState } from "@/api/scheduler/queries"
 import { runnable, targetKind, targetLabel } from "@/api/scheduler/targets"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { CopyButton } from "@/components/copy-button"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -23,7 +23,7 @@ const route = "/scheduler/schedules/$group/$schedule"
 
 /** One schedule: when it runs (in its zone and here), what it calls with what, Run now. */
 export function SchedulePage() {
-  const instance = useInstance()
+  const where = useWhere()
   const { group, schedule } = useParams({ from: route })
   const navigate = useNavigate()
   const openList = () => navigate({ to: "/scheduler/schedules" })
@@ -36,25 +36,25 @@ export function SchedulePage() {
           { label: `${group} / ${schedule}` },
         ]}
       />
-      <ScheduleView instance={instance} group={group} name={schedule} onDeleted={openList} />
+      <ScheduleView where={where} group={group} name={schedule} onDeleted={openList} />
     </section>
   )
 }
 
 function ScheduleView({
-  instance,
+  where,
   group,
   name,
   onDeleted,
 }: {
-  instance: string
+  where: RegionParams
   group: string
   name: string
   onDeleted: () => void
 }) {
-  const read = useSchedule(instance, group, name)
-  const setState = useSetState(instance)
-  const remove = useDeleteSchedule(instance)
+  const read = useSchedule(where, group, name)
+  const setState = useSetState(where)
+  const remove = useDeleteSchedule(where)
   if (read.isPending) return <Skeleton className="h-32" />
   if (read.isError) {
     return (
@@ -101,8 +101,8 @@ function ScheduleView({
             />
             Enabled
           </span>
-          <RunNowButton instance={instance} schedule={s} />
-          <ScheduleFormDialog instance={instance} editing={s} />
+          <RunNowButton where={where} schedule={s} />
+          <ScheduleFormDialog where={where} editing={s} />
           <ConfirmButton
             trigger={<Button variant="destructive" />}
             title={`Delete schedule ${s.name}?`}
@@ -151,8 +151,8 @@ function ScheduleView({
 }
 
 /** Calls the target now with the schedule's input: not a Scheduler invocation, the API has none. */
-function RunNowButton({ instance, schedule }: { instance: string; schedule: Schedule }) {
-  const run = useRunNow(instance)
+function RunNowButton({ where, schedule }: { where: RegionParams; schedule: Schedule }) {
+  const run = useRunNow(where)
   const target = targetKind(schedule.target.arn)
   if (!runnable(target)) return null
   return (

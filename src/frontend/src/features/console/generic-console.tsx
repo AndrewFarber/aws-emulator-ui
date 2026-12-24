@@ -8,13 +8,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useNavigate, useParams } from "@tanstack/react-router"
 import { Trash2Icon } from "lucide-react"
 import { useState } from "react"
-
 import { services } from "@/api/client"
 import { useServiceDescription, useShapes } from "@/api/queries"
-import type { OperationDescription, Shape } from "@/api/types"
+import type { OperationDescription, RegionParams, Shape } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { consoleRoute, operationsRoute } from "@/components/nav-paths"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { type Shapes, StructureField } from "@/components/shape-field"
@@ -30,11 +29,12 @@ import {
 } from "@/components/ui/table"
 import { CallPanel } from "@/features/catalog/call-panel"
 import { serviceViews } from "@/features/service-views"
+import { whereText } from "@/lib/region-choice"
 import { type ConsoleGroup, consoleGroups, groupDocs } from "./groups"
 import { inputFor, type Row, sameInput, tableOf } from "./items"
 
 export function GenericConsolePage() {
-  const instance = useInstance()
+  const where = useWhere()
   const { service } = useParams({ from: consoleRoute })
   const navigate = useNavigate()
   // As on its Operations page: a service with a custom console goes by its label ("S3").
@@ -57,13 +57,13 @@ export function GenericConsolePage() {
       <p className="text-sm text-muted-foreground">
         Built from the service&apos;s model alone: what it lists, reads, creates and deletes.
       </p>
-      <Console instance={instance} service={service} />
+      <Console where={where} service={service} />
     </section>
   )
 }
 
-function Console({ instance, service }: { instance: string; service: string }) {
-  const description = useServiceDescription(instance, service)
+function Console({ where, service }: { where: RegionParams; service: string }) {
+  const description = useServiceDescription(where.instance, service)
   const [chosen, setChosen] = useState<string>()
   if (description.isPending) return <Skeleton className="h-24" />
   if (description.isError) {
@@ -90,7 +90,7 @@ function Console({ instance, service }: { instance: string; service: string }) {
         ))}
       </nav>
       {group ? (
-        <GroupView key={group.name} instance={instance} service={service} group={group} />
+        <GroupView key={group.name} where={where} service={service} group={group} />
       ) : (
         <p className="text-sm text-muted-foreground">The model has nothing to list or create.</p>
       )}
@@ -146,11 +146,11 @@ function GroupDocs({ group }: { group: ConsoleGroup }) {
 }
 
 function GroupView({
-  instance,
+  where,
   service,
   group,
 }: {
-  instance: string
+  where: RegionParams
   service: string
   group: ConsoleGroup
 }) {
@@ -170,17 +170,17 @@ function GroupView({
       <GroupDocs group={group} />
       {creating && group.create && (
         <CallPanel
-          instance={instance}
+          where={where}
           service={service}
           operation={group.create}
           // Every list of this service's console reads again, so the new item shows.
           onCalled={() =>
-            void queryClient.invalidateQueries({ queryKey: ["console", instance, service] })
+            void queryClient.invalidateQueries({ queryKey: ["console", where, service] })
           }
         />
       )}
       {group.list ? (
-        <ItemTable instance={instance} service={service} group={group} list={group.list} />
+        <ItemTable where={where} service={service} group={group} list={group.list} />
       ) : (
         <p className="text-sm text-muted-foreground">The model has no operation listing these.</p>
       )}
@@ -211,12 +211,12 @@ function GroupView({
 }
 
 function ItemTable({
-  instance,
+  where,
   service,
   group,
   list,
 }: {
-  instance: string
+  where: RegionParams
   service: string
   group: ConsoleGroup
   list: OperationDescription
@@ -224,7 +224,7 @@ function ItemTable({
   const ids = [list.input, list.output, group.read?.input, group.delete?.input].filter(
     (id) => id !== undefined,
   )
-  const shapes = useShapes(instance, service, ids)
+  const shapes = useShapes(where.instance, service, ids)
   // The input the person listed with, when the list operation needs some.
   const [listedWith, setListedWith] = useState<Row>()
 
@@ -241,7 +241,7 @@ function ItemTable({
       {input && (
         <Items
           key={JSON.stringify(input)}
-          instance={instance}
+          where={where}
           service={service}
           group={group}
           list={list}
@@ -299,14 +299,14 @@ function ListInputForm({
 
 /** The items the list operation returns for the input, in a table. */
 function Items({
-  instance,
+  where,
   service,
   group,
   list,
   input,
   shapes: byId,
 }: {
-  instance: string
+  where: RegionParams
   service: string
   group: ConsoleGroup
   list: OperationDescription
@@ -314,8 +314,8 @@ function Items({
   shapes: Shapes
 }) {
   const items = useQuery({
-    queryKey: ["console", instance, service, list.name, input],
-    queryFn: async () => (await services.call(instance, service, list.name, input)).output,
+    queryKey: ["console", where, service, list.name, input],
+    queryFn: async () => (await services.call(where, service, list.name, input)).output,
   })
   const [shown, setShown] = useState<Row>()
 
@@ -370,7 +370,7 @@ function Items({
                 <TableCell>
                   {group.delete && deleteWith && (
                     <DeleteItem
-                      instance={instance}
+                      where={where}
                       service={service}
                       operation={group.delete}
                       input={deleteWith}
@@ -389,7 +389,7 @@ function Items({
         </TableBody>
       </Table>
       {shown && group.read && (
-        <ItemDetail instance={instance} service={service} read={group.read} input={shown} />
+        <ItemDetail where={where} service={service} read={group.read} input={shown} />
       )}
     </div>
   )
@@ -401,19 +401,19 @@ function text(value: unknown): string {
 }
 
 function ItemDetail({
-  instance,
+  where,
   service,
   read,
   input,
 }: {
-  instance: string
+  where: RegionParams
   service: string
   read: OperationDescription
   input: Row
 }) {
   const detail = useQuery({
-    queryKey: ["console", instance, service, read.name, input],
-    queryFn: async () => (await services.call(instance, service, read.name, input)).output,
+    queryKey: ["console", where, service, read.name, input],
+    queryFn: async () => (await services.call(where, service, read.name, input)).output,
   })
   return (
     <section aria-label={read.name} className="flex flex-col gap-2">
@@ -430,7 +430,7 @@ function ItemDetail({
 }
 
 function DeleteItem(props: {
-  instance: string
+  where: RegionParams
   service: string
   operation: OperationDescription
   input: Row
@@ -438,17 +438,16 @@ function DeleteItem(props: {
   onDeleted: () => void
 }) {
   const remove = useMutation({
-    mutationFn: () =>
-      services.call(props.instance, props.service, props.operation.name, props.input),
+    mutationFn: () => services.call(props.where, props.service, props.operation.name, props.input),
     onSuccess: props.onDeleted,
   })
   return (
     <ConfirmButton
       trigger={<Button variant="ghost" size="icon-sm" aria-label={`Delete ${props.label}`} />}
       title={`Delete ${props.label}?`}
-      description={`This sends ${props.operation.name} to ${props.instance}.`}
+      description={`This sends ${props.operation.name} to ${whereText(props.where)}.`}
       confirmLabel="Delete"
-      agentConfirm={`Calls ${props.service} ${props.operation.name} on ${props.instance}`}
+      agentConfirm={`Calls ${props.service} ${props.operation.name} on ${whereText(props.where)}`}
       done={`${props.operation.name} answered`}
       failed={`${props.operation.name} failed`}
       onConfirm={() => remove.mutateAsync()}

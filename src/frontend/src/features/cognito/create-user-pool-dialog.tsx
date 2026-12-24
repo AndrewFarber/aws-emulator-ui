@@ -1,8 +1,8 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { PasswordPolicy, SignInWith } from "@/api/cognito/client"
 import { useCreateUserPool } from "@/api/cognito/queries"
+import type { RegionParams } from "@/api/types"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { toast } from "@/components/ui/toast"
+import { whereText } from "@/lib/region-choice"
 
 /** The ways to sign in, as the select shows them. */
 const signInOptions: { value: SignInWith; label: string }[] = [
@@ -45,16 +46,16 @@ const longestMinimum = 99
 
 /** Creates a user pool, then hands its ID to onCreated. */
 export function CreateUserPoolDialog({
-  instance,
+  where,
   onCreated,
 }: {
-  instance: string
+  where: RegionParams
   onCreated: (pool: string) => void
 }) {
   const [name, setName] = useState("")
   const [signInWith, setSignInWith] = useState<SignInWith>("username")
   const [policy, setPolicy] = useState(defaultPolicy)
-  const create = useCreateUserPool(instance)
+  const create = useCreateUserPool(where)
 
   const dialog = useFormDialog({
     mutation: create,
@@ -86,7 +87,7 @@ export function CreateUserPoolDialog({
         </>
       }
       title="Create user pool"
-      description={<>In {instance} only; nothing reaches real AWS.</>}
+      description={<>In {whereText(where)} only; nothing reaches real AWS.</>}
       mutation={create}
       onSubmit={save}
       submitLabel="Create"

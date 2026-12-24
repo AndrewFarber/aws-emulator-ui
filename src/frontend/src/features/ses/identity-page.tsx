@@ -1,11 +1,11 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
 import { Trash2Icon, UploadIcon } from "lucide-react"
-
 import type { SesIdentityDetails } from "@/api/ses/client"
 import { useDeleteSesIdentity, usePublishDkimRecords, useSesIdentity } from "@/api/ses/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -26,7 +26,7 @@ import { SendEmailDialog } from "./send-email-dialog"
 
 /** One email identity: its verification, DKIM records, policies, and a test send. */
 export function EmailIdentityPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const { identity } = useParams({ from: "/ses/identities/$identity" })
   const navigate = useNavigate()
   const openIdentities = () => navigate({ to: "/ses/identities" })
@@ -40,22 +40,22 @@ export function EmailIdentityPage() {
           { label: identity },
         ]}
       />
-      <IdentityView instance={instance} identity={identity} onDeleted={openIdentities} />
+      <IdentityView where={where} identity={identity} onDeleted={openIdentities} />
     </section>
   )
 }
 
 function IdentityView({
-  instance,
+  where,
   identity,
   onDeleted,
 }: {
-  instance: string
+  where: RegionParams
   identity: string
   onDeleted: () => void
 }) {
-  const details = useSesIdentity(instance, identity)
-  const deleteIdentity = useDeleteSesIdentity(instance)
+  const details = useSesIdentity(where, identity)
+  const deleteIdentity = useDeleteSesIdentity(where)
 
   if (details.isPending) {
     return <Skeleton className="h-32" />
@@ -81,7 +81,7 @@ function IdentityView({
           <VerificationBadge status={i.verificationStatus} />
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <SendEmailDialog instance={instance} identity={i} />
+          <SendEmailDialog where={where} identity={i} />
           <ConfirmButton
             trigger={<Button variant="outline" />}
             title={`Delete identity "${i.name}"?`}
@@ -97,7 +97,7 @@ function IdentityView({
           </ConfirmButton>
         </div>
       </div>
-      <VerificationNote instance={instance} identity={i} />
+      <VerificationNote where={where} identity={i} />
       <Details identity={i} />
       {i.dkimRecords.length > 0 && <DkimRecords identity={i} />}
       <Policies policies={i.policies} />
@@ -107,13 +107,13 @@ function IdentityView({
 
 /** What the emulator needs before it reports the identity verified. */
 function VerificationNote({
-  instance,
+  where,
   identity,
 }: {
-  instance: string
+  where: RegionParams
   identity: SesIdentityDetails
 }) {
-  const publish = usePublishDkimRecords(instance)
+  const publish = usePublishDkimRecords(where)
 
   if (identity.verificationStatus === "SUCCESS") {
     return null

@@ -1,6 +1,7 @@
 import { LinkIcon, UnlinkIcon } from "lucide-react"
 import { useState } from "react"
 import { useUserPools } from "@/api/cognito/queries"
+import type { RegionParams } from "@/api/types"
 import { type WafWebAcl, wafResourceTypes } from "@/api/waf/client"
 import {
   useAssociateWafWebAcl,
@@ -51,17 +52,17 @@ function resourceTypeLabel(value: string): string {
  * of one with AssociateWebACL; a CloudFront one is named by the distribution
  * itself, so there is nothing to associate here.
  */
-export function AssociationsSection({ instance, acl }: { instance: string; acl: WafWebAcl }) {
+export function AssociationsSection({ where, acl }: { where: RegionParams; acl: WafWebAcl }) {
   return (
     <section aria-labelledby="associations-title" className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-4">
         <h2 id="associations-title" className="font-heading font-medium">
           Associations
         </h2>
-        {acl.scope === "REGIONAL" && <AssociateDialog instance={instance} acl={acl} />}
+        {acl.scope === "REGIONAL" && <AssociateDialog where={where} acl={acl} />}
       </div>
       {acl.scope === "REGIONAL" ? (
-        <RegionalAssociations instance={instance} acl={acl} />
+        <RegionalAssociations where={where} acl={acl} />
       ) : (
         <p className="text-sm text-muted-foreground">
           A CloudFront distribution puts a web ACL in front of itself: set the distribution's web
@@ -73,9 +74,9 @@ export function AssociationsSection({ instance, acl }: { instance: string; acl: 
   )
 }
 
-function RegionalAssociations({ instance, acl }: { instance: string; acl: WafWebAcl }) {
-  const associations = useWafAssociations(instance, acl.arn)
-  const disassociate = useDisassociateWafWebAcl(instance)
+function RegionalAssociations({ where, acl }: { where: RegionParams; acl: WafWebAcl }) {
+  const associations = useWafAssociations(where, acl.arn)
+  const disassociate = useDisassociateWafWebAcl(where)
 
   if (associations.isPending) {
     return <Skeleton className="h-16" />
@@ -148,11 +149,11 @@ function userPoolArn(aclArn: string, poolId: string): string {
 }
 
 /** Puts the web ACL in front of a resource: a user pool picked, or any ARN typed in. */
-function AssociateDialog({ instance, acl }: { instance: string; acl: WafWebAcl }) {
+function AssociateDialog({ where, acl }: { where: RegionParams; acl: WafWebAcl }) {
   const [resourceArn, setResourceArn] = useState("")
   const [poolId, setPoolId] = useState("")
-  const associate = useAssociateWafWebAcl(instance, acl.arn)
-  const pools = useUserPools(instance)
+  const associate = useAssociateWafWebAcl(where, acl.arn)
+  const pools = useUserPools(where)
 
   const dialog = useFormDialog({
     mutation: associate,
@@ -220,7 +221,7 @@ function AssociateDialog({ instance, acl }: { instance: string; acl: WafWebAcl }
             />
             <FieldDescription>
               An API Gateway REST API stage, Application Load Balancer, AppSync API, Cognito user
-              pool, App Runner service, Verified Access instance, Amplify app or Bedrock AgentCore
+              pool, App Runner service, Verified Access where, Amplify app or Bedrock AgentCore
               gateway. HTTP APIs (API Gateway v2) can't have a web ACL.
             </FieldDescription>
           </Field>

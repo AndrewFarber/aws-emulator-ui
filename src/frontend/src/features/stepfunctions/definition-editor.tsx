@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
-
 import { useValidation } from "@/api/stepfunctions/queries"
+import type { RegionParams } from "@/api/types"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Textarea } from "@/components/ui/textarea"
 import { errorMessage } from "@/lib/format"
@@ -13,12 +13,12 @@ const settleMs = 500
  * pauses: what it finds (a Next to no state, no end) shows under it.
  */
 export function DefinitionEditor({
-  instance,
+  where,
   type,
   value,
   onChange,
 }: {
-  instance: string
+  where: RegionParams
   type: string
   value: string
   onChange: (next: string) => void
@@ -28,7 +28,7 @@ export function DefinitionEditor({
     const timer = setTimeout(() => setSettled(value), settleMs)
     return () => clearTimeout(timer)
   }, [value])
-  const check = useValidation(instance, settled, type)
+  const check = useValidation(where, settled, type)
 
   return (
     <Field data-invalid={check.data && !check.data.ok ? true : undefined}>

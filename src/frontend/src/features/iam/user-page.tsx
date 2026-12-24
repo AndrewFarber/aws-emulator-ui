@@ -1,9 +1,9 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
-
 import type { IamPrincipal } from "@/api/iam/client"
 import { useDeleteIamUser, useGroupsForUser, useIamUser } from "@/api/iam/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Skeleton } from "@/components/ui/skeleton"
 import { formatDate } from "@/lib/format"
@@ -17,7 +17,7 @@ import { PolicySimulator } from "./policy-simulator"
 
 /** One user: details, access keys, policies, groups, and the policy simulator. */
 export function UserPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const { user } = useParams({ from: "/iam/users/$user" })
   const navigate = useNavigate()
 
@@ -26,22 +26,22 @@ export function UserPage() {
       <PageBreadcrumb
         crumbs={[{ label: "IAM", onOpen: () => navigate({ to: "/iam/users" }) }, { label: user }]}
       />
-      <UserView instance={instance} user={user} onDeleted={() => navigate({ to: "/iam/users" })} />
+      <UserView where={where} user={user} onDeleted={() => navigate({ to: "/iam/users" })} />
     </section>
   )
 }
 
 function UserView({
-  instance,
+  where,
   user,
   onDeleted,
 }: {
-  instance: string
+  where: RegionParams
   user: string
   onDeleted: () => void
 }) {
-  const details = useIamUser(instance, user)
-  const remove = useDeleteIamUser(instance)
+  const details = useIamUser(where, user)
+  const remove = useDeleteIamUser(where)
 
   if (details.isPending) {
     return <Skeleton className="h-32" />
@@ -81,19 +81,19 @@ function UserView({
           { label: "Created", value: u.created ? formatDate(u.created) : "—" },
         ]}
       />
-      <AccessKeys instance={instance} user={u.name} />
-      <AttachedPolicies instance={instance} principal={principal} />
-      <InlinePolicies instance={instance} principal={principal} />
-      <Groups instance={instance} user={u.name} />
-      <EffectivePermissions instance={instance} principal={principal} />
-      <PolicySimulator instance={instance} principalArn={u.arn} />
+      <AccessKeys where={where} user={u.name} />
+      <AttachedPolicies where={where} principal={principal} />
+      <InlinePolicies where={where} principal={principal} />
+      <Groups where={where} user={u.name} />
+      <EffectivePermissions where={where} principal={principal} />
+      <PolicySimulator where={where} principalArn={u.arn} />
     </div>
   )
 }
 
 /** The groups a user belongs to; read-only here. */
-function Groups({ instance, user }: { instance: string; user: string }) {
-  const groups = useGroupsForUser(instance, user)
+function Groups({ where, user }: { where: RegionParams; user: string }) {
+  const groups = useGroupsForUser(where, user)
 
   let body: React.ReactNode
   if (groups.isPending) {

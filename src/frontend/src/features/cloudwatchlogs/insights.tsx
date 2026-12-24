@@ -1,11 +1,11 @@
 import { useId, useState } from "react"
-
 import {
   useInsightsResults,
   useLogGroupFields,
   useLogRecord,
   useStartInsightsQuery,
 } from "@/api/cloudwatchlogs/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
@@ -32,16 +32,16 @@ import { defaultQuery, queryRanges, queryTable } from "./group-events"
  * range, the group's fields to add to it, results as a table that polls while
  * the query runs, and a row's full record.
  */
-export function Insights({ instance, group }: { instance: string; group: string }) {
+export function Insights({ where, group }: { where: RegionParams; group: string }) {
   const [query, setQuery] = useState(defaultQuery)
   const [range, setRange] = useState<string>(queryRanges[1].label)
   const [queryId, setQueryId] = useState<string>()
   const queryFieldId = useId()
 
-  const fields = useLogGroupFields(instance, group)
-  const results = useInsightsResults(instance, queryId)
-  const start = useStartInsightsQuery(instance, group)
-  const openRecord = useLogRecord(instance)
+  const fields = useLogGroupFields(where, group)
+  const results = useInsightsResults(where, queryId)
+  const start = useStartInsightsQuery(where, group)
+  const openRecord = useLogRecord(where)
   const record = openRecord.data
   const failure = start.error ?? openRecord.error ?? results.error
 

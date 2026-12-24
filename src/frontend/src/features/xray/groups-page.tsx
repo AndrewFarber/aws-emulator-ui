@@ -1,12 +1,13 @@
 import { useNavigate } from "@tanstack/react-router"
 import { ListFilterIcon, RouteIcon } from "lucide-react"
+import type { RegionParams } from "@/api/types"
 
 import type { XRayGroup } from "@/api/xray/client"
 import { useDeleteXRayGroup, useXRayGroups } from "@/api/xray/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { CopyButton } from "@/components/copy-button"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
@@ -25,7 +26,7 @@ import { isDefaultGroup } from "./groups"
 
 /** X-Ray: its groups, each a name and a filter expression; create, edit, clone, delete. */
 export function GroupsPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const navigate = useNavigate()
 
   return (
@@ -40,19 +41,19 @@ export function GroupsPage() {
         <h1 id="groups-title" className="font-heading text-lg font-medium">
           Groups
         </h1>
-        <CreateGroupDialog instance={instance} />
+        <CreateGroupDialog where={where} />
       </div>
       <p className="text-sm text-muted-foreground">
         A group gathers the traces its filter expression matches as they arrive. Pick one on Traces
         to see only its traces.
       </p>
-      <GroupTable instance={instance} />
+      <GroupTable where={where} />
     </section>
   )
 }
 
-function GroupTable({ instance }: { instance: string }) {
-  const groups = useXRayGroups(instance)
+function GroupTable({ where }: { where: RegionParams }) {
+  const groups = useXRayGroups(where)
 
   if (groups.isPending) {
     return <ListSkeleton />
@@ -91,16 +92,16 @@ function GroupTable({ instance }: { instance: string }) {
       </TableHeader>
       <TableBody>
         {groups.data.map((group) => (
-          <GroupRow key={group.arn || group.name} instance={instance} group={group} />
+          <GroupRow key={group.arn || group.name} where={where} group={group} />
         ))}
       </TableBody>
     </Table>
   )
 }
 
-function GroupRow({ instance, group }: { instance: string; group: XRayGroup }) {
+function GroupRow({ where, group }: { where: RegionParams; group: XRayGroup }) {
   const navigate = useNavigate()
-  const remove = useDeleteXRayGroup(instance)
+  const remove = useDeleteXRayGroup(where)
   const isDefault = isDefaultGroup(group)
   // The Default group matches every trace, so its traces are all of them.
   const viewTraces = () =>
@@ -145,8 +146,8 @@ function GroupRow({ instance, group }: { instance: string; group: XRayGroup }) {
           >
             <RouteIcon />
           </Button>
-          <EditGroupDialog instance={instance} group={group} />
-          {!isDefault && <CreateGroupDialog instance={instance} from={group} />}
+          <EditGroupDialog where={where} group={group} />
+          {!isDefault && <CreateGroupDialog where={where} from={group} />}
           {!isDefault && (
             <ConfirmDelete
               what={`group ${group.name}`}

@@ -2,6 +2,7 @@
 // the shapes its console works with.
 
 import type { SourcedPolicy } from "@/api/iam/permissions"
+import type { RegionParams } from "@/api/types"
 import { arnAccount } from "../../lib/arn.ts"
 import { sdkCall } from "../client"
 import type { IAM, Jsonified } from "../sdk"
@@ -118,14 +119,14 @@ function principalInput(principal: IamPrincipal): { UserName: string } | { RoleN
 
 /** Calls an IAM list operation page by page and returns every page. */
 export async function readIamPages<Input extends IamPage, Output extends IamPage>(
-  instance: string,
+  where: RegionParams,
   operation: string,
   input: Jsonified<Input>,
 ): Promise<Jsonified<Output>[]> {
   const pages: Jsonified<Output>[] = []
   let marker: string | undefined
   do {
-    const page = await sdkCall<Input, Output>(instance, "iam", operation, {
+    const page = await sdkCall<Input, Output>(where, "iam", operation, {
       ...input,
       ...(marker ? { Marker: marker } : {}),
     })
@@ -137,9 +138,9 @@ export async function readIamPages<Input extends IamPage, Output extends IamPage
 }
 
 /** Managed policies of one scope: Local (this account's) or AWS. */
-async function listPoliciesInScope(instance: string, scope: "Local" | "AWS") {
+async function listPoliciesInScope(where: RegionParams, scope: "Local" | "AWS") {
   const pages = await readIamPages<IAM.ListPoliciesRequest, IAM.ListPoliciesResponse>(
-    instance,
+    where,
     "ListPolicies",
     { Scope: scope },
   )
@@ -148,16 +149,16 @@ async function listPoliciesInScope(instance: string, scope: "Local" | "AWS") {
 }
 
 /** A managed policy's default version's document, as readable JSON. */
-async function managedPolicyDocument(instance: string, arn: string): Promise<string> {
+async function managedPolicyDocument(where: RegionParams, arn: string): Promise<string> {
   const output = await sdkCall<IAM.GetPolicyRequest, IAM.GetPolicyResponse>(
-    instance,
+    where,
     "iam",
     "GetPolicy",
     { PolicyArn: arn },
   )
   const version = output.Policy?.DefaultVersionId
   if (!version) throw new Error(`IAM returned no default version for ${arn}`)
-  return iam.getPolicyDocument(instance, arn, version)
+  return iam.getPolicyDocument(where, arn, version)
 }
 
 /** The user GetUser returned; a missing one is an error. */
@@ -183,8 +184,8 @@ export const iam = {
    * Creates a role an AWS service may assume (its trust policy names the
    * service), with its permissions attached or put; resolves to its ARN.
    */
-  createServiceRole: async (instance: string, role: ServiceRole): Promise<string> => {
-    const output = await iam.createRole(instance, {
+  createServiceRole: async (where: RegionParams, role: ServiceRole): Promise<string> => {
+    const output = await iam.createRole(where, {
       name: role.name,
       description: role.description,
       trustPolicy: serviceTrustPolicy(role.service),
@@ -193,10 +194,10 @@ export const iam = {
     if (!arn) throw new Error(`IAM returned no ARN for the new role ${role.name}`)
     const principal: IamPrincipal = { type: "role", name: role.name }
     if ("managedPolicyArn" in role.permissions) {
-      await iam.attachPolicy(instance, principal, role.permissions.managedPolicyArn)
+      await iam.attachPolicy(where, principal, role.permissions.managedPolicyArn)
     } else {
       await iam.putInlinePolicy(
-        instance,
+        where,
         principal,
         role.permissions.inlinePolicy,
         role.permissions.document,
@@ -206,9 +207,9 @@ export const iam = {
   },
 
   /** The account the instance runs as, from the calling user's ARN. */
-  accountId: async (instance: string): Promise<string> => {
+  accountId: async (where: RegionParams): Promise<string> => {
     const output = await sdkCall<IAM.GetUserRequest, IAM.GetUserResponse>(
-      instance,
+      where,
       "iam",
       "GetUser",
       {},
@@ -217,9 +218,9 @@ export const iam = {
   },
 
   /** Every user, by name. */
-  listUsers: async (instance: string): Promise<IamUser[]> => {
+  listUsers: async (where: RegionParams): Promise<IamUser[]> => {
     const pages = await readIamPages<IAM.ListUsersRequest, IAM.ListUsersResponse>(
-      instance,
+      where,
       "ListUsers",
       {},
     )
@@ -227,19 +228,16 @@ export const iam = {
     return users.map(toIamUser).sort((a, b) => a.name.localeCompare(b.name))
   },
 
-  getUser: async (instance: string, user: string): Promise<IamUser> => {
-    const output = await sdkCall<IAM.GetUserRequest, IAM.GetUserResponse>(
-      instance,
-      "iam",
-      "GetUser",
-      { UserName: user },
-    )
+  getUser: async (where: RegionParams, user: string): Promise<IamUser> => {
+    const output = await sdkCall<IAM.GetUserRequest, IAM.GetUserResponse>(where, "iam", "GetUser", {
+      UserName: user,
+    })
     return toIamUser(getUserOutput(output))
   },
 
   /** Creates a user; no path means AWS's default, /. */
-  createUser: (instance: string, user: { name: string; path?: string }) =>
-    sdkCall<IAM.CreateUserRequest, IAM.CreateUserResponse>(instance, "iam", "CreateUser", {
+  createUser: (where: RegionParams, user: { name: string; path?: string }) =>
+    sdkCall<IAM.CreateUserRequest, IAM.CreateUserResponse>(where, "iam", "CreateUser", {
       UserName: user.name,
       ...(user.path ? { Path: user.path } : {}),
     }),
@@ -248,29 +246,27 @@ export const iam = {
    * Deletes a user. AWS refuses while it has access keys, policies or groups,
    * so with removeAccess this removes those first.
    */
-  deleteUser: async (instance: string, user: string, removeAccess: boolean) => {
+  deleteUser: async (where: RegionParams, user: string, removeAccess: boolean) => {
     if (removeAccess) {
       const principal: IamPrincipal = { type: "user", name: user }
-      for (const key of await iam.listAccessKeys(instance, user)) {
-        await iam.deleteAccessKey(instance, user, key.id)
+      for (const key of await iam.listAccessKeys(where, user)) {
+        await iam.deleteAccessKey(where, user, key.id)
       }
-      await iam.removePolicies(instance, principal)
-      for (const group of await iam.listGroupsForUser(instance, user)) {
-        await sdkCall<IAM.RemoveUserFromGroupRequest, object>(
-          instance,
-          "iam",
-          "RemoveUserFromGroup",
-          { UserName: user, GroupName: group },
-        )
+      await iam.removePolicies(where, principal)
+      for (const group of await iam.listGroupsForUser(where, user)) {
+        await sdkCall<IAM.RemoveUserFromGroupRequest, object>(where, "iam", "RemoveUserFromGroup", {
+          UserName: user,
+          GroupName: group,
+        })
       }
     }
-    await sdkCall<IAM.DeleteUserRequest, object>(instance, "iam", "DeleteUser", { UserName: user })
+    await sdkCall<IAM.DeleteUserRequest, object>(where, "iam", "DeleteUser", { UserName: user })
   },
 
   /** The names of the groups a user belongs to. */
-  listGroupsForUser: async (instance: string, user: string): Promise<string[]> => {
+  listGroupsForUser: async (where: RegionParams, user: string): Promise<string[]> => {
     const pages = await readIamPages<IAM.ListGroupsForUserRequest, IAM.ListGroupsForUserResponse>(
-      instance,
+      where,
       "ListGroupsForUser",
       { UserName: user },
     )
@@ -278,9 +274,9 @@ export const iam = {
     return groups.map((g) => g.GroupName ?? "").sort()
   },
 
-  listAccessKeys: async (instance: string, user: string): Promise<AccessKey[]> => {
+  listAccessKeys: async (where: RegionParams, user: string): Promise<AccessKey[]> => {
     const pages = await readIamPages<IAM.ListAccessKeysRequest, IAM.ListAccessKeysResponse>(
-      instance,
+      where,
       "ListAccessKeys",
       { UserName: user },
     )
@@ -289,9 +285,9 @@ export const iam = {
   },
 
   /** Creates an access key and returns its secret, which AWS shows only this once. */
-  createAccessKey: async (instance: string, user: string): Promise<NewAccessKey> => {
+  createAccessKey: async (where: RegionParams, user: string): Promise<NewAccessKey> => {
     const output = await sdkCall<IAM.CreateAccessKeyRequest, IAM.CreateAccessKeyResponse>(
-      instance,
+      where,
       "iam",
       "CreateAccessKey",
       { UserName: user },
@@ -306,23 +302,23 @@ export const iam = {
   },
 
   /** Makes an access key Active or Inactive. */
-  updateAccessKey: (instance: string, user: string, key: string, status: string) =>
-    sdkCall<IAM.UpdateAccessKeyRequest, object>(instance, "iam", "UpdateAccessKey", {
+  updateAccessKey: (where: RegionParams, user: string, key: string, status: string) =>
+    sdkCall<IAM.UpdateAccessKeyRequest, object>(where, "iam", "UpdateAccessKey", {
       UserName: user,
       AccessKeyId: key,
       Status: status as IAM.StatusType,
     }),
 
-  deleteAccessKey: (instance: string, user: string, key: string) =>
-    sdkCall<IAM.DeleteAccessKeyRequest, object>(instance, "iam", "DeleteAccessKey", {
+  deleteAccessKey: (where: RegionParams, user: string, key: string) =>
+    sdkCall<IAM.DeleteAccessKeyRequest, object>(where, "iam", "DeleteAccessKey", {
       UserName: user,
       AccessKeyId: key,
     }),
 
   /** Every role, by name. */
-  listRoles: async (instance: string): Promise<IamRole[]> => {
+  listRoles: async (where: RegionParams): Promise<IamRole[]> => {
     const pages = await readIamPages<IAM.ListRolesRequest, IAM.ListRolesResponse>(
-      instance,
+      where,
       "ListRoles",
       {},
     )
@@ -330,13 +326,10 @@ export const iam = {
     return roles.map(toIamRole).sort((a, b) => a.name.localeCompare(b.name))
   },
 
-  getRole: async (instance: string, role: string): Promise<IamRole> => {
-    const output = await sdkCall<IAM.GetRoleRequest, IAM.GetRoleResponse>(
-      instance,
-      "iam",
-      "GetRole",
-      { RoleName: role },
-    )
+  getRole: async (where: RegionParams, role: string): Promise<IamRole> => {
+    const output = await sdkCall<IAM.GetRoleRequest, IAM.GetRoleResponse>(where, "iam", "GetRole", {
+      RoleName: role,
+    })
     if (!output.Role) {
       throw new Error(`IAM returned no role for ${role}`)
     }
@@ -345,18 +338,18 @@ export const iam = {
 
   /** Creates a role that the principals in its trust policy may assume. */
   createRole: (
-    instance: string,
+    where: RegionParams,
     role: { name: string; description?: string; trustPolicy: string },
   ) =>
-    sdkCall<IAM.CreateRoleRequest, IAM.CreateRoleResponse>(instance, "iam", "CreateRole", {
+    sdkCall<IAM.CreateRoleRequest, IAM.CreateRoleResponse>(where, "iam", "CreateRole", {
       RoleName: role.name,
       AssumeRolePolicyDocument: role.trustPolicy,
       ...(role.description ? { Description: role.description } : {}),
     }),
 
   /** Replaces who may assume a role. */
-  updateTrustPolicy: (instance: string, role: string, trustPolicy: string) =>
-    sdkCall<IAM.UpdateAssumeRolePolicyRequest, object>(instance, "iam", "UpdateAssumeRolePolicy", {
+  updateTrustPolicy: (where: RegionParams, role: string, trustPolicy: string) =>
+    sdkCall<IAM.UpdateAssumeRolePolicyRequest, object>(where, "iam", "UpdateAssumeRolePolicy", {
       RoleName: role,
       PolicyDocument: trustPolicy,
     }),
@@ -365,46 +358,46 @@ export const iam = {
    * Deletes a role. AWS refuses while it has policies or is in an instance
    * profile, so with removeAccess this removes those first.
    */
-  deleteRole: async (instance: string, role: string, removeAccess: boolean) => {
+  deleteRole: async (where: RegionParams, role: string, removeAccess: boolean) => {
     if (removeAccess) {
-      await iam.removePolicies(instance, { type: "role", name: role })
+      await iam.removePolicies(where, { type: "role", name: role })
       const pages = await readIamPages<
         IAM.ListInstanceProfilesForRoleRequest,
         IAM.ListInstanceProfilesForRoleResponse
-      >(instance, "ListInstanceProfilesForRole", { RoleName: role })
+      >(where, "ListInstanceProfilesForRole", { RoleName: role })
       const profiles = pages.flatMap((page) => page.InstanceProfiles ?? [])
       for (const profile of profiles) {
         await sdkCall<IAM.RemoveRoleFromInstanceProfileRequest, object>(
-          instance,
+          where,
           "iam",
           "RemoveRoleFromInstanceProfile",
           { RoleName: role, InstanceProfileName: profile.InstanceProfileName },
         )
       }
     }
-    await sdkCall<IAM.DeleteRoleRequest, object>(instance, "iam", "DeleteRole", { RoleName: role })
+    await sdkCall<IAM.DeleteRoleRequest, object>(where, "iam", "DeleteRole", { RoleName: role })
   },
 
   /** Managed policies: this account's, and AWS's too when asked. */
-  listPolicies: async (instance: string, includeAwsManaged: boolean): Promise<IamPolicy[]> => {
-    const local = await listPoliciesInScope(instance, "Local")
+  listPolicies: async (where: RegionParams, includeAwsManaged: boolean): Promise<IamPolicy[]> => {
+    const local = await listPoliciesInScope(where, "Local")
     if (!includeAwsManaged) return local
-    const aws = await listPoliciesInScope(instance, "AWS")
+    const aws = await listPoliciesInScope(where, "AWS")
     return [...local, ...aws]
   },
 
   /** A managed policy by name: this account's first, else AWS's. */
-  findPolicy: async (instance: string, name: string): Promise<IamPolicy> => {
-    const local = await listPoliciesInScope(instance, "Local")
+  findPolicy: async (where: RegionParams, name: string): Promise<IamPolicy> => {
+    const local = await listPoliciesInScope(where, "Local")
     const found =
       local.find((p) => p.name === name) ??
-      (await listPoliciesInScope(instance, "AWS")).find((p) => p.name === name)
+      (await listPoliciesInScope(where, "AWS")).find((p) => p.name === name)
     if (!found) {
       throw new Error(`No managed policy is named ${name}.`)
     }
     // GetPolicy has the description, which ListPolicies leaves out.
     const output = await sdkCall<IAM.GetPolicyRequest, IAM.GetPolicyResponse>(
-      instance,
+      where,
       "iam",
       "GetPolicy",
       { PolicyArn: found.arn },
@@ -417,10 +410,10 @@ export const iam = {
 
   /** Creates a customer managed policy from a JSON document. */
   createPolicy: (
-    instance: string,
+    where: RegionParams,
     policy: { name: string; description?: string; document: string },
   ) =>
-    sdkCall<IAM.CreatePolicyRequest, IAM.CreatePolicyResponse>(instance, "iam", "CreatePolicy", {
+    sdkCall<IAM.CreatePolicyRequest, IAM.CreatePolicyResponse>(where, "iam", "CreatePolicy", {
       PolicyName: policy.name,
       PolicyDocument: policy.document,
       ...(policy.description ? { Description: policy.description } : {}),
@@ -430,42 +423,42 @@ export const iam = {
    * Deletes a managed policy. AWS refuses while it's attached or has versions
    * besides the default, so with removeAll this detaches it and deletes those first.
    */
-  deletePolicy: async (instance: string, arn: string, removeAll: boolean) => {
+  deletePolicy: async (where: RegionParams, arn: string, removeAll: boolean) => {
     if (removeAll) {
-      const entities = await iam.listEntitiesForPolicy(instance, arn)
+      const entities = await iam.listEntitiesForPolicy(where, arn)
       for (const user of entities.users) {
-        await sdkCall<IAM.DetachUserPolicyRequest, object>(instance, "iam", "DetachUserPolicy", {
+        await sdkCall<IAM.DetachUserPolicyRequest, object>(where, "iam", "DetachUserPolicy", {
           UserName: user,
           PolicyArn: arn,
         })
       }
       for (const role of entities.roles) {
-        await sdkCall<IAM.DetachRolePolicyRequest, object>(instance, "iam", "DetachRolePolicy", {
+        await sdkCall<IAM.DetachRolePolicyRequest, object>(where, "iam", "DetachRolePolicy", {
           RoleName: role,
           PolicyArn: arn,
         })
       }
       for (const group of entities.groups) {
-        await sdkCall<IAM.DetachGroupPolicyRequest, object>(instance, "iam", "DetachGroupPolicy", {
+        await sdkCall<IAM.DetachGroupPolicyRequest, object>(where, "iam", "DetachGroupPolicy", {
           GroupName: group,
           PolicyArn: arn,
         })
       }
-      for (const version of await iam.listPolicyVersions(instance, arn)) {
+      for (const version of await iam.listPolicyVersions(where, arn)) {
         if (!version.isDefault) {
-          await iam.deletePolicyVersion(instance, arn, version.id)
+          await iam.deletePolicyVersion(where, arn, version.id)
         }
       }
     }
-    await sdkCall<IAM.DeletePolicyRequest, object>(instance, "iam", "DeletePolicy", {
+    await sdkCall<IAM.DeletePolicyRequest, object>(where, "iam", "DeletePolicy", {
       PolicyArn: arn,
     })
   },
 
   /** A managed policy's versions, newest first. */
-  listPolicyVersions: async (instance: string, arn: string): Promise<PolicyVersion[]> => {
+  listPolicyVersions: async (where: RegionParams, arn: string): Promise<PolicyVersion[]> => {
     const pages = await readIamPages<IAM.ListPolicyVersionsRequest, IAM.ListPolicyVersionsResponse>(
-      instance,
+      where,
       "ListPolicyVersions",
       { PolicyArn: arn },
     )
@@ -474,9 +467,9 @@ export const iam = {
   },
 
   /** One version's document, as readable JSON. */
-  getPolicyDocument: async (instance: string, arn: string, version: string): Promise<string> => {
+  getPolicyDocument: async (where: RegionParams, arn: string, version: string): Promise<string> => {
     const output = await sdkCall<IAM.GetPolicyVersionRequest, IAM.GetPolicyVersionResponse>(
-      instance,
+      where,
       "iam",
       "GetPolicyVersion",
       { PolicyArn: arn, VersionId: version },
@@ -485,85 +478,88 @@ export const iam = {
   },
 
   /** Adds a version to a managed policy; AWS keeps at most five. */
-  createPolicyVersion: (instance: string, arn: string, document: string, setAsDefault: boolean) =>
+  createPolicyVersion: (
+    where: RegionParams,
+    arn: string,
+    document: string,
+    setAsDefault: boolean,
+  ) =>
     sdkCall<IAM.CreatePolicyVersionRequest, IAM.CreatePolicyVersionResponse>(
-      instance,
+      where,
       "iam",
       "CreatePolicyVersion",
       { PolicyArn: arn, PolicyDocument: document, SetAsDefault: setAsDefault },
     ),
 
-  setDefaultPolicyVersion: (instance: string, arn: string, version: string) =>
-    sdkCall<IAM.SetDefaultPolicyVersionRequest, object>(
-      instance,
-      "iam",
-      "SetDefaultPolicyVersion",
-      { PolicyArn: arn, VersionId: version },
-    ),
+  setDefaultPolicyVersion: (where: RegionParams, arn: string, version: string) =>
+    sdkCall<IAM.SetDefaultPolicyVersionRequest, object>(where, "iam", "SetDefaultPolicyVersion", {
+      PolicyArn: arn,
+      VersionId: version,
+    }),
 
-  deletePolicyVersion: (instance: string, arn: string, version: string) =>
-    sdkCall<IAM.DeletePolicyVersionRequest, object>(instance, "iam", "DeletePolicyVersion", {
+  deletePolicyVersion: (where: RegionParams, arn: string, version: string) =>
+    sdkCall<IAM.DeletePolicyVersionRequest, object>(where, "iam", "DeletePolicyVersion", {
       PolicyArn: arn,
       VersionId: version,
     }),
 
   /** Who a managed policy is attached to. */
-  listEntitiesForPolicy: async (instance: string, arn: string): Promise<PolicyEntities> => {
+  listEntitiesForPolicy: async (where: RegionParams, arn: string): Promise<PolicyEntities> => {
     const pages = await readIamPages<
       IAM.ListEntitiesForPolicyRequest,
       IAM.ListEntitiesForPolicyResponse
-    >(instance, "ListEntitiesForPolicy", { PolicyArn: arn })
+    >(where, "ListEntitiesForPolicy", { PolicyArn: arn })
     return toPolicyEntities(pages)
   },
 
   /** The managed policies attached to a user or role. */
   listAttachedPolicies: async (
-    instance: string,
+    where: RegionParams,
     principal: IamPrincipal,
   ): Promise<AttachedPolicy[]> => {
     const pages = await readIamPages<
       IAM.ListAttachedUserPoliciesRequest | IAM.ListAttachedRolePoliciesRequest,
       IAM.ListAttachedUserPoliciesResponse | IAM.ListAttachedRolePoliciesResponse
-    >(instance, principalOperations[principal.type].listAttached, principalInput(principal))
+    >(where, principalOperations[principal.type].listAttached, principalInput(principal))
     const attached = pages.flatMap((page) => page.AttachedPolicies ?? [])
     return attached.map(toAttachedPolicy)
   },
 
-  attachPolicy: (instance: string, principal: IamPrincipal, arn: string) =>
+  attachPolicy: (where: RegionParams, principal: IamPrincipal, arn: string) =>
     sdkCall<IAM.AttachUserPolicyRequest | IAM.AttachRolePolicyRequest, object>(
-      instance,
+      where,
       "iam",
       principalOperations[principal.type].attach,
       { ...principalInput(principal), PolicyArn: arn },
     ),
 
-  detachPolicy: (instance: string, principal: IamPrincipal, arn: string) =>
+  detachPolicy: (where: RegionParams, principal: IamPrincipal, arn: string) =>
     sdkCall<IAM.DetachUserPolicyRequest | IAM.DetachRolePolicyRequest, object>(
-      instance,
+      where,
       "iam",
       principalOperations[principal.type].detach,
       { ...principalInput(principal), PolicyArn: arn },
     ),
 
   /** The names of a user's or role's inline policies. */
-  listInlinePolicies: async (instance: string, principal: IamPrincipal): Promise<string[]> => {
+  listInlinePolicies: async (where: RegionParams, principal: IamPrincipal): Promise<string[]> => {
     const pages = await readIamPages<
       IAM.ListUserPoliciesRequest | IAM.ListRolePoliciesRequest,
       IAM.ListUserPoliciesResponse | IAM.ListRolePoliciesResponse
-    >(instance, principalOperations[principal.type].listInline, principalInput(principal))
+    >(where, principalOperations[principal.type].listInline, principalInput(principal))
     return pages.flatMap((page) => page.PolicyNames ?? []).sort()
   },
 
   /** An inline policy's document, as readable JSON. */
   getInlinePolicy: async (
-    instance: string,
+    where: RegionParams,
     principal: IamPrincipal,
     policy: string,
   ): Promise<string> => {
     const output = await sdkCall<
       IAM.GetUserPolicyRequest | IAM.GetRolePolicyRequest,
       IAM.GetUserPolicyResponse | IAM.GetRolePolicyResponse
-    >(instance, "iam", principalOperations[principal.type].getInline, {
+    >(where, "iam", principalOperations[principal.type].getInline, {
       ...principalInput(principal),
       PolicyName: policy,
     })
@@ -576,30 +572,30 @@ export const iam = {
    * a user, each of its groups' inline and attached policies.
    */
   effectivePolicies: async (
-    instance: string,
+    where: RegionParams,
     principal: IamPrincipal,
   ): Promise<SourcedPolicy[]> => {
     const policies: SourcedPolicy[] = []
-    for (const name of await iam.listInlinePolicies(instance, principal)) {
-      const document = await iam.getInlinePolicy(instance, principal, name)
+    for (const name of await iam.listInlinePolicies(where, principal)) {
+      const document = await iam.getInlinePolicy(where, principal, name)
       policies.push({ source: { kind: "inline", policy: name }, document })
     }
-    for (const attached of await iam.listAttachedPolicies(instance, principal)) {
-      const document = await managedPolicyDocument(instance, attached.arn)
+    for (const attached of await iam.listAttachedPolicies(where, principal)) {
+      const document = await managedPolicyDocument(where, attached.arn)
       policies.push({
         source: { kind: "managed", policy: attached.name },
         document,
       })
     }
     if (principal.type !== "user") return policies
-    for (const group of await iam.listGroupsForUser(instance, principal.name)) {
+    for (const group of await iam.listGroupsForUser(where, principal.name)) {
       const inlinePages = await readIamPages<
         IAM.ListGroupPoliciesRequest,
         IAM.ListGroupPoliciesResponse
-      >(instance, "ListGroupPolicies", { GroupName: group })
+      >(where, "ListGroupPolicies", { GroupName: group })
       for (const name of inlinePages.flatMap((page) => page.PolicyNames ?? [])) {
         const output = await sdkCall<IAM.GetGroupPolicyRequest, IAM.GetGroupPolicyResponse>(
-          instance,
+          where,
           "iam",
           "GetGroupPolicy",
           { GroupName: group, PolicyName: name },
@@ -610,10 +606,10 @@ export const iam = {
       const attachedPages = await readIamPages<
         IAM.ListAttachedGroupPoliciesRequest,
         IAM.ListAttachedGroupPoliciesResponse
-      >(instance, "ListAttachedGroupPolicies", { GroupName: group })
+      >(where, "ListAttachedGroupPolicies", { GroupName: group })
       for (const attached of attachedPages.flatMap((page) => page.AttachedPolicies ?? [])) {
         const arn = attached.PolicyArn ?? ""
-        const document = await managedPolicyDocument(instance, arn)
+        const document = await managedPolicyDocument(where, arn)
         policies.push({
           source: { kind: "managed", policy: attached.PolicyName ?? arn, group },
           document,
@@ -624,35 +620,40 @@ export const iam = {
   },
 
   /** Creates or replaces an inline policy. */
-  putInlinePolicy: (instance: string, principal: IamPrincipal, policy: string, document: string) =>
+  putInlinePolicy: (
+    where: RegionParams,
+    principal: IamPrincipal,
+    policy: string,
+    document: string,
+  ) =>
     sdkCall<IAM.PutUserPolicyRequest | IAM.PutRolePolicyRequest, object>(
-      instance,
+      where,
       "iam",
       principalOperations[principal.type].putInline,
       { ...principalInput(principal), PolicyName: policy, PolicyDocument: document },
     ),
 
-  deleteInlinePolicy: (instance: string, principal: IamPrincipal, policy: string) =>
+  deleteInlinePolicy: (where: RegionParams, principal: IamPrincipal, policy: string) =>
     sdkCall<IAM.DeleteUserPolicyRequest | IAM.DeleteRolePolicyRequest, object>(
-      instance,
+      where,
       "iam",
       principalOperations[principal.type].deleteInline,
       { ...principalInput(principal), PolicyName: policy },
     ),
 
   /** Detaches every managed policy from a user or role and deletes its inline ones. */
-  removePolicies: async (instance: string, principal: IamPrincipal) => {
-    for (const policy of await iam.listAttachedPolicies(instance, principal)) {
-      await iam.detachPolicy(instance, principal, policy.arn)
+  removePolicies: async (where: RegionParams, principal: IamPrincipal) => {
+    for (const policy of await iam.listAttachedPolicies(where, principal)) {
+      await iam.detachPolicy(where, principal, policy.arn)
     }
-    for (const policy of await iam.listInlinePolicies(instance, principal)) {
-      await iam.deleteInlinePolicy(instance, principal, policy)
+    for (const policy of await iam.listInlinePolicies(where, principal)) {
+      await iam.deleteInlinePolicy(where, principal, policy)
     }
   },
 
   /** Asks whether a user or role may perform actions on a resource, from its policies. */
   simulate: async (
-    instance: string,
+    where: RegionParams,
     principalArn: string,
     actions: string[],
     resource: string,
@@ -660,7 +661,7 @@ export const iam = {
     const pages = await readIamPages<
       IAM.SimulatePrincipalPolicyRequest,
       IAM.SimulatePolicyResponse
-    >(instance, "SimulatePrincipalPolicy", {
+    >(where, "SimulatePrincipalPolicy", {
       PolicySourceArn: principalArn,
       ActionNames: actions,
       ResourceArns: [resource],

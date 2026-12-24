@@ -1,6 +1,5 @@
 import { SendIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { SesIdentityDetails } from "@/api/ses/client"
 import {
   useSendSesEmail,
@@ -8,6 +7,7 @@ import {
   useSesConfigurationSets,
   useSesTemplates,
 } from "@/api/ses/queries"
+import type { RegionParams } from "@/api/types"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -31,6 +31,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 import { simulatorScenarios, splitAddresses, templateDataProblem } from "./ses-data"
 
 /** The sender to start from: the address itself, or an address in the domain. */
@@ -48,10 +49,10 @@ const noSet = "none"
  * emulator delivers nothing; it accepts and counts the message.
  */
 export function SendEmailDialog({
-  instance,
+  where,
   identity,
 }: {
-  instance: string
+  where: RegionParams
   identity: SesIdentityDetails
 }) {
   const [open, setOpen] = useState(false)
@@ -67,10 +68,10 @@ export function SendEmailDialog({
   const [template, setTemplate] = useState("")
   const [data, setData] = useState("{}")
   const [messageId, setMessageId] = useState<string | undefined>(undefined)
-  const send = useSendSesEmail(instance)
-  const account = useSesAccount(instance)
-  const templates = useSesTemplates(instance)
-  const sets = useSesConfigurationSets(instance)
+  const send = useSendSesEmail(where)
+  const account = useSesAccount(where)
+  const templates = useSesTemplates(where)
+  const sets = useSesConfigurationSets(where)
 
   const inSandbox = account.data?.productionAccessEnabled === false
   const dataProblem = kind === "template" ? templateDataProblem(data) : undefined
@@ -120,8 +121,8 @@ export function SendEmailDialog({
           <DialogHeader>
             <DialogTitle>Send a test email</DialogTitle>
             <DialogDescription>
-              In {instance} only: the emulator accepts and counts the message but delivers it to
-              nobody.
+              In {whereText(where)} only: the emulator accepts and counts the message but delivers
+              it to nobody.
             </DialogDescription>
           </DialogHeader>
           {inSandbox && (

@@ -1,6 +1,7 @@
 // Route 53: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console works with.
 
+import type { RegionParams } from "@/api/types"
 import { sdkCall } from "../client"
 import type { Jsonified, Route53 } from "../sdk"
 import { isApexDefault, toDnsAnswer, toHostedZone, toResourceRecord } from "./map"
@@ -73,9 +74,9 @@ function rawRecordSet(record: ResourceRecord): ResourceRecordSetJson {
 }
 
 /** Applies one batch of changes to a zone's records; all of them apply, or none. */
-function changeRecords(instance: string, zone: string, changes: Jsonified<Route53.Change>[]) {
+function changeRecords(where: RegionParams, zone: string, changes: Jsonified<Route53.Change>[]) {
   return sdkCall<Route53.ChangeResourceRecordSetsRequest, Route53.ChangeResourceRecordSetsResponse>(
-    instance,
+    where,
     "route53",
     "ChangeResourceRecordSets",
     {
@@ -86,14 +87,14 @@ function changeRecords(instance: string, zone: string, changes: Jsonified<Route5
 }
 
 /** Every record in a zone, in Route 53's order. */
-async function listAllRecords(instance: string, zone: string): Promise<ResourceRecord[]> {
+async function listAllRecords(where: RegionParams, zone: string): Promise<ResourceRecord[]> {
   const records: ResourceRecord[] = []
   let next: { name: string; type: Route53.RRType; identifier?: string } | undefined
   do {
     const output = await sdkCall<
       Route53.ListResourceRecordSetsRequest,
       Route53.ListResourceRecordSetsResponse
-    >(instance, "route53", "ListResourceRecordSets", {
+    >(where, "route53", "ListResourceRecordSets", {
       HostedZoneId: zone,
       ...(next ? { StartRecordName: next.name, StartRecordType: next.type } : {}),
       ...(next?.identifier ? { StartRecordIdentifier: next.identifier } : {}),
@@ -123,12 +124,12 @@ function requireHostedZone(zone: HostedZoneJson | undefined, operation: string):
 
 export const route53 = {
   /** Every hosted zone, sorted by name. */
-  listHostedZones: async (instance: string): Promise<HostedZone[]> => {
+  listHostedZones: async (where: RegionParams): Promise<HostedZone[]> => {
     const zones: HostedZone[] = []
     let marker: string | undefined
     do {
       const output = await sdkCall<Route53.ListHostedZonesRequest, Route53.ListHostedZonesResponse>(
-        instance,
+        where,
         "route53",
         "ListHostedZones",
         { ...(marker ? { Marker: marker } : {}) },
@@ -142,9 +143,9 @@ export const route53 = {
   },
 
   /** One hosted zone, by its bare ID, with its name servers. */
-  getHostedZone: async (instance: string, zone: string): Promise<HostedZoneDetails> => {
+  getHostedZone: async (where: RegionParams, zone: string): Promise<HostedZoneDetails> => {
     const output = await sdkCall<Route53.GetHostedZoneRequest, Route53.GetHostedZoneResponse>(
-      instance,
+      where,
       "route53",
       "GetHostedZone",
       { Id: zone },
@@ -157,11 +158,11 @@ export const route53 = {
 
   /** Creates a public hosted zone and returns its bare ID. */
   createHostedZone: async (
-    instance: string,
+    where: RegionParams,
     zone: { name: string; comment?: string },
   ): Promise<string> => {
     const output = await sdkCall<Route53.CreateHostedZoneRequest, Route53.CreateHostedZoneResponse>(
-      instance,
+      where,
       "route53",
       "CreateHostedZone",
       {
@@ -181,21 +182,21 @@ export const route53 = {
    * Deletes a hosted zone. Route 53 refuses while it holds records other than
    * its apex SOA and NS; with deleteRecords, those are deleted first, in one batch.
    */
-  deleteHostedZone: async (instance: string, zone: string, deleteRecords: boolean) => {
+  deleteHostedZone: async (where: RegionParams, zone: string, deleteRecords: boolean) => {
     if (deleteRecords) {
-      const details = await route53.getHostedZone(instance, zone)
-      const records = await listAllRecords(instance, zone)
+      const details = await route53.getHostedZone(where, zone)
+      const records = await listAllRecords(where, zone)
       const removable = records.filter((r) => !isApexDefault(r, details.name))
       if (removable.length > 0) {
         const changes = removable.map((r) => ({
           Action: "DELETE" as const,
           ResourceRecordSet: rawRecordSet(r),
         }))
-        await changeRecords(instance, zone, changes)
+        await changeRecords(where, zone, changes)
       }
     }
     await sdkCall<Route53.DeleteHostedZoneRequest, Route53.DeleteHostedZoneResponse>(
-      instance,
+      where,
       "route53",
       "DeleteHostedZone",
       { Id: zone },
@@ -203,11 +204,11 @@ export const route53 = {
   },
 
   /** Every record in a zone. */
-  listRecords: (instance: string, zone: string) => listAllRecords(instance, zone),
+  listRecords: (where: RegionParams, zone: string) => listAllRecords(where, zone),
 
   /** Creates a record, or replaces the one with the same name and type. */
-  upsertRecord: (instance: string, zone: string, record: RecordInput) =>
-    changeRecords(instance, zone, [
+  upsertRecord: (where: RegionParams, zone: string, record: RecordInput) =>
+    changeRecords(where, zone, [
       {
         Action: "UPSERT",
         ResourceRecordSet: {
@@ -220,9 +221,9 @@ export const route53 = {
     ]),
 
   /** Creates or replaces several records in one batch: all or nothing. */
-  upsertRecords: (instance: string, zone: string, records: RecordInput[]) =>
+  upsertRecords: (where: RegionParams, zone: string, records: RecordInput[]) =>
     changeRecords(
-      instance,
+      where,
       zone,
       records.map((record) => ({
         Action: "UPSERT" as const,
@@ -236,25 +237,25 @@ export const route53 = {
     ),
 
   /** Deletes several records in one batch: all or nothing. */
-  deleteRecords: (instance: string, zone: string, records: ResourceRecord[]) =>
+  deleteRecords: (where: RegionParams, zone: string, records: ResourceRecord[]) =>
     changeRecords(
-      instance,
+      where,
       zone,
       records.map((r) => ({ Action: "DELETE" as const, ResourceRecordSet: rawRecordSet(r) })),
     ),
 
   /** Deletes a record; Route 53 needs it exactly as it is, values and TTL included. */
-  deleteRecord: (instance: string, zone: string, record: ResourceRecord) =>
-    changeRecords(instance, zone, [{ Action: "DELETE", ResourceRecordSet: rawRecordSet(record) }]),
+  deleteRecord: (where: RegionParams, zone: string, record: ResourceRecord) =>
+    changeRecords(where, zone, [{ Action: "DELETE", ResourceRecordSet: rawRecordSet(record) }]),
 
   /** Asks Route 53's DNS for a name and type in a zone, as a resolver would. */
   testDnsAnswer: async (
-    instance: string,
+    where: RegionParams,
     zone: string,
     query: { name: string; type: RecordType },
   ): Promise<DnsAnswer> => {
     const output = await sdkCall<Route53.TestDNSAnswerRequest, Route53.TestDNSAnswerResponse>(
-      instance,
+      where,
       "route53",
       "TestDNSAnswer",
       {

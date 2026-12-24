@@ -1,5 +1,6 @@
 import { useNavigate } from "@tanstack/react-router"
 import { ShieldIcon } from "lucide-react"
+import type { RegionParams } from "@/api/types"
 
 import { useDeleteSecurityGroup, useSecurityGroups } from "@/api/vpc/queries"
 import { CallFailed } from "@/components/call-failed"
@@ -21,9 +22,9 @@ import {
  * Security groups, every VPC's or with vpcId only that VPC's. Each group ID
  * opens the group's page; every group but a VPC's default one can be deleted.
  */
-export function SecurityGroupTable({ instance, vpcId }: { instance: string; vpcId?: string }) {
-  const groups = useSecurityGroups(instance, vpcId)
-  const remove = useDeleteSecurityGroup(instance)
+export function SecurityGroupTable({ where, vpcId }: { where: RegionParams; vpcId?: string }) {
+  const groups = useSecurityGroups(where, vpcId)
+  const remove = useDeleteSecurityGroup(where)
   const navigate = useNavigate()
   const openGroup = (group: string) =>
     navigate({ to: "/vpc/security-groups/$group", params: { group } })

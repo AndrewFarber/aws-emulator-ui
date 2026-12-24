@@ -1,6 +1,6 @@
 import { useNavigate } from "@tanstack/react-router"
-
 import { useQueueSubscriptions, useQueueTriggers } from "@/api/sqs/queries"
+import type { RegionParams } from "@/api/types"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -19,18 +19,18 @@ import { errorMessage } from "@/lib/format"
  * subscribed to deliver to it. A service that can't be asked leaves a note,
  * never an error for the page.
  */
-export function ConsumersTab({ instance, arn }: { instance: string; arn: string }) {
+export function ConsumersTab({ where, arn }: { where: RegionParams; arn: string }) {
   return (
     <div className="flex flex-col gap-6">
-      <Triggers instance={instance} arn={arn} />
-      <Subscriptions instance={instance} arn={arn} />
+      <Triggers where={where} arn={arn} />
+      <Subscriptions where={where} arn={arn} />
     </div>
   )
 }
 
-function Triggers({ instance, arn }: { instance: string; arn: string }) {
+function Triggers({ where, arn }: { where: RegionParams; arn: string }) {
   const navigate = useNavigate()
-  const triggers = useQueueTriggers(instance, arn)
+  const triggers = useQueueTriggers(where, arn)
 
   let body: React.ReactNode
   if (triggers.isPending) {
@@ -88,9 +88,9 @@ function Triggers({ instance, arn }: { instance: string; arn: string }) {
   )
 }
 
-function Subscriptions({ instance, arn }: { instance: string; arn: string }) {
+function Subscriptions({ where, arn }: { where: RegionParams; arn: string }) {
   const navigate = useNavigate()
-  const subscriptions = useQueueSubscriptions(instance, arn)
+  const subscriptions = useQueueSubscriptions(where, arn)
 
   let body: React.ReactNode
   if (subscriptions.isPending) {

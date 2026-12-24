@@ -1,6 +1,5 @@
 import { FilterIcon, PlayIcon, PlusIcon, XIcon } from "lucide-react"
 import { useState } from "react"
-
 import { itemKey, plainItem } from "@/api/dynamodb/attribute-values"
 import { keyNames, type Table } from "@/api/dynamodb/map"
 import { useSearch, useTimeToLive } from "@/api/dynamodb/queries"
@@ -15,6 +14,7 @@ import {
   type SortOperator,
   sortOperators,
 } from "@/api/dynamodb/search"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
 import { Button } from "@/components/ui/button"
@@ -48,11 +48,11 @@ const filterTypes: { value: FilterType; label: string }[] = [
  * scan of the index the page was opened for.
  */
 export function ItemsTab({
-  instance,
+  where,
   table,
   index,
 }: {
-  instance: string
+  where: RegionParams
   table: Table
   index: string | undefined
 }) {
@@ -62,7 +62,7 @@ export function ItemsTab({
     () => ({ mode: "scan", input: index ? { IndexName: index } : {}, keys: keyNames(table.keys) }),
   )
   const [editing, setEditing] = useState<ItemEditing>()
-  const ttl = useTimeToLive(instance, table.name)
+  const ttl = useTimeToLive(where, table.name)
 
   const read = draft.index ? table.indexes.find((i) => i.name === draft.index) : undefined
   const keys = read?.keys ?? table.keys
@@ -202,7 +202,7 @@ export function ItemsTab({
         </div>
       </form>
       <Results
-        instance={instance}
+        where={where}
         table={table.name}
         sent={sent}
         ttlAttribute={ttl.data?.attribute}
@@ -210,7 +210,7 @@ export function ItemsTab({
         onOpen={(key) => setEditing({ kind: "open", key: itemKey(key, keyNames(table.keys)) })}
       />
       <ItemDialog
-        instance={instance}
+        where={where}
         table={table}
         editing={editing}
         onClose={() => setEditing(undefined)}
@@ -360,19 +360,19 @@ function FilterRow({
 }
 
 function Results({
-  instance,
+  where,
   table,
   sent,
   ttlAttribute,
   onOpen,
 }: {
-  instance: string
+  where: RegionParams
   table: string
   sent: { mode: Search["mode"]; input: SearchInput; keys: string[] }
   ttlAttribute: string | undefined
   onOpen: Parameters<typeof ItemGrid>[0]["onOpen"]
 }) {
-  const search = useSearch(instance, table, sent.mode, sent.input)
+  const search = useSearch(where, table, sent.mode, sent.input)
   if (search.isPending) return <Skeleton className="h-40" />
   if (search.isError) {
     return <CallFailed error={search.error}>The {sent.mode} failed</CallFailed>

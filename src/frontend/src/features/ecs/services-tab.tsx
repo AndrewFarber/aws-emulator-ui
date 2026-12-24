@@ -1,8 +1,8 @@
 import { RotateCwIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { Service } from "@/api/ecs/map"
 import { useDeleteService, useServices, useUpdateService } from "@/api/ecs/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { ConfirmDelete } from "@/components/confirm-delete"
@@ -22,8 +22,8 @@ import {
 import { errorMessage } from "@/lib/format"
 
 /** A cluster's services: their counts and rollout, with the desired count and a redeploy in place. */
-export function ServicesTab({ instance, cluster }: { instance: string; cluster: string }) {
-  const services = useServices(instance, cluster)
+export function ServicesTab({ where, cluster }: { where: RegionParams; cluster: string }) {
+  const services = useServices(where, cluster)
   if (services.isPending) return <Skeleton className="h-24" />
   if (services.isError) {
     return <CallFailed error={services.error}>Couldn&apos;t list services</CallFailed>
@@ -63,7 +63,7 @@ export function ServicesTab({ instance, cluster }: { instance: string; cluster: 
         </TableHeader>
         <TableBody>
           {services.data.map((s) => (
-            <ServiceRow key={s.arn} instance={instance} cluster={cluster} service={s} />
+            <ServiceRow key={s.arn} where={where} cluster={cluster} service={s} />
           ))}
         </TableBody>
       </Table>
@@ -72,17 +72,17 @@ export function ServicesTab({ instance, cluster }: { instance: string; cluster: 
 }
 
 function ServiceRow({
-  instance,
+  where,
   cluster,
   service,
 }: {
-  instance: string
+  where: RegionParams
   cluster: string
   service: Service
 }) {
   const [desired, setDesired] = useState(String(service.desired))
-  const update = useUpdateService(instance, cluster)
-  const remove = useDeleteService(instance, cluster)
+  const update = useUpdateService(where, cluster)
+  const remove = useDeleteService(where, cluster)
   const n = Number(desired)
   const ok = Number.isInteger(n) && n >= 0 && n !== service.desired
   return (

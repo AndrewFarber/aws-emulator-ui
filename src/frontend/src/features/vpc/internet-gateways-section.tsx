@@ -1,5 +1,6 @@
 import { GlobeIcon, PlusIcon, Trash2Icon } from "lucide-react"
 import { useState } from "react"
+import type { RegionParams } from "@/api/types"
 
 import {
   useCreateInternetGateway,
@@ -25,20 +26,20 @@ import {
 import { toast } from "@/components/ui/toast"
 
 /** The internet gateways attached to a VPC, with create and attach, and detach and delete. */
-export function InternetGatewaysSection({ instance, vpcId }: { instance: string; vpcId: string }) {
+export function InternetGatewaysSection({ where, vpcId }: { where: RegionParams; vpcId: string }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex justify-end">
-        <CreateInternetGatewayDialog instance={instance} vpcId={vpcId} />
+        <CreateInternetGatewayDialog where={where} vpcId={vpcId} />
       </div>
-      <GatewayTable instance={instance} vpcId={vpcId} />
+      <GatewayTable where={where} vpcId={vpcId} />
     </div>
   )
 }
 
-function GatewayTable({ instance, vpcId }: { instance: string; vpcId: string }) {
-  const gateways = useVpcInternetGateways(instance, vpcId)
-  const remove = useDeleteInternetGateway(instance, vpcId)
+function GatewayTable({ where, vpcId }: { where: RegionParams; vpcId: string }) {
+  const gateways = useVpcInternetGateways(where, vpcId)
+  const remove = useDeleteInternetGateway(where, vpcId)
 
   if (gateways.isPending) {
     return <Skeleton className="h-16" />
@@ -102,9 +103,9 @@ function GatewayTable({ instance, vpcId }: { instance: string; vpcId: string }) 
 }
 
 /** Creates an internet gateway, with an optional name, and attaches it to the VPC. */
-function CreateInternetGatewayDialog({ instance, vpcId }: { instance: string; vpcId: string }) {
+function CreateInternetGatewayDialog({ where, vpcId }: { where: RegionParams; vpcId: string }) {
   const [name, setName] = useState("")
-  const create = useCreateInternetGateway(instance, vpcId)
+  const create = useCreateInternetGateway(where, vpcId)
 
   const dialog = useFormDialog({ mutation: create, onClose: () => setName("") })
 

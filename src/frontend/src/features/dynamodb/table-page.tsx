@@ -1,13 +1,13 @@
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router"
 import { CalculatorIcon, EraserIcon, Trash2Icon } from "lucide-react"
 import { useState } from "react"
-
 import { billingLabel, keyLabel, keyNames, type Table } from "@/api/dynamodb/map"
 import { useDeleteMatching, useDeleteTable, useItemCount, useTable } from "@/api/dynamodb/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { CopyButton } from "@/components/copy-button"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -23,7 +23,7 @@ import { TagsTab } from "./tags-tab"
 
 /** One table: its key and status above tabs for its items, indexes, settings and tags. */
 export function TablePage() {
-  const instance = useInstance()
+  const where = useWhere()
   const { table } = useParams({ from: "/dynamodb/tables/$table" })
   const search = useSearch({ from: "/dynamodb/tables/$table" })
   const tab = search.tab ?? defaultTableTab
@@ -44,7 +44,7 @@ export function TablePage() {
         crumbs={[{ label: "DynamoDB" }, { label: "Tables", onOpen: openList }, { label: table }]}
       />
       <TableView
-        instance={instance}
+        where={where}
         name={table}
         tab={tab}
         index={search.index}
@@ -56,21 +56,21 @@ export function TablePage() {
 }
 
 function TableView({
-  instance,
+  where,
   name,
   tab,
   index,
   onShow,
   onDeleted,
 }: {
-  instance: string
+  where: RegionParams
   name: string
   tab: TableTab
   index: string | undefined
   onShow: (tab: TableTab, index?: string) => void
   onDeleted: () => void
 }) {
-  const described = useTable(instance, name)
+  const described = useTable(where, name)
   if (described.isPending) return <Skeleton className="h-32" />
   if (described.isError) {
     return <CallFailed error={described.error}>Couldn&apos;t open table {name}</CallFailed>
@@ -99,9 +99,9 @@ function TableView({
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <CountButton instance={instance} table={table} />
-          <EmptyTableButton instance={instance} table={table} />
-          <DeleteTableButton instance={instance} table={table} onDeleted={onDeleted} />
+          <CountButton where={where} table={table} />
+          <EmptyTableButton where={where} table={table} />
+          <DeleteTableButton where={where} table={table} onDeleted={onDeleted} />
         </div>
       </div>
       <Tabs value={tab} onValueChange={(next) => isTableTab(next) && onShow(next)}>
@@ -114,16 +114,16 @@ function TableView({
         </TabsList>
         <TabsContent value="items" className="pt-3">
           {/* Keyed by the index, so opening the page for an index starts its search over. */}
-          <ItemsTab key={index ?? ""} instance={instance} table={table} index={index} />
+          <ItemsTab key={index ?? ""} where={where} table={table} index={index} />
         </TabsContent>
         <TabsContent value="indexes" className="pt-3">
           <IndexesTab table={table} onRead={(i) => onShow("items", i)} />
         </TabsContent>
         <TabsContent value="settings" className="pt-3">
-          <SettingsTab instance={instance} table={table} />
+          <SettingsTab where={where} table={table} />
         </TabsContent>
         <TabsContent value="tags" className="pt-3">
-          <TagsTab instance={instance} table={name} arn={table.arn} />
+          <TagsTab where={where} table={name} arn={table.arn} />
         </TabsContent>
       </Tabs>
     </div>
@@ -131,9 +131,9 @@ function TableView({
 }
 
 /** The item count, by a scan when asked: DescribeTable's lags (AWS: 6 hours; this release: never). */
-function CountButton({ instance, table }: { instance: string; table: Table }) {
+function CountButton({ where, table }: { where: RegionParams; table: Table }) {
   const [asked, setAsked] = useState(false)
-  const count = useItemCount(instance, table.name, asked)
+  const count = useItemCount(where, table.name, asked)
   const label = !asked
     ? "Count items"
     : count.isFetching
@@ -155,8 +155,8 @@ function CountButton({ instance, table }: { instance: string; table: Table }) {
 }
 
 /** Deletes every item and keeps the table, its indexes and settings: a reset between test runs. */
-function EmptyTableButton({ instance, table }: { instance: string; table: Table }) {
-  const empty = useDeleteMatching(instance, table.name)
+function EmptyTableButton({ where, table }: { where: RegionParams; table: Table }) {
+  const empty = useDeleteMatching(where, table.name)
   return (
     <ConfirmButton
       trigger={<Button variant="outline" />}
@@ -178,15 +178,15 @@ function EmptyTableButton({ instance, table }: { instance: string; table: Table 
 }
 
 function DeleteTableButton({
-  instance,
+  where,
   table,
   onDeleted,
 }: {
-  instance: string
+  where: RegionParams
   table: Table
   onDeleted: () => void
 }) {
-  const remove = useDeleteTable(instance)
+  const remove = useDeleteTable(where)
   return (
     <ConfirmButton
       trigger={<Button variant="destructive" />}

@@ -1,5 +1,4 @@
 import { useId, useState } from "react"
-
 import { EngineError } from "@/api/client"
 import type { KmsKeyDetails } from "@/api/kms/client"
 import {
@@ -10,6 +9,7 @@ import {
   useKmsVerify,
   useKmsVerifyMac,
 } from "@/api/kms/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
 import { Badge } from "@/components/ui/badge"
@@ -37,28 +37,16 @@ const errorHints: Record<string, string> = {
  * Tries a key with the operations its usage allows: encrypt and decrypt,
  * sign and verify, or generate and verify a MAC. Text goes in as UTF-8.
  */
-export function TryKey({ instance, details }: { instance: string; details: KmsKeyDetails }) {
+export function TryKey({ where, details }: { where: RegionParams; details: KmsKeyDetails }) {
   let body: React.ReactNode
   if (details.usage === "ENCRYPT_DECRYPT") {
     body = (
-      <EncryptDecrypt
-        instance={instance}
-        keyId={details.id}
-        algorithms={details.encryptionAlgorithms}
-      />
+      <EncryptDecrypt where={where} keyId={details.id} algorithms={details.encryptionAlgorithms} />
     )
   } else if (details.usage === "SIGN_VERIFY") {
-    body = (
-      <SignVerify instance={instance} keyId={details.id} algorithms={details.signingAlgorithms} />
-    )
+    body = <SignVerify where={where} keyId={details.id} algorithms={details.signingAlgorithms} />
   } else if (details.usage === "GENERATE_VERIFY_MAC") {
-    body = (
-      <GenerateVerifyMac
-        instance={instance}
-        keyId={details.id}
-        algorithms={details.macAlgorithms}
-      />
-    )
+    body = <GenerateVerifyMac where={where} keyId={details.id} algorithms={details.macAlgorithms} />
   } else {
     body = (
       <p className="text-sm text-muted-foreground">
@@ -77,14 +65,14 @@ export function TryKey({ instance, details }: { instance: string; details: KmsKe
   )
 }
 
-type TryProps = { instance: string; keyId: string; algorithms: string[] }
+type TryProps = { where: RegionParams; keyId: string; algorithms: string[] }
 
-function EncryptDecrypt({ instance, keyId, algorithms }: TryProps) {
+function EncryptDecrypt({ where, keyId, algorithms }: TryProps) {
   const [algorithm, setAlgorithm] = useState(algorithms[0] ?? "")
   const [text, setText] = useState("")
   const [ciphertext, setCiphertext] = useState("")
-  const encrypt = useKmsEncrypt(instance, keyId)
-  const decrypt = useKmsDecrypt(instance, keyId)
+  const encrypt = useKmsEncrypt(where, keyId)
+  const decrypt = useKmsDecrypt(where, keyId)
 
   async function onEncrypt(e: React.FormEvent) {
     e.preventDefault()
@@ -145,12 +133,12 @@ function EncryptDecrypt({ instance, keyId, algorithms }: TryProps) {
   )
 }
 
-function SignVerify({ instance, keyId, algorithms }: TryProps) {
+function SignVerify({ where, keyId, algorithms }: TryProps) {
   const [algorithm, setAlgorithm] = useState(algorithms[0] ?? "")
   const [text, setText] = useState("")
   const [signature, setSignature] = useState("")
-  const sign = useKmsSign(instance, keyId)
-  const verify = useKmsVerify(instance, keyId)
+  const sign = useKmsSign(where, keyId)
+  const verify = useKmsVerify(where, keyId)
 
   async function onSign(e: React.FormEvent) {
     e.preventDefault()
@@ -218,12 +206,12 @@ function SignVerify({ instance, keyId, algorithms }: TryProps) {
   )
 }
 
-function GenerateVerifyMac({ instance, keyId, algorithms }: TryProps) {
+function GenerateVerifyMac({ where, keyId, algorithms }: TryProps) {
   const [algorithm, setAlgorithm] = useState(algorithms[0] ?? "")
   const [text, setText] = useState("")
   const [mac, setMac] = useState("")
-  const generate = useKmsGenerateMac(instance, keyId)
-  const verify = useKmsVerifyMac(instance, keyId)
+  const generate = useKmsGenerateMac(where, keyId)
+  const verify = useKmsVerifyMac(where, keyId)
 
   async function onGenerate(e: React.FormEvent) {
     e.preventDefault()

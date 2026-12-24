@@ -1,6 +1,7 @@
 // X-Ray: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console works with.
 
+import type { RegionParams } from "@/api/types"
 import type { Pair } from "@/components/pairs"
 import { sdkCall } from "../client"
 import type { Jsonified, XRay } from "../sdk"
@@ -128,13 +129,13 @@ function timeRange(query: TraceQuery): { StartTime: string; EndTime: string } {
 
 export const xray = {
   /** Every trace the query covers, newest first. */
-  listTraceSummaries: async (instance: string, query: TraceQuery): Promise<TraceSummary[]> => {
+  listTraceSummaries: async (where: RegionParams, query: TraceQuery): Promise<TraceSummary[]> => {
     const summaries: TraceSummary[] = []
     const range = timeRange(query)
     let token: string | undefined
     do {
       const output = await sdkCall<XRay.GetTraceSummariesRequest, XRay.GetTraceSummariesResult>(
-        instance,
+        where,
         "xray",
         "GetTraceSummaries",
         {
@@ -153,14 +154,14 @@ export const xray = {
   },
 
   /** One trace with all its segments, by ID. */
-  getTrace: async (instance: string, id: string): Promise<Trace> => {
+  getTrace: async (where: RegionParams, id: string): Promise<Trace> => {
     const segments: TraceSegment[] = []
     let duration: number | undefined
     let found = false
     let token: string | undefined
     do {
       const output = await sdkCall<XRay.BatchGetTracesRequest, XRay.BatchGetTracesResult>(
-        instance,
+        where,
         "xray",
         "BatchGetTraces",
         {
@@ -184,12 +185,12 @@ export const xray = {
   },
 
   /** The services one trace passed through, and the calls between them. */
-  getTraceGraph: async (instance: string, id: string): Promise<TraceService[]> => {
+  getTraceGraph: async (where: RegionParams, id: string): Promise<TraceService[]> => {
     const services: TraceService[] = []
     let token: string | undefined
     do {
       const output = await sdkCall<XRay.GetTraceGraphRequest, XRay.GetTraceGraphResult>(
-        instance,
+        where,
         "xray",
         "GetTraceGraph",
         {
@@ -210,7 +211,7 @@ export const xray = {
    * them; only a group's traces when group names one.
    */
   getServiceGraph: async (
-    instance: string,
+    where: RegionParams,
     query: Omit<TraceQuery, "filter">,
     group: string | undefined,
   ): Promise<TraceService[]> => {
@@ -219,7 +220,7 @@ export const xray = {
     let token: string | undefined
     do {
       const output = await sdkCall<XRay.GetServiceGraphRequest, XRay.GetServiceGraphResult>(
-        instance,
+        where,
         "xray",
         "GetServiceGraph",
         {
@@ -240,9 +241,12 @@ export const xray = {
    * Sends segment documents (JSON text) and returns the ones X-Ray rejected:
    * it accepts the call even when it rejects a segment.
    */
-  putTraceDocuments: async (instance: string, documents: string[]): Promise<RejectedSegment[]> => {
+  putTraceDocuments: async (
+    where: RegionParams,
+    documents: string[],
+  ): Promise<RejectedSegment[]> => {
     const output = await sdkCall<XRay.PutTraceSegmentsRequest, XRay.PutTraceSegmentsResult>(
-      instance,
+      where,
       "xray",
       "PutTraceSegments",
       { TraceSegmentDocuments: documents },
@@ -251,8 +255,8 @@ export const xray = {
   },
 
   /** Sends segment documents; a rejected one is thrown as an error. */
-  putTraceSegments: async (instance: string, documents: string[]) => {
-    const rejected = await xray.putTraceDocuments(instance, documents)
+  putTraceSegments: async (where: RegionParams, documents: string[]) => {
+    const rejected = await xray.putTraceDocuments(where, documents)
     if (rejected.length > 0) {
       const reasons = rejected.map((r) => `${r.code}: ${r.message}`)
       throw new Error(`X-Ray rejected the segment. ${reasons.join("; ")}`)
@@ -260,33 +264,33 @@ export const xray = {
   },
 
   /** Where X-Ray sends the segments it receives. */
-  getDestination: async (instance: string): Promise<TraceDestination> => {
+  getDestination: async (where: RegionParams): Promise<TraceDestination> => {
     const output = await sdkCall<
       XRay.GetTraceSegmentDestinationRequest,
       XRay.GetTraceSegmentDestinationResult
-    >(instance, "xray", "GetTraceSegmentDestination", {})
+    >(where, "xray", "GetTraceSegmentDestination", {})
     return { destination: output.Destination ?? "", status: output.Status ?? "" }
   },
 
   /** Sends later segments to X-Ray, or to CloudWatch Logs' aws/spans log group. */
   updateDestination: async (
-    instance: string,
+    where: RegionParams,
     destination: TraceDestinationName,
   ): Promise<TraceDestination> => {
     const output = await sdkCall<
       XRay.UpdateTraceSegmentDestinationRequest,
       XRay.UpdateTraceSegmentDestinationResult
-    >(instance, "xray", "UpdateTraceSegmentDestination", { Destination: destination })
+    >(where, "xray", "UpdateTraceSegmentDestination", { Destination: destination })
     return { destination: output.Destination ?? "", status: output.Status ?? "" }
   },
 
   /** Every group, by name. */
-  listGroups: async (instance: string): Promise<XRayGroup[]> => {
+  listGroups: async (where: RegionParams): Promise<XRayGroup[]> => {
     const groups: XRayGroup[] = []
     let token: string | undefined
     do {
       const output = await sdkCall<XRay.GetGroupsRequest, XRay.GetGroupsResult>(
-        instance,
+        where,
         "xray",
         "GetGroups",
         token ? { NextToken: token } : {},
@@ -299,56 +303,43 @@ export const xray = {
     return groups.sort((a, b) => a.name.localeCompare(b.name))
   },
 
-  createGroup: async (instance: string, name: string, input: GroupInput, tags: Pair[]) => {
-    await sdkCall<XRay.CreateGroupRequest, XRay.CreateGroupResult>(
-      instance,
-      "xray",
-      "CreateGroup",
-      {
-        GroupName: name,
-        ...(input.filterExpression ? { FilterExpression: input.filterExpression } : {}),
-        InsightsConfiguration: {
-          InsightsEnabled: input.insights,
-          NotificationsEnabled: input.notifications,
-        },
-        ...(tags.length > 0 ? { Tags: tags.map((t) => ({ Key: t.key, Value: t.value })) } : {}),
+  createGroup: async (where: RegionParams, name: string, input: GroupInput, tags: Pair[]) => {
+    await sdkCall<XRay.CreateGroupRequest, XRay.CreateGroupResult>(where, "xray", "CreateGroup", {
+      GroupName: name,
+      ...(input.filterExpression ? { FilterExpression: input.filterExpression } : {}),
+      InsightsConfiguration: {
+        InsightsEnabled: input.insights,
+        NotificationsEnabled: input.notifications,
       },
-    )
+      ...(tags.length > 0 ? { Tags: tags.map((t) => ({ Key: t.key, Value: t.value })) } : {}),
+    })
   },
 
   /** Changes a group's filter expression and insights; its name can't change. */
-  updateGroup: async (instance: string, arn: string, input: GroupInput) => {
-    await sdkCall<XRay.UpdateGroupRequest, XRay.UpdateGroupResult>(
-      instance,
-      "xray",
-      "UpdateGroup",
-      {
-        GroupARN: arn,
-        FilterExpression: input.filterExpression,
-        InsightsConfiguration: {
-          InsightsEnabled: input.insights,
-          NotificationsEnabled: input.notifications,
-        },
+  updateGroup: async (where: RegionParams, arn: string, input: GroupInput) => {
+    await sdkCall<XRay.UpdateGroupRequest, XRay.UpdateGroupResult>(where, "xray", "UpdateGroup", {
+      GroupARN: arn,
+      FilterExpression: input.filterExpression,
+      InsightsConfiguration: {
+        InsightsEnabled: input.insights,
+        NotificationsEnabled: input.notifications,
       },
-    )
+    })
   },
 
-  deleteGroup: async (instance: string, arn: string) => {
-    await sdkCall<XRay.DeleteGroupRequest, XRay.DeleteGroupResult>(
-      instance,
-      "xray",
-      "DeleteGroup",
-      { GroupARN: arn },
-    )
+  deleteGroup: async (where: RegionParams, arn: string) => {
+    await sdkCall<XRay.DeleteGroupRequest, XRay.DeleteGroupResult>(where, "xray", "DeleteGroup", {
+      GroupARN: arn,
+    })
   },
 
   /** Every sampling rule, in the order X-Ray evaluates them. */
-  listSamplingRules: async (instance: string): Promise<XRaySamplingRule[]> => {
+  listSamplingRules: async (where: RegionParams): Promise<XRaySamplingRule[]> => {
     const rules: XRaySamplingRule[] = []
     let token: string | undefined
     do {
       const output = await sdkCall<XRay.GetSamplingRulesRequest, XRay.GetSamplingRulesResult>(
-        instance,
+        where,
         "xray",
         "GetSamplingRules",
         token ? { NextToken: token } : {},
@@ -362,12 +353,12 @@ export const xray = {
   },
 
   createSamplingRule: async (
-    instance: string,
+    where: RegionParams,
     rule: Jsonified<XRay.SamplingRule>,
     tags: Pair[],
   ) => {
     await sdkCall<XRay.CreateSamplingRuleRequest, XRay.CreateSamplingRuleResult>(
-      instance,
+      where,
       "xray",
       "CreateSamplingRule",
       {
@@ -377,18 +368,18 @@ export const xray = {
     )
   },
 
-  updateSamplingRule: async (instance: string, update: Jsonified<XRay.SamplingRuleUpdate>) => {
+  updateSamplingRule: async (where: RegionParams, update: Jsonified<XRay.SamplingRuleUpdate>) => {
     await sdkCall<XRay.UpdateSamplingRuleRequest, XRay.UpdateSamplingRuleResult>(
-      instance,
+      where,
       "xray",
       "UpdateSamplingRule",
       { SamplingRuleUpdate: update },
     )
   },
 
-  deleteSamplingRule: async (instance: string, arn: string) => {
+  deleteSamplingRule: async (where: RegionParams, arn: string) => {
     await sdkCall<XRay.DeleteSamplingRuleRequest, XRay.DeleteSamplingRuleResult>(
-      instance,
+      where,
       "xray",
       "DeleteSamplingRule",
       { RuleARN: arn },
@@ -396,14 +387,14 @@ export const xray = {
   },
 
   /** What each sampling rule matched, sampled and borrowed recently, by rule name. */
-  getSamplingStatistics: async (instance: string): Promise<Map<string, SamplingStatistics>> => {
+  getSamplingStatistics: async (where: RegionParams): Promise<Map<string, SamplingStatistics>> => {
     const summaries: Jsonified<XRay.SamplingStatisticSummary>[] = []
     let token: string | undefined
     do {
       const output = await sdkCall<
         XRay.GetSamplingStatisticSummariesRequest,
         XRay.GetSamplingStatisticSummariesResult
-      >(instance, "xray", "GetSamplingStatisticSummaries", token ? { NextToken: token } : {})
+      >(where, "xray", "GetSamplingStatisticSummaries", token ? { NextToken: token } : {})
       summaries.push(...(output.SamplingStatisticSummaries ?? []))
       token = output.NextToken ?? undefined
     } while (token)
@@ -411,14 +402,14 @@ export const xray = {
   },
 
   /** A group's or a sampling rule's tags, by its ARN. */
-  listTags: async (instance: string, arn: string): Promise<Pair[]> => {
+  listTags: async (where: RegionParams, arn: string): Promise<Pair[]> => {
     const tags: Pair[] = []
     let token: string | undefined
     do {
       const output = await sdkCall<
         XRay.ListTagsForResourceRequest,
         XRay.ListTagsForResourceResponse
-      >(instance, "xray", "ListTagsForResource", {
+      >(where, "xray", "ListTagsForResource", {
         ResourceARN: arn,
         ...(token ? { NextToken: token } : {}),
       })
@@ -431,10 +422,10 @@ export const xray = {
   },
 
   /** Sets some tags and removes others, on a group or a sampling rule. */
-  changeTags: async (instance: string, arn: string, set: Pair[], remove: string[]) => {
+  changeTags: async (where: RegionParams, arn: string, set: Pair[], remove: string[]) => {
     if (remove.length > 0) {
       await sdkCall<XRay.UntagResourceRequest, XRay.UntagResourceResponse>(
-        instance,
+        where,
         "xray",
         "UntagResource",
         { ResourceARN: arn, TagKeys: remove },
@@ -442,7 +433,7 @@ export const xray = {
     }
     if (set.length > 0) {
       await sdkCall<XRay.TagResourceRequest, XRay.TagResourceResponse>(
-        instance,
+        where,
         "xray",
         "TagResource",
         { ResourceARN: arn, Tags: set.map((t) => ({ Key: t.key, Value: t.value })) },

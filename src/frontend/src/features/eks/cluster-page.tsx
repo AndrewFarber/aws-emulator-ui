@@ -1,12 +1,12 @@
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router"
 import { ArrowUpCircleIcon, Trash2Icon } from "lucide-react"
-
 import { nextMinor } from "@/api/eks/connect"
 import type { Cluster } from "@/api/eks/map"
 import { useCluster, useDeleteCluster, useUpgrade } from "@/api/eks/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -21,7 +21,7 @@ import { UpdatesTab } from "./updates-tab"
 
 /** One cluster: how to connect, its compute, add-ons, access, and updates. */
 export function EksClusterPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const { cluster } = useParams({ from: "/eks/clusters/$cluster" })
   const tab = useSearch({ from: "/eks/clusters/$cluster", select: (s) => s.tab ?? "overview" })
   const navigate = useNavigate()
@@ -38,25 +38,25 @@ export function EksClusterPage() {
       <PageBreadcrumb
         crumbs={[{ label: "EKS" }, { label: "Clusters", onOpen: openList }, { label: cluster }]}
       />
-      <ClusterView instance={instance} name={cluster} tab={tab} onTab={show} onDeleted={openList} />
+      <ClusterView where={where} name={cluster} tab={tab} onTab={show} onDeleted={openList} />
     </section>
   )
 }
 
 function ClusterView({
-  instance,
+  where,
   name,
   tab,
   onTab,
   onDeleted,
 }: {
-  instance: string
+  where: RegionParams
   name: string
   tab: EksTab
   onTab: (tab: EksTab) => void
   onDeleted: () => void
 }) {
-  const cluster = useCluster(instance, name)
+  const cluster = useCluster(where, name)
   if (cluster.isPending) return <Skeleton className="h-32" />
   if (cluster.isError) {
     return <CallFailed error={cluster.error}>Couldn&apos;t open cluster {name}</CallFailed>
@@ -78,8 +78,8 @@ function ClusterView({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <UpgradeButton instance={instance} cluster={c} />
-          <DeleteButton instance={instance} cluster={c} onDeleted={onDeleted} />
+          <UpgradeButton where={where} cluster={c} />
+          <DeleteButton where={where} cluster={c} onDeleted={onDeleted} />
         </div>
       </div>
       <Tabs value={tab} onValueChange={(next) => isEksTab(next) && onTab(next)}>
@@ -91,19 +91,19 @@ function ClusterView({
           ))}
         </TabsList>
         <TabsContent value="overview" className="pt-3">
-          <OverviewTab instance={instance} cluster={c} />
+          <OverviewTab where={where} cluster={c} />
         </TabsContent>
         <TabsContent value="compute" className="pt-3">
-          <ComputeTab instance={instance} cluster={c} />
+          <ComputeTab where={where} cluster={c} />
         </TabsContent>
         <TabsContent value="addons" className="pt-3">
-          <AddonsTab instance={instance} cluster={c} />
+          <AddonsTab where={where} cluster={c} />
         </TabsContent>
         <TabsContent value="access" className="pt-3">
-          <AccessTab instance={instance} cluster={c} />
+          <AccessTab where={where} cluster={c} />
         </TabsContent>
         <TabsContent value="updates" className="pt-3">
-          <UpdatesTab instance={instance} cluster={c} />
+          <UpdatesTab where={where} cluster={c} />
         </TabsContent>
       </Tabs>
     </div>
@@ -111,8 +111,8 @@ function ClusterView({
 }
 
 /** Upgrades to the next minor version: EKS takes one at a time. */
-function UpgradeButton({ instance, cluster }: { instance: string; cluster: Cluster }) {
-  const upgrade = useUpgrade(instance, cluster.name)
+function UpgradeButton({ where, cluster }: { where: RegionParams; cluster: Cluster }) {
+  const upgrade = useUpgrade(where, cluster.name)
   const next = nextMinor(cluster.version)
   if (!next || cluster.status !== "ACTIVE") return null
   return (
@@ -133,15 +133,15 @@ function UpgradeButton({ instance, cluster }: { instance: string; cluster: Clust
 }
 
 function DeleteButton({
-  instance,
+  where,
   cluster,
   onDeleted,
 }: {
-  instance: string
+  where: RegionParams
   cluster: Cluster
   onDeleted: () => void
 }) {
-  const remove = useDeleteCluster(instance)
+  const remove = useDeleteCluster(where)
   return (
     <ConfirmButton
       trigger={<Button variant="destructive" />}

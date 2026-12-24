@@ -1,5 +1,6 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
+import type { RegionParams } from "@/api/types"
 
 import { useCreateSecurityGroup, useVpcs } from "@/api/vpc/queries"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
@@ -17,19 +18,19 @@ import { errorMessage } from "@/lib/format"
 
 /** Creates a security group in a VPC; vpcId preselects one, such as the list's filter. */
 export function CreateSecurityGroupDialog({
-  instance,
+  where,
   vpcId,
   onCreated,
 }: {
-  instance: string
+  where: RegionParams
   vpcId?: string
   onCreated: (groupId: string) => void
 }) {
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
   const [chosenVpc, setChosenVpc] = useState("")
-  const vpcs = useVpcs(instance)
-  const create = useCreateSecurityGroup(instance)
+  const vpcs = useVpcs(where)
+  const create = useCreateSecurityGroup(where)
 
   const dialog = useFormDialog({
     mutation: create,

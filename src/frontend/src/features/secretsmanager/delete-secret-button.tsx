@@ -1,8 +1,8 @@
 import { Trash2Icon } from "lucide-react"
 import { useId, useState } from "react"
-
 import type { SecretDeletion } from "@/api/secretsmanager/client"
 import { useDeleteSecret } from "@/api/secretsmanager/queries"
+import type { RegionParams } from "@/api/types"
 import { ConfirmButton } from "@/components/confirm-button"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -26,12 +26,12 @@ import {
  * it asks first and leaves agents out.
  */
 export function DeleteSecretButton({
-  instance,
+  where,
   secrets,
   variant = "icon",
   onDeleted,
 }: {
-  instance: string
+  where: RegionParams
   secrets: SecretToDelete[]
   /** An icon (a row), a labeled outline button (a page), or "Delete N picked" (the list's). */
   variant?: "icon" | "label" | "count"
@@ -41,7 +41,7 @@ export function DeleteSecretButton({
   const id = useId()
   const [days, setDays] = useState(String(longestWindow))
   const [chosenForce, setChosenForce] = useState(false)
-  const remove = useDeleteSecret(instance)
+  const remove = useDeleteSecret(where)
 
   // Secrets already scheduled get no new window; deleting them is always immediate.
   const allScheduled = secrets.every((s) => s.scheduled)

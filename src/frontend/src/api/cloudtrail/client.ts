@@ -1,6 +1,8 @@
 // CloudTrail: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console works with.
 
+import type { RegionParams } from "@/api/types"
+import { whereText } from "@/lib/region-choice"
 import { hasCode, invoke, sdkCall } from "../client"
 import { type S3Object, s3 } from "../s3/client"
 import type { CloudTrail, Jsonified } from "../sdk"
@@ -156,11 +158,11 @@ export type LogFileContents =
 const logFileMaxBytes = 1024 * 1024
 
 /** Every folder, by name, directly under prefix. */
-async function folders(instance: string, bucket: string, prefix: string): Promise<string[]> {
+async function folders(where: RegionParams, bucket: string, prefix: string): Promise<string[]> {
   const found: string[] = []
   let token: string | undefined
   do {
-    const page = await s3.listObjects(instance, bucket, prefix, token)
+    const page = await s3.listObjects(where, bucket, prefix, token)
     found.push(...page.prefixes)
     token = page.nextToken
   } while (token)
@@ -168,8 +170,8 @@ async function folders(instance: string, bucket: string, prefix: string): Promis
 }
 
 /** Every folder under each of parents, one level down. */
-async function foldersUnder(instance: string, bucket: string, parents: string[]) {
-  const levels = await Promise.all(parents.map((parent) => folders(instance, bucket, parent)))
+async function foldersUnder(where: RegionParams, bucket: string, parents: string[]) {
+  const levels = await Promise.all(parents.map((parent) => folders(where, bucket, parent)))
   return levels.flat()
 }
 
@@ -179,7 +181,7 @@ export const cloudTrail = {
    * the range's start is worked out now.
    */
   lookupEvents: async (
-    instance: string,
+    where: RegionParams,
     lookup: CloudTrailLookup,
     page: CloudTrailPageParam,
   ): Promise<CloudTrailEventPage> => {
@@ -187,7 +189,7 @@ export const cloudTrail = {
     const startTime = page.startTime ?? times.StartTime
     const attribute = lookup.attribute
     const output = await sdkCall<CloudTrail.LookupEventsRequest, CloudTrail.LookupEventsResponse>(
-      instance,
+      where,
       "cloudtrail",
       "LookupEvents",
       {
@@ -206,9 +208,9 @@ export const cloudTrail = {
   },
 
   /** One event by its ID, from the last 90 days; undefined when there's none. */
-  lookupEvent: async (instance: string, id: string): Promise<CloudTrailEvent | undefined> => {
+  lookupEvent: async (where: RegionParams, id: string): Promise<CloudTrailEvent | undefined> => {
     const output = await sdkCall<CloudTrail.LookupEventsRequest, CloudTrail.LookupEventsResponse>(
-      instance,
+      where,
       "cloudtrail",
       "LookupEvents",
       { LookupAttributes: [{ AttributeKey: "EventId", AttributeValue: id }], MaxResults: 1 },
@@ -218,35 +220,35 @@ export const cloudTrail = {
   },
 
   /** Every trail, by name. */
-  listTrails: async (instance: string): Promise<Trail[]> => {
+  listTrails: async (where: RegionParams): Promise<Trail[]> => {
     const output = await sdkCall<
       CloudTrail.DescribeTrailsRequest,
       CloudTrail.DescribeTrailsResponse
-    >(instance, "cloudtrail", "DescribeTrails", {})
+    >(where, "cloudtrail", "DescribeTrails", {})
     const trails = (output.trailList ?? []).map(toTrail)
     return trails.sort((a, b) => a.name.localeCompare(b.name))
   },
 
   /** Every setting of one trail. */
-  getTrail: async (instance: string, name: string): Promise<TrailDetails> => {
+  getTrail: async (where: RegionParams, name: string): Promise<TrailDetails> => {
     const output = await sdkCall<CloudTrail.GetTrailRequest, CloudTrail.GetTrailResponse>(
-      instance,
+      where,
       "cloudtrail",
       "GetTrail",
       { Name: name },
     )
     if (!output.Trail) {
-      throw new Error(`No trail named ${name} in ${instance}`)
+      throw new Error(`No trail named ${name} in ${whereText(where)}`)
     }
     return toTrailDetails(output.Trail)
   },
 
   /** Whether a trail is logging, and each of its deliveries. */
-  trailStatus: async (instance: string, name: string): Promise<TrailStatus> => {
+  trailStatus: async (where: RegionParams, name: string): Promise<TrailStatus> => {
     const output = await sdkCall<
       CloudTrail.GetTrailStatusRequest,
       CloudTrail.GetTrailStatusResponse
-    >(instance, "cloudtrail", "GetTrailStatus", { Name: name })
+    >(where, "cloudtrail", "GetTrailStatus", { Name: name })
     return toTrailStatus(output)
   },
 
@@ -255,8 +257,8 @@ export const cloudTrail = {
    * bucket's ACL, and writing log files under [prefix/]AWSLogs/. Each is added
    * only once; the policy's other statements are kept (s3.addBucketPolicyStatements).
    */
-  allowTrailDelivery: (instance: string, bucket: string, keyPrefix: string) =>
-    s3.addBucketPolicyStatements(instance, bucket, [
+  allowTrailDelivery: (where: RegionParams, bucket: string, keyPrefix: string) =>
+    s3.addBucketPolicyStatements(where, bucket, [
       {
         Effect: "Allow",
         Principal: { Service: "cloudtrail.amazonaws.com" },
@@ -273,13 +275,13 @@ export const cloudTrail = {
     ]),
 
   /** Creates a trail, first letting it write to its bucket when allowDelivery is set. */
-  createTrail: async (instance: string, trail: NewTrail) => {
+  createTrail: async (where: RegionParams, trail: NewTrail) => {
     const keyPrefix = trail.keyPrefix.trim()
     if (trail.allowDelivery) {
-      await cloudTrail.allowTrailDelivery(instance, trail.bucket, keyPrefix)
+      await cloudTrail.allowTrailDelivery(where, trail.bucket, keyPrefix)
     }
     await sdkCall<CloudTrail.CreateTrailRequest, CloudTrail.CreateTrailResponse>(
-      instance,
+      where,
       "cloudtrail",
       "CreateTrail",
       {
@@ -299,15 +301,15 @@ export const cloudTrail = {
    * bucket's policy first lets CloudTrail write to it.
    */
   updateTrail: async (
-    instance: string,
+    where: RegionParams,
     input: Jsonified<CloudTrail.UpdateTrailRequest>,
     allowDelivery?: { bucket: string; keyPrefix: string },
   ) => {
     if (allowDelivery) {
-      await cloudTrail.allowTrailDelivery(instance, allowDelivery.bucket, allowDelivery.keyPrefix)
+      await cloudTrail.allowTrailDelivery(where, allowDelivery.bucket, allowDelivery.keyPrefix)
     }
     await sdkCall<CloudTrail.UpdateTrailRequest, CloudTrail.UpdateTrailResponse>(
-      instance,
+      where,
       "cloudtrail",
       "UpdateTrail",
       input,
@@ -315,39 +317,39 @@ export const cloudTrail = {
   },
 
   /** Starts or stops a trail's logging. */
-  setLogging: (instance: string, name: string, logging: boolean) =>
+  setLogging: (where: RegionParams, name: string, logging: boolean) =>
     sdkCall<
       CloudTrail.StartLoggingRequest | CloudTrail.StopLoggingRequest,
       CloudTrail.StartLoggingResponse | CloudTrail.StopLoggingResponse
-    >(instance, "cloudtrail", logging ? "StartLogging" : "StopLogging", { Name: name }),
+    >(where, "cloudtrail", logging ? "StartLogging" : "StopLogging", { Name: name }),
 
-  deleteTrail: (instance: string, name: string) =>
+  deleteTrail: (where: RegionParams, name: string) =>
     sdkCall<CloudTrail.DeleteTrailRequest, CloudTrail.DeleteTrailResponse>(
-      instance,
+      where,
       "cloudtrail",
       "DeleteTrail",
       { Name: name },
     ),
 
   /** What a trail records: its basic or advanced event selectors. */
-  eventSelectors: async (instance: string, name: string): Promise<RecordedEvents> => {
+  eventSelectors: async (where: RegionParams, name: string): Promise<RecordedEvents> => {
     const output = await sdkCall<
       CloudTrail.GetEventSelectorsRequest,
       CloudTrail.GetEventSelectorsResponse
-    >(instance, "cloudtrail", "GetEventSelectors", { TrailName: name })
+    >(where, "cloudtrail", "GetEventSelectors", { TrailName: name })
     return toRecordedEvents(output)
   },
 
   /** Replaces a trail's event selectors with basic ones, or with advanced ones. */
   putEventSelectors: (
-    instance: string,
+    where: RegionParams,
     name: string,
     selectors:
       | { basic: Jsonified<CloudTrail.EventSelector>[] }
       | { advanced: Jsonified<CloudTrail.AdvancedEventSelector>[] },
   ) =>
     sdkCall<CloudTrail.PutEventSelectorsRequest, CloudTrail.PutEventSelectorsResponse>(
-      instance,
+      where,
       "cloudtrail",
       "PutEventSelectors",
       "basic" in selectors
@@ -356,12 +358,12 @@ export const cloudTrail = {
     ),
 
   /** The Insights a trail records; none when Insights were never turned on. */
-  insightTypes: async (instance: string, name: string): Promise<string[]> => {
+  insightTypes: async (where: RegionParams, name: string): Promise<string[]> => {
     try {
       const output = await sdkCall<
         CloudTrail.GetInsightSelectorsRequest,
         CloudTrail.GetInsightSelectorsResponse
-      >(instance, "cloudtrail", "GetInsightSelectors", { TrailName: name })
+      >(where, "cloudtrail", "GetInsightSelectors", { TrailName: name })
       return toInsightTypes(output)
     } catch (err) {
       // AWS answers this for a trail that never had Insights.
@@ -373,9 +375,9 @@ export const cloudTrail = {
   },
 
   /** A trail's tags, by key. */
-  tags: async (instance: string, arn: string): Promise<TrailTag[]> => {
+  tags: async (where: RegionParams, arn: string): Promise<TrailTag[]> => {
     const output = await sdkCall<CloudTrail.ListTagsRequest, CloudTrail.ListTagsResponse>(
-      instance,
+      where,
       "cloudtrail",
       "ListTags",
       { ResourceIdList: [arn] },
@@ -384,17 +386,15 @@ export const cloudTrail = {
   },
 
   /** Adds a tag, or changes the value of the tag with the same key. */
-  addTag: (instance: string, arn: string, tag: TrailTag) =>
-    sdkCall<CloudTrail.AddTagsRequest, CloudTrail.AddTagsResponse>(
-      instance,
-      "cloudtrail",
-      "AddTags",
-      { ResourceId: arn, TagsList: [{ Key: tag.key, Value: tag.value }] },
-    ),
+  addTag: (where: RegionParams, arn: string, tag: TrailTag) =>
+    sdkCall<CloudTrail.AddTagsRequest, CloudTrail.AddTagsResponse>(where, "cloudtrail", "AddTags", {
+      ResourceId: arn,
+      TagsList: [{ Key: tag.key, Value: tag.value }],
+    }),
 
-  removeTag: (instance: string, arn: string, key: string) =>
+  removeTag: (where: RegionParams, arn: string, key: string) =>
     sdkCall<CloudTrail.RemoveTagsRequest, CloudTrail.RemoveTagsResponse>(
-      instance,
+      where,
       "cloudtrail",
       "RemoveTags",
       { ResourceId: arn, TagsList: [{ Key: key }] },
@@ -405,23 +405,23 @@ export const cloudTrail = {
    * [prefix/]AWSLogs/<account>/CloudTrail/<region>/<year>/<month>/<day>/;
    * each level is listed once, so this is a handful of calls on a local instance.
    */
-  logFileDays: async (instance: string, trail: Trail): Promise<LogFileDay[]> => {
-    const accounts = await folders(instance, trail.bucket, trailLogsFolder(trail.keyPrefix))
+  logFileDays: async (where: RegionParams, trail: Trail): Promise<LogFileDay[]> => {
+    const accounts = await folders(where, trail.bucket, trailLogsFolder(trail.keyPrefix))
     const trailFolders = accounts.map((account) => `${account}CloudTrail/`)
-    const regions = await foldersUnder(instance, trail.bucket, trailFolders)
-    const years = await foldersUnder(instance, trail.bucket, regions)
-    const months = await foldersUnder(instance, trail.bucket, years)
-    const days = await foldersUnder(instance, trail.bucket, months)
+    const regions = await foldersUnder(where, trail.bucket, trailFolders)
+    const years = await foldersUnder(where, trail.bucket, regions)
+    const months = await foldersUnder(where, trail.bucket, years)
+    const days = await foldersUnder(where, trail.bucket, months)
     return groupDays(days)
   },
 
   /** The log files in a day's folders, newest first. */
-  logFiles: async (instance: string, bucket: string, dayFolders: string[]) => {
+  logFiles: async (where: RegionParams, bucket: string, dayFolders: string[]) => {
     const files: S3Object[] = []
     for (const folder of dayFolders) {
       let token: string | undefined
       do {
-        const page = await s3.listObjects(instance, bucket, folder, token)
+        const page = await s3.listObjects(where, bucket, folder, token)
         files.push(...page.objects)
         token = page.nextToken
       } while (token)
@@ -433,8 +433,12 @@ export const cloudTrail = {
    * A log file's records, unzipped here. s3.read reads at most 1 MiB, so a
    * larger file isn't read in place: the console links to it in S3 instead.
    */
-  readLogFile: async (instance: string, bucket: string, key: string): Promise<LogFileContents> => {
-    const start = await invoke("s3.read", { instance, bucket, key, maxBytes: logFileMaxBytes })
+  readLogFile: async (
+    where: RegionParams,
+    bucket: string,
+    key: string,
+  ): Promise<LogFileContents> => {
+    const start = await invoke("s3.read", { ...where, bucket, key, maxBytes: logFileMaxBytes })
     if (start.truncated) {
       return { kind: "tooLarge", size: start.size }
     }

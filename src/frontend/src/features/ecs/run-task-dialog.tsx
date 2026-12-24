@@ -1,7 +1,7 @@
 import { PlayIcon } from "lucide-react"
 import { useEffect, useState } from "react"
-
 import { useFamilies, useRevision, useRevisions, useRunTask, useSubnets } from "@/api/ecs/queries"
+import type { RegionParams } from "@/api/types"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -33,11 +33,11 @@ import { commandArgs } from "./run"
  * optionally another command for its first container.
  */
 export function RunTaskDialog({
-  instance,
+  where,
   cluster,
   onStarted,
 }: {
-  instance: string
+  where: RegionParams
   cluster: string
   onStarted: (task: string) => void
 }) {
@@ -47,11 +47,11 @@ export function RunTaskDialog({
   const [subnet, setSubnet] = useState("")
   const [publicIp, setPublicIp] = useState(true)
   const [command, setCommand] = useState("")
-  const families = useFamilies(instance)
-  const subnets = useSubnets(instance)
-  const revisions = useRevisions(instance, family)
-  const latest = useRevision(instance, revisions.data?.[0])
-  const run = useRunTask(instance)
+  const families = useFamilies(where)
+  const subnets = useSubnets(where)
+  const revisions = useRevisions(where, family)
+  const latest = useRevision(where, revisions.data?.[0])
+  const run = useRunTask(where)
   const container = latest.data?.definition.containers[0]
   const n = Number(count)
   const countOk = Number.isInteger(n) && n >= 1 && n <= 10

@@ -1,8 +1,8 @@
 import { UploadIcon } from "lucide-react"
 import { useState } from "react"
-
 import { type LambdaCode, type LambdaFunctionDetails, lambdaIsSettling } from "@/api/lambda/client"
 import { useUpdateFunctionCode } from "@/api/lambda/queries"
+import type { RegionParams } from "@/api/types"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import { toast } from "@/components/ui/toast"
@@ -32,15 +32,15 @@ function startingCode(fn: LambdaFunctionDetails): InlineCode {
  * image for a container image function. Waits until Lambda has applied it.
  */
 export function UpdateCodeDialog({
-  instance,
+  where,
   fn,
 }: {
-  instance: string
+  where: RegionParams
   fn: LambdaFunctionDetails
 }) {
   const [code, setCode] = useState<InlineCode>(initialInlineCode())
   const [imageUri, setImageUri] = useState("")
-  const update = useUpdateFunctionCode(instance, fn.name)
+  const update = useUpdateFunctionCode(where, fn.name)
   const zip = fn.packageType !== "Image"
 
   const dialog = useFormDialog({
@@ -88,7 +88,7 @@ export function UpdateCodeDialog({
       {zip ? (
         <InlineCodeFields code={code} onChange={setCode} />
       ) : (
-        <ImageField instance={instance} value={imageUri} onChange={setImageUri} />
+        <ImageField where={where} value={imageUri} onChange={setImageUri} />
       )}
     </FormDialog>
   )

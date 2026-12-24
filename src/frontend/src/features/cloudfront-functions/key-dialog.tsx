@@ -1,7 +1,7 @@
 import { PencilIcon, PlusIcon } from "lucide-react"
 import { useId, useState } from "react"
-
 import { usePutKvsKey } from "@/api/cloudfront-functions/queries"
+import type { RegionParams } from "@/api/types"
 import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 import {
   byteLength,
   keyProblem,
@@ -31,11 +32,11 @@ import {
  * the store's current version first, as every write must name it.
  */
 export function KeyDialog({
-  instance,
+  where,
   arn,
   existing,
 }: {
-  instance: string
+  where: RegionParams
   arn: string
   /** The key to edit; leave it out to add one. */
   existing?: { key: string; value: string }
@@ -44,7 +45,7 @@ export function KeyDialog({
   const valueId = useId()
   const [key, setKey] = useState("")
   const [value, setValue] = useState("")
-  const put = usePutKvsKey(instance, arn)
+  const put = usePutKvsKey(where, arn)
 
   const dialog = useFormDialog({
     mutation: put,
@@ -87,8 +88,8 @@ export function KeyDialog({
           <DialogHeader>
             <DialogTitle>{existing ? `Edit key "${existing.key}"` : "Add key"}</DialogTitle>
             <DialogDescription>
-              In {instance} only; nothing reaches real AWS. A key that already exists gets the new
-              value.
+              In {whereText(where, "cloudfrontkeyvaluestore")} only; nothing reaches real AWS. A key
+              that already exists gets the new value.
             </DialogDescription>
           </DialogHeader>
           <Field data-invalid={keyIssue ? true : undefined}>

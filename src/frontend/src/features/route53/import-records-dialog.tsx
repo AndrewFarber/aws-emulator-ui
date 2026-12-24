@@ -1,7 +1,7 @@
 import { ImportIcon } from "lucide-react"
 import { useState } from "react"
-
 import { useUpsertRecords } from "@/api/route53/queries"
+import type { RegionParams } from "@/api/types"
 import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
@@ -24,16 +24,16 @@ import { parseZoneFile } from "./zone-file"
  * each record created, or replaced when one of its name and type exists.
  */
 export function ImportRecordsDialog({
-  instance,
+  where,
   zone,
   zoneName,
 }: {
-  instance: string
+  where: RegionParams
   zone: string
   zoneName: string
 }) {
   const [text, setText] = useState("")
-  const upsert = useUpsertRecords(instance, zone)
+  const upsert = useUpsertRecords(where, zone)
 
   const dialog = useFormDialog({
     mutation: upsert,

@@ -1,6 +1,7 @@
 // Cognito: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console works with.
 
+import type { RegionParams } from "@/api/types"
 import { sdkCall } from "../client"
 import type { CognitoIdentityProvider, Jsonified } from "../sdk"
 import {
@@ -131,39 +132,39 @@ function userPoolClient(client: UserPoolClientJson | undefined): UserPoolClientJ
 
 /** An app client's secret, or undefined when it has none. It never leaves this file. */
 async function clientSecret(
-  instance: string,
+  where: RegionParams,
   pool: string,
   clientId: string,
 ): Promise<string | undefined> {
   const output = await sdkCall<
     CognitoIdentityProvider.DescribeUserPoolClientRequest,
     CognitoIdentityProvider.DescribeUserPoolClientResponse
-  >(instance, cognitoService, "DescribeUserPoolClient", { UserPoolId: pool, ClientId: clientId })
+  >(where, cognitoService, "DescribeUserPoolClient", { UserPoolId: pool, ClientId: clientId })
   return userPoolClient(output.UserPoolClient).ClientSecret
 }
 
 /** The SECRET_HASH parameter for a client, or nothing when the client has no secret. */
 async function secretHashParameter(
-  instance: string,
+  where: RegionParams,
   pool: string,
   clientId: string,
   username: string,
 ): Promise<{ SECRET_HASH?: string }> {
-  const secret = await clientSecret(instance, pool, clientId)
+  const secret = await clientSecret(where, pool, clientId)
   if (!secret) return {}
   return { SECRET_HASH: await secretHash(username, clientId, secret) }
 }
 
 export const cognito = {
   /** Every user pool, by name. */
-  listUserPools: async (instance: string): Promise<UserPool[]> => {
+  listUserPools: async (where: RegionParams): Promise<UserPool[]> => {
     const pools: UserPool[] = []
     let token: string | undefined
     do {
       const output = await sdkCall<
         CognitoIdentityProvider.ListUserPoolsRequest,
         CognitoIdentityProvider.ListUserPoolsResponse
-      >(instance, cognitoService, "ListUserPools", {
+      >(where, cognitoService, "ListUserPools", {
         MaxResults: cognitoPageSize,
         ...(token ? { NextToken: token } : {}),
       })
@@ -173,11 +174,11 @@ export const cognito = {
     return pools.sort((a, b) => a.name.localeCompare(b.name))
   },
 
-  describeUserPool: async (instance: string, pool: string): Promise<UserPoolDetails> => {
+  describeUserPool: async (where: RegionParams, pool: string): Promise<UserPoolDetails> => {
     const output = await sdkCall<
       CognitoIdentityProvider.DescribeUserPoolRequest,
       CognitoIdentityProvider.DescribeUserPoolResponse
-    >(instance, cognitoService, "DescribeUserPool", { UserPoolId: pool })
+    >(where, cognitoService, "DescribeUserPool", { UserPoolId: pool })
     const details = output.UserPool
     if (!details) {
       throw new Error(`Cognito returned no user pool for ${pool}`)
@@ -186,12 +187,12 @@ export const cognito = {
   },
 
   /** Creates a user pool and returns its ID. */
-  createUserPool: async (instance: string, pool: NewUserPool): Promise<string> => {
+  createUserPool: async (where: RegionParams, pool: NewUserPool): Promise<string> => {
     const policy = pool.passwordPolicy
     const output = await sdkCall<
       CognitoIdentityProvider.CreateUserPoolRequest,
       CognitoIdentityProvider.CreateUserPoolResponse
-    >(instance, cognitoService, "CreateUserPool", {
+    >(where, cognitoService, "CreateUserPool", {
       PoolName: pool.name,
       ...(pool.signInWith === "email" ? { UsernameAttributes: ["email"] } : {}),
       Policies: {
@@ -210,23 +211,23 @@ export const cognito = {
     return output.UserPool.Id ?? ""
   },
 
-  deleteUserPool: (instance: string, pool: string) =>
+  deleteUserPool: (where: RegionParams, pool: string) =>
     sdkCall<CognitoIdentityProvider.DeleteUserPoolRequest, object>(
-      instance,
+      where,
       cognitoService,
       "DeleteUserPool",
       { UserPoolId: pool },
     ),
 
   /** Every user in a pool, by username. */
-  listUsers: async (instance: string, pool: string, filter?: string): Promise<PoolUser[]> => {
+  listUsers: async (where: RegionParams, pool: string, filter?: string): Promise<PoolUser[]> => {
     const users: PoolUser[] = []
     let token: string | undefined
     do {
       const output = await sdkCall<
         CognitoIdentityProvider.ListUsersRequest,
         CognitoIdentityProvider.ListUsersResponse
-      >(instance, cognitoService, "ListUsers", {
+      >(where, cognitoService, "ListUsers", {
         UserPoolId: pool,
         Limit: cognitoPageSize,
         ...(filter ? { Filter: filter } : {}),
@@ -243,7 +244,7 @@ export const cognito = {
    * its attributes; a permanent password then makes it CONFIRMED (AdminSetUserPassword),
    * and each group gets it (AdminAddUserToGroup).
    */
-  createUser: async (instance: string, pool: string, user: NewPoolUser) => {
+  createUser: async (where: RegionParams, pool: string, user: NewPoolUser) => {
     const attributes = [
       ...(user.email ? [{ Name: "email", Value: user.email }] : []),
       ...(user.email && user.emailVerified ? [{ Name: "email_verified", Value: "true" }] : []),
@@ -252,7 +253,7 @@ export const cognito = {
     await sdkCall<
       CognitoIdentityProvider.AdminCreateUserRequest,
       CognitoIdentityProvider.AdminCreateUserResponse
-    >(instance, cognitoService, "AdminCreateUser", {
+    >(where, cognitoService, "AdminCreateUser", {
       UserPoolId: pool,
       Username: user.username,
       MessageAction: "SUPPRESS",
@@ -260,11 +261,11 @@ export const cognito = {
       ...(user.password && !user.permanent ? { TemporaryPassword: user.password } : {}),
     })
     if (user.password && user.permanent) {
-      await cognito.setUserPassword(instance, pool, user.username, user.password, true)
+      await cognito.setUserPassword(where, pool, user.username, user.password, true)
     }
     for (const group of user.groups ?? []) {
       await sdkCall<CognitoIdentityProvider.AdminAddUserToGroupRequest, object>(
-        instance,
+        where,
         cognitoService,
         "AdminAddUserToGroup",
         { UserPoolId: pool, Username: user.username, GroupName: group },
@@ -273,18 +274,18 @@ export const cognito = {
   },
 
   /** Confirms a user who signed up (UNCONFIRMED), as if they had entered the code. */
-  confirmUser: (instance: string, pool: string, username: string) =>
+  confirmUser: (where: RegionParams, pool: string, username: string) =>
     sdkCall<CognitoIdentityProvider.AdminConfirmSignUpRequest, object>(
-      instance,
+      where,
       cognitoService,
       "AdminConfirmSignUp",
       { UserPoolId: pool, Username: username },
     ),
 
   /** Signs a user out everywhere: their refresh tokens stop working. */
-  signOutEverywhere: (instance: string, pool: string, username: string) =>
+  signOutEverywhere: (where: RegionParams, pool: string, username: string) =>
     sdkCall<CognitoIdentityProvider.AdminUserGlobalSignOutRequest, object>(
-      instance,
+      where,
       cognitoService,
       "AdminUserGlobalSignOut",
       { UserPoolId: pool, Username: username },
@@ -292,7 +293,7 @@ export const cognito = {
 
   /** Sets a password: permanent, or temporary, to be changed at the next sign-in. */
   setUserPassword: (
-    instance: string,
+    where: RegionParams,
     pool: string,
     username: string,
     password: string,
@@ -301,41 +302,41 @@ export const cognito = {
     sdkCall<
       CognitoIdentityProvider.AdminSetUserPasswordRequest,
       CognitoIdentityProvider.AdminSetUserPasswordResponse
-    >(instance, cognitoService, "AdminSetUserPassword", {
+    >(where, cognitoService, "AdminSetUserPassword", {
       UserPoolId: pool,
       Username: username,
       Password: password,
       Permanent: permanent,
     }),
 
-  setUserEnabled: (instance: string, pool: string, username: string, enabled: boolean) =>
+  setUserEnabled: (where: RegionParams, pool: string, username: string, enabled: boolean) =>
     sdkCall<
       | CognitoIdentityProvider.AdminEnableUserRequest
       | CognitoIdentityProvider.AdminDisableUserRequest,
       | CognitoIdentityProvider.AdminEnableUserResponse
       | CognitoIdentityProvider.AdminDisableUserResponse
-    >(instance, cognitoService, enabled ? "AdminEnableUser" : "AdminDisableUser", {
+    >(where, cognitoService, enabled ? "AdminEnableUser" : "AdminDisableUser", {
       UserPoolId: pool,
       Username: username,
     }),
 
-  deleteUser: (instance: string, pool: string, username: string) =>
+  deleteUser: (where: RegionParams, pool: string, username: string) =>
     sdkCall<CognitoIdentityProvider.AdminDeleteUserRequest, object>(
-      instance,
+      where,
       cognitoService,
       "AdminDeleteUser",
       { UserPoolId: pool, Username: username },
     ),
 
   /** Every group in a pool, by name. */
-  listGroups: async (instance: string, pool: string): Promise<PoolGroup[]> => {
+  listGroups: async (where: RegionParams, pool: string): Promise<PoolGroup[]> => {
     const groups: PoolGroup[] = []
     let token: string | undefined
     do {
       const output = await sdkCall<
         CognitoIdentityProvider.ListGroupsRequest,
         CognitoIdentityProvider.ListGroupsResponse
-      >(instance, cognitoService, "ListGroups", {
+      >(where, cognitoService, "ListGroups", {
         UserPoolId: pool,
         Limit: cognitoPageSize,
         ...(token ? { NextToken: token } : {}),
@@ -346,33 +347,37 @@ export const cognito = {
     return groups.sort((a, b) => a.name.localeCompare(b.name))
   },
 
-  createGroup: (instance: string, pool: string, group: { name: string; description?: string }) =>
+  createGroup: (where: RegionParams, pool: string, group: { name: string; description?: string }) =>
     sdkCall<
       CognitoIdentityProvider.CreateGroupRequest,
       CognitoIdentityProvider.CreateGroupResponse
-    >(instance, cognitoService, "CreateGroup", {
+    >(where, cognitoService, "CreateGroup", {
       UserPoolId: pool,
       GroupName: group.name,
       ...(group.description ? { Description: group.description } : {}),
     }),
 
-  deleteGroup: (instance: string, pool: string, group: string) =>
+  deleteGroup: (where: RegionParams, pool: string, group: string) =>
     sdkCall<CognitoIdentityProvider.DeleteGroupRequest, object>(
-      instance,
+      where,
       cognitoService,
       "DeleteGroup",
       { UserPoolId: pool, GroupName: group },
     ),
 
   /** Every user in a group. */
-  listUsersInGroup: async (instance: string, pool: string, group: string): Promise<PoolUser[]> => {
+  listUsersInGroup: async (
+    where: RegionParams,
+    pool: string,
+    group: string,
+  ): Promise<PoolUser[]> => {
     const users: PoolUser[] = []
     let token: string | undefined
     do {
       const output = await sdkCall<
         CognitoIdentityProvider.ListUsersInGroupRequest,
         CognitoIdentityProvider.ListUsersInGroupResponse
-      >(instance, cognitoService, "ListUsersInGroup", {
+      >(where, cognitoService, "ListUsersInGroup", {
         UserPoolId: pool,
         GroupName: group,
         Limit: cognitoPageSize,
@@ -384,31 +389,31 @@ export const cognito = {
     return users
   },
 
-  addUserToGroup: (instance: string, pool: string, group: string, username: string) =>
+  addUserToGroup: (where: RegionParams, pool: string, group: string, username: string) =>
     sdkCall<CognitoIdentityProvider.AdminAddUserToGroupRequest, object>(
-      instance,
+      where,
       cognitoService,
       "AdminAddUserToGroup",
       { UserPoolId: pool, GroupName: group, Username: username },
     ),
 
-  removeUserFromGroup: (instance: string, pool: string, group: string, username: string) =>
+  removeUserFromGroup: (where: RegionParams, pool: string, group: string, username: string) =>
     sdkCall<CognitoIdentityProvider.AdminRemoveUserFromGroupRequest, object>(
-      instance,
+      where,
       cognitoService,
       "AdminRemoveUserFromGroup",
       { UserPoolId: pool, GroupName: group, Username: username },
     ),
 
   /** Every app client of a pool with its details, by name; never their secrets. */
-  listAppClients: async (instance: string, pool: string): Promise<AppClient[]> => {
+  listAppClients: async (where: RegionParams, pool: string): Promise<AppClient[]> => {
     const ids: string[] = []
     let token: string | undefined
     do {
       const output = await sdkCall<
         CognitoIdentityProvider.ListUserPoolClientsRequest,
         CognitoIdentityProvider.ListUserPoolClientsResponse
-      >(instance, cognitoService, "ListUserPoolClients", {
+      >(where, cognitoService, "ListUserPoolClients", {
         UserPoolId: pool,
         MaxResults: cognitoPageSize,
         ...(token ? { NextToken: token } : {}),
@@ -421,7 +426,7 @@ export const cognito = {
         const output = await sdkCall<
           CognitoIdentityProvider.DescribeUserPoolClientRequest,
           CognitoIdentityProvider.DescribeUserPoolClientResponse
-        >(instance, cognitoService, "DescribeUserPoolClient", { UserPoolId: pool, ClientId: id })
+        >(where, cognitoService, "DescribeUserPoolClient", { UserPoolId: pool, ClientId: id })
         return toAppClient(userPoolClient(output.UserPoolClient))
       }),
     )
@@ -429,11 +434,11 @@ export const cognito = {
   },
 
   /** Creates an app client and returns its ID; its secret, if generated, isn't returned. */
-  createAppClient: async (instance: string, pool: string, client: NewAppClient) => {
+  createAppClient: async (where: RegionParams, pool: string, client: NewAppClient) => {
     const output = await sdkCall<
       CognitoIdentityProvider.CreateUserPoolClientRequest,
       CognitoIdentityProvider.CreateUserPoolClientResponse
-    >(instance, cognitoService, "CreateUserPoolClient", {
+    >(where, cognitoService, "CreateUserPoolClient", {
       UserPoolId: pool,
       ClientName: client.name,
       GenerateSecret: client.generateSecret,
@@ -442,26 +447,21 @@ export const cognito = {
     return userPoolClient(output.UserPoolClient).ClientId ?? ""
   },
 
-  deleteAppClient: (instance: string, pool: string, clientId: string) =>
+  deleteAppClient: (where: RegionParams, pool: string, clientId: string) =>
     sdkCall<CognitoIdentityProvider.DeleteUserPoolClientRequest, object>(
-      instance,
+      where,
       cognitoService,
       "DeleteUserPoolClient",
       { UserPoolId: pool, ClientId: clientId },
     ),
 
   /** Signs in with USER_PASSWORD_AUTH, adding the SECRET_HASH when the client has a secret. */
-  signIn: async (instance: string, request: SignInRequest): Promise<SignInOutcome> => {
-    const hash = await secretHashParameter(
-      instance,
-      request.pool,
-      request.clientId,
-      request.username,
-    )
+  signIn: async (where: RegionParams, request: SignInRequest): Promise<SignInOutcome> => {
+    const hash = await secretHashParameter(where, request.pool, request.clientId, request.username)
     const output = await sdkCall<
       CognitoIdentityProvider.InitiateAuthRequest,
       CognitoIdentityProvider.InitiateAuthResponse
-    >(instance, cognitoService, "InitiateAuth", {
+    >(where, cognitoService, "InitiateAuth", {
       ClientId: request.clientId,
       AuthFlow: "USER_PASSWORD_AUTH",
       AuthParameters: { USERNAME: request.username, PASSWORD: request.password, ...hash },
@@ -470,17 +470,15 @@ export const cognito = {
   },
 
   /** Answers a NEW_PASSWORD_REQUIRED challenge with a new password. */
-  setNewPassword: async (instance: string, request: NewPasswordRequest): Promise<SignInOutcome> => {
-    const hash = await secretHashParameter(
-      instance,
-      request.pool,
-      request.clientId,
-      request.username,
-    )
+  setNewPassword: async (
+    where: RegionParams,
+    request: NewPasswordRequest,
+  ): Promise<SignInOutcome> => {
+    const hash = await secretHashParameter(where, request.pool, request.clientId, request.username)
     const output = await sdkCall<
       CognitoIdentityProvider.RespondToAuthChallengeRequest,
       CognitoIdentityProvider.RespondToAuthChallengeResponse
-    >(instance, cognitoService, "RespondToAuthChallenge", {
+    >(where, cognitoService, "RespondToAuthChallenge", {
       ClientId: request.clientId,
       ChallengeName: "NEW_PASSWORD_REQUIRED",
       Session: request.session,

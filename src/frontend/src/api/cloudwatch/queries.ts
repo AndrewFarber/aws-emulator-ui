@@ -1,6 +1,7 @@
 // CloudWatch: TanStack Query hooks for its console, and their query keys.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import type { RegionParams } from "@/api/types"
 import { useChange } from "../queries"
 import { sqsKeys } from "../sqs/queries"
 import {
@@ -12,49 +13,49 @@ import {
 } from "./client"
 
 const cloudWatchKeys = {
-  all: (instance: string) => ["cloudwatch", instance] as const,
-  alarms: (instance: string) => ["cloudwatch", instance, "alarms"] as const,
-  alarm: (instance: string, name: string) => ["cloudwatch", instance, "alarm", name] as const,
-  history: (instance: string, name: string) =>
-    ["cloudwatch", instance, "alarm", name, "history"] as const,
-  metrics: (instance: string, namespace: string) =>
-    ["cloudwatch", instance, "metrics", namespace] as const,
-  data: (instance: string, query: Omit<MetricDataQuery, "start" | "end">, rangeMs: number) =>
-    ["cloudwatch", instance, "data", query, rangeMs] as const,
+  all: (where: RegionParams) => ["cloudwatch", where] as const,
+  alarms: (where: RegionParams) => ["cloudwatch", where, "alarms"] as const,
+  alarm: (where: RegionParams, name: string) => ["cloudwatch", where, "alarm", name] as const,
+  history: (where: RegionParams, name: string) =>
+    ["cloudwatch", where, "alarm", name, "history"] as const,
+  metrics: (where: RegionParams, namespace: string) =>
+    ["cloudwatch", where, "metrics", namespace] as const,
+  data: (where: RegionParams, query: Omit<MetricDataQuery, "start" | "end">, rangeMs: number) =>
+    ["cloudwatch", where, "data", query, rangeMs] as const,
 }
 
 /** Every alarm, polled every few seconds while the window is visible, since states change. */
-export function useAlarms(instance: string) {
+export function useAlarms(where: RegionParams) {
   return useQuery({
-    queryKey: cloudWatchKeys.alarms(instance),
-    queryFn: () => cloudWatch.listAlarms(instance),
+    queryKey: cloudWatchKeys.alarms(where),
+    queryFn: () => cloudWatch.listAlarms(where),
     refetchInterval: 5_000,
   })
 }
 
 /** One alarm, by name, polled like the list. */
-export function useAlarm(instance: string, name: string) {
+export function useAlarm(where: RegionParams, name: string) {
   return useQuery({
-    queryKey: cloudWatchKeys.alarm(instance, name),
-    queryFn: () => cloudWatch.getAlarm(instance, name),
+    queryKey: cloudWatchKeys.alarm(where, name),
+    queryFn: () => cloudWatch.getAlarm(where, name),
     refetchInterval: 5_000,
   })
 }
 
 /** An alarm's history, newest first, polled like the alarm. */
-export function useAlarmHistory(instance: string, name: string) {
+export function useAlarmHistory(where: RegionParams, name: string) {
   return useQuery({
-    queryKey: cloudWatchKeys.history(instance, name),
-    queryFn: () => cloudWatch.alarmHistory(instance, name),
+    queryKey: cloudWatchKeys.history(where, name),
+    queryFn: () => cloudWatch.alarmHistory(where, name),
     refetchInterval: 5_000,
   })
 }
 
 /** The metrics in a namespace ("" for all); the last list stays shown while the next loads. */
-export function useMetrics(instance: string, namespace: string) {
+export function useMetrics(where: RegionParams, namespace: string) {
   return useQuery({
-    queryKey: cloudWatchKeys.metrics(instance, namespace),
-    queryFn: () => cloudWatch.listMetrics(instance, namespace),
+    queryKey: cloudWatchKeys.metrics(where, namespace),
+    queryFn: () => cloudWatch.listMetrics(where, namespace),
     placeholderData: (previous) => previous,
     refetchInterval: 10_000,
   })
@@ -66,21 +67,21 @@ export function useMetrics(instance: string, namespace: string) {
  * range it covers (milliseconds). Nothing is read while query is undefined.
  */
 export function useMetricData(
-  instance: string,
+  where: RegionParams,
   query: Omit<MetricDataQuery, "start" | "end"> | undefined,
   rangeMs: number,
 ) {
   return useQuery({
     queryKey: query
-      ? cloudWatchKeys.data(instance, query, rangeMs)
-      : ["cloudwatch", instance, "data", "none"],
+      ? cloudWatchKeys.data(where, query, rangeMs)
+      : ["cloudwatch", where, "data", "none"],
     queryFn: async () => {
       const end = Date.now()
       const start = end - rangeMs
       if (!query) {
         return { start, end, points: [] } // never runs: the query is disabled without one
       }
-      const points = await cloudWatch.getMetricData(instance, { ...query, start, end })
+      const points = await cloudWatch.getMetricData(where, { ...query, start, end })
       return { start, end, points }
     },
     enabled: query !== undefined,
@@ -89,10 +90,10 @@ export function useMetricData(
   })
 }
 
-export function useCreateAlarm(instance: string) {
+export function useCreateAlarm(where: RegionParams) {
   return useChange(
-    (alarm: NewAlarm) => cloudWatch.putMetricAlarm(instance, alarm),
-    cloudWatchKeys.all(instance),
+    (alarm: NewAlarm) => cloudWatch.putMetricAlarm(where, alarm),
+    cloudWatchKeys.all(where),
   )
 }
 
@@ -100,10 +101,10 @@ export function useCreateAlarm(instance: string) {
  * Deletes an alarm. Only the list is refetched: the deleted alarm's own page
  * closes, and refetching its queries would only fail.
  */
-export function useDeleteAlarm(instance: string) {
+export function useDeleteAlarm(where: RegionParams) {
   return useChange(
-    (name: string) => cloudWatch.deleteAlarm(instance, name),
-    cloudWatchKeys.alarms(instance),
+    (name: string) => cloudWatch.deleteAlarm(where, name),
+    cloudWatchKeys.alarms(where),
   )
 }
 
@@ -111,28 +112,28 @@ export function useDeleteAlarm(instance: string) {
  * Sets an alarm's state. Its actions can notify SNS topics and so reach
  * subscribed queues, so their queries are refreshed too.
  */
-export function useSetAlarmState(instance: string, name: string) {
+export function useSetAlarmState(where: RegionParams, name: string) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: ({ state, reason }: { state: AlarmState; reason: string }) =>
-      cloudWatch.setAlarmState(instance, name, state, reason),
+      cloudWatch.setAlarmState(where, name, state, reason),
     onSettled: async () => {
-      await qc.invalidateQueries({ queryKey: cloudWatchKeys.all(instance) })
-      await qc.invalidateQueries({ queryKey: sqsKeys.all(instance) })
+      await qc.invalidateQueries({ queryKey: cloudWatchKeys.all(where) })
+      await qc.invalidateQueries({ queryKey: sqsKeys.all(where) })
     },
   })
 }
 
-export function useSetAlarmActionsEnabled(instance: string, name: string) {
+export function useSetAlarmActionsEnabled(where: RegionParams, name: string) {
   return useChange(
-    (enabled: boolean) => cloudWatch.setActionsEnabled(instance, name, enabled),
-    cloudWatchKeys.all(instance),
+    (enabled: boolean) => cloudWatch.setActionsEnabled(where, name, enabled),
+    cloudWatchKeys.all(where),
   )
 }
 
-export function usePutMetricData(instance: string) {
+export function usePutMetricData(where: RegionParams) {
   return useChange(
-    (datapoint: NewDatapoint) => cloudWatch.putMetricData(instance, datapoint),
-    cloudWatchKeys.all(instance),
+    (datapoint: NewDatapoint) => cloudWatch.putMetricData(where, datapoint),
+    cloudWatchKeys.all(where),
   )
 }

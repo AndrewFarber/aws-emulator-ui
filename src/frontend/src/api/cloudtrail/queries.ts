@@ -1,6 +1,7 @@
 // CloudTrail: TanStack Query hooks for its console, and their query keys.
 
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query"
+import type { RegionParams } from "@/api/types"
 import { useChange } from "../queries"
 import type { CloudTrail, Jsonified } from "../sdk"
 import {
@@ -15,25 +16,25 @@ import {
 import { mergeEvents } from "./events"
 
 const cloudTrailKeys = {
-  all: (instance: string) => ["cloudtrail", instance] as const,
-  events: (instance: string, lookup: CloudTrailLookup) =>
-    ["cloudtrail", instance, "events", lookup] as const,
-  follow: (instance: string, attribute: CloudTrailLookup["attribute"], since: string) =>
-    ["cloudtrail", instance, "follow", attribute, since] as const,
-  event: (instance: string, id: string) => ["cloudtrail", instance, "event", id] as const,
-  trails: (instance: string) => ["cloudtrail", instance, "trails"] as const,
-  trail: (instance: string, name: string) => ["cloudtrail", instance, "trail", name] as const,
-  status: (instance: string, name: string) => ["cloudtrail", instance, "status", name] as const,
-  selectors: (instance: string, name: string) =>
-    ["cloudtrail", instance, "selectors", name] as const,
-  insights: (instance: string, name: string) => ["cloudtrail", instance, "insights", name] as const,
-  tags: (instance: string, arn: string) => ["cloudtrail", instance, "tags", arn] as const,
-  logFileDays: (instance: string, name: string) =>
-    ["cloudtrail", instance, "log-file-days", name] as const,
-  logFiles: (instance: string, bucket: string, folders: string[]) =>
-    ["cloudtrail", instance, "log-files", bucket, folders] as const,
-  logFile: (instance: string, bucket: string, key: string) =>
-    ["cloudtrail", instance, "log-file", bucket, key] as const,
+  all: (where: RegionParams) => ["cloudtrail", where] as const,
+  events: (where: RegionParams, lookup: CloudTrailLookup) =>
+    ["cloudtrail", where, "events", lookup] as const,
+  follow: (where: RegionParams, attribute: CloudTrailLookup["attribute"], since: string) =>
+    ["cloudtrail", where, "follow", attribute, since] as const,
+  event: (where: RegionParams, id: string) => ["cloudtrail", where, "event", id] as const,
+  trails: (where: RegionParams) => ["cloudtrail", where, "trails"] as const,
+  trail: (where: RegionParams, name: string) => ["cloudtrail", where, "trail", name] as const,
+  status: (where: RegionParams, name: string) => ["cloudtrail", where, "status", name] as const,
+  selectors: (where: RegionParams, name: string) =>
+    ["cloudtrail", where, "selectors", name] as const,
+  insights: (where: RegionParams, name: string) => ["cloudtrail", where, "insights", name] as const,
+  tags: (where: RegionParams, arn: string) => ["cloudtrail", where, "tags", arn] as const,
+  logFileDays: (where: RegionParams, name: string) =>
+    ["cloudtrail", where, "log-file-days", name] as const,
+  logFiles: (where: RegionParams, bucket: string, folders: string[]) =>
+    ["cloudtrail", where, "log-files", bucket, folders] as const,
+  logFile: (where: RegionParams, bucket: string, key: string) =>
+    ["cloudtrail", where, "log-file", bucket, key] as const,
 }
 
 /** How often a following event history reads its first page again. */
@@ -47,10 +48,10 @@ const trailInterval = 30_000
  * is refreshed every 5 seconds while only its first page is loaded; after
  * "Load more", refreshing would read every loaded page again, so it stops.
  */
-export function useCloudTrailEvents(instance: string, lookup: CloudTrailLookup) {
+export function useCloudTrailEvents(where: RegionParams, lookup: CloudTrailLookup) {
   return useInfiniteQuery({
-    queryKey: cloudTrailKeys.events(instance, lookup),
-    queryFn: ({ pageParam }) => cloudTrail.lookupEvents(instance, lookup, pageParam),
+    queryKey: cloudTrailKeys.events(where, lookup),
+    queryFn: ({ pageParam }) => cloudTrail.lookupEvents(where, lookup, pageParam),
     initialPageParam: {} as CloudTrailPageParam,
     getNextPageParam: (last) => last.next,
     placeholderData: (previous) => previous,
@@ -67,19 +68,19 @@ export function useCloudTrailEvents(instance: string, lookup: CloudTrailLookup) 
  * unless paused, and only while the window is visible (TanStack's default).
  */
 export function useFollowedEvents(
-  instance: string,
+  where: RegionParams,
   attribute: CloudTrailLookup["attribute"],
   since: string,
   paused: boolean,
 ) {
   const qc = useQueryClient()
-  const queryKey = cloudTrailKeys.follow(instance, attribute, since)
+  const queryKey = cloudTrailKeys.follow(where, attribute, since)
   return useQuery({
     queryKey,
     queryFn: async () => {
       // The page's start time fixes the range at since, with no end.
       const lookup: CloudTrailLookup = { attribute, range: { kind: "relative", ms: 0 } }
-      const page = await cloudTrail.lookupEvents(instance, lookup, { startTime: since })
+      const page = await cloudTrail.lookupEvents(where, lookup, { startTime: since })
       const seen = qc.getQueryData<CloudTrailEvent[]>(queryKey) ?? []
       return mergeEvents(seen, page.events)
     },
@@ -88,96 +89,101 @@ export function useFollowedEvents(
 }
 
 /** One event by its ID, for the panel when the event isn't among those loaded. */
-export function useCloudTrailEvent(instance: string, id: string, enabled: boolean) {
+export function useCloudTrailEvent(where: RegionParams, id: string, enabled: boolean) {
   return useQuery({
-    queryKey: cloudTrailKeys.event(instance, id),
-    queryFn: () => cloudTrail.lookupEvent(instance, id),
+    queryKey: cloudTrailKeys.event(where, id),
+    queryFn: () => cloudTrail.lookupEvent(where, id),
     enabled,
   })
 }
 
-export function useTrails(instance: string) {
+export function useTrails(where: RegionParams) {
   return useQuery({
-    queryKey: cloudTrailKeys.trails(instance),
-    queryFn: () => cloudTrail.listTrails(instance),
+    queryKey: cloudTrailKeys.trails(where),
+    queryFn: () => cloudTrail.listTrails(where),
   })
 }
 
-export function useTrail(instance: string, name: string) {
+export function useTrail(where: RegionParams, name: string) {
   return useQuery({
-    queryKey: cloudTrailKeys.trail(instance, name),
-    queryFn: () => cloudTrail.getTrail(instance, name),
+    queryKey: cloudTrailKeys.trail(where, name),
+    queryFn: () => cloudTrail.getTrail(where, name),
   })
 }
 
 /** A trail's logging and deliveries; read again every 30 seconds. */
-export function useTrailStatus(instance: string, name: string) {
+export function useTrailStatus(where: RegionParams, name: string) {
   return useQuery({
-    queryKey: cloudTrailKeys.status(instance, name),
-    queryFn: () => cloudTrail.trailStatus(instance, name),
+    queryKey: cloudTrailKeys.status(where, name),
+    queryFn: () => cloudTrail.trailStatus(where, name),
     refetchInterval: trailInterval,
   })
 }
 
-export function useEventSelectors(instance: string, name: string) {
+export function useEventSelectors(where: RegionParams, name: string) {
   return useQuery({
-    queryKey: cloudTrailKeys.selectors(instance, name),
-    queryFn: () => cloudTrail.eventSelectors(instance, name),
+    queryKey: cloudTrailKeys.selectors(where, name),
+    queryFn: () => cloudTrail.eventSelectors(where, name),
   })
 }
 
-export function useInsightTypes(instance: string, name: string) {
+export function useInsightTypes(where: RegionParams, name: string) {
   return useQuery({
-    queryKey: cloudTrailKeys.insights(instance, name),
-    queryFn: () => cloudTrail.insightTypes(instance, name),
+    queryKey: cloudTrailKeys.insights(where, name),
+    queryFn: () => cloudTrail.insightTypes(where, name),
   })
 }
 
-export function useTrailTags(instance: string, arn: string) {
+export function useTrailTags(where: RegionParams, arn: string) {
   return useQuery({
-    queryKey: cloudTrailKeys.tags(instance, arn),
-    queryFn: () => cloudTrail.tags(instance, arn),
+    queryKey: cloudTrailKeys.tags(where, arn),
+    queryFn: () => cloudTrail.tags(where, arn),
   })
 }
 
 /** The days a trail wrote log files on; read again every 30 seconds while it's logging. */
-export function useLogFileDays(instance: string, trail: Trail, logging: boolean) {
+export function useLogFileDays(where: RegionParams, trail: Trail, logging: boolean) {
   return useQuery({
-    queryKey: cloudTrailKeys.logFileDays(instance, trail.name),
-    queryFn: () => cloudTrail.logFileDays(instance, trail),
+    queryKey: cloudTrailKeys.logFileDays(where, trail.name),
+    queryFn: () => cloudTrail.logFileDays(where, trail),
     refetchInterval: logging ? trailInterval : false,
   })
 }
 
 /** One day's log files, newest first; read again every 30 seconds while the trail is logging. */
-export function useLogFiles(instance: string, bucket: string, folders: string[], logging: boolean) {
+export function useLogFiles(
+  where: RegionParams,
+  bucket: string,
+  folders: string[],
+  logging: boolean,
+) {
   return useQuery({
-    queryKey: cloudTrailKeys.logFiles(instance, bucket, folders),
-    queryFn: () => cloudTrail.logFiles(instance, bucket, folders),
+    queryKey: cloudTrailKeys.logFiles(where, bucket, folders),
+    queryFn: () => cloudTrail.logFiles(where, bucket, folders),
     enabled: folders.length > 0,
     refetchInterval: logging ? trailInterval : false,
   })
 }
 
 /** A log file's records; a log file never changes once written. */
-export function useLogFile(instance: string, bucket: string, key: string) {
+export function useLogFile(where: RegionParams, bucket: string, key: string) {
   return useQuery({
-    queryKey: cloudTrailKeys.logFile(instance, bucket, key),
-    queryFn: () => cloudTrail.readLogFile(instance, bucket, key),
+    queryKey: cloudTrailKeys.logFile(where, bucket, key),
+    queryFn: () => cloudTrail.readLogFile(where, bucket, key),
     staleTime: Number.POSITIVE_INFINITY,
   })
 }
 
 /** Creates a trail; with allowDelivery it also changes the bucket's policy. */
-export function useCreateTrail(instance: string) {
+export function useCreateTrail(where: RegionParams) {
   return useChange(
-    (trail: NewTrail) => cloudTrail.createTrail(instance, trail),
-    cloudTrailKeys.all(instance),
+    (trail: NewTrail) => cloudTrail.createTrail(where, trail),
+    cloudTrailKeys.all(where),
   )
 }
 
 /** Changes a trail's settings; with allowDelivery it also changes the new bucket's policy. */
-export function useUpdateTrail(instance: string) {
+export function useUpdateTrail(where: RegionParams) {
   return useChange(
     ({
       input,
@@ -185,47 +191,41 @@ export function useUpdateTrail(instance: string) {
     }: {
       input: Jsonified<CloudTrail.UpdateTrailRequest>
       allowDelivery?: { bucket: string; keyPrefix: string }
-    }) => cloudTrail.updateTrail(instance, input, allowDelivery),
-    cloudTrailKeys.all(instance),
+    }) => cloudTrail.updateTrail(where, input, allowDelivery),
+    cloudTrailKeys.all(where),
   )
 }
 
-export function useSetTrailLogging(instance: string) {
+export function useSetTrailLogging(where: RegionParams) {
   return useChange(
     ({ name, logging }: { name: string; logging: boolean }) =>
-      cloudTrail.setLogging(instance, name, logging),
-    cloudTrailKeys.all(instance),
+      cloudTrail.setLogging(where, name, logging),
+    cloudTrailKeys.all(where),
   )
 }
 
-export function useDeleteTrail(instance: string) {
-  return useChange(
-    (name: string) => cloudTrail.deleteTrail(instance, name),
-    cloudTrailKeys.all(instance),
-  )
+export function useDeleteTrail(where: RegionParams) {
+  return useChange((name: string) => cloudTrail.deleteTrail(where, name), cloudTrailKeys.all(where))
 }
 
-export function usePutEventSelectors(instance: string, name: string) {
+export function usePutEventSelectors(where: RegionParams, name: string) {
   return useChange(
     (
       selectors:
         | { basic: Jsonified<CloudTrail.EventSelector>[] }
         | { advanced: Jsonified<CloudTrail.AdvancedEventSelector>[] },
-    ) => cloudTrail.putEventSelectors(instance, name, selectors),
-    cloudTrailKeys.all(instance),
+    ) => cloudTrail.putEventSelectors(where, name, selectors),
+    cloudTrailKeys.all(where),
   )
 }
 
-export function useAddTrailTag(instance: string, arn: string) {
-  return useChange(
-    (tag: TrailTag) => cloudTrail.addTag(instance, arn, tag),
-    cloudTrailKeys.all(instance),
-  )
+export function useAddTrailTag(where: RegionParams, arn: string) {
+  return useChange((tag: TrailTag) => cloudTrail.addTag(where, arn, tag), cloudTrailKeys.all(where))
 }
 
-export function useRemoveTrailTag(instance: string, arn: string) {
+export function useRemoveTrailTag(where: RegionParams, arn: string) {
   return useChange(
-    (key: string) => cloudTrail.removeTag(instance, arn, key),
-    cloudTrailKeys.all(instance),
+    (key: string) => cloudTrail.removeTag(where, arn, key),
+    cloudTrailKeys.all(where),
   )
 }

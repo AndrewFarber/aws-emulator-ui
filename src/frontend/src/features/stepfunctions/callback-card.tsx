@@ -1,8 +1,8 @@
 import { useState } from "react"
-
 import type { Step } from "@/api/stepfunctions/history"
 import { inputProblem } from "@/api/stepfunctions/map"
 import { useSendTaskResult } from "@/api/stepfunctions/queries"
+import type { RegionParams } from "@/api/types"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -15,12 +15,12 @@ import { errorMessage } from "@/lib/format"
  * parameters it sent, and the answers a worker would give: SendTaskSuccess
  * with an output, or SendTaskFailure with an error.
  */
-export function CallbackCard({ instance, step }: { instance: string; step: Step }) {
+export function CallbackCard({ where, step }: { where: RegionParams; step: Step }) {
   const [token, setToken] = useState(step.waitingToken ?? "")
   const [output, setOutput] = useState("{}")
   const [error, setError] = useState("Rejected")
   const [cause, setCause] = useState("")
-  const send = useSendTaskResult(instance)
+  const send = useSendTaskResult(where)
   const problem = inputProblem(output)
 
   async function answer(success: boolean) {

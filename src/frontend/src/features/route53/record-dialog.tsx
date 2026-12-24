@@ -1,6 +1,5 @@
 import { PencilIcon, PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import {
   absoluteRecordName,
   decodeDnsName,
@@ -10,6 +9,7 @@ import {
   recordTypes,
 } from "@/api/route53/client"
 import { useUpsertRecord } from "@/api/route53/queries"
+import type { RegionParams } from "@/api/types"
 import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
@@ -33,6 +33,7 @@ import {
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 
 /** A sample value for each type, as the values field's placeholder. */
 const sampleValues: Record<RecordType, string> = {
@@ -70,12 +71,12 @@ function parseValues(text: string, type: RecordType): string[] {
  * record behind.
  */
 export function RecordDialog({
-  instance,
+  where,
   zone,
   zoneName,
   record,
 }: {
-  instance: string
+  where: RegionParams
   zone: string
   zoneName: string
   record?: ResourceRecord
@@ -86,7 +87,7 @@ export function RecordDialog({
   const [type, setType] = useState<RecordType>((record?.type as RecordType) ?? "A")
   const [ttl, setTtl] = useState(String(record?.ttl ?? defaultTtl))
   const [values, setValues] = useState(record?.values.join("\n") ?? "")
-  const upsert = useUpsertRecord(instance, zone)
+  const upsert = useUpsertRecord(where, zone)
 
   // Each opening starts from the record as it is now, which an earlier save may have changed.
   const dialog = useFormDialog({
@@ -137,8 +138,8 @@ export function RecordDialog({
           <DialogHeader>
             <DialogTitle>{editing ? `Edit ${type} record` : "Add record"}</DialogTitle>
             <DialogDescription>
-              In {instance} only; nothing reaches real AWS. A record with the same name and type is
-              replaced.
+              In {whereText(where, "route53")} only; nothing reaches real AWS. A record with the
+              same name and type is replaced.
             </DialogDescription>
           </DialogHeader>
           <Field>

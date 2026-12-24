@@ -190,7 +190,7 @@ describe("operations", () => {
         ["smithy.api#Timestamp", new Date("2025-12-31T00:00:00Z")],
       ]
       for (const [shape, read] of cases) {
-        const client = clientFor(connection, new SdkService(model(shape)))
+        const client = clientFor(connection, "us-east-1", new SdkService(model(shape)))
         await assert.rejects(client.send("Break", {}), (error: Record<string, unknown>) => {
           assert.equal(error.name, "Broken")
           assert.deepEqual(error.When, read, shape)

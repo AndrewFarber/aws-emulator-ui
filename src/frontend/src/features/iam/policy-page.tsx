@@ -1,9 +1,9 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
-
 import type { IamPolicy } from "@/api/iam/client"
 import { useDeleteIamPolicy, useIamPolicy, usePolicyEntities } from "@/api/iam/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -23,7 +23,7 @@ import { PolicyVersions, VersionDocument } from "./policy-versions"
 
 /** One managed policy: details, its default document, versions, and who it's attached to. */
 export function PolicyPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const { policy } = useParams({ from: "/iam/policies/$policy" })
   const navigate = useNavigate()
 
@@ -35,26 +35,22 @@ export function PolicyPage() {
           { label: policy },
         ]}
       />
-      <PolicyView
-        instance={instance}
-        name={policy}
-        onDeleted={() => navigate({ to: "/iam/policies" })}
-      />
+      <PolicyView where={where} name={policy} onDeleted={() => navigate({ to: "/iam/policies" })} />
     </section>
   )
 }
 
 function PolicyView({
-  instance,
+  where,
   name,
   onDeleted,
 }: {
-  instance: string
+  where: RegionParams
   name: string
   onDeleted: () => void
 }) {
-  const details = useIamPolicy(instance, name)
-  const remove = useDeleteIamPolicy(instance)
+  const details = useIamPolicy(where, name)
+  const remove = useDeleteIamPolicy(where)
 
   if (details.isPending) {
     return <Skeleton className="h-32" />
@@ -108,17 +104,17 @@ function PolicyView({
         <h2 id="document-title" className="font-heading font-medium">
           Policy document ({p.defaultVersion}, the default)
         </h2>
-        <VersionDocument instance={instance} arn={p.arn} version={p.defaultVersion} />
+        <VersionDocument where={where} arn={p.arn} version={p.defaultVersion} />
       </section>
-      <PolicyVersions instance={instance} policy={p} />
-      <AttachedEntities instance={instance} policy={p} />
+      <PolicyVersions where={where} policy={p} />
+      <AttachedEntities where={where} policy={p} />
     </div>
   )
 }
 
 /** The users, roles and groups a policy is attached to; users and roles open. */
-function AttachedEntities({ instance, policy }: { instance: string; policy: IamPolicy }) {
-  const entities = usePolicyEntities(instance, policy.arn)
+function AttachedEntities({ where, policy }: { where: RegionParams; policy: IamPolicy }) {
+  const entities = usePolicyEntities(where, policy.arn)
   const navigate = useNavigate()
 
   let body: React.ReactNode

@@ -5,6 +5,7 @@ import { useAddQueueTarget, useAddTarget, useAddTopicTarget } from "@/api/eventb
 import { useFunctions } from "@/api/lambda/queries"
 import { useTopics } from "@/api/sns/queries"
 import { useQueues } from "@/api/sqs/queries"
+import type { RegionParams } from "@/api/types"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -27,6 +28,7 @@ import {
 import { Switch } from "@/components/ui/switch"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 
 /** Where a rule's events can go, as this dialog offers them. */
 const destinations = [
@@ -46,11 +48,11 @@ const fifoSuffix = ".fifo"
  * own; anything else takes its ARN as text.
  */
 export function AddTargetDialog({
-  instance,
+  where,
   bus,
   rule,
 }: {
-  instance: string
+  where: RegionParams
   bus: string
   rule: Rule
 }) {
@@ -60,9 +62,9 @@ export function AddTargetDialog({
   const [topicArn, setTopicArn] = useState("")
   const [allow, setAllow] = useState(true)
   const [arn, setArn] = useState("")
-  const addQueue = useAddQueueTarget(instance, bus, rule)
-  const addTopic = useAddTopicTarget(instance, bus, rule)
-  const addArn = useAddTarget(instance, bus, rule.name)
+  const addQueue = useAddQueueTarget(where, bus, rule)
+  const addTopic = useAddTopicTarget(where, bus, rule)
+  const addArn = useAddTarget(where, bus, rule.name)
   const pending = addQueue.isPending || addTopic.isPending || addArn.isPending
   const error = addQueue.error ?? addTopic.error ?? addArn.error
 
@@ -116,7 +118,7 @@ export function AddTargetDialog({
           <DialogHeader>
             <DialogTitle>Add a target to {rule.name}</DialogTitle>
             <DialogDescription>
-              Events the rule matches go here, in {instance} only; nothing reaches real AWS.
+              Events the rule matches go here, in {whereText(where)} only; nothing reaches real AWS.
             </DialogDescription>
           </DialogHeader>
           <Field>
@@ -141,7 +143,7 @@ export function AddTargetDialog({
           </Field>
           {destination === "sqs" && (
             <QueueFields
-              instance={instance}
+              where={where}
               queueUrl={queueUrl}
               onQueueUrl={setQueueUrl}
               allow={allow}
@@ -150,16 +152,14 @@ export function AddTargetDialog({
           )}
           {destination === "sns" && (
             <TopicFields
-              instance={instance}
+              where={where}
               topicArn={topicArn}
               onTopicArn={setTopicArn}
               allow={allow}
               onAllow={setAllow}
             />
           )}
-          {destination === "lambda" && (
-            <FunctionField instance={instance} arn={arn} onArn={setArn} />
-          )}
+          {destination === "lambda" && <FunctionField where={where} arn={arn} onArn={setArn} />}
           {destination === "arn" && (
             <Field>
               <FieldLabel htmlFor="target-arn">ARN</FieldLabel>
@@ -192,13 +192,13 @@ export function AddTargetDialog({
 
 /** Picks a standard queue, and whether to let the rule send to it. */
 function QueueFields(props: {
-  instance: string
+  where: RegionParams
   queueUrl: string
   onQueueUrl: (url: string) => void
   allow: boolean
   onAllow: (allow: boolean) => void
 }) {
-  const queues = useQueues(props.instance)
+  const queues = useQueues(props.where)
   const all = queues.data ?? []
   const usable = all.filter((q) => !q.name.endsWith(fifoSuffix))
 
@@ -220,7 +220,7 @@ function QueueFields(props: {
         </Select>
         <FieldDescription>
           {queues.isSuccess && usable.length === 0
-            ? `No standard queues in ${props.instance}; create one on the SQS page.`
+            ? `No standard queues in ${whereText(props.where)}; create one on the SQS page.`
             : "FIFO queues need a message group, which this doesn't set, so they aren't listed."}
         </FieldDescription>
         {queues.isError && <FieldError>{errorMessage(queues.error)}</FieldError>}
@@ -242,13 +242,13 @@ function QueueFields(props: {
 
 /** Picks a standard topic, and whether to let the rule publish to it. */
 function TopicFields(props: {
-  instance: string
+  where: RegionParams
   topicArn: string
   onTopicArn: (arn: string) => void
   allow: boolean
   onAllow: (allow: boolean) => void
 }) {
-  const topics = useTopics(props.instance)
+  const topics = useTopics(props.where)
   const all = topics.data ?? []
   const usable = all.filter((t) => !t.name.endsWith(fifoSuffix))
 
@@ -270,7 +270,7 @@ function TopicFields(props: {
         </Select>
         <FieldDescription>
           {topics.isSuccess && usable.length === 0
-            ? `No standard topics in ${props.instance}; create one on the SNS page.`
+            ? `No standard topics in ${whereText(props.where)}; create one on the SNS page.`
             : "FIFO topics need a message group, which this doesn't set, so they aren't listed."}
         </FieldDescription>
         {topics.isError && <FieldError>{errorMessage(topics.error)}</FieldError>}
@@ -292,15 +292,15 @@ function TopicFields(props: {
 
 /** Picks one of the instance's Lambda functions, by its ARN. */
 function FunctionField({
-  instance,
+  where,
   arn,
   onArn,
 }: {
-  instance: string
+  where: RegionParams
   arn: string
   onArn: (arn: string) => void
 }) {
-  const functions = useFunctions(instance)
+  const functions = useFunctions(where)
   const all = functions.data ?? []
   return (
     <Field>
@@ -323,7 +323,7 @@ function FunctionField({
       </Select>
       <FieldDescription>
         {functions.isSuccess && all.length === 0
-          ? `No functions in ${instance}; create one on the Lambda page.`
+          ? `No functions in ${whereText(where)}; create one on the Lambda page.`
           : "The function gets the whole event as its input."}
       </FieldDescription>
       {functions.isError && <FieldError>{errorMessage(functions.error)}</FieldError>}

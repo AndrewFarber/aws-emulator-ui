@@ -1,7 +1,7 @@
 import { Trash2Icon } from "lucide-react"
 import { useState } from "react"
-
 import { useDeleteEcrRepository } from "@/api/ecr/queries"
+import type { RegionParams } from "@/api/types"
 import { ConfirmButton } from "@/components/confirm-button"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
@@ -11,15 +11,15 @@ import { Switch } from "@/components/ui/switch"
  * dialog offers to delete its images too (DeleteRepository's force).
  */
 export function DeleteRepositoryButton({
-  instance,
+  where,
   repository,
   onDeleted,
 }: {
-  instance: string
+  where: RegionParams
   repository: string
   onDeleted?: () => void
 }) {
-  const remove = useDeleteEcrRepository(instance)
+  const remove = useDeleteEcrRepository(where)
   const [force, setForce] = useState(false)
   const what = `repository ${repository}`
 

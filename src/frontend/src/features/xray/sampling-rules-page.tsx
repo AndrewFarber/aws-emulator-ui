@@ -1,11 +1,12 @@
 import { useNavigate } from "@tanstack/react-router"
 import { PercentIcon } from "lucide-react"
+import type { RegionParams } from "@/api/types"
 
 import type { SamplingStatistics, XRaySamplingRule } from "@/api/xray/client"
 import { useDeleteSamplingRule, useSamplingRules, useSamplingStatistics } from "@/api/xray/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -27,7 +28,7 @@ import { CreateSamplingRuleDialog, EditSamplingRuleDialog } from "./sampling-rul
  * matched and sampled recently; create, edit and delete.
  */
 export function SamplingRulesPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const navigate = useNavigate()
 
   return (
@@ -42,20 +43,20 @@ export function SamplingRulesPage() {
         <h1 id="rules-title" className="font-heading text-lg font-medium">
           Sampling rules
         </h1>
-        <CreateSamplingRuleDialog instance={instance} />
+        <CreateSamplingRuleDialog where={where} />
       </div>
       <p className="text-sm text-muted-foreground">
         X-Ray's SDKs fetch these rules and decide which requests to record. Matched, sampled and
         borrowed come from what SDKs report, every 10 seconds; with none reporting they stay empty.
       </p>
-      <RuleTable instance={instance} />
+      <RuleTable where={where} />
     </section>
   )
 }
 
-function RuleTable({ instance }: { instance: string }) {
-  const rules = useSamplingRules(instance)
-  const statistics = useSamplingStatistics(instance)
+function RuleTable({ where }: { where: RegionParams }) {
+  const rules = useSamplingRules(where)
+  const statistics = useSamplingStatistics(where)
 
   if (rules.isPending) {
     return <ListSkeleton />
@@ -106,7 +107,7 @@ function RuleTable({ instance }: { instance: string }) {
           {rules.data.map((rule) => (
             <RuleRow
               key={rule.arn || rule.name}
-              instance={instance}
+              where={where}
               rule={rule}
               statistics={statistics.data?.get(rule.name)}
             />
@@ -118,15 +119,15 @@ function RuleTable({ instance }: { instance: string }) {
 }
 
 function RuleRow({
-  instance,
+  where,
   rule,
   statistics,
 }: {
-  instance: string
+  where: RegionParams
   rule: XRaySamplingRule
   statistics: SamplingStatistics | undefined
 }) {
-  const remove = useDeleteSamplingRule(instance)
+  const remove = useDeleteSamplingRule(where)
   const isDefault = isDefaultRule(rule)
   const count = (value: number | undefined) => (value === undefined ? "—" : String(value))
 
@@ -142,7 +143,7 @@ function RuleRow({
       <TableCell className="text-right tabular-nums">{count(statistics?.borrowed)}</TableCell>
       <TableCell>
         <span className="flex items-center gap-1">
-          <EditSamplingRuleDialog instance={instance} rule={rule} />
+          <EditSamplingRuleDialog where={where} rule={rule} />
           {!isDefault && (
             <ConfirmDelete
               what={`sampling rule ${rule.name}`}

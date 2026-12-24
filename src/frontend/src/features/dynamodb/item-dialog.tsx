@@ -10,6 +10,7 @@ import {
 } from "@/api/dynamodb/attribute-values"
 import { keyNames, type Table } from "@/api/dynamodb/map"
 import { useDeleteItem, useItem, usePutItem } from "@/api/dynamodb/queries"
+import type { RegionParams } from "@/api/types"
 import { ConfirmButton } from "@/components/confirm-button"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -37,13 +38,13 @@ export type ItemEditing = { kind: "new"; from?: Item } | { kind: "open"; key: It
  * DynamoDB JSON, with each value's type (sets, blobs, exact numbers).
  */
 export function ItemDialog({
-  instance,
+  where,
   table,
   editing,
   onClose,
   onEdit,
 }: {
-  instance: string
+  where: RegionParams
   table: Table
   editing: ItemEditing | undefined
   onClose: () => void
@@ -56,7 +57,7 @@ export function ItemDialog({
         {editing?.kind === "new" && (
           <ItemForm
             key={JSON.stringify(editing.from ?? null)}
-            instance={instance}
+            where={where}
             table={table}
             item={editing.from ?? newItem(table.keys)}
             onSaved={onClose}
@@ -65,7 +66,7 @@ export function ItemDialog({
         )}
         {editing?.kind === "open" && (
           <OpenedItem
-            instance={instance}
+            where={where}
             table={table}
             itemKey={editing.key}
             onClose={onClose}
@@ -79,19 +80,19 @@ export function ItemDialog({
 
 /** One item, read whole by its key (a search on an index may hold only part of it). */
 function OpenedItem({
-  instance,
+  where,
   table,
   itemKey,
   onClose,
   onEdit,
 }: {
-  instance: string
+  where: RegionParams
   table: Table
   itemKey: Item
   onClose: () => void
   onEdit: (next: ItemEditing) => void
 }) {
-  const item = useItem(instance, table.name, itemKey)
+  const item = useItem(where, table.name, itemKey)
   if (item.isPending) return <Skeleton className="h-64" />
   if (item.isError || item.data === null) {
     return (
@@ -106,7 +107,7 @@ function OpenedItem({
   return (
     <ItemForm
       key={JSON.stringify(item.data)}
-      instance={instance}
+      where={where}
       table={table}
       item={item.data}
       opened={item.data}
@@ -117,14 +118,14 @@ function OpenedItem({
 }
 
 function ItemForm({
-  instance,
+  where,
   table,
   item,
   opened,
   onSaved,
   onEdit,
 }: {
-  instance: string
+  where: RegionParams
   table: Table
   /** What the editor starts with. */
   item: Item
@@ -136,8 +137,8 @@ function ItemForm({
   const [format, setFormat] = useState<ItemFormat>(itemPlainSafe(item) ? "plain" : "dynamodb")
   const [text, setText] = useState(() => itemJson(item, format))
   const [formatProblem, setFormatProblem] = useState<string>()
-  const put = usePutItem(instance, table.name)
-  const remove = useDeleteItem(instance, table.name)
+  const put = usePutItem(where, table.name)
+  const remove = useDeleteItem(where, table.name)
 
   const parsed = parseItem(text, format)
   const problem = parsed.problem ?? (parsed.item && keyProblem(parsed.item, table.keys))

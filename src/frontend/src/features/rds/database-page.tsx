@@ -1,6 +1,5 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
 import { PlayIcon, RotateCwIcon, SquareIcon } from "lucide-react"
-
 import { type DbInstance, dbIsSettling } from "@/api/rds/client"
 import {
   useDbInstance,
@@ -8,8 +7,9 @@ import {
   useStartDbInstance,
   useStopDbInstance,
 } from "@/api/rds/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -26,7 +26,7 @@ import { Snapshots } from "./snapshots"
 
 /** One DB instance: its details and how to connect, its snapshots and its events. */
 export function DatabasePage() {
-  const instance = useInstance()
+  const where = useWhere()
   const { db } = useParams({ from: "/rds/databases/$db" })
   const navigate = useNavigate()
   const openList = () => navigate({ to: "/rds/databases" })
@@ -35,7 +35,7 @@ export function DatabasePage() {
     <section className="flex flex-col gap-4" aria-labelledby="database-title">
       <PageBreadcrumb crumbs={[{ label: "RDS", onOpen: openList }, { label: db }]} />
       <DatabaseView
-        instance={instance}
+        where={where}
         identifier={db}
         onDeleted={openList}
         onOpen={(next) => navigate({ to: "/rds/databases/$db", params: { db: next } })}
@@ -45,17 +45,17 @@ export function DatabasePage() {
 }
 
 function DatabaseView({
-  instance,
+  where,
   identifier,
   onDeleted,
   onOpen,
 }: {
-  instance: string
+  where: RegionParams
   identifier: string
   onDeleted: () => void
   onOpen: (identifier: string) => void
 }) {
-  const details = useDbInstance(instance, identifier)
+  const details = useDbInstance(where, identifier)
 
   if (details.isPending) {
     return <Skeleton className="h-32" />
@@ -79,9 +79,9 @@ function DatabaseView({
           <p className="truncate font-mono text-xs text-muted-foreground">{db.arn}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <LifecycleButtons instance={instance} db={db} />
-          <ModifyDatabaseDialog instance={instance} db={db} disabled={db.status !== "available"} />
-          <DeleteDatabaseButton instance={instance} db={db} withLabel onDeleted={onDeleted} />
+          <LifecycleButtons where={where} db={db} />
+          <ModifyDatabaseDialog where={where} db={db} disabled={db.status !== "available"} />
+          <DeleteDatabaseButton where={where} db={db} withLabel onDeleted={onDeleted} />
         </div>
       </div>
       <Tabs defaultValue="overview">
@@ -92,17 +92,17 @@ function DatabaseView({
           <TabsTrigger value="events">Events</TabsTrigger>
         </TabsList>
         <TabsContent value="overview" className="flex flex-col gap-6 pt-3">
-          <ConnectCard instance={instance} db={db} />
+          <ConnectCard where={where} db={db} />
           <Details db={db} />
         </TabsContent>
         <TabsContent value="snapshots" className="pt-3">
-          <Snapshots instance={instance} db={db} onRestored={onOpen} />
+          <Snapshots where={where} db={db} onRestored={onOpen} />
         </TabsContent>
         <TabsContent value="logs" className="pt-3">
-          <Logs instance={instance} identifier={db.identifier} />
+          <Logs where={where} identifier={db.identifier} />
         </TabsContent>
         <TabsContent value="events" className="pt-3">
-          <Events instance={instance} identifier={db.identifier} />
+          <Events where={where} identifier={db.identifier} />
         </TabsContent>
       </Tabs>
     </div>
@@ -110,10 +110,10 @@ function DatabaseView({
 }
 
 /** Stop or Start (whichever applies) and Reboot; the page polls until the change settles. */
-function LifecycleButtons({ instance, db }: { instance: string; db: DbInstance }) {
-  const stop = useStopDbInstance(instance)
-  const start = useStartDbInstance(instance)
-  const reboot = useRebootDbInstance(instance)
+function LifecycleButtons({ where, db }: { where: RegionParams; db: DbInstance }) {
+  const stop = useStopDbInstance(where)
+  const start = useStartDbInstance(where)
+  const reboot = useRebootDbInstance(where)
   const busy = stop.isPending || start.isPending || reboot.isPending || dbIsSettling(db)
 
   async function run(action: (identifier: string) => Promise<unknown>, verb: string) {

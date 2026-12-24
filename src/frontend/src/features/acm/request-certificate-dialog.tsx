@@ -1,8 +1,8 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import { type AcmKeyAlgorithm, acmKeyAlgorithms } from "@/api/acm/client"
 import { useRequestAcmCertificate } from "@/api/acm/queries"
+import type { RegionParams } from "@/api/types"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -16,6 +16,7 @@ import {
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
+import { whereText } from "@/lib/region-choice"
 
 /** What each key algorithm is, for the form. */
 const algorithmDescriptions: Record<AcmKeyAlgorithm, string> = {
@@ -35,17 +36,17 @@ function namesFromLines(text: string): string[] {
 
 /** Requests a public certificate that DNS records validate. */
 export function RequestCertificateDialog({
-  instance,
+  where,
   onRequested,
 }: {
-  instance: string
+  where: RegionParams
   onRequested: (id: string) => void
 }) {
   const [domain, setDomain] = useState("")
   const [alternatives, setAlternatives] = useState("")
   const [keyAlgorithm, setKeyAlgorithm] = useState<AcmKeyAlgorithm>("RSA_2048")
   const [exportable, setExportable] = useState(false)
-  const request = useRequestAcmCertificate(instance)
+  const request = useRequestAcmCertificate(where)
 
   const dialog = useFormDialog({
     mutation: request,
@@ -82,8 +83,8 @@ export function RequestCertificateDialog({
       title="Request certificate"
       description={
         <>
-          A public certificate, validated by DNS records you add to Route 53. In {instance} only;
-          nothing reaches real AWS.
+          A public certificate, validated by DNS records you add to Route 53. In {whereText(where)}{" "}
+          only; nothing reaches real AWS.
         </>
       }
       mutation={request}

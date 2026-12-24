@@ -3,6 +3,7 @@ import { useState } from "react"
 import type { Listener } from "@/api/elb/map"
 import { useRules, useTargetGroups } from "@/api/elb/queries"
 import { inPriorityOrder, routeRequest } from "@/api/elb/routing"
+import type { RegionParams } from "@/api/types"
 import { Badge } from "@/components/ui/badge"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -26,10 +27,10 @@ const methods = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]
  * marked with what it does. Worked out here, without sending the request.
  */
 export function RouteTesterTab({
-  instance,
+  where,
   listeners,
 }: {
-  instance: string
+  where: RegionParams
   listeners: Listener[]
 }) {
   const [listenerArn, setListenerArn] = useState(listeners[0]?.arn)
@@ -39,8 +40,8 @@ export function RouteTesterTab({
   const [query, setQuery] = useState("")
   const [headers, setHeaders] = useState("")
   const [sourceIp, setSourceIp] = useState("127.0.0.1")
-  const rules = useRules(instance, listenerArn ?? "")
-  const groups = useTargetGroups(instance)
+  const rules = useRules(where, listenerArn ?? "")
+  const groups = useTargetGroups(where)
 
   if (listeners.length === 0)
     return <p className="text-sm text-muted-foreground">No listeners to test.</p>
@@ -191,11 +192,7 @@ export function RouteTesterTab({
                 )}
                 {winner && (
                   <div className="text-sm">
-                    <ActionLabel
-                      instance={instance}
-                      action={rule.action}
-                      groups={groups.data ?? []}
-                    />
+                    <ActionLabel where={where} action={rule.action} groups={groups.data ?? []} />
                   </div>
                 )}
               </li>

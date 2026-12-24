@@ -1,5 +1,4 @@
 import { useState } from "react"
-
 import { retentionBounds, retentionLabel, type Stream } from "@/api/kinesis/map"
 import {
   useSaveStreamTags,
@@ -8,6 +7,7 @@ import {
   useSetRetention,
   useStreamTags,
 } from "@/api/kinesis/queries"
+import type { RegionParams } from "@/api/types"
 import { type Pair, pairsProblem } from "@/components/pairs"
 import { PairsEditor } from "@/components/pairs-editor"
 import { Button } from "@/components/ui/button"
@@ -19,9 +19,9 @@ import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
 
 /** A stream's capacity mode, retention, encryption and tags, each changed in place. */
-export function ConfigurationTab({ instance, stream }: { instance: string; stream: Stream }) {
-  const mode = useSetMode(instance, stream.name, stream.arn)
-  const encryption = useSetEncryption(instance, stream.name)
+export function ConfigurationTab({ where, stream }: { where: RegionParams; stream: Stream }) {
+  const mode = useSetMode(where, stream.name, stream.arn)
+  const encryption = useSetEncryption(where, stream.name)
   return (
     <div className="flex flex-col gap-6">
       <section aria-labelledby="mode-title" className="flex flex-col gap-2">
@@ -42,7 +42,7 @@ export function ConfigurationTab({ instance, stream }: { instance: string; strea
         </div>
         {mode.isError && <FieldError>{errorMessage(mode.error)}</FieldError>}
       </section>
-      <RetentionForm instance={instance} stream={stream} />
+      <RetentionForm where={where} stream={stream} />
       <section aria-labelledby="encryption-title" className="flex flex-col gap-2">
         <h2 id="encryption-title" className="font-medium">
           Server-side encryption
@@ -65,16 +65,16 @@ export function ConfigurationTab({ instance, stream }: { instance: string; strea
         <h2 id="tags-title" className="font-medium">
           Tags
         </h2>
-        <Tags instance={instance} stream={stream.name} />
+        <Tags where={where} stream={stream.name} />
       </section>
     </div>
   )
 }
 
-function RetentionForm({ instance, stream }: { instance: string; stream: Stream }) {
+function RetentionForm({ where, stream }: { where: RegionParams; stream: Stream }) {
   const current = stream.retentionHours ?? retentionBounds.min
   const [hours, setHours] = useState(String(current))
-  const set = useSetRetention(instance, stream.name)
+  const set = useSetRetention(where, stream.name)
   const n = Number(hours)
   const ok = Number.isInteger(n) && n >= retentionBounds.min && n <= retentionBounds.max
 
@@ -118,24 +118,19 @@ function RetentionForm({ instance, stream }: { instance: string; stream: Stream 
   )
 }
 
-function Tags({ instance, stream }: { instance: string; stream: string }) {
-  const tags = useStreamTags(instance, stream)
+function Tags({ where, stream }: { where: RegionParams; stream: string }) {
+  const tags = useStreamTags(where, stream)
   if (tags.isPending) return <Skeleton className="h-16" />
   if (tags.isError) return <FieldError>{errorMessage(tags.error)}</FieldError>
   // Keyed by what was read, so the form starts over when the tags change.
   return (
-    <TagsForm
-      key={JSON.stringify(tags.data)}
-      instance={instance}
-      stream={stream}
-      saved={tags.data}
-    />
+    <TagsForm key={JSON.stringify(tags.data)} where={where} stream={stream} saved={tags.data} />
   )
 }
 
-function TagsForm(props: { instance: string; stream: string; saved: Pair[] }) {
+function TagsForm(props: { where: RegionParams; stream: string; saved: Pair[] }) {
   const [pairs, setPairs] = useState(props.saved)
-  const save = useSaveStreamTags(props.instance, props.stream)
+  const save = useSaveStreamTags(props.where, props.stream)
   const problem = pairsProblem(pairs)
   const changed = JSON.stringify(pairs) !== JSON.stringify(props.saved)
 

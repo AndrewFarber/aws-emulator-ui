@@ -1,5 +1,6 @@
 import type { VersionRow } from "@/api/s3/objects"
 import { useCopyObject, useDeleteVersion, useObjectVersions } from "@/api/s3/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { Badge } from "@/components/ui/badge"
@@ -22,17 +23,17 @@ import { errorMessage, formatDate } from "@/lib/format"
  * is permanent (deleting the latest delete marker brings the object back).
  */
 export function ObjectVersions(props: {
-  instance: string
+  where: RegionParams
   bucket: string
   objectKey: string
   /** The version the panel shows, if not the latest. */
   shown?: string
   onOpen: (versionId: string | undefined) => void
 }) {
-  const { instance, bucket, objectKey } = props
-  const versions = useObjectVersions(instance, bucket, objectKey)
-  const copy = useCopyObject(instance)
-  const remove = useDeleteVersion(instance, bucket)
+  const { where, bucket, objectKey } = props
+  const versions = useObjectVersions(where, bucket, objectKey)
+  const copy = useCopyObject(where)
+  const remove = useDeleteVersion(where, bucket)
 
   if (versions.isPending) return <Skeleton className="h-24" />
   if (versions.isError) {

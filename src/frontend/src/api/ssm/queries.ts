@@ -1,6 +1,7 @@
 // SSM: TanStack Query hooks for its console, and their query keys.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import type { RegionParams } from "@/api/types"
 import {
   type NewParameter,
   type NewVersion,
@@ -10,24 +11,24 @@ import {
 } from "./client"
 
 const ssmKeys = {
-  all: (instance: string) => ["ssm", instance] as const,
-  parameters: (instance: string) => ["ssm", instance, "parameters"] as const,
-  list: (instance: string, prefix: string) => ["ssm", instance, "parameters", prefix] as const,
-  values: (instance: string, names: string[]) =>
-    ["ssm", instance, "parameters", "values", names] as const,
-  parameter: (instance: string, name: string) => ["ssm", instance, "parameter", name] as const,
-  history: (instance: string, name: string) =>
-    ["ssm", instance, "parameter", name, "history"] as const,
-  tags: (instance: string, name: string) => ["ssm", instance, "parameter", name, "tags"] as const,
-  decrypted: (instance: string, name: string) =>
-    ["ssm", instance, "parameter", name, "decrypted"] as const,
+  all: (where: RegionParams) => ["ssm", where] as const,
+  parameters: (where: RegionParams) => ["ssm", where, "parameters"] as const,
+  list: (where: RegionParams, prefix: string) => ["ssm", where, "parameters", prefix] as const,
+  values: (where: RegionParams, names: string[]) =>
+    ["ssm", where, "parameters", "values", names] as const,
+  parameter: (where: RegionParams, name: string) => ["ssm", where, "parameter", name] as const,
+  history: (where: RegionParams, name: string) =>
+    ["ssm", where, "parameter", name, "history"] as const,
+  tags: (where: RegionParams, name: string) => ["ssm", where, "parameter", name, "tags"] as const,
+  decrypted: (where: RegionParams, name: string) =>
+    ["ssm", where, "parameter", name, "decrypted"] as const,
 }
 
 /** Parameters whose names begin with prefix; the last list stays shown while the next loads. */
-export function useParameters(instance: string, prefix: string) {
+export function useParameters(where: RegionParams, prefix: string) {
   return useQuery({
-    queryKey: ssmKeys.list(instance, prefix),
-    queryFn: () => ssm.listParameters(instance, prefix),
+    queryKey: ssmKeys.list(where, prefix),
+    queryFn: () => ssm.listParameters(where, prefix),
     placeholderData: (previous) => previous,
   })
 }
@@ -36,20 +37,20 @@ export function useParameters(instance: string, prefix: string) {
  * The current values of the named parameters, for the list, never decrypted
  * (SecureStrings are left out). Refetched with the lists.
  */
-export function useParameterValues(instance: string, names: string[]) {
+export function useParameterValues(where: RegionParams, names: string[]) {
   return useQuery({
-    queryKey: ssmKeys.values(instance, names),
-    queryFn: () => ssm.getValues(instance, names),
+    queryKey: ssmKeys.values(where, names),
+    queryFn: () => ssm.getValues(where, names),
     enabled: names.length > 0,
     placeholderData: (previous) => previous,
   })
 }
 
 /** A parameter's current version, without decrypting a SecureString. */
-export function useParameter(instance: string, name: string) {
+export function useParameter(where: RegionParams, name: string) {
   return useQuery({
-    queryKey: ssmKeys.parameter(instance, name),
-    queryFn: () => ssm.getParameter(instance, name, false),
+    queryKey: ssmKeys.parameter(where, name),
+    queryFn: () => ssm.getParameter(where, name, false),
   })
 }
 
@@ -58,28 +59,28 @@ export function useParameter(instance: string, name: string) {
  * dialog that edits it is open). name may pick a version: "name:3". It is
  * dropped from the cache as soon as nothing shows it.
  */
-export function useDecryptedValue(instance: string, name: string, enabled: boolean) {
+export function useDecryptedValue(where: RegionParams, name: string, enabled: boolean) {
   return useQuery({
-    queryKey: ssmKeys.decrypted(instance, name),
-    queryFn: async () => (await ssm.getParameter(instance, name, true)).value,
+    queryKey: ssmKeys.decrypted(where, name),
+    queryFn: async () => (await ssm.getParameter(where, name, true)).value,
     enabled,
     gcTime: 0,
   })
 }
 
 /** Every version of a parameter, newest first. */
-export function useParameterHistory(instance: string, name: string) {
+export function useParameterHistory(where: RegionParams, name: string) {
   return useQuery({
-    queryKey: ssmKeys.history(instance, name),
-    queryFn: () => ssm.getHistory(instance, name),
+    queryKey: ssmKeys.history(where, name),
+    queryFn: () => ssm.getHistory(where, name),
   })
 }
 
 /** A parameter's tags. */
-export function useParameterTags(instance: string, name: string) {
+export function useParameterTags(where: RegionParams, name: string) {
   return useQuery({
-    queryKey: ssmKeys.tags(instance, name),
-    queryFn: () => ssm.listTags(instance, name),
+    queryKey: ssmKeys.tags(where, name),
+    queryFn: () => ssm.listTags(where, name),
   })
 }
 
@@ -87,10 +88,10 @@ export function useParameterTags(instance: string, name: string) {
  * What code reading a path gets, read when the person asks. A mutation, not a
  * query, so decrypted values are never cached: they live only in the dialog.
  */
-export function useReadPath(instance: string) {
+export function useReadPath(where: RegionParams) {
   return useMutation({
     mutationFn: (read: { path: string; recursive: boolean; decrypt: boolean }) =>
-      ssm.readPath(instance, read.path, read.recursive, read.decrypt),
+      ssm.readPath(where, read.path, read.recursive, read.decrypt),
     gcTime: 0,
   })
 }
@@ -100,9 +101,9 @@ export function useReadPath(instance: string) {
  * of SSM unless a narrower key is given).
  */
 function useSsmMutation<I, O>(
-  instance: string,
+  where: RegionParams,
   mutationFn: (input: I) => Promise<O>,
-  invalidate: readonly unknown[] = ssmKeys.all(instance),
+  invalidate: readonly unknown[] = ssmKeys.all(where),
 ) {
   const qc = useQueryClient()
   return useMutation({
@@ -111,21 +112,19 @@ function useSsmMutation<I, O>(
   })
 }
 
-export function useCreateParameter(instance: string) {
-  return useSsmMutation(instance, (parameter: NewParameter) =>
-    ssm.createParameter(instance, parameter),
-  )
+export function useCreateParameter(where: RegionParams) {
+  return useSsmMutation(where, (parameter: NewParameter) => ssm.createParameter(where, parameter))
 }
 
 /** Writes a new version of a parameter; resolves to its version number. */
-export function useOverwriteParameter(instance: string) {
-  return useSsmMutation(instance, (change: NewVersion) => ssm.overwriteParameter(instance, change))
+export function useOverwriteParameter(where: RegionParams) {
+  return useSsmMutation(where, (change: NewVersion) => ssm.overwriteParameter(where, change))
 }
 
 /** Writes an older version's value as a new version; resolves to the new version's number. */
-export function useRestoreVersion(instance: string, name: string) {
-  return useSsmMutation(instance, (version: ParameterVersion) =>
-    ssm.restoreVersion(instance, name, version),
+export function useRestoreVersion(where: RegionParams, name: string) {
+  return useSsmMutation(where, (version: ParameterVersion) =>
+    ssm.restoreVersion(where, name, version),
   )
 }
 
@@ -134,9 +133,9 @@ export function useRestoreVersion(instance: string, name: string) {
  * the person ticked it), going on past a failure. Resolves to each failure's
  * name and error; the list refreshes either way.
  */
-export function usePasteParameters(instance: string) {
+export function usePasteParameters(where: RegionParams) {
   return useSsmMutation(
-    instance,
+    where,
     async (paste: {
       parameters: Array<{ name: string; value: string }>
       type: NewParameter["type"]
@@ -147,9 +146,9 @@ export function usePasteParameters(instance: string) {
         const parameter = { name: p.name, type: paste.type, value: p.value }
         try {
           if (paste.overwrite) {
-            await ssm.overwriteParameter(instance, parameter)
+            await ssm.overwriteParameter(where, parameter)
           } else {
-            await ssm.createParameter(instance, parameter)
+            await ssm.createParameter(where, parameter)
           }
         } catch (error) {
           failures.push({ name: p.name, error })
@@ -164,49 +163,49 @@ export function usePasteParameters(instance: string) {
  * Deletes a parameter. Only the lists are refetched: the deleted parameter's
  * own views close, and refetching them would only fail.
  */
-export function useDeleteParameter(instance: string) {
+export function useDeleteParameter(where: RegionParams) {
   return useSsmMutation(
-    instance,
-    (name: string) => ssm.deleteParameter(instance, name),
-    ssmKeys.parameters(instance),
+    where,
+    (name: string) => ssm.deleteParameter(where, name),
+    ssmKeys.parameters(where),
   )
 }
 
 /** Deletes many parameters, 10 a call; resolves to what was deleted and what wasn't. */
-export function useDeleteParameters(instance: string) {
+export function useDeleteParameters(where: RegionParams) {
   return useSsmMutation(
-    instance,
-    (names: string[]) => ssm.deleteParameters(instance, names),
-    ssmKeys.parameters(instance),
+    where,
+    (names: string[]) => ssm.deleteParameters(where, names),
+    ssmKeys.parameters(where),
   )
 }
 
 /** Puts a label on a version; resolves to the labels SSM refused. */
-export function useLabelVersion(instance: string, name: string) {
+export function useLabelVersion(where: RegionParams, name: string) {
   return useSsmMutation(
-    instance,
+    where,
     (label: { version: number; labels: string[] }) =>
-      ssm.labelVersion(instance, name, label.version, label.labels),
-    ssmKeys.history(instance, name),
+      ssm.labelVersion(where, name, label.version, label.labels),
+    ssmKeys.history(where, name),
   )
 }
 
 /** Takes a label off a version. */
-export function useUnlabelVersion(instance: string, name: string) {
+export function useUnlabelVersion(where: RegionParams, name: string) {
   return useSsmMutation(
-    instance,
+    where,
     (label: { version: number; label: string }) =>
-      ssm.unlabelVersion(instance, name, label.version, [label.label]),
-    ssmKeys.history(instance, name),
+      ssm.unlabelVersion(where, name, label.version, [label.label]),
+    ssmKeys.history(where, name),
   )
 }
 
 /** Saves a parameter's edited tags against the ones read. */
-export function useSaveParameterTags(instance: string, name: string) {
+export function useSaveParameterTags(where: RegionParams, name: string) {
   return useSsmMutation(
-    instance,
+    where,
     (tags: { saved: ParameterTag[]; edited: ParameterTag[] }) =>
-      ssm.saveTags(instance, name, tags.saved, tags.edited),
-    ssmKeys.tags(instance, name),
+      ssm.saveTags(where, name, tags.saved, tags.edited),
+    ssmKeys.tags(where, name),
   )
 }

@@ -1,11 +1,11 @@
 import { useNavigate } from "@tanstack/react-router"
 import { RouteIcon } from "lucide-react"
 import { useState } from "react"
-
 import { useDeleteStateMachine, useStateMachines } from "@/api/stepfunctions/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
@@ -24,7 +24,7 @@ import { formatDate } from "@/lib/format"
 import { CreateStateMachineDialog } from "./create-state-machine-dialog"
 
 export function StateMachinesPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const navigate = useNavigate()
   const open = (machine: string) =>
     navigate({ to: "/stepfunctions/state-machines/$machine", params: { machine } })
@@ -36,16 +36,16 @@ export function StateMachinesPage() {
         <h1 id="machines-title" className="font-heading text-lg font-medium">
           State machines
         </h1>
-        <CreateStateMachineDialog instance={instance} onCreated={open} />
+        <CreateStateMachineDialog where={where} onCreated={open} />
       </div>
-      <MachineList instance={instance} onOpen={open} />
+      <MachineList where={where} onOpen={open} />
     </section>
   )
 }
 
-function MachineList({ instance, onOpen }: { instance: string; onOpen: (name: string) => void }) {
-  const machines = useStateMachines(instance)
-  const remove = useDeleteStateMachine(instance)
+function MachineList({ where, onOpen }: { where: RegionParams; onOpen: (name: string) => void }) {
+  const machines = useStateMachines(where)
+  const remove = useDeleteStateMachine(where)
   const [filter, setFilter] = useState("")
 
   if (machines.isPending) {

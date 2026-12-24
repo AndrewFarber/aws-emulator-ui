@@ -1,6 +1,5 @@
 import { EyeIcon, SaveIcon, Trash2Icon } from "lucide-react"
 import { useState } from "react"
-
 import type { EcrLifecyclePolicy } from "@/api/ecr/client"
 import {
   useDeleteEcrLifecyclePolicy,
@@ -9,6 +8,7 @@ import {
   usePutEcrLifecyclePolicy,
   useStartEcrLifecyclePreview,
 } from "@/api/ecr/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { Badge } from "@/components/ui/badge"
@@ -31,13 +31,13 @@ import { JsonDocumentField } from "./json-document-field"
 
 /** A repository's lifecycle policy: edit, save, preview or delete it. */
 export function LifecyclePolicy({
-  instance,
+  where,
   repository,
 }: {
-  instance: string
+  where: RegionParams
   repository: string
 }) {
-  const policy = useEcrLifecyclePolicy(instance, repository)
+  const policy = useEcrLifecyclePolicy(where, repository)
 
   let body: React.ReactNode
   if (policy.isPending) {
@@ -49,7 +49,7 @@ export function LifecyclePolicy({
     body = (
       <LifecycleEditor
         key={policy.data?.text ?? ""}
-        instance={instance}
+        where={where}
         repository={repository}
         saved={policy.data}
       />
@@ -67,18 +67,18 @@ export function LifecyclePolicy({
 }
 
 function LifecycleEditor({
-  instance,
+  where,
   repository,
   saved,
 }: {
-  instance: string
+  where: RegionParams
   repository: string
   /** The repository's policy, or null when it has none. */
   saved: EcrLifecyclePolicy | null
 }) {
   const [draft, setDraft] = useState(saved ? prettyJson(saved.text) : starterLifecyclePolicy)
-  const put = usePutEcrLifecyclePolicy(instance, repository)
-  const startPreview = useStartEcrLifecyclePreview(instance, repository)
+  const put = usePutEcrLifecyclePolicy(where, repository)
+  const startPreview = useStartEcrLifecyclePreview(where, repository)
   const problem = lifecyclePolicyProblem(draft)
 
   async function save() {
@@ -126,23 +126,23 @@ function LifecycleEditor({
           <EyeIcon data-icon="inline-start" />
           Preview
         </Button>
-        {saved && <DeleteLifecyclePolicyButton instance={instance} repository={repository} />}
+        {saved && <DeleteLifecyclePolicyButton where={where} repository={repository} />}
       </div>
       {put.isError && <FieldError>{errorMessage(put.error)}</FieldError>}
       {startPreview.isError && <FieldError>{errorMessage(startPreview.error)}</FieldError>}
-      <LifecyclePreview instance={instance} repository={repository} />
+      <LifecyclePreview where={where} repository={repository} />
     </div>
   )
 }
 
 function DeleteLifecyclePolicyButton({
-  instance,
+  where,
   repository,
 }: {
-  instance: string
+  where: RegionParams
   repository: string
 }) {
-  const remove = useDeleteEcrLifecyclePolicy(instance, repository)
+  const remove = useDeleteEcrLifecyclePolicy(where, repository)
   return (
     <ConfirmButton
       trigger={<Button variant="outline" />}
@@ -161,8 +161,8 @@ function DeleteLifecyclePolicyButton({
 }
 
 /** The latest preview: which images the previewed policy would expire now. */
-function LifecyclePreview({ instance, repository }: { instance: string; repository: string }) {
-  const preview = useEcrLifecyclePreview(instance, repository)
+function LifecyclePreview({ where, repository }: { where: RegionParams; repository: string }) {
+  const preview = useEcrLifecyclePreview(where, repository)
 
   if (preview.isPending || preview.data === null) return null
   if (preview.isError) {

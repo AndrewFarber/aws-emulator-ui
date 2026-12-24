@@ -1,6 +1,8 @@
 // SES: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console works with.
 
+import type { RegionParams } from "@/api/types"
+import { whereText } from "@/lib/region-choice"
 import { sdkCall } from "../client"
 import { route53 } from "../route53/client"
 import type { SESv2 } from "../sdk"
@@ -108,14 +110,14 @@ export type SesSuppressedDestination = {
 
 export const ses = {
   /** Every email identity, sorted by name. */
-  listIdentities: async (instance: string): Promise<SesIdentity[]> => {
+  listIdentities: async (where: RegionParams): Promise<SesIdentity[]> => {
     const identities: SesIdentity[] = []
     let token: string | undefined
     do {
       const output = await sdkCall<
         SESv2.ListEmailIdentitiesRequest,
         SESv2.ListEmailIdentitiesResponse
-      >(instance, "sesv2", "ListEmailIdentities", { ...(token ? { NextToken: token } : {}) })
+      >(where, "sesv2", "ListEmailIdentities", { ...(token ? { NextToken: token } : {}) })
       for (const i of output.EmailIdentities ?? []) {
         identities.push(toIdentity(i))
       }
@@ -125,9 +127,9 @@ export const ses = {
   },
 
   /** One email identity, by its address or domain. */
-  getIdentity: async (instance: string, identity: string): Promise<SesIdentityDetails> => {
+  getIdentity: async (where: RegionParams, identity: string): Promise<SesIdentityDetails> => {
     const output = await sdkCall<SESv2.GetEmailIdentityRequest, SESv2.GetEmailIdentityResponse>(
-      instance,
+      where,
       "sesv2",
       "GetEmailIdentity",
       { EmailIdentity: identity },
@@ -136,18 +138,18 @@ export const ses = {
   },
 
   /** Starts verifying an email address or a domain. */
-  createIdentity: (instance: string, identity: string) =>
+  createIdentity: (where: RegionParams, identity: string) =>
     sdkCall<SESv2.CreateEmailIdentityRequest, SESv2.CreateEmailIdentityResponse>(
-      instance,
+      where,
       "sesv2",
       "CreateEmailIdentity",
       { EmailIdentity: identity },
     ),
 
   /** Deletes an email identity. */
-  deleteIdentity: (instance: string, identity: string) =>
+  deleteIdentity: (where: RegionParams, identity: string) =>
     sdkCall<SESv2.DeleteEmailIdentityRequest, SESv2.DeleteEmailIdentityResponse>(
-      instance,
+      where,
       "sesv2",
       "DeleteEmailIdentity",
       { EmailIdentity: identity },
@@ -158,14 +160,19 @@ export const ses = {
    * that answers for it, which is where the emulator looks for them. Resolves
    * to the zone's name; fails when there is no such zone.
    */
-  publishDkimRecords: async (instance: string, identity: SesIdentityDetails): Promise<string> => {
-    const zones = await route53.listHostedZones(instance)
+  publishDkimRecords: async (
+    where: RegionParams,
+    identity: SesIdentityDetails,
+  ): Promise<string> => {
+    const zones = await route53.listHostedZones(where)
     const zone = zoneForDomain(zones, identity.name)
     if (!zone) {
-      throw new Error(`No Route 53 hosted zone on ${instance} answers for ${identity.name}.`)
+      throw new Error(
+        `No Route 53 hosted zone on ${whereText(where)} answers for ${identity.name}.`,
+      )
     }
     for (const record of identity.dkimRecords) {
-      await route53.upsertRecord(instance, zone.id, {
+      await route53.upsertRecord(where, zone.id, {
         name: record.name,
         type: "CNAME",
         ttl: 300,
@@ -176,9 +183,9 @@ export const ses = {
   },
 
   /** Sends an email (Simple or from a template) and resolves to the message ID SES assigned. */
-  sendEmail: async (instance: string, email: SesEmail): Promise<string> => {
+  sendEmail: async (where: RegionParams, email: SesEmail): Promise<string> => {
     const output = await sdkCall<SESv2.SendEmailRequest, SESv2.SendEmailResponse>(
-      instance,
+      where,
       "sesv2",
       "SendEmail",
       {
@@ -212,14 +219,14 @@ export const ses = {
   },
 
   /** Every email template's name, sorted. */
-  listTemplates: async (instance: string): Promise<string[]> => {
+  listTemplates: async (where: RegionParams): Promise<string[]> => {
     const names: string[] = []
     let token: string | undefined
     do {
       const output = await sdkCall<
         SESv2.ListEmailTemplatesRequest,
         SESv2.ListEmailTemplatesResponse
-      >(instance, "sesv2", "ListEmailTemplates", {
+      >(where, "sesv2", "ListEmailTemplates", {
         PageSize: 100,
         ...(token ? { NextToken: token } : {}),
       })
@@ -229,9 +236,9 @@ export const ses = {
     return names.sort((a, b) => a.localeCompare(b))
   },
 
-  getTemplate: async (instance: string, name: string): Promise<SesTemplate> => {
+  getTemplate: async (where: RegionParams, name: string): Promise<SesTemplate> => {
     const output = await sdkCall<SESv2.GetEmailTemplateRequest, SESv2.GetEmailTemplateResponse>(
-      instance,
+      where,
       "sesv2",
       "GetEmailTemplate",
       { TemplateName: name },
@@ -245,7 +252,7 @@ export const ses = {
   },
 
   /** Creates a template, or replaces the parts of the one with this name. */
-  saveTemplate: async (instance: string, template: SesTemplate, exists: boolean) => {
+  saveTemplate: async (where: RegionParams, template: SesTemplate, exists: boolean) => {
     const content = {
       Subject: template.subject,
       Text: template.text,
@@ -253,7 +260,7 @@ export const ses = {
     }
     if (exists) {
       await sdkCall<SESv2.UpdateEmailTemplateRequest, object>(
-        instance,
+        where,
         "sesv2",
         "UpdateEmailTemplate",
         {
@@ -263,7 +270,7 @@ export const ses = {
       )
     } else {
       await sdkCall<SESv2.CreateEmailTemplateRequest, object>(
-        instance,
+        where,
         "sesv2",
         "CreateEmailTemplate",
         {
@@ -274,29 +281,29 @@ export const ses = {
     }
   },
 
-  deleteTemplate: (instance: string, name: string) =>
-    sdkCall<SESv2.DeleteEmailTemplateRequest, object>(instance, "sesv2", "DeleteEmailTemplate", {
+  deleteTemplate: (where: RegionParams, name: string) =>
+    sdkCall<SESv2.DeleteEmailTemplateRequest, object>(where, "sesv2", "DeleteEmailTemplate", {
       TemplateName: name,
     }),
 
   /** A template rendered with data, as the MIME message SES would send. */
-  renderTemplate: async (instance: string, name: string, data: string): Promise<string> => {
+  renderTemplate: async (where: RegionParams, name: string, data: string): Promise<string> => {
     const output = await sdkCall<
       SESv2.TestRenderEmailTemplateRequest,
       SESv2.TestRenderEmailTemplateResponse
-    >(instance, "sesv2", "TestRenderEmailTemplate", { TemplateName: name, TemplateData: data })
+    >(where, "sesv2", "TestRenderEmailTemplate", { TemplateName: name, TemplateData: data })
     return output.RenderedTemplate ?? ""
   },
 
   /** Every configuration set, with its sending switch and event destinations. */
-  listConfigurationSets: async (instance: string): Promise<SesConfigurationSet[]> => {
+  listConfigurationSets: async (where: RegionParams): Promise<SesConfigurationSet[]> => {
     const names: string[] = []
     let token: string | undefined
     do {
       const output = await sdkCall<
         SESv2.ListConfigurationSetsRequest,
         SESv2.ListConfigurationSetsResponse
-      >(instance, "sesv2", "ListConfigurationSets", { ...(token ? { NextToken: token } : {}) })
+      >(where, "sesv2", "ListConfigurationSets", { ...(token ? { NextToken: token } : {}) })
       names.push(...(output.ConfigurationSets ?? []))
       token = output.NextToken ?? undefined
     } while (token)
@@ -305,11 +312,11 @@ export const ses = {
         const set = await sdkCall<
           SESv2.GetConfigurationSetRequest,
           SESv2.GetConfigurationSetResponse
-        >(instance, "sesv2", "GetConfigurationSet", { ConfigurationSetName: name })
+        >(where, "sesv2", "GetConfigurationSet", { ConfigurationSetName: name })
         const destinations = await sdkCall<
           SESv2.GetConfigurationSetEventDestinationsRequest,
           SESv2.GetConfigurationSetEventDestinationsResponse
-        >(instance, "sesv2", "GetConfigurationSetEventDestinations", { ConfigurationSetName: name })
+        >(where, "sesv2", "GetConfigurationSetEventDestinations", { ConfigurationSetName: name })
         return {
           name,
           sendingEnabled: set.SendingOptions?.SendingEnabled ?? true,
@@ -320,30 +327,20 @@ export const ses = {
     return sets.sort((a, b) => a.name.localeCompare(b.name))
   },
 
-  createConfigurationSet: (instance: string, name: string) =>
-    sdkCall<SESv2.CreateConfigurationSetRequest, object>(
-      instance,
-      "sesv2",
-      "CreateConfigurationSet",
-      {
-        ConfigurationSetName: name,
-      },
-    ),
+  createConfigurationSet: (where: RegionParams, name: string) =>
+    sdkCall<SESv2.CreateConfigurationSetRequest, object>(where, "sesv2", "CreateConfigurationSet", {
+      ConfigurationSetName: name,
+    }),
 
-  deleteConfigurationSet: (instance: string, name: string) =>
-    sdkCall<SESv2.DeleteConfigurationSetRequest, object>(
-      instance,
-      "sesv2",
-      "DeleteConfigurationSet",
-      {
-        ConfigurationSetName: name,
-      },
-    ),
+  deleteConfigurationSet: (where: RegionParams, name: string) =>
+    sdkCall<SESv2.DeleteConfigurationSetRequest, object>(where, "sesv2", "DeleteConfigurationSet", {
+      ConfigurationSetName: name,
+    }),
 
   /** Pauses or resumes sending through a configuration set. */
-  setConfigurationSetSending: (instance: string, name: string, enabled: boolean) =>
+  setConfigurationSetSending: (where: RegionParams, name: string, enabled: boolean) =>
     sdkCall<SESv2.PutConfigurationSetSendingOptionsRequest, object>(
-      instance,
+      where,
       "sesv2",
       "PutConfigurationSetSendingOptions",
       { ConfigurationSetName: name, SendingEnabled: enabled },
@@ -351,12 +348,12 @@ export const ses = {
 
   /** Adds an event destination that publishes the chosen events to an SNS topic. */
   addSnsDestination: (
-    instance: string,
+    where: RegionParams,
     set: string,
     destination: { name: string; topicArn: string; eventTypes: string[] },
   ) =>
     sdkCall<SESv2.CreateConfigurationSetEventDestinationRequest, object>(
-      instance,
+      where,
       "sesv2",
       "CreateConfigurationSetEventDestination",
       {
@@ -371,9 +368,9 @@ export const ses = {
     ),
 
   /** The account's sending limits and switches. */
-  getAccount: async (instance: string): Promise<SesAccount> => {
+  getAccount: async (where: RegionParams): Promise<SesAccount> => {
     const output = await sdkCall<SESv2.GetAccountRequest, SESv2.GetAccountResponse>(
-      instance,
+      where,
       "sesv2",
       "GetAccount",
       {},
@@ -382,9 +379,9 @@ export const ses = {
   },
 
   /** Asks to leave the sandbox, so mail can go to addresses that aren't verified identities. */
-  requestProductionAccess: (instance: string) =>
+  requestProductionAccess: (where: RegionParams) =>
     sdkCall<SESv2.PutAccountDetailsRequest, SESv2.PutAccountDetailsResponse>(
-      instance,
+      where,
       "sesv2",
       "PutAccountDetails",
       {
@@ -396,14 +393,14 @@ export const ses = {
     ),
 
   /** Every address on the account's suppression list, newest first. */
-  listSuppressedDestinations: async (instance: string): Promise<SesSuppressedDestination[]> => {
+  listSuppressedDestinations: async (where: RegionParams): Promise<SesSuppressedDestination[]> => {
     const destinations: SesSuppressedDestination[] = []
     let token: string | undefined
     do {
       const output = await sdkCall<
         SESv2.ListSuppressedDestinationsRequest,
         SESv2.ListSuppressedDestinationsResponse
-      >(instance, "sesv2", "ListSuppressedDestinations", { ...(token ? { NextToken: token } : {}) })
+      >(where, "sesv2", "ListSuppressedDestinations", { ...(token ? { NextToken: token } : {}) })
       for (const d of output.SuppressedDestinationSummaries ?? []) {
         destinations.push(toSuppressedDestination(d))
       }
@@ -413,18 +410,18 @@ export const ses = {
   },
 
   /** Adds an address to the suppression list, or changes its reason. */
-  putSuppressedDestination: (instance: string, email: string, reason: SesSuppressionReason) =>
+  putSuppressedDestination: (where: RegionParams, email: string, reason: SesSuppressionReason) =>
     sdkCall<SESv2.PutSuppressedDestinationRequest, SESv2.PutSuppressedDestinationResponse>(
-      instance,
+      where,
       "sesv2",
       "PutSuppressedDestination",
       { EmailAddress: email, Reason: reason },
     ),
 
   /** Removes an address from the suppression list. */
-  deleteSuppressedDestination: (instance: string, email: string) =>
+  deleteSuppressedDestination: (where: RegionParams, email: string) =>
     sdkCall<SESv2.DeleteSuppressedDestinationRequest, SESv2.DeleteSuppressedDestinationResponse>(
-      instance,
+      where,
       "sesv2",
       "DeleteSuppressedDestination",
       { EmailAddress: email },

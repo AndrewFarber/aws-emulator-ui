@@ -1,7 +1,7 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import { useCreateTopic } from "@/api/sns/queries"
+import type { RegionParams } from "@/api/types"
 import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
@@ -18,22 +18,23 @@ import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 
 /** The suffix SNS requires on a FIFO topic's name. */
 const fifoSuffix = ".fifo"
 
 export function CreateTopicDialog({
-  instance,
+  where,
   onCreated,
 }: {
-  instance: string
+  where: RegionParams
   onCreated: (name: string) => void
 }) {
   const [name, setName] = useState("")
   const [displayName, setDisplayName] = useState("")
   const [fifo, setFifo] = useState(false)
   const [contentBasedDeduplication, setContentBasedDeduplication] = useState(true)
-  const create = useCreateTopic(instance)
+  const create = useCreateTopic(where)
 
   const dialog = useFormDialog({
     mutation: create,
@@ -71,7 +72,9 @@ export function CreateTopicDialog({
         <form onSubmit={dialog.submit(save)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Create topic</DialogTitle>
-            <DialogDescription>In {instance} only; nothing reaches real AWS.</DialogDescription>
+            <DialogDescription>
+              In {whereText(where)} only; nothing reaches real AWS.
+            </DialogDescription>
           </DialogHeader>
           <Field data-invalid={create.isError || undefined}>
             <FieldLabel htmlFor="topic-name">Topic name</FieldLabel>

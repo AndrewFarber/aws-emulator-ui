@@ -61,19 +61,31 @@ export class ServiceClient {
 
 /** One HTTPS agent per connection: it trusts the emulator's own CA. */
 const agents = new WeakMap<Connection, Agent>()
-/** Clients per connection, so a restarted emulator (a new connection) gets new ones. */
-const clients = new WeakMap<Connection, Map<SdkService, ServiceClient>>()
+/**
+ * Clients per connection, then per region, then per service, so a restarted
+ * emulator (a new connection) gets new ones.
+ */
+const clients = new WeakMap<Connection, Map<string, Map<SdkService, ServiceClient>>>()
 
-/** The service's client for the connection, made once. */
-export function clientFor(connection: Connection, service: SdkService): ServiceClient {
-  let byService = clients.get(connection)
+/** The service's client for the connection, signing for region; made once. */
+export function clientFor(
+  connection: Connection,
+  region: string,
+  service: SdkService,
+): ServiceClient {
+  let byRegion = clients.get(connection)
+  if (!byRegion) {
+    byRegion = new Map()
+    clients.set(connection, byRegion)
+  }
+  let byService = byRegion.get(region)
   if (!byService) {
     byService = new Map()
-    clients.set(connection, byService)
+    byRegion.set(region, byService)
   }
   let client = byService.get(service)
   if (!client) {
-    client = new ServiceClient(service, newClient(connection, service))
+    client = new ServiceClient(service, newClient(connection, region, service))
     byService.set(service, client)
   }
   return client
@@ -92,9 +104,9 @@ function agentFor(connection: Connection): Agent {
  * The SDK's bare client, with the settings and the middleware a generated
  * client would add, minus what only real AWS needs (endpoint rules).
  */
-function newClient(connection: Connection, service: SdkService): SdkClient {
+function newClient(connection: Connection, region: string, service: SdkService): SdkClient {
   const settings = {
-    region: connection.region,
+    region,
     credentials: {
       accessKeyId: connection.accessKeyId,
       secretAccessKey: connection.secretAccessKey,
@@ -135,7 +147,7 @@ function newClient(connection: Connection, service: SdkService): SdkClient {
     httpAuthSchemeProvider: () => [
       {
         schemeId: sigv4,
-        signingProperties: { name: service.signingName, region: connection.region },
+        signingProperties: { name: service.signingName, region },
         propertiesExtractor: (config: unknown, context: unknown) => ({
           signingProperties: { config, context },
         }),

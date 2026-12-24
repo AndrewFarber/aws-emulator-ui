@@ -1,5 +1,4 @@
 import { Link } from "@tanstack/react-router"
-
 import {
   useAllowInvoke,
   useApiIntegrations,
@@ -7,6 +6,7 @@ import {
   useInvokeAllowed,
 } from "@/api/apigateway/queries"
 import { lambdaFunctionName } from "@/api/lambda/map"
+import type { RegionParams } from "@/api/types"
 
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
@@ -33,30 +33,30 @@ import { integrationLabel } from "./labels"
  * statement every call through it answers 500. Allow adds it.
  */
 function PermissionCell({
-  instance,
+  where,
   apiId,
   uri,
 }: {
-  instance: string
+  where: RegionParams
   apiId: string
   uri: string
 }) {
   const functionArn = functionArnOf(uri)
   if (!functionArn) return <span className="text-muted-foreground">—</span>
-  return <FunctionPermission instance={instance} apiId={apiId} functionArn={functionArn} />
+  return <FunctionPermission where={where} apiId={apiId} functionArn={functionArn} />
 }
 
 function FunctionPermission({
-  instance,
+  where,
   apiId,
   functionArn,
 }: {
-  instance: string
+  where: RegionParams
   apiId: string
   functionArn: string
 }) {
-  const allowed = useInvokeAllowed(instance, apiId, functionArn)
-  const allow = useAllowInvoke(instance, apiId)
+  const allowed = useInvokeAllowed(where, apiId, functionArn)
+  const allow = useAllowInvoke(where, apiId)
   const name = lambdaFunctionName(functionArn) ?? functionArn
 
   async function onAllow() {
@@ -104,9 +104,9 @@ function FunctionPermission({
 }
 
 /** An API's integrations, with add and delete. API Gateway refuses to delete one a route uses. */
-export function IntegrationsSection({ instance, apiId }: { instance: string; apiId: string }) {
-  const integrations = useApiIntegrations(instance, apiId)
-  const remove = useDeleteApiIntegration(instance, apiId)
+export function IntegrationsSection({ where, apiId }: { where: RegionParams; apiId: string }) {
+  const integrations = useApiIntegrations(where, apiId)
+  const remove = useDeleteApiIntegration(where, apiId)
 
   let body: React.ReactNode
   if (integrations.isPending) {
@@ -146,7 +146,7 @@ export function IntegrationsSection({ instance, apiId }: { instance: string; api
               </TableCell>
               <TableCell>{integration.payloadFormat || "—"}</TableCell>
               <TableCell>
-                <PermissionCell instance={instance} apiId={apiId} uri={integration.uri} />
+                <PermissionCell where={where} apiId={apiId} uri={integration.uri} />
               </TableCell>
               <TableCell>
                 <ConfirmDelete
@@ -168,7 +168,7 @@ export function IntegrationsSection({ instance, apiId }: { instance: string; api
         <h2 id="integrations-title" className="font-heading font-medium">
           Integrations
         </h2>
-        <CreateIntegrationDialog instance={instance} apiId={apiId} />
+        <CreateIntegrationDialog where={where} apiId={apiId} />
       </div>
       {body}
     </section>

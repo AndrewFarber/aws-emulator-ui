@@ -1,6 +1,5 @@
 import { CameraIcon, CopyPlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { DbInstance, DbSnapshot } from "@/api/rds/client"
 import {
   useCreateDbSnapshot,
@@ -8,6 +7,7 @@ import {
   useDeleteDbSnapshot,
   useRestoreDbSnapshot,
 } from "@/api/rds/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
@@ -38,17 +38,17 @@ import { SnapshotStatusBadge } from "./labels"
 
 /** A DB instance's snapshots: take one, restore one to a new database, delete a manual one. */
 export function Snapshots({
-  instance,
+  where,
   db,
   onRestored,
 }: {
-  instance: string
+  where: RegionParams
   db: DbInstance
   /** Called with the new DB instance's identifier after a restore. */
   onRestored: (identifier: string) => void
 }) {
-  const snapshots = useDbSnapshots(instance, db.identifier)
-  const deleteSnapshot = useDeleteDbSnapshot(instance)
+  const snapshots = useDbSnapshots(where, db.identifier)
+  const deleteSnapshot = useDeleteDbSnapshot(where)
 
   let body: React.ReactNode
   if (snapshots.isPending) {
@@ -86,7 +86,7 @@ export function Snapshots({
               <TableCell className="text-right tabular-nums">{snapshot.storageGb} GiB</TableCell>
               <TableCell>
                 <div className="flex justify-end gap-1">
-                  <RestoreDialog instance={instance} snapshot={snapshot} onRestored={onRestored} />
+                  <RestoreDialog where={where} snapshot={snapshot} onRestored={onRestored} />
                   {/* RDS deletes its own automated snapshots; only manual ones can be. */}
                   {snapshot.type === "manual" && (
                     <ConfirmDelete
@@ -109,7 +109,7 @@ export function Snapshots({
         <h2 id="snapshots-title" className="font-heading font-medium">
           Snapshots
         </h2>
-        <TakeSnapshotDialog instance={instance} db={db} />
+        <TakeSnapshotDialog where={where} db={db} />
       </div>
       {body}
     </section>
@@ -122,9 +122,9 @@ function suggestedSnapshotName(identifier: string): string {
   return `${identifier}-${stamp}`
 }
 
-function TakeSnapshotDialog({ instance, db }: { instance: string; db: DbInstance }) {
+function TakeSnapshotDialog({ where, db }: { where: RegionParams; db: DbInstance }) {
   const [name, setName] = useState("")
-  const create = useCreateDbSnapshot(instance, db.identifier)
+  const create = useCreateDbSnapshot(where, db.identifier)
 
   const dialog = useFormDialog({
     mutation: create,
@@ -172,16 +172,16 @@ function TakeSnapshotDialog({ instance, db }: { instance: string; db: DbInstance
 }
 
 function RestoreDialog({
-  instance,
+  where,
   snapshot,
   onRestored,
 }: {
-  instance: string
+  where: RegionParams
   snapshot: DbSnapshot
   onRestored: (identifier: string) => void
 }) {
   const [identifier, setIdentifier] = useState("")
-  const restore = useRestoreDbSnapshot(instance)
+  const restore = useRestoreDbSnapshot(where)
 
   const dialog = useFormDialog({ mutation: restore, onOpen: () => setIdentifier("") })
 

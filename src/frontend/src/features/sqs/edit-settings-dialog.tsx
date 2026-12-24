@@ -1,9 +1,9 @@
 import { SettingsIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { QueueSettings } from "@/api/sqs/client"
 import { useSaveSettings } from "@/api/sqs/queries"
 import { type SettingsForm, settingsForm, settingsProblems } from "@/api/sqs/settings"
+import type { RegionParams } from "@/api/types"
 import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
@@ -25,19 +25,19 @@ import { SettingsFields } from "./settings-fields"
  * changed (SetQueueAttributes). Its type, FIFO or standard, can't change.
  */
 export function EditSettingsDialog({
-  instance,
+  where,
   queue,
   url,
   settings,
 }: {
-  instance: string
+  where: RegionParams
   queue: string
   url: string
   settings: QueueSettings
 }) {
   const [saved, setSaved] = useState<SettingsForm>(() => settingsForm(settings))
   const [form, setForm] = useState<SettingsForm>(saved)
-  const save = useSaveSettings(instance, url, settings.fifo)
+  const save = useSaveSettings(where, url, settings.fifo)
 
   // Each opening starts from the queue's settings as they are now.
   const dialog = useFormDialog({
@@ -72,7 +72,7 @@ export function EditSettingsDialog({
             </DialogDescription>
           </DialogHeader>
           <SettingsFields
-            instance={instance}
+            where={where}
             queue={queue}
             fifo={settings.fifo}
             form={form}

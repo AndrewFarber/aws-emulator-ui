@@ -1,8 +1,8 @@
 import { SirenIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { AlarmState } from "@/api/cloudwatch/client"
 import { useSetAlarmState } from "@/api/cloudwatch/queries"
+import type { RegionParams } from "@/api/types"
 import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
@@ -37,10 +37,10 @@ const states = [
  * The alarm's actions run as for a real change, and its next evaluation sets
  * the state back from its metric.
  */
-export function SetStateDialog({ instance, alarm }: { instance: string; alarm: string }) {
+export function SetStateDialog({ where, alarm }: { where: RegionParams; alarm: string }) {
   const [state, setState] = useState<AlarmState>("ALARM")
   const [reason, setReason] = useState("Set by hand from AWS Emulator UI")
-  const set = useSetAlarmState(instance, alarm)
+  const set = useSetAlarmState(where, alarm)
 
   const dialog = useFormDialog({
     mutation: set,

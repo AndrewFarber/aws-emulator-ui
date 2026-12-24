@@ -1,6 +1,5 @@
 import { KeyRoundIcon, PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import {
   useApiKeys,
   useCreateApiKey,
@@ -8,11 +7,12 @@ import {
   useRestApis,
   useUsagePlans,
 } from "@/api/apigateway-rest/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { CopyButton } from "@/components/copy-button"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
@@ -41,7 +41,7 @@ const noPlan = "(none)"
 
 /** API keys with their values, and the usage plans they belong to. */
 export function ApiKeysPage() {
-  const instance = useInstance()
+  const where = useWhere()
   return (
     <section className="flex flex-col gap-4" aria-labelledby="keys-title">
       <PageBreadcrumb crumbs={[{ label: "API Gateway REST" }, { label: "API keys" }]} />
@@ -49,18 +49,18 @@ export function ApiKeysPage() {
         <h1 id="keys-title" className="font-heading text-lg font-medium">
           API keys
         </h1>
-        <CreateKeyDialog instance={instance} />
+        <CreateKeyDialog where={where} />
       </div>
-      <KeyList instance={instance} />
+      <KeyList where={where} />
     </section>
   )
 }
 
-function KeyList({ instance }: { instance: string }) {
-  const keys = useApiKeys(instance)
-  const plans = useUsagePlans(instance)
-  const apis = useRestApis(instance)
-  const remove = useDeleteApiKey(instance)
+function KeyList({ where }: { where: RegionParams }) {
+  const keys = useApiKeys(where)
+  const plans = useUsagePlans(where)
+  const apis = useRestApis(where)
+  const remove = useDeleteApiKey(where)
   if (keys.isPending || plans.isPending) return <Skeleton className="h-24" />
   const error = keys.error ?? plans.error
   if (error || !keys.data || !plans.data) {
@@ -132,11 +132,11 @@ function KeyList({ instance }: { instance: string }) {
   )
 }
 
-function CreateKeyDialog({ instance }: { instance: string }) {
+function CreateKeyDialog({ where }: { where: RegionParams }) {
   const [name, setName] = useState("")
   const [plan, setPlan] = useState(noPlan)
-  const plans = useUsagePlans(instance)
-  const create = useCreateApiKey(instance)
+  const plans = useUsagePlans(where)
+  const create = useCreateApiKey(where)
 
   const dialog = useFormDialog({
     mutation: create,

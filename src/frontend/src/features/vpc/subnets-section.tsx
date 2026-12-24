@@ -1,4 +1,5 @@
 import { LayersIcon } from "lucide-react"
+import type { RegionParams } from "@/api/types"
 
 import type { Vpc } from "@/api/vpc/client"
 import { useDeleteSubnet, useVpcSubnets } from "@/api/vpc/queries"
@@ -19,20 +20,20 @@ import { onOff } from "./labels"
 import { NameDialog } from "./name-dialog"
 
 /** A VPC's subnets, with create and delete. */
-export function SubnetsSection({ instance, vpc }: { instance: string; vpc: Vpc }) {
+export function SubnetsSection({ where, vpc }: { where: RegionParams; vpc: Vpc }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex justify-end">
-        <CreateSubnetDialog instance={instance} vpc={vpc} />
+        <CreateSubnetDialog where={where} vpc={vpc} />
       </div>
-      <SubnetTable instance={instance} vpcId={vpc.id} />
+      <SubnetTable where={where} vpcId={vpc.id} />
     </div>
   )
 }
 
-function SubnetTable({ instance, vpcId }: { instance: string; vpcId: string }) {
-  const subnets = useVpcSubnets(instance, vpcId)
-  const remove = useDeleteSubnet(instance)
+function SubnetTable({ where, vpcId }: { where: RegionParams; vpcId: string }) {
+  const subnets = useVpcSubnets(where, vpcId)
+  const remove = useDeleteSubnet(where)
 
   if (subnets.isPending) {
     return <Skeleton className="h-16" />
@@ -79,7 +80,7 @@ function SubnetTable({ instance, vpcId }: { instance: string; vpcId: string }) {
             <TableCell>{onOff(s.mapPublicIp)}</TableCell>
             <TableCell>
               <div className="flex items-center">
-                <NameDialog instance={instance} resourceId={s.id} name={s.name} />
+                <NameDialog where={where} resourceId={s.id} name={s.name} />
                 <ConfirmDelete
                   what={`subnet ${s.id}`}
                   description="This can't be undone. EC2 refuses while network interfaces are in it."

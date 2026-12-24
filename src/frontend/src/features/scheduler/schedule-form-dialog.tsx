@@ -12,6 +12,7 @@ import {
   useSaveSchedule,
 } from "@/api/scheduler/queries"
 import { schedulerPrincipal, targetKind } from "@/api/scheduler/targets"
+import type { RegionParams } from "@/api/types"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -35,6 +36,7 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 
 const kinds = [
   { value: "sqs", label: "SQS queue" },
@@ -86,20 +88,20 @@ function formOf(s: Schedule): ScheduleForm {
  * instance has, its input, and a role Scheduler may assume.
  */
 export function ScheduleFormDialog({
-  instance,
+  where,
   editing,
 }: {
-  instance: string
+  where: RegionParams
   editing?: Schedule
 }) {
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState<ScheduleForm>(editing ? formOf(editing) : blank)
   const [kind, setKind] = useState<string>(editing ? targetKind(editing.target.arn).kind : "sqs")
-  const save = useSaveSchedule(instance, editing !== undefined)
-  const groups = useGroups(instance)
-  const candidates = useCandidates(instance, open)
-  const roles = useRoles(instance, open)
-  const createRole = useCreateRole(instance)
+  const save = useSaveSchedule(where, editing !== undefined)
+  const groups = useGroups(where)
+  const candidates = useCandidates(where, open)
+  const roles = useRoles(where, open)
+  const createRole = useCreateRole(where)
   const set = (patch: Partial<ScheduleForm>) => setForm((f) => ({ ...f, ...patch }))
 
   const expression = parseExpression(form.expression)
@@ -156,7 +158,7 @@ export function ScheduleFormDialog({
           <DialogHeader>
             <DialogTitle>{editing ? `Edit ${editing.name}` : "Create schedule"}</DialogTitle>
             <DialogDescription>
-              In {instance} only; it fires into this instance&apos;s services.
+              In {whereText(where)} only; it fires into this instance&apos;s services.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 sm:grid-cols-2">

@@ -2,6 +2,7 @@ import { PlusIcon } from "lucide-react"
 import { useState } from "react"
 import { useCreateTable } from "@/api/dynamodb/queries"
 import type { KeyAttribute } from "@/api/dynamodb/search"
+import type { RegionParams } from "@/api/types"
 import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
@@ -25,6 +26,7 @@ import {
 import { Switch } from "@/components/ui/switch"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 
 const keyTypes = [
   { value: "S", label: "String" },
@@ -37,17 +39,17 @@ const keyTypes = [
  * Indexes and the rest are the generic console's, or a stack's.
  */
 export function CreateTableDialog({
-  instance,
+  where,
   onCreated,
 }: {
-  instance: string
+  where: RegionParams
   onCreated: (name: string) => void
 }) {
   const [name, setName] = useState("")
   const [partition, setPartition] = useState<KeyAttribute>({ name: "pk", type: "S" })
   const [sort, setSort] = useState<KeyAttribute>({ name: "", type: "S" })
   const [stream, setStream] = useState(false)
-  const create = useCreateTable(instance)
+  const create = useCreateTable(where)
 
   const dialog = useFormDialog({
     mutation: create,
@@ -86,7 +88,7 @@ export function CreateTableDialog({
           <DialogHeader>
             <DialogTitle>Create table</DialogTitle>
             <DialogDescription>
-              On demand, in {instance} only. A table&apos;s key can&apos;t change later.
+              On demand, in {whereText(where)} only. A table&apos;s key can&apos;t change later.
             </DialogDescription>
           </DialogHeader>
           <Field data-invalid={create.isError || undefined}>

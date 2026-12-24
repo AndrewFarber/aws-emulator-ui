@@ -1,6 +1,7 @@
 // Lambda: TanStack Query hooks for its console, and their query keys.
 
 import { useMutation, useQuery } from "@tanstack/react-query"
+import type { RegionParams } from "@/api/types"
 import { arnName } from "../../lib/arn.ts"
 import { iam } from "../iam/client"
 import { iamKeys } from "../iam/queries"
@@ -17,15 +18,15 @@ import {
 } from "./client"
 
 const lambdaKeys = {
-  all: (instance: string) => ["lambda", instance] as const,
-  functions: (instance: string) => ["lambda", instance, "functions"] as const,
-  function: (instance: string, name: string) => ["lambda", instance, "function", name] as const,
-  versions: (instance: string, name: string) =>
-    ["lambda", instance, "function", name, "versions"] as const,
-  aliases: (instance: string, name: string) =>
-    ["lambda", instance, "function", name, "aliases"] as const,
-  mappings: (instance: string, name: string) =>
-    ["lambda", instance, "function", name, "mappings"] as const,
+  all: (where: RegionParams) => ["lambda", where] as const,
+  functions: (where: RegionParams) => ["lambda", where, "functions"] as const,
+  function: (where: RegionParams, name: string) => ["lambda", where, "function", name] as const,
+  versions: (where: RegionParams, name: string) =>
+    ["lambda", where, "function", name, "versions"] as const,
+  aliases: (where: RegionParams, name: string) =>
+    ["lambda", where, "function", name, "aliases"] as const,
+  mappings: (where: RegionParams, name: string) =>
+    ["lambda", where, "function", name, "mappings"] as const,
 }
 
 /** How often to look again while a function or mapping is changing state. */
@@ -35,103 +36,97 @@ const lambdaSettlingPollMs = 2_000
 const lambdaMappingTransitions = ["Creating", "Enabling", "Disabling", "Updating", "Deleting"]
 
 /** Every Lambda function on an instance, by name. */
-export function useFunctions(instance: string) {
+export function useFunctions(where: RegionParams) {
   return useQuery({
-    queryKey: lambdaKeys.functions(instance),
-    queryFn: () => lambda.listFunctions(instance),
+    queryKey: lambdaKeys.functions(where),
+    queryFn: () => lambda.listFunctions(where),
   })
 }
 
 /** One function and its code; polled while it's being created or updated. */
-export function useLambdaFunction(instance: string, name: string) {
+export function useLambdaFunction(where: RegionParams, name: string) {
   return useQuery({
-    queryKey: lambdaKeys.function(instance, name),
-    queryFn: () => lambda.getFunction(instance, name),
+    queryKey: lambdaKeys.function(where, name),
+    queryFn: () => lambda.getFunction(where, name),
     refetchInterval: (q) =>
       q.state.data && lambdaIsSettling(q.state.data) ? lambdaSettlingPollMs : false,
   })
 }
 
 /** Creates a function and waits until it can be invoked. */
-export function useCreateFunction(instance: string) {
+export function useCreateFunction(where: RegionParams) {
   return useChange(
-    (fn: LambdaNewFunction) => lambda.createFunction(instance, fn),
-    lambdaKeys.all(instance),
+    (fn: LambdaNewFunction) => lambda.createFunction(where, fn),
+    lambdaKeys.all(where),
   )
 }
 
-export function useDeleteFunction(instance: string) {
-  return useChange(
-    (name: string) => lambda.deleteFunction(instance, name),
-    lambdaKeys.all(instance),
-  )
+export function useDeleteFunction(where: RegionParams) {
+  return useChange((name: string) => lambda.deleteFunction(where, name), lambdaKeys.all(where))
 }
 
 /** Changes a function's settings and waits until the update is done. */
-export function useUpdateFunctionConfiguration(instance: string, name: string) {
+export function useUpdateFunctionConfiguration(where: RegionParams, name: string) {
   return useChange(
-    (change: LambdaConfigurationChange) => lambda.updateConfiguration(instance, name, change),
-    lambdaKeys.all(instance),
+    (change: LambdaConfigurationChange) => lambda.updateConfiguration(where, name, change),
+    lambdaKeys.all(where),
   )
 }
 
 /** Replaces a function's code and waits until the update is done. */
-export function useUpdateFunctionCode(instance: string, name: string) {
+export function useUpdateFunctionCode(where: RegionParams, name: string) {
   return useChange(
-    (code: LambdaCode) => lambda.updateCode(instance, name, code),
-    lambdaKeys.all(instance),
+    (code: LambdaCode) => lambda.updateCode(where, name, code),
+    lambdaKeys.all(where),
   )
 }
 
 /** Invokes a function with an event; nothing to refresh, since invoking changes no setting. */
-export function useInvokeFunction(instance: string, name: string) {
+export function useInvokeFunction(where: RegionParams, name: string) {
   return useMutation({
     mutationFn: ({ event, qualifier }: { event: string; qualifier?: string }) =>
-      lambda.invoke(instance, name, event, qualifier),
+      lambda.invoke(where, name, event, qualifier),
   })
 }
 
-export function useFunctionVersions(instance: string, name: string) {
+export function useFunctionVersions(where: RegionParams, name: string) {
   return useQuery({
-    queryKey: lambdaKeys.versions(instance, name),
-    queryFn: () => lambda.listVersions(instance, name),
+    queryKey: lambdaKeys.versions(where, name),
+    queryFn: () => lambda.listVersions(where, name),
   })
 }
 
-export function usePublishFunctionVersion(instance: string, name: string) {
+export function usePublishFunctionVersion(where: RegionParams, name: string) {
   return useChange(
-    (description: string) => lambda.publishVersion(instance, name, description),
-    lambdaKeys.all(instance),
+    (description: string) => lambda.publishVersion(where, name, description),
+    lambdaKeys.all(where),
   )
 }
 
-export function useFunctionAliases(instance: string, name: string) {
+export function useFunctionAliases(where: RegionParams, name: string) {
   return useQuery({
-    queryKey: lambdaKeys.aliases(instance, name),
-    queryFn: () => lambda.listAliases(instance, name),
+    queryKey: lambdaKeys.aliases(where, name),
+    queryFn: () => lambda.listAliases(where, name),
   })
 }
 
-export function useCreateFunctionAlias(instance: string, name: string) {
+export function useCreateFunctionAlias(where: RegionParams, name: string) {
   return useChange(
     (alias: { name: string; version: string; description: string }) =>
-      lambda.createAlias(instance, name, alias),
-    lambdaKeys.all(instance),
+      lambda.createAlias(where, name, alias),
+    lambdaKeys.all(where),
   )
 }
 
-export function useDeleteFunctionAlias(instance: string, name: string) {
-  return useChange(
-    (alias: string) => lambda.deleteAlias(instance, name, alias),
-    lambdaKeys.all(instance),
-  )
+export function useDeleteFunctionAlias(where: RegionParams, name: string) {
+  return useChange((alias: string) => lambda.deleteAlias(where, name, alias), lambdaKeys.all(where))
 }
 
 /** A function's event source mappings; polled while one is changing state. */
-export function useEventSourceMappings(instance: string, name: string) {
+export function useEventSourceMappings(where: RegionParams, name: string) {
   return useQuery({
-    queryKey: lambdaKeys.mappings(instance, name),
-    queryFn: () => lambda.listEventSourceMappings(instance, name),
+    queryKey: lambdaKeys.mappings(where, name),
+    queryFn: () => lambda.listEventSourceMappings(where, name),
     refetchInterval: (q) =>
       q.state.data?.some((m) => lambdaMappingTransitions.includes(m.state))
         ? lambdaSettlingPollMs
@@ -139,40 +134,36 @@ export function useEventSourceMappings(instance: string, name: string) {
   })
 }
 
-export function useCreateSqsMapping(instance: string, name: string) {
+export function useCreateSqsMapping(where: RegionParams, name: string) {
   return useChange(
     ({ queueUrl, batchSize }: LambdaSqsMappingRequest) =>
-      lambda.createSqsMapping(instance, name, queueUrl, batchSize),
-    lambdaKeys.all(instance),
+      lambda.createSqsMapping(where, name, queueUrl, batchSize),
+    lambdaKeys.all(where),
   )
 }
 
-export function useSetMappingEnabled(instance: string) {
+export function useSetMappingEnabled(where: RegionParams) {
   return useChange(
     ({ uuid, enabled }: { uuid: string; enabled: boolean }) =>
-      lambda.setMappingEnabled(instance, uuid, enabled),
-    lambdaKeys.all(instance),
+      lambda.setMappingEnabled(where, uuid, enabled),
+    lambdaKeys.all(where),
   )
 }
 
-export function useDeleteMapping(instance: string) {
-  return useChange((uuid: string) => lambda.deleteMapping(instance, uuid), lambdaKeys.all(instance))
+export function useDeleteMapping(where: RegionParams) {
+  return useChange((uuid: string) => lambda.deleteMapping(where, uuid), lambdaKeys.all(where))
 }
 
 /** Creates the basic Lambda execution role; IAM's views are refreshed too. */
-export function useCreateLambdaBasicRole(instance: string) {
-  return useChange(() => iam.createServiceRole(instance, lambdaBasicRole), iamKeys.all(instance))
+export function useCreateLambdaBasicRole(where: RegionParams) {
+  return useChange(() => iam.createServiceRole(where, lambdaBasicRole), iamKeys.all(where))
 }
 
 /** Lets a function's role read SQS queues; IAM's views are refreshed too. */
-export function useGrantLambdaSqsAccess(instance: string) {
+export function useGrantLambdaSqsAccess(where: RegionParams) {
   return useChange(
     (roleArn: string) =>
-      iam.attachPolicy(
-        instance,
-        { type: "role", name: arnName(roleArn) },
-        lambdaSqsExecutionPolicy,
-      ),
-    iamKeys.all(instance),
+      iam.attachPolicy(where, { type: "role", name: arnName(roleArn) }, lambdaSqsExecutionPolicy),
+    iamKeys.all(where),
   )
 }

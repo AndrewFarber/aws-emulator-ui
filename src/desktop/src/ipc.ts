@@ -109,6 +109,7 @@ export function registerIpc(
     }
     return engine.request("s3.upload", {
       instance: request.instance,
+      region: request.region,
       bucket: request.bucket,
       key: request.key,
       path: request.path,
@@ -132,6 +133,7 @@ export function registerIpc(
       }
       const saved = await engine.request("s3.download", {
         instance: request.instance,
+        region: request.region,
         bucket: request.bucket,
         key: request.key,
         path: choice.filePath,

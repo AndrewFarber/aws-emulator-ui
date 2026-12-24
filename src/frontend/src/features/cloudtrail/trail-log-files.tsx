@@ -1,10 +1,10 @@
 import { useNavigate } from "@tanstack/react-router"
 import { ExternalLinkIcon, FileTextIcon, XIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { CloudTrailEvent, TrailDetails } from "@/api/cloudtrail/client"
 import { fileName, folderOf, type LogFileDay } from "@/api/cloudtrail/log-files"
 import { useLogFile, useLogFileDays, useLogFiles } from "@/api/cloudtrail/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -32,15 +32,15 @@ import { formatEventTime } from "./labels"
  * opened as its records. Read again every 30 seconds while the trail is logging.
  */
 export function TrailLogFiles({
-  instance,
+  where,
   trail,
   logging,
 }: {
-  instance: string
+  where: RegionParams
   trail: TrailDetails
   logging: boolean
 }) {
-  const days = useLogFileDays(instance, trail, logging)
+  const days = useLogFileDays(where, trail, logging)
   const [picked, setPicked] = useState<string | undefined>(undefined)
   const dayList = days.data ?? []
   // The newest day until one is picked, so new days show up on their own.
@@ -61,7 +61,7 @@ export function TrailLogFiles({
       </p>
     )
   } else {
-    body = <DayFiles instance={instance} bucket={trail.bucket} day={day} logging={logging} />
+    body = <DayFiles where={where} bucket={trail.bucket} day={day} logging={logging} />
   }
 
   return (
@@ -91,17 +91,17 @@ export function TrailLogFiles({
 }
 
 function DayFiles({
-  instance,
+  where,
   bucket,
   day,
   logging,
 }: {
-  instance: string
+  where: RegionParams
   bucket: string
   day: LogFileDay
   logging: boolean
 }) {
-  const files = useLogFiles(instance, bucket, day.folders, logging)
+  const files = useLogFiles(where, bucket, day.folders, logging)
   const [opened, setOpened] = useState<string | undefined>(undefined)
 
   if (files.isPending) {
@@ -154,7 +154,7 @@ function DayFiles({
       {opened && (
         <LogFileRecords
           key={opened}
-          instance={instance}
+          where={where}
           bucket={bucket}
           fileKey={opened}
           onClose={() => setOpened(undefined)}
@@ -188,17 +188,17 @@ function OpenInS3({ bucket, fileKey }: { bucket: string; fileKey: string }) {
 
 /** A log file's records, unzipped, as the event history lists events; each expands to its JSON. */
 function LogFileRecords({
-  instance,
+  where,
   bucket,
   fileKey,
   onClose,
 }: {
-  instance: string
+  where: RegionParams
   bucket: string
   fileKey: string
   onClose: () => void
 }) {
-  const file = useLogFile(instance, bucket, fileKey)
+  const file = useLogFile(where, bucket, fileKey)
 
   let body: React.ReactNode
   if (file.isPending) {

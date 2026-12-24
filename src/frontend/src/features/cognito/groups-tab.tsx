@@ -1,6 +1,5 @@
 import { ChevronDownIcon, ChevronRightIcon, UsersIcon } from "lucide-react"
 import { Fragment, useState } from "react"
-
 import type { PoolGroup } from "@/api/cognito/client"
 import {
   useAddUserToGroup,
@@ -10,6 +9,7 @@ import {
   usePoolUsers,
   useRemoveUserFromGroup,
 } from "@/api/cognito/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { ConfirmDelete } from "@/components/confirm-delete"
@@ -41,9 +41,9 @@ import { userLabel } from "./user-label"
 const groupColumns = 5
 
 /** A pool's groups: creating and deleting them, and adding and removing their members. */
-export function GroupsTab({ instance, pool }: { instance: string; pool: string }) {
-  const groups = usePoolGroups(instance, pool)
-  const deleteGroup = useDeletePoolGroup(instance, pool)
+export function GroupsTab({ where, pool }: { where: RegionParams; pool: string }) {
+  const groups = usePoolGroups(where, pool)
+  const deleteGroup = useDeletePoolGroup(where, pool)
   // The group whose members are shown.
   const [opened, setOpened] = useState<string | undefined>(undefined)
 
@@ -117,7 +117,7 @@ export function GroupsTab({ instance, pool }: { instance: string; pool: string }
                 {isOpen && (
                   <TableRow>
                     <TableCell colSpan={groupColumns} className="bg-muted/30">
-                      <Members instance={instance} pool={pool} group={group} />
+                      <Members where={where} pool={pool} group={group} />
                     </TableCell>
                   </TableRow>
                 )}
@@ -132,7 +132,7 @@ export function GroupsTab({ instance, pool }: { instance: string; pool: string }
   return (
     <div className="flex flex-col gap-3">
       <div className="flex justify-end">
-        <CreateGroupDialog instance={instance} pool={pool} />
+        <CreateGroupDialog where={where} pool={pool} />
       </div>
       {body}
     </div>
@@ -140,9 +140,9 @@ export function GroupsTab({ instance, pool }: { instance: string; pool: string }
 }
 
 /** A group's members, with removing them and adding a user who isn't one yet. */
-function Members({ instance, pool, group }: { instance: string; pool: string; group: PoolGroup }) {
-  const members = useGroupMembers(instance, pool, group.name)
-  const remove = useRemoveUserFromGroup(instance, pool, group.name)
+function Members({ where, pool, group }: { where: RegionParams; pool: string; group: PoolGroup }) {
+  const members = useGroupMembers(where, pool, group.name)
+  const remove = useRemoveUserFromGroup(where, pool, group.name)
 
   if (members.isPending) {
     return <Skeleton className="h-8" />
@@ -185,26 +185,26 @@ function Members({ instance, pool, group }: { instance: string; pool: string; gr
           })}
         </ul>
       )}
-      <AddMember instance={instance} pool={pool} group={group.name} members={memberNames} />
+      <AddMember where={where} pool={pool} group={group.name} members={memberNames} />
     </div>
   )
 }
 
 /** Picks a user of the pool who isn't in the group yet, and adds them. */
 function AddMember({
-  instance,
+  where,
   pool,
   group,
   members,
 }: {
-  instance: string
+  where: RegionParams
   pool: string
   group: string
   /** The usernames already in the group. */
   members: Set<string>
 }) {
-  const users = usePoolUsers(instance, pool)
-  const add = useAddUserToGroup(instance, pool, group)
+  const users = usePoolUsers(where, pool)
+  const add = useAddUserToGroup(where, pool, group)
   const [username, setUsername] = useState("")
 
   const candidates = (users.data ?? []).filter((user) => !members.has(user.username))

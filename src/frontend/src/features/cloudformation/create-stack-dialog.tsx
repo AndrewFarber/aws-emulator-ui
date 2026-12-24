@@ -1,7 +1,7 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import { useCreateStack } from "@/api/cloudformation/queries"
+import type { RegionParams } from "@/api/types"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -16,6 +16,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 import { CapabilityFields, coversCapabilities } from "./capability-fields"
 import { CoveragePreview } from "./coverage-preview"
 import {
@@ -33,18 +34,18 @@ import { TemplateEditor, useTemplateState } from "./template-editor"
  * create it and open it.
  */
 export function CreateStackDialog({
-  instance,
+  where,
   onCreated,
 }: {
-  instance: string
+  where: RegionParams
   onCreated: (name: string) => void
 }) {
   const [open, setOpen] = useState(false)
   const [name, setName] = useState("")
-  const template = useTemplateState(instance, starterTemplate)
+  const template = useTemplateState(where, starterTemplate)
   const [values, setValues] = useState<ParameterValues>({})
   const [capabilities, setCapabilities] = useState<string[]>([])
-  const create = useCreateStack(instance)
+  const create = useCreateStack(where)
 
   function onOpenChange(next: boolean) {
     if (!next && create.isPending) return
@@ -93,8 +94,8 @@ export function CreateStackDialog({
           <DialogHeader>
             <DialogTitle>Create stack</DialogTitle>
             <DialogDescription>
-              In {instance} only; nothing reaches real AWS. The template starts as one that creates
-              an SQS queue and an SNS topic; validate it to fill in its parameters.
+              In {whereText(where)} only; nothing reaches real AWS. The template starts as one that
+              creates an SQS queue and an SNS topic; validate it to fill in its parameters.
             </DialogDescription>
           </DialogHeader>
           <Field>
@@ -137,7 +138,7 @@ export function CreateStackDialog({
                 chosen={capabilities}
                 onChange={setCapabilities}
               />
-              <CoveragePreview instance={instance} body={template.body} />
+              <CoveragePreview where={where} body={template.body} />
             </>
           )}
           {create.isError && <FieldError>{errorMessage(create.error)}</FieldError>}

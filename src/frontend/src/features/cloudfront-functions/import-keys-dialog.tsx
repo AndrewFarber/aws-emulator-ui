@@ -1,8 +1,8 @@
 import { ImportIcon } from "lucide-react"
 import { useId, useState } from "react"
-
 import type { KvsKey } from "@/api/cloudfront-functions/client"
 import { useUpdateKvsKeys } from "@/api/cloudfront-functions/queries"
+import type { RegionParams } from "@/api/types"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -10,6 +10,7 @@ import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
+import { whereText } from "@/lib/region-choice"
 import {
   changesOf,
   keysMissingFrom,
@@ -31,11 +32,11 @@ function parseDeletes(text: string): string[] {
  * UpdateKeys changes of at most 50 keys.
  */
 export function ImportKeysDialog({
-  instance,
+  where,
   arn,
   current,
 }: {
-  instance: string
+  where: RegionParams
   arn: string
   /** The store's keys now, for "replace every key". */
   current: KvsKey[]
@@ -45,7 +46,7 @@ export function ImportKeysDialog({
   const [keysText, setKeysText] = useState("")
   const [deletesText, setDeletesText] = useState("")
   const [replace, setReplace] = useState(false)
-  const update = useUpdateKvsKeys(instance, arn)
+  const update = useUpdateKvsKeys(where, arn)
 
   const dialog = useFormDialog({
     mutation: update,
@@ -81,8 +82,8 @@ export function ImportKeysDialog({
       title="Import keys"
       description={
         <>
-          Puts and deletes keys with UpdateKeys, {maxKeysPerChange} keys a change. In {instance}{" "}
-          only; nothing reaches real AWS.
+          Puts and deletes keys with UpdateKeys, {maxKeysPerChange} keys a change. In{" "}
+          {whereText(where, "cloudfrontkeyvaluestore")} only; nothing reaches real AWS.
         </>
       }
       mutation={update}

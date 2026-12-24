@@ -8,6 +8,7 @@ import {
   SearchIcon,
 } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
+import type { RegionParams } from "@/api/types"
 
 import type {
   TraceDestinationName,
@@ -25,7 +26,7 @@ import {
 } from "@/api/xray/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -96,7 +97,7 @@ const clock = new Intl.DateTimeFormat(undefined, { timeStyle: "medium" })
  * filter expression, with the services they passed through.
  */
 export function TracesPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const navigate = useNavigate()
   const search = useSearch({ from: "/xray/traces" })
   const [paused, setPaused] = useState(false)
@@ -129,12 +130,12 @@ export function TracesPage() {
             <EyeOffIcon data-icon="inline-start" />
             Hide earlier traces
           </Button>
-          <SendTraceDialog instance={instance} onOpen={openTrace} />
+          <SendTraceDialog where={where} onOpen={openTrace} />
         </div>
       </div>
-      <DestinationCard instance={instance} />
+      <DestinationCard where={where} />
       <TraceTable
-        instance={instance}
+        where={where}
         search={search}
         paused={paused}
         onSearch={setSearch}
@@ -161,9 +162,9 @@ function destinationChange(next: TraceDestinationName): string {
 }
 
 /** Where X-Ray sends the segments it receives: X-Ray itself, or CloudWatch Logs. */
-function DestinationCard({ instance }: { instance: string }) {
-  const destination = useTraceDestination(instance)
-  const update = useUpdateTraceDestination(instance)
+function DestinationCard({ where }: { where: RegionParams }) {
+  const destination = useTraceDestination(where)
+  const update = useUpdateTraceDestination(where)
   const navigate = useNavigate()
 
   if (destination.isPending) {
@@ -220,13 +221,13 @@ function DestinationCard({ instance }: { instance: string }) {
 }
 
 function TraceTable({
-  instance,
+  where,
   search,
   paused,
   onSearch,
   onOpen,
 }: {
-  instance: string
+  where: RegionParams
   search: TracesSearch
   paused: boolean
   onSearch: (change: TracesSearch) => void
@@ -235,7 +236,7 @@ function TraceTable({
   const [range, setRange] = useState<Range>("5m")
   // The field's text; the URL holds the filter expression last submitted.
   const [text, setText] = useState(search.filter ?? "")
-  const groups = useXRayGroups(instance)
+  const groups = useXRayGroups(where)
   const applied = search.filter ?? ""
   const rangeMs = ranges.find((r) => r.value === range)?.ms ?? 5 * minute
 
@@ -333,7 +334,7 @@ function TraceTable({
         <Skeleton className="h-16" />
       ) : (
         <TraceList
-          instance={instance}
+          where={where}
           query={query}
           group={group}
           filtered={applied !== "" || group !== undefined}
@@ -387,7 +388,7 @@ function GroupPicker({
 }
 
 function TraceList({
-  instance,
+  where,
   query,
   group,
   filtered,
@@ -396,7 +397,7 @@ function TraceList({
   onAdd,
   onOpen,
 }: {
-  instance: string
+  where: RegionParams
   query: TraceQuery
   group: XRayGroup | undefined
   filtered: boolean
@@ -405,7 +406,7 @@ function TraceList({
   onAdd: (clause: string) => void
   onOpen: (trace: string) => void
 }) {
-  const traces = useTraceSummaries(instance, query, paused)
+  const traces = useTraceSummaries(where, query, paused)
   // The last list X-Ray returned, kept on screen when a filter expression it can't read fails.
   const lastList = useRef<TraceSummary[] | undefined>(undefined)
   if (traces.isSuccess && !traces.isPlaceholderData) {
@@ -459,13 +460,7 @@ function TraceList({
         )}
       </p>
       {body}
-      <ServicesInRange
-        instance={instance}
-        query={query}
-        group={group}
-        paused={paused}
-        onAdd={onAdd}
-      />
+      <ServicesInRange where={where} query={query} group={group} paused={paused} onAdd={onAdd} />
     </div>
   )
 }
@@ -629,13 +624,13 @@ function Outcome({ trace }: { trace: TraceSummary }) {
  * takes a group, not an expression.
  */
 function ServicesInRange({
-  instance,
+  where,
   query,
   group,
   paused,
   onAdd,
 }: {
-  instance: string
+  where: RegionParams
   query: TraceQuery
   group: XRayGroup | undefined
   paused: boolean
@@ -643,7 +638,7 @@ function ServicesInRange({
 }) {
   const [open, setOpen] = useState(false)
   const graph = useServiceGraph(
-    instance,
+    where,
     { rangeMs: query.rangeMs, since: query.since },
     group?.name,
     { enabled: open, paused },

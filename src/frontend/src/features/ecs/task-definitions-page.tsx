@@ -1,7 +1,6 @@
 import { useNavigate, useSearch } from "@tanstack/react-router"
 import { CopyPlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import { parseRevision, revisionLabel } from "@/api/ecs/map"
 import {
   useDeregister,
@@ -10,10 +9,11 @@ import {
   useRevision,
   useRevisions,
 } from "@/api/ecs/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { CopyButton } from "@/components/copy-button"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -45,7 +45,7 @@ const route = "/ecs/task-definitions"
 
 /** Task definitions: families, then a family's revisions, then one revision whole. */
 export function TaskDefinitionsPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const search = useSearch({ from: route })
   const navigate = useNavigate()
   const pick = (family: string, revision?: string) =>
@@ -58,7 +58,7 @@ export function TaskDefinitionsPage() {
           Task definitions
         </h1>
         <RegisterDialog
-          instance={instance}
+          where={where}
           json={starterTaskDefinition}
           label="Register task definition"
           description="A family and its containers; registering it again makes the next revision."
@@ -66,10 +66,10 @@ export function TaskDefinitionsPage() {
         />
       </div>
       <div className="grid gap-6 lg:grid-cols-[14rem_1fr]">
-        <Families instance={instance} current={search.family} onPick={(f) => pick(f)} />
+        <Families where={where} current={search.family} onPick={(f) => pick(f)} />
         {search.family ? (
           <Revisions
-            instance={instance}
+            where={where}
             family={search.family}
             current={search.revision}
             onPick={(r) => pick(search.family ?? "", r)}
@@ -83,15 +83,15 @@ export function TaskDefinitionsPage() {
 }
 
 function Families({
-  instance,
+  where,
   current,
   onPick,
 }: {
-  instance: string
+  where: RegionParams
   current: string | undefined
   onPick: (family: string) => void
 }) {
-  const families = useFamilies(instance)
+  const families = useFamilies(where)
   if (families.isPending) return <Skeleton className="h-24" />
   if (families.isError) return <FieldError>{errorMessage(families.error)}</FieldError>
   if (families.data.length === 0) {
@@ -114,17 +114,17 @@ function Families({
 }
 
 function Revisions({
-  instance,
+  where,
   family,
   current,
   onPick,
 }: {
-  instance: string
+  where: RegionParams
   family: string
   current: string | undefined
   onPick: (revision: string) => void
 }) {
-  const revisions = useRevisions(instance, family)
+  const revisions = useRevisions(where, family)
   if (revisions.isPending) return <Skeleton className="h-24" />
   if (revisions.isError) return <FieldError>{errorMessage(revisions.error)}</FieldError>
   const shown = revisions.data.find((arn) => revisionLabel(arn) === current) ?? revisions.data[0]
@@ -143,22 +143,22 @@ function Revisions({
           </li>
         ))}
       </ul>
-      {shown && <RevisionView instance={instance} arn={shown} onRegistered={onPick} />}
+      {shown && <RevisionView where={where} arn={shown} onRegistered={onPick} />}
     </div>
   )
 }
 
 function RevisionView({
-  instance,
+  where,
   arn,
   onRegistered,
 }: {
-  instance: string
+  where: RegionParams
   arn: string
   onRegistered: (revision: string) => void
 }) {
-  const revision = useRevision(instance, arn)
-  const deregister = useDeregister(instance)
+  const revision = useRevision(where, arn)
+  const deregister = useDeregister(where)
   if (revision.isPending) return <Skeleton className="h-40" />
   if (revision.isError) {
     return <CallFailed error={revision.error}>Couldn&apos;t read {revisionLabel(arn)}</CallFailed>
@@ -173,7 +173,7 @@ function RevisionView({
         </div>
         <div className="flex flex-wrap gap-2">
           <RegisterDialog
-            instance={instance}
+            where={where}
             json={json}
             label="New revision"
             description="From this one: edit what changes (an image tag, an environment variable), then register it as the family's next revision."
@@ -251,13 +251,13 @@ function RevisionView({
 
 /** Registers a task definition from JSON: a starter, or an edited copy of a revision. */
 function RegisterDialog({
-  instance,
+  where,
   json,
   label,
   description,
   onRegistered,
 }: {
-  instance: string
+  where: RegionParams
   json: string
   label: string
   description: string
@@ -265,7 +265,7 @@ function RegisterDialog({
 }) {
   const [open, setOpen] = useState(false)
   const [text, setText] = useState(json)
-  const register = useRegister(instance)
+  const register = useRegister(where)
   const parsed = parseRevision(text)
 
   function onOpenChange(next: boolean) {

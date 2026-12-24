@@ -1,9 +1,9 @@
 import { useNavigate } from "@tanstack/react-router"
 import { ContainerIcon } from "lucide-react"
-
 import { useEcrRepositories } from "@/api/ecr/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
@@ -24,7 +24,7 @@ import { mutabilityLabel } from "./image-refs"
 
 /** Every ECR repository on the instance: create, open or delete one. */
 export function RepositoriesPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const navigate = useNavigate()
   const openRepository = (repository: string) =>
     navigate({ to: "/ecr/$repository", params: { repository } })
@@ -36,21 +36,21 @@ export function RepositoriesPage() {
         <h1 id="repositories-title" className="font-heading text-lg font-medium">
           ECR repositories
         </h1>
-        <CreateRepositoryDialog instance={instance} onCreated={openRepository} />
+        <CreateRepositoryDialog where={where} onCreated={openRepository} />
       </div>
-      <RepositoryTable instance={instance} onOpen={openRepository} />
+      <RepositoryTable where={where} onOpen={openRepository} />
     </section>
   )
 }
 
 function RepositoryTable({
-  instance,
+  where,
   onOpen,
 }: {
-  instance: string
+  where: RegionParams
   onOpen: (repository: string) => void
 }) {
-  const repositories = useEcrRepositories(instance)
+  const repositories = useEcrRepositories(where)
 
   if (repositories.isPending) {
     return <ListSkeleton />
@@ -100,7 +100,7 @@ function RepositoryTable({
             <TableCell>{r.scanOnPush ? "On" : "Off"}</TableCell>
             <TableCell>{formatDate(r.created)}</TableCell>
             <TableCell>
-              <DeleteRepositoryButton instance={instance} repository={r.name} />
+              <DeleteRepositoryButton where={where} repository={r.name} />
             </TableCell>
           </TableRow>
         ))}

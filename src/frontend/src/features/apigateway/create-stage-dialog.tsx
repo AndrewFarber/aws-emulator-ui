@@ -1,25 +1,26 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import { apiDefaultStage } from "@/api/apigateway/client"
 import { useCreateApiStage } from "@/api/apigateway/queries"
+import type { RegionParams } from "@/api/types"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { toast } from "@/components/ui/toast"
+import { whereText } from "@/lib/region-choice"
 
 /**
  * Creates a stage. It suggests $default while the API has none, and
  * deploying on its own, so changes are served at once.
  */
 export function CreateStageDialog({
-  instance,
+  where,
   apiId,
   existing,
 }: {
-  instance: string
+  where: RegionParams
   apiId: string
   /** The names of the API's stages now. */
   existing: string[]
@@ -27,7 +28,7 @@ export function CreateStageDialog({
   const suggestedName = existing.includes(apiDefaultStage) ? "" : apiDefaultStage
   const [name, setName] = useState(suggestedName)
   const [autoDeploy, setAutoDeploy] = useState(true)
-  const create = useCreateApiStage(instance, apiId)
+  const create = useCreateApiStage(where, apiId)
 
   // Each opening starts afresh, suggesting $default while the API has none.
   const dialog = useFormDialog({
@@ -55,7 +56,7 @@ export function CreateStageDialog({
       }
       triggerRender={<Button variant="outline" size="sm" />}
       title="Create stage"
-      description={<>In {instance} only; nothing reaches real AWS.</>}
+      description={<>In {whereText(where)} only; nothing reaches real AWS.</>}
       mutation={create}
       onSubmit={save}
       submitLabel="Create"

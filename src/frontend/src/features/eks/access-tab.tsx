@@ -1,5 +1,6 @@
 import type { Cluster } from "@/api/eks/map"
 import { useAccessEntries } from "@/api/eks/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -12,8 +13,8 @@ import {
 } from "@/components/ui/table"
 
 /** Who may reach the cluster's API: each access entry, its Kubernetes identity and policies. */
-export function AccessTab({ instance, cluster }: { instance: string; cluster: Cluster }) {
-  const entries = useAccessEntries(instance, cluster.name)
+export function AccessTab({ where, cluster }: { where: RegionParams; cluster: Cluster }) {
+  const entries = useAccessEntries(where, cluster.name)
   if (entries.isPending) return <Skeleton className="h-24" />
   if (entries.isError) {
     return <CallFailed error={entries.error}>Couldn&apos;t read the access entries</CallFailed>

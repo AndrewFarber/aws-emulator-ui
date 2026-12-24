@@ -1,6 +1,5 @@
 import { FileTextIcon, SearchCheckIcon } from "lucide-react"
 import { useId, useState } from "react"
-
 import {
   decodeDnsName,
   isApexDefault,
@@ -14,6 +13,7 @@ import {
   useResourceRecords,
   useTestDnsAnswer,
 } from "@/api/route53/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { ConfirmDelete } from "@/components/confirm-delete"
@@ -57,16 +57,16 @@ function recordKey(r: ResourceRecord): string {
  * routing policy are shown whole, not edited.
  */
 export function RecordsTable({
-  instance,
+  where,
   zone,
   zoneName,
 }: {
-  instance: string
+  where: RegionParams
   zone: string
   zoneName: string
 }) {
-  const records = useResourceRecords(instance, zone)
-  const deleteRecords = useDeleteRecords(instance, zone)
+  const records = useResourceRecords(where, zone)
+  const deleteRecords = useDeleteRecords(where, zone)
   const [filter, setFilter] = useState("")
   const [type, setType] = useState("any")
   const [picked, setPicked] = useState<string[]>([])
@@ -118,7 +118,7 @@ export function RecordsTable({
           {shown.map((r) => (
             <RecordRow
               key={recordKey(r)}
-              instance={instance}
+              where={where}
               zone={zone}
               zoneName={zoneName}
               record={r}
@@ -146,8 +146,8 @@ export function RecordsTable({
             <FileTextIcon data-icon="inline-start" />
             Export BIND
           </Button>
-          <ImportRecordsDialog instance={instance} zone={zone} zoneName={zoneName} />
-          <RecordDialog instance={instance} zone={zone} zoneName={zoneName} />
+          <ImportRecordsDialog where={where} zone={zone} zoneName={zoneName} />
+          <RecordDialog where={where} zone={zone} zoneName={zoneName} />
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-3">
@@ -215,21 +215,21 @@ export function RecordsTable({
 }
 
 function RecordRow({
-  instance,
+  where,
   zone,
   zoneName,
   record,
   picked,
   onPick,
 }: {
-  instance: string
+  where: RegionParams
   zone: string
   zoneName: string
   record: ResourceRecord
   picked: boolean
   onPick: (on: boolean) => void
 }) {
-  const remove = useDeleteRecord(instance, zone)
+  const remove = useDeleteRecord(where, zone)
   const name = decodeDnsName(record.name)
   const kept = isApexDefault(record, zoneName)
   const changeable = !kept && isEditable(record)
@@ -277,7 +277,7 @@ function RecordRow({
         <span className="flex items-center justify-end gap-1">
           {(recordTypes as readonly string[]).includes(record.type) && (
             <TestRecordButton
-              instance={instance}
+              where={where}
               zone={zone}
               name={name}
               type={record.type as RecordType}
@@ -285,7 +285,7 @@ function RecordRow({
           )}
           {changeable && (
             <>
-              <RecordDialog instance={instance} zone={zone} zoneName={zoneName} record={record} />
+              <RecordDialog where={where} zone={zone} zoneName={zoneName} record={record} />
               <ConfirmDelete
                 what={`${record.type} record ${name}`}
                 onConfirm={() => remove.mutateAsync(record)}
@@ -300,17 +300,17 @@ function RecordRow({
 
 /** Asks Route 53's DNS for the record's name and type, and says what it answered. */
 function TestRecordButton({
-  instance,
+  where,
   zone,
   name,
   type,
 }: {
-  instance: string
+  where: RegionParams
   zone: string
   name: string
   type: RecordType
 }) {
-  const test = useTestDnsAnswer(instance, zone)
+  const test = useTestDnsAnswer(where, zone)
   async function onTest() {
     try {
       const answer = await test.mutateAsync({ name, type })

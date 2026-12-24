@@ -1,10 +1,10 @@
 import { useNavigate } from "@tanstack/react-router"
 import { ShieldIcon } from "lucide-react"
 import { useState } from "react"
-
 import { useDeleteRole, useRoles } from "@/api/iam/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
@@ -26,7 +26,7 @@ import { cleanups, DeleteWithCleanupButton } from "./delete-with-cleanup-button"
 
 /** Every IAM role in the instance. */
 export function RolesPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const navigate = useNavigate()
   const openRole = (role: string) => navigate({ to: "/iam/roles/$role", params: { role } })
   const [filter, setFilter] = useState("")
@@ -38,7 +38,7 @@ export function RolesPage() {
         <h1 id="roles-title" className="font-heading text-lg font-medium">
           IAM roles
         </h1>
-        <CreateRoleDialog instance={instance} onCreated={openRole} />
+        <CreateRoleDialog where={where} onCreated={openRole} />
       </div>
       <Input
         aria-label="Filter roles"
@@ -48,22 +48,22 @@ export function RolesPage() {
         value={filter}
         onValueChange={(next) => setFilter(next)}
       />
-      <RoleTable instance={instance} filter={filter} onOpen={openRole} />
+      <RoleTable where={where} filter={filter} onOpen={openRole} />
     </section>
   )
 }
 
 function RoleTable({
-  instance,
+  where,
   filter,
   onOpen,
 }: {
-  instance: string
+  where: RegionParams
   filter: string
   onOpen: (role: string) => void
 }) {
-  const roles = useRoles(instance)
-  const remove = useDeleteRole(instance)
+  const roles = useRoles(where)
+  const remove = useDeleteRole(where)
 
   if (roles.isPending) {
     return <ListSkeleton />

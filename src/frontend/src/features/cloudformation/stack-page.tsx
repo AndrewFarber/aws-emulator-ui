@@ -1,8 +1,8 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
-
 import { stackIsSettling, useStack } from "@/api/cloudformation/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -24,7 +24,7 @@ function nameOf(address: string): string {
 
 /** One stack: its events, resources, outputs, parameters, template, change sets and drift. */
 export function StackPage() {
-  const instance = useInstance()
+  const where = useWhere()
   // A stack's name, or its ID for a deleted stack.
   const { stack } = useParams({ from: "/cloudformation/stacks/$stack" })
   const navigate = useNavigate()
@@ -35,21 +35,21 @@ export function StackPage() {
       <PageBreadcrumb
         crumbs={[{ label: "CloudFormation", onOpen: toList }, { label: nameOf(stack) }]}
       />
-      <StackView instance={instance} address={stack} onDeleted={toList} />
+      <StackView where={where} address={stack} onDeleted={toList} />
     </section>
   )
 }
 
 function StackView({
-  instance,
+  where,
   address,
   onDeleted,
 }: {
-  instance: string
+  where: RegionParams
   address: string
   onDeleted: () => void
 }) {
-  const details = useStack(instance, address)
+  const details = useStack(where, address)
 
   if (details.isPending) {
     return <Skeleton className="h-32" />
@@ -77,9 +77,9 @@ function StackView({
           {stack.description && <p className="text-sm">{stack.description}</p>}
           <p className="truncate font-mono text-xs text-muted-foreground">{stack.id}</p>
         </div>
-        {!deleted && <DeleteStackButton instance={instance} stack={stack} onDeleted={onDeleted} />}
+        {!deleted && <DeleteStackButton where={where} stack={stack} onDeleted={onDeleted} />}
       </div>
-      {claimsSuccess(stack.status) && <CompletenessBanner instance={instance} stack={stack} />}
+      {claimsSuccess(stack.status) && <CompletenessBanner where={where} stack={stack} />}
       <Tabs defaultValue="events">
         <TabsList aria-label="Stack views">
           <TabsTrigger value="events">Events</TabsTrigger>
@@ -91,10 +91,10 @@ function StackView({
           {!deleted && <TabsTrigger value="drift">Drift</TabsTrigger>}
         </TabsList>
         <TabsContent value="events" className="pt-3">
-          <StackEvents instance={instance} stack={address} status={stack.status} />
+          <StackEvents where={where} stack={address} status={stack.status} />
         </TabsContent>
         <TabsContent value="resources" className="pt-3">
-          <StackResources instance={instance} stack={address} status={stack.status} />
+          <StackResources where={where} stack={address} status={stack.status} />
         </TabsContent>
         <TabsContent value="outputs" className="pt-3">
           <StackOutputs outputs={stack.outputs} />
@@ -103,16 +103,16 @@ function StackView({
           <StackParameters parameters={stack.parameters} />
         </TabsContent>
         <TabsContent value="template" className="pt-3">
-          <StackTemplateView instance={instance} stack={address} />
+          <StackTemplateView where={where} stack={address} />
         </TabsContent>
         {!deleted && (
           <TabsContent value="change-sets" className="pt-3">
-            <ChangeSets instance={instance} stack={stack} settling={settling} />
+            <ChangeSets where={where} stack={stack} settling={settling} />
           </TabsContent>
         )}
         {!deleted && (
           <TabsContent value="drift" className="pt-3">
-            <StackDrift instance={instance} stack={stack} settling={settling} />
+            <StackDrift where={where} stack={stack} settling={settling} />
           </TabsContent>
         )}
       </Tabs>

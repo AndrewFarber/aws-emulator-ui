@@ -1,8 +1,8 @@
 import { DownloadIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { AcmCertificateDetails, AcmExport } from "@/api/acm/client"
 import { useExportAcmCertificate } from "@/api/acm/queries"
+import type { RegionParams } from "@/api/types"
 import { CopyButton } from "@/components/copy-button"
 import { Button } from "@/components/ui/button"
 import {
@@ -27,17 +27,17 @@ const shortestPassphrase = 4
  * kept once the dialog closes.
  */
 export function ExportCertificateDialog({
-  instance,
+  where,
   certificate,
 }: {
-  instance: string
+  where: RegionParams
   certificate: AcmCertificateDetails
 }) {
   const [open, setOpen] = useState(false)
   const [passphrase, setPassphrase] = useState("")
   // The exported key lives here only, never in a query or mutation cache.
   const [exported, setExported] = useState<AcmExport>()
-  const exportCertificate = useExportAcmCertificate(instance)
+  const exportCertificate = useExportAcmCertificate(where)
 
   function onOpenChange(next: boolean) {
     setOpen(next)

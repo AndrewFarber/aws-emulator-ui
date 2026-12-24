@@ -1,11 +1,11 @@
 import { useNavigate, useSearch } from "@tanstack/react-router"
 import { KeyRoundIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { Secret } from "@/api/secretsmanager/client"
 import { useSecrets } from "@/api/secretsmanager/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -34,7 +34,7 @@ import { RestoreSecretButton } from "./restore-secret-button"
  * search (?q=) and the hiding (?scheduled=hide) survive a reload.
  */
 export function SecretsPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const search = useSearch({ from: "/secretsmanager" })
   const navigate = useNavigate()
   const openSecret = (secret: string) =>
@@ -53,10 +53,10 @@ export function SecretsPage() {
         <h1 id="secrets-title" className="font-heading text-lg font-medium">
           Secrets
         </h1>
-        <CreateSecretDialog instance={instance} onCreated={openSecret} />
+        <CreateSecretDialog where={where} onCreated={openSecret} />
       </div>
       <SecretTable
-        instance={instance}
+        where={where}
         query={search.q ?? ""}
         showScheduled={search.scheduled !== "hide"}
         onSearch={setSearch}
@@ -67,19 +67,19 @@ export function SecretsPage() {
 }
 
 function SecretTable({
-  instance,
+  where,
   query,
   showScheduled,
   onSearch,
   onOpen,
 }: {
-  instance: string
+  where: RegionParams
   query: string
   showScheduled: boolean
   onSearch: (query: string, showScheduled: boolean) => void
   onOpen: (secret: string) => void
 }) {
-  const secrets = useSecrets(instance)
+  const secrets = useSecrets(where)
   const [picked, setPicked] = useState<Set<string>>(new Set())
   // Typed here and kept in the address as well, so the box never waits on navigation.
   const [typed, setTyped] = useState(query)
@@ -154,7 +154,7 @@ function SecretTable({
       {pickedSecrets.length > 0 && (
         <div>
           <DeleteSecretButton
-            instance={instance}
+            where={where}
             secrets={pickedSecrets.map((s) => ({
               name: s.name,
               scheduled: s.deleted !== undefined,
@@ -197,7 +197,7 @@ function SecretTable({
             {shown.map((s) => (
               <SecretRow
                 key={s.arn}
-                instance={instance}
+                where={where}
                 secret={s}
                 picked={picked.has(s.name)}
                 onPick={(on) => toggle(s.name, on)}
@@ -212,13 +212,13 @@ function SecretTable({
 }
 
 function SecretRow({
-  instance,
+  where,
   secret,
   picked,
   onPick,
   onOpen,
 }: {
-  instance: string
+  where: RegionParams
   secret: Secret
   picked: boolean
   onPick: (on: boolean) => void
@@ -260,8 +260,8 @@ function SecretRow({
       </TableCell>
       <TableCell>
         <div className="flex items-center justify-end gap-1">
-          {scheduled && <RestoreSecretButton instance={instance} secret={secret.name} />}
-          <DeleteSecretButton instance={instance} secrets={[{ name: secret.name, scheduled }]} />
+          {scheduled && <RestoreSecretButton where={where} secret={secret.name} />}
+          <DeleteSecretButton where={where} secrets={[{ name: secret.name, scheduled }]} />
         </div>
       </TableCell>
     </TableRow>

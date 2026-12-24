@@ -1,8 +1,8 @@
 import { Trash2Icon } from "lucide-react"
 import { useState } from "react"
-
 import type { StackSummary } from "@/api/cloudformation/client"
 import { useDeleteStack, useStackResources } from "@/api/cloudformation/queries"
+import type { RegionParams } from "@/api/types"
 import { ConfirmButton } from "@/components/confirm-button"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
@@ -12,18 +12,18 @@ import { Switch } from "@/components/ui/switch"
  * failed, the stack resources that failed to delete can be kept instead (RetainResources).
  */
 export function DeleteStackButton({
-  instance,
+  where,
   stack,
   compact,
   onDeleted,
 }: {
-  instance: string
+  where: RegionParams
   stack: StackSummary
   /** An icon button, for a table row. */
   compact?: boolean
   onDeleted?: () => void
 }) {
-  const deleteStack = useDeleteStack(instance)
+  const deleteStack = useDeleteStack(where)
   const [retain, setRetain] = useState<string[]>([])
   const deleteFailed = stack.status === "DELETE_FAILED"
   const what = `stack "${stack.name}"`
@@ -42,12 +42,7 @@ export function DeleteStackButton({
           CloudFormation deletes the stack resources the stack created, then the stack. This can't
           be undone.
           {deleteFailed && (
-            <RetainChoices
-              instance={instance}
-              stack={stack.name}
-              chosen={retain}
-              onChange={setRetain}
-            />
+            <RetainChoices where={where} stack={stack.name} chosen={retain} onChange={setRetain} />
           )}
         </>
       }
@@ -68,17 +63,17 @@ export function DeleteStackButton({
 
 /** Switches for the stack resources that failed to delete, to keep them this time. */
 function RetainChoices({
-  instance,
+  where,
   stack,
   chosen,
   onChange,
 }: {
-  instance: string
+  where: RegionParams
   stack: string
   chosen: string[]
   onChange: (chosen: string[]) => void
 }) {
-  const resources = useStackResources(instance, stack, "DELETE_FAILED")
+  const resources = useStackResources(where, stack, "DELETE_FAILED")
   const failed = (resources.data ?? []).filter((r) => r.status === "DELETE_FAILED")
   if (failed.length === 0) {
     return null

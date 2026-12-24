@@ -2,6 +2,8 @@
 // the shapes its console works with.
 
 import { zonesToCreate } from "@/api/acm/acm-data"
+import type { RegionParams } from "@/api/types"
+import { whereText } from "@/lib/region-choice"
 import { arnName } from "../../lib/arn.ts"
 import { sdkCall } from "../client"
 import { type HostedZone, route53 } from "../route53/client"
@@ -137,12 +139,12 @@ function acmIssuedArn(arn: string | undefined, what: string): string {
 
 export const acm = {
   /** Every certificate, whatever its status or key type, sorted by domain. */
-  listCertificates: async (instance: string): Promise<AcmCertificate[]> => {
+  listCertificates: async (where: RegionParams): Promise<AcmCertificate[]> => {
     const certificates: AcmCertificate[] = []
     let token: string | undefined
     do {
       const output = await sdkCall<ACM.ListCertificatesRequest, ACM.ListCertificatesResponse>(
-        instance,
+        where,
         "acm",
         "ListCertificates",
         {
@@ -160,14 +162,14 @@ export const acm = {
   },
 
   /** One certificate, by its ID; its ARN comes from the list. */
-  describeCertificate: async (instance: string, id: string): Promise<AcmCertificateDetails> => {
-    const certificates = await acm.listCertificates(instance)
+  describeCertificate: async (where: RegionParams, id: string): Promise<AcmCertificateDetails> => {
+    const certificates = await acm.listCertificates(where)
     const listed = certificates.find((c) => c.id === id)
     if (!listed) {
-      throw new Error(`No certificate with ID ${id} on ${instance}.`)
+      throw new Error(`No certificate with ID ${id} on ${whereText(where)}.`)
     }
     const output = await sdkCall<ACM.DescribeCertificateRequest, ACM.DescribeCertificateResponse>(
-      instance,
+      where,
       "acm",
       "DescribeCertificate",
       { CertificateArn: listed.arn },
@@ -180,9 +182,9 @@ export const acm = {
   },
 
   /** Requests a public certificate validated by DNS; resolves to its ID. */
-  requestCertificate: async (instance: string, request: AcmNewCertificate): Promise<string> => {
+  requestCertificate: async (where: RegionParams, request: AcmNewCertificate): Promise<string> => {
     const output = await sdkCall<ACM.RequestCertificateRequest, ACM.RequestCertificateResponse>(
-      instance,
+      where,
       "acm",
       "RequestCertificate",
       {
@@ -199,9 +201,9 @@ export const acm = {
   },
 
   /** Imports a certificate and its private key; resolves to its ID. */
-  importCertificate: async (instance: string, pems: AcmImport): Promise<string> => {
+  importCertificate: async (where: RegionParams, pems: AcmImport): Promise<string> => {
     const output = await sdkCall<ACM.ImportCertificateRequest, ACM.ImportCertificateResponse>(
-      instance,
+      where,
       "acm",
       "ImportCertificate",
       {
@@ -215,15 +217,15 @@ export const acm = {
   },
 
   /** Deletes a certificate; ACM refuses while an AWS resource uses it. */
-  deleteCertificate: (instance: string, arn: string) =>
-    sdkCall<ACM.DeleteCertificateRequest, object>(instance, "acm", "DeleteCertificate", {
+  deleteCertificate: (where: RegionParams, arn: string) =>
+    sdkCall<ACM.DeleteCertificateRequest, object>(where, "acm", "DeleteCertificate", {
       CertificateArn: arn,
     }),
 
   /** The certificate and its chain as PEM text; ACM refuses until it's issued. */
-  getCertificatePem: async (instance: string, arn: string): Promise<AcmCertificatePem> => {
+  getCertificatePem: async (where: RegionParams, arn: string): Promise<AcmCertificatePem> => {
     const output = await sdkCall<ACM.GetCertificateRequest, ACM.GetCertificateResponse>(
-      instance,
+      where,
       "acm",
       "GetCertificate",
       { CertificateArn: arn },
@@ -239,12 +241,12 @@ export const acm = {
    * passphrase; only for a certificate requested with export allowed.
    */
   exportCertificate: async (
-    instance: string,
+    where: RegionParams,
     arn: string,
     passphrase: string,
   ): Promise<AcmExport> => {
     const output = await sdkCall<ACM.ExportCertificateRequest, ACM.ExportCertificateResponse>(
-      instance,
+      where,
       "acm",
       "ExportCertificate",
       { CertificateArn: arn, Passphrase: acmPemBase64(passphrase) },
@@ -257,31 +259,31 @@ export const acm = {
   },
 
   /** Renews a private certificate; AWS renews public ones on its own. */
-  renewCertificate: (instance: string, arn: string) =>
-    sdkCall<ACM.RenewCertificateRequest, object>(instance, "acm", "RenewCertificate", {
+  renewCertificate: (where: RegionParams, arn: string) =>
+    sdkCall<ACM.RenewCertificateRequest, object>(where, "acm", "RenewCertificate", {
       CertificateArn: arn,
     }),
 
   /** A certificate's tags, sorted by key. */
-  listTags: async (instance: string, arn: string): Promise<AcmTag[]> => {
+  listTags: async (where: RegionParams, arn: string): Promise<AcmTag[]> => {
     const output = await sdkCall<
       ACM.ListTagsForCertificateRequest,
       ACM.ListTagsForCertificateResponse
-    >(instance, "acm", "ListTagsForCertificate", { CertificateArn: arn })
+    >(where, "acm", "ListTagsForCertificate", { CertificateArn: arn })
     return acmTags(output.Tags ?? [])
   },
 
   /** Adds a tag, or changes the value of the one with the same key. */
-  addTag: (instance: string, arn: string, tag: AcmTag) =>
-    sdkCall<ACM.AddTagsToCertificateRequest, object>(instance, "acm", "AddTagsToCertificate", {
+  addTag: (where: RegionParams, arn: string, tag: AcmTag) =>
+    sdkCall<ACM.AddTagsToCertificateRequest, object>(where, "acm", "AddTagsToCertificate", {
       CertificateArn: arn,
       Tags: [{ Key: tag.key, Value: tag.value }],
     }),
 
   /** Removes a tag by its key, whatever its value. */
-  removeTag: (instance: string, arn: string, key: string) =>
+  removeTag: (where: RegionParams, arn: string, key: string) =>
     sdkCall<ACM.RemoveTagsFromCertificateRequest, object>(
-      instance,
+      where,
       "acm",
       "RemoveTagsFromCertificate",
       { CertificateArn: arn, Tags: [{ Key: key }] },
@@ -293,11 +295,11 @@ export const acm = {
    * them. Resolves to the zones' names; fails when a record has no such zone.
    */
   publishValidationRecords: async (
-    instance: string,
+    where: RegionParams,
     certificate: AcmCertificateDetails,
     createZones = false,
   ): Promise<string[]> => {
-    let zones = await route53.listHostedZones(instance)
+    let zones = await route53.listHostedZones(where)
     if (createZones) {
       const missing = zonesToCreate(
         certificate.validations.flatMap((v) =>
@@ -306,9 +308,9 @@ export const acm = {
         zones,
       )
       for (const name of missing) {
-        await route53.createHostedZone(instance, { name, comment: "For ACM validation" })
+        await route53.createHostedZone(where, { name, comment: "For ACM validation" })
       }
-      if (missing.length > 0) zones = await route53.listHostedZones(instance)
+      if (missing.length > 0) zones = await route53.listHostedZones(where)
     }
     // A wildcard and its parent name share one record, so each is added once.
     const unique = acmValidationRecords(certificate.validations)
@@ -317,13 +319,15 @@ export const acm = {
     for (const record of unique) {
       const zone = acmZoneForRecord(zones, record.name)
       if (!zone) {
-        throw new Error(`No public Route 53 hosted zone on ${instance} answers for ${record.name}`)
+        throw new Error(
+          `No public Route 53 hosted zone on ${whereText(where)} answers for ${record.name}`,
+        )
       }
       placed.push({ record, zone })
     }
     const used: string[] = []
     for (const { record, zone } of placed) {
-      await route53.upsertRecord(instance, zone.id, {
+      await route53.upsertRecord(where, zone.id, {
         name: record.name,
         type: "CNAME",
         ttl: 300,

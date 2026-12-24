@@ -1,6 +1,6 @@
 import { useState } from "react"
-
 import { useMachineTags, useSaveMachineTags } from "@/api/stepfunctions/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { type Pair, pairsProblem } from "@/components/pairs"
 import { PairsEditor } from "@/components/pairs-editor"
@@ -11,8 +11,8 @@ import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
 
 /** A state machine's tags, edited in place: saving tags what's new or changed and untags the rest. */
-export function TagsTab({ instance, name, arn }: { instance: string; name: string; arn: string }) {
-  const tags = useMachineTags(instance, arn)
+export function TagsTab({ where, name, arn }: { where: RegionParams; name: string; arn: string }) {
+  const tags = useMachineTags(where, arn)
   if (tags.isPending) return <Skeleton className="h-24" />
   if (tags.isError) {
     return (
@@ -23,7 +23,7 @@ export function TagsTab({ instance, name, arn }: { instance: string; name: strin
   return (
     <TagsForm
       key={JSON.stringify(tags.data)}
-      instance={instance}
+      where={where}
       name={name}
       arn={arn}
       saved={tags.data}
@@ -31,9 +31,9 @@ export function TagsTab({ instance, name, arn }: { instance: string; name: strin
   )
 }
 
-function TagsForm(props: { instance: string; name: string; arn: string; saved: Pair[] }) {
+function TagsForm(props: { where: RegionParams; name: string; arn: string; saved: Pair[] }) {
   const [pairs, setPairs] = useState(props.saved)
-  const save = useSaveMachineTags(props.instance, props.arn)
+  const save = useSaveMachineTags(props.where, props.arn)
   const problem = pairsProblem(pairs)
   const changed = JSON.stringify(pairs) !== JSON.stringify(props.saved)
 

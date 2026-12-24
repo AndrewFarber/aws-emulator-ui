@@ -1,6 +1,6 @@
 import { AppWindowIcon } from "lucide-react"
-
 import { useAppClients, useDeleteAppClient } from "@/api/cognito/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { ListSkeleton } from "@/components/list-skeleton"
@@ -18,9 +18,9 @@ import { formatDate } from "@/lib/format"
 import { CreateAppClientDialog } from "./create-app-client-dialog"
 
 /** A pool's app clients: what each allows, with creating and deleting them. */
-export function AppClientsTab({ instance, pool }: { instance: string; pool: string }) {
-  const clients = useAppClients(instance, pool)
-  const deleteClient = useDeleteAppClient(instance, pool)
+export function AppClientsTab({ where, pool }: { where: RegionParams; pool: string }) {
+  const clients = useAppClients(where, pool)
+  const deleteClient = useDeleteAppClient(where, pool)
 
   let body: React.ReactNode
   if (clients.isPending) {
@@ -95,7 +95,7 @@ export function AppClientsTab({ instance, pool }: { instance: string; pool: stri
   return (
     <div className="flex flex-col gap-3">
       <div className="flex justify-end">
-        <CreateAppClientDialog instance={instance} pool={pool} />
+        <CreateAppClientDialog where={where} pool={pool} />
       </div>
       {body}
     </div>

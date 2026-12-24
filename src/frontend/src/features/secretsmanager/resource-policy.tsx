@@ -1,4 +1,5 @@
 import { useResourcePolicy } from "@/api/secretsmanager/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { Skeleton } from "@/components/ui/skeleton"
 import { formatJson } from "./value-draft"
@@ -8,8 +9,8 @@ import { formatJson } from "./value-draft"
  * what the CDK's grantRead across accounts, or a ResourcePolicy, wrote.
  * Changing it is left to the generic console.
  */
-export function ResourcePolicySection({ instance, secret }: { instance: string; secret: string }) {
-  const policy = useResourcePolicy(instance, secret)
+export function ResourcePolicySection({ where, secret }: { where: RegionParams; secret: string }) {
+  const policy = useResourcePolicy(where, secret)
 
   let body: React.ReactNode
   if (policy.isPending) {

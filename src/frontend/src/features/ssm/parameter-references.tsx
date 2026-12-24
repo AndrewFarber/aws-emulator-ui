@@ -16,7 +16,7 @@ export function ParameterReferences({
   /** The value as shown, or undefined while a SecureString's is hidden. */
   value: string | undefined
 }) {
-  const instance = useInstanceChoice().current
+  const { current: instance, region } = useInstanceChoice()
   const rows: Array<{ label: string; what: string; text: string }> = [
     { label: "Name", what: "name", text: parameter.name },
     { label: "ARN", what: "ARN", text: parameter.arn },
@@ -33,7 +33,7 @@ export function ParameterReferences({
             what: "CLI command",
             text: cliCommand(parameter.name, parameter.type, {
               endpoint: instance.endpoint,
-              region: instance.region,
+              region,
               runDir: instance.runDir,
             }),
           },

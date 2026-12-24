@@ -1,11 +1,11 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import {
   useCreateExecutionRole,
   useCreateStateMachine,
   useRoles,
 } from "@/api/stepfunctions/queries"
+import type { RegionParams } from "@/api/types"
 import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/select"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 import { DefinitionEditor } from "./definition-editor"
 import { starterDefinition, trustsStepFunctions } from "./roles"
 
@@ -37,17 +38,17 @@ import { starterDefinition, trustsStepFunctions } from "./roles"
  * this release, a Task fails at once without one.
  */
 export function CreateStateMachineDialog({
-  instance,
+  where,
   onCreated,
 }: {
-  instance: string
+  where: RegionParams
   onCreated: (name: string) => void
 }) {
   const [name, setName] = useState("")
   const [type, setType] = useState<"STANDARD" | "EXPRESS">("STANDARD")
   const [roleArn, setRoleArn] = useState("")
   const [definition, setDefinition] = useState(starterDefinition)
-  const create = useCreateStateMachine(instance)
+  const create = useCreateStateMachine(where)
 
   const dialog = useFormDialog({
     mutation: create,
@@ -76,7 +77,9 @@ export function CreateStateMachineDialog({
         <form onSubmit={dialog.submit(save)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Create state machine</DialogTitle>
-            <DialogDescription>In {instance} only; nothing reaches real AWS.</DialogDescription>
+            <DialogDescription>
+              In {whereText(where)} only; nothing reaches real AWS.
+            </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field data-invalid={create.isError || undefined}>
@@ -116,13 +119,8 @@ export function CreateStateMachineDialog({
               </FieldDescription>
             </Field>
           </div>
-          <RoleField instance={instance} value={roleArn} onChange={setRoleArn} />
-          <DefinitionEditor
-            instance={instance}
-            type={type}
-            value={definition}
-            onChange={setDefinition}
-          />
+          <RoleField where={where} value={roleArn} onChange={setRoleArn} />
+          <DefinitionEditor where={where} type={type} value={definition} onChange={setDefinition} />
           {create.isError && <FieldError>{errorMessage(create.error)}</FieldError>}
           <DialogFooter>
             <Button
@@ -139,16 +137,16 @@ export function CreateStateMachineDialog({
 }
 
 function RoleField({
-  instance,
+  where,
   value,
   onChange,
 }: {
-  instance: string
+  where: RegionParams
   value: string
   onChange: (arn: string) => void
 }) {
-  const roles = useRoles(instance)
-  const createRole = useCreateExecutionRole(instance)
+  const roles = useRoles(where)
+  const createRole = useCreateExecutionRole(where)
   const trusting = (roles.data ?? []).filter((r) => trustsStepFunctions(r.trustPolicy))
 
   async function makeRole() {

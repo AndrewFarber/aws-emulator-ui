@@ -1,7 +1,7 @@
 import { useState } from "react"
-
 import type { SecretTag } from "@/api/secretsmanager/client"
 import { useSaveSecretTags } from "@/api/secretsmanager/queries"
+import type { RegionParams } from "@/api/types"
 import { pairsProblem } from "@/components/pairs"
 import { PairsEditor } from "@/components/pairs-editor"
 import { Button } from "@/components/ui/button"
@@ -14,11 +14,11 @@ import { errorMessage } from "@/lib/format"
  * (UntagResource), then adds and changes the rest (TagResource).
  */
 export function SecretTags({
-  instance,
+  where,
   secret,
   tags,
 }: {
-  instance: string
+  where: RegionParams
   secret: string
   tags: SecretTag[]
 }) {
@@ -28,14 +28,14 @@ export function SecretTags({
         Tags
       </h2>
       {/* Keyed by what was read, so the form starts over when the tags change. */}
-      <TagsForm key={JSON.stringify(tags)} instance={instance} secret={secret} saved={tags} />
+      <TagsForm key={JSON.stringify(tags)} where={where} secret={secret} saved={tags} />
     </section>
   )
 }
 
-function TagsForm(props: { instance: string; secret: string; saved: SecretTag[] }) {
+function TagsForm(props: { where: RegionParams; secret: string; saved: SecretTag[] }) {
   const [pairs, setPairs] = useState(props.saved)
-  const save = useSaveSecretTags(props.instance, props.secret)
+  const save = useSaveSecretTags(props.where, props.secret)
   const problem = pairsProblem(pairs)
   const changed = JSON.stringify(pairs) !== JSON.stringify(props.saved)
 

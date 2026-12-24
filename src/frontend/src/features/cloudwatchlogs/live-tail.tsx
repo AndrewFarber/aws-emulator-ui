@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from "react"
-
 import { type FoundLogEvent, logs } from "@/api/cloudwatchlogs/client"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -22,7 +22,7 @@ const liveLimit = 500
  * (FilterLogEvents with a start time), while the window is visible. A pattern
  * filters them; a new pattern starts over.
  */
-function useGroupTail(instance: string, group: string, pattern: string) {
+function useGroupTail(where: RegionParams, group: string, pattern: string) {
   const [events, setEvents] = useState<FoundLogEvent[]>([])
   const [error, setError] = useState<unknown>()
 
@@ -40,7 +40,7 @@ function useGroupTail(instance: string, group: string, pattern: string) {
         let found: FoundLogEvent[] = []
         do {
           const page = await logs.filterLogEvents(
-            instance,
+            where,
             group,
             { pattern, startTime: since },
             token,
@@ -68,17 +68,17 @@ function useGroupTail(instance: string, group: string, pattern: string) {
       active = false
       clearInterval(timer)
     }
-  }, [instance, group, pattern])
+  }, [where, group, pattern])
 
   return { events, error }
 }
 
 /** Follows every stream of a group at once, like a terminal, with an optional filter pattern. */
-export function LiveTail({ instance, group }: { instance: string; group: string }) {
+export function LiveTail({ where, group }: { where: RegionParams; group: string }) {
   const [typed, setTyped] = useState("")
   const [pattern, setPattern] = useState("")
   const patternId = useId()
-  const { events, error } = useGroupTail(instance, group, pattern)
+  const { events, error } = useGroupTail(where, group, pattern)
 
   return (
     <div className="flex flex-col gap-3">

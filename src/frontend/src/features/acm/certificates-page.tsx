@@ -1,14 +1,14 @@
 import { useNavigate } from "@tanstack/react-router"
 import { ShieldCheckIcon } from "lucide-react"
 import { useId, useState } from "react"
-
 import { acmStatuses } from "@/api/acm/client"
 import { useAcmCertificates, useDeleteAcmCertificate } from "@/api/acm/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { CopyButton } from "@/components/copy-button"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
@@ -39,7 +39,7 @@ import { RequestCertificateDialog } from "./request-certificate-dialog"
 
 /** Every certificate on the instance: requested, imported and private. */
 export function CertificatesPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const navigate = useNavigate()
   const openCertificate = (certificate: string) =>
     navigate({ to: "/acm/$certificate", params: { certificate } })
@@ -52,24 +52,24 @@ export function CertificatesPage() {
           Certificates
         </h1>
         <div className="flex flex-wrap items-center gap-2">
-          <ImportCertificateDialog instance={instance} onImported={openCertificate} />
-          <RequestCertificateDialog instance={instance} onRequested={openCertificate} />
+          <ImportCertificateDialog where={where} onImported={openCertificate} />
+          <RequestCertificateDialog where={where} onRequested={openCertificate} />
         </div>
       </div>
-      <CertificateTable instance={instance} onOpen={openCertificate} />
+      <CertificateTable where={where} onOpen={openCertificate} />
     </section>
   )
 }
 
 function CertificateTable({
-  instance,
+  where,
   onOpen,
 }: {
-  instance: string
+  where: RegionParams
   onOpen: (certificate: string) => void
 }) {
-  const certificates = useAcmCertificates(instance)
-  const deleteCertificate = useDeleteAcmCertificate(instance)
+  const certificates = useAcmCertificates(where)
+  const deleteCertificate = useDeleteAcmCertificate(where)
   const [filter, setFilter] = useState("")
   const [status, setStatus] = useState("any")
   const [picked, setPicked] = useState<string[]>([])

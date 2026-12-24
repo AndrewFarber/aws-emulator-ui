@@ -1,5 +1,6 @@
 import { ArrowDownIcon, ArrowUpIcon, BracesIcon } from "lucide-react"
 import { useState } from "react"
+import type { RegionParams } from "@/api/types"
 
 import type { WafRule, WafWebAcl } from "@/api/waf/client"
 import {
@@ -33,8 +34,8 @@ import { RuleDialog } from "./rule-dialog"
 import { describeStatement } from "./rules"
 
 /** A web ACL's rules in the order they run, with add, edit and delete. */
-export function RulesSection({ instance, acl }: { instance: string; acl: WafWebAcl }) {
-  const remove = useDeleteWafRule(instance, acl)
+export function RulesSection({ where, acl }: { where: RegionParams; acl: WafWebAcl }) {
+  const remove = useDeleteWafRule(where, acl)
 
   /** Deletes a rule; a lost lock is put in words the toast can show. */
   async function deleteRule(name: string) {
@@ -58,8 +59,8 @@ export function RulesSection({ instance, acl }: { instance: string; acl: WafWebA
           </p>
         </div>
         <div className="flex gap-2">
-          <WebAclJson instance={instance} acl={acl} />
-          <RuleDialog instance={instance} acl={acl} />
+          <WebAclJson where={where} acl={acl} />
+          <RuleDialog where={where} acl={acl} />
         </div>
       </div>
       <p className="text-xs text-muted-foreground">
@@ -90,7 +91,7 @@ export function RulesSection({ instance, acl }: { instance: string; acl: WafWebA
                   <span className="inline-flex items-center gap-1">
                     {rule.priority}
                     <MoveButtons
-                      instance={instance}
+                      where={where}
                       acl={acl}
                       rule={rule}
                       first={index === 0}
@@ -100,14 +101,14 @@ export function RulesSection({ instance, acl }: { instance: string; acl: WafWebA
                 </TableCell>
                 <TableCell>{rule.name}</TableCell>
                 <TableCell>
-                  <ActionSwitch instance={instance} acl={acl} rule={rule} />
+                  <ActionSwitch where={where} acl={acl} rule={rule} />
                 </TableCell>
                 <TableCell className="whitespace-normal break-words">
                   {describeStatement(rule.raw.Statement)}
                 </TableCell>
                 <TableCell>
                   <span className="flex items-center gap-1">
-                    <RuleDialog instance={instance} acl={acl} rule={rule} />
+                    <RuleDialog where={where} acl={acl} rule={rule} />
                     <ConfirmDelete
                       what={`rule ${rule.name}`}
                       description="Requests it matched go on to the next rule. This can't be undone."
@@ -126,15 +127,15 @@ export function RulesSection({ instance, acl }: { instance: string; acl: WafWebA
 
 /** A rule's action (or a group rule's override), changed when picked. */
 function ActionSwitch({
-  instance,
+  where,
   acl,
   rule,
 }: {
-  instance: string
+  where: RegionParams
   acl: WafWebAcl
   rule: WafRule
 }) {
-  const set = useSetWafRuleAction(instance, acl)
+  const set = useSetWafRuleAction(where, acl)
   async function onChange(next: string | null) {
     if (!next || next === switchValue(rule.raw)) return
     try {
@@ -171,19 +172,19 @@ function ActionSwitch({
 
 /** Moves a rule one place earlier or later; the console renumbers the priorities. */
 function MoveButtons({
-  instance,
+  where,
   acl,
   rule,
   first,
   last,
 }: {
-  instance: string
+  where: RegionParams
   acl: WafWebAcl
   rule: WafRule
   first: boolean
   last: boolean
 }) {
-  const move = useMoveWafRule(instance, acl)
+  const move = useMoveWafRule(where, acl)
   async function onMove(delta: -1 | 1) {
     try {
       await move.mutateAsync({ name: rule.name, delta })
@@ -216,9 +217,9 @@ function MoveButtons({
 }
 
 /** The whole web ACL as WAF returns it, to read and copy: the closest thing to a stack's code. */
-function WebAclJson({ instance, acl }: { instance: string; acl: WafWebAcl }) {
+function WebAclJson({ where, acl }: { where: RegionParams; acl: WafWebAcl }) {
   const [open, setOpen] = useState(false)
-  const json = useWafWebAclJson(instance, acl, open)
+  const json = useWafWebAclJson(where, acl, open)
   return (
     <>
       <Button variant="outline" aria-expanded={open} onClick={() => setOpen((o) => !o)}>

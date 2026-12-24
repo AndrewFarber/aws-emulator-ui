@@ -1,6 +1,5 @@
 import { EyeIcon, EyeOffIcon, PlusIcon, XIcon } from "lucide-react"
 import { useState } from "react"
-
 import {
   currentStage,
   moveStageTo,
@@ -10,6 +9,7 @@ import {
 } from "@/api/secretsmanager/changes"
 import type { SecretVersion } from "@/api/secretsmanager/client"
 import { useMoveStage, useRevealSecretValue } from "@/api/secretsmanager/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { useFormDialog } from "@/components/form-dialog"
@@ -42,12 +42,12 @@ function shortId(id: string): string {
  * be read about, not changed or read.
  */
 export function SecretVersions({
-  instance,
+  where,
   secret,
   versions,
   scheduled,
 }: {
-  instance: string
+  where: RegionParams
   secret: string
   /** The versions query's state, from the page, which polls it during a rotation. */
   versions: { isPending: boolean; isError: boolean; error: unknown; data?: SecretVersion[] }
@@ -67,7 +67,7 @@ export function SecretVersions({
         {all.map((v) => (
           <VersionRow
             key={v.id}
-            instance={instance}
+            where={where}
             secret={secret}
             version={v}
             versions={all}
@@ -93,20 +93,20 @@ export function SecretVersions({
 }
 
 function VersionRow({
-  instance,
+  where,
   secret,
   version,
   versions,
   scheduled,
 }: {
-  instance: string
+  where: RegionParams
   secret: string
   version: SecretVersion
   versions: SecretVersion[]
   scheduled: boolean
 }) {
-  const reveal = useRevealSecretValue(instance, secret, version.id)
-  const move = useMoveStage(instance, secret)
+  const reveal = useRevealSecretValue(where, secret, version.id)
+  const move = useMoveStage(where, secret)
   const isCurrent = version.stages.includes(currentStage)
   const current = versionWithStage(versions, currentStage)
 
@@ -177,12 +177,7 @@ function VersionRow({
                 Make current
               </ConfirmButton>
             )}
-            <AddLabelDialog
-              instance={instance}
-              secret={secret}
-              version={version}
-              versions={versions}
-            />
+            <AddLabelDialog where={where} secret={secret} version={version} versions={versions} />
           </div>
         )}
       </div>
@@ -262,18 +257,18 @@ function RemoveLabelButton({
 
 /** Puts a staging label on a version, moving it from the version that has it. */
 function AddLabelDialog({
-  instance,
+  where,
   secret,
   version,
   versions,
 }: {
-  instance: string
+  where: RegionParams
   secret: string
   version: SecretVersion
   versions: SecretVersion[]
 }) {
   const [stage, setStage] = useState("")
-  const move = useMoveStage(instance, secret)
+  const move = useMoveStage(where, secret)
 
   const dialog = useFormDialog({ mutation: move, onClose: () => setStage("") })
 

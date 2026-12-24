@@ -1,12 +1,13 @@
 // STS: TanStack Query hooks for its console, and their query keys.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import type { RegionParams } from "@/api/types"
 import { type AssumeRoleRequest, sts } from "./client"
 
 const stsKeys = {
-  callerIdentity: (instance: string) => ["sts", instance, "caller-identity"] as const,
-  roles: (instance: string) => ["sts", instance, "roles"] as const,
-  sessions: (instance: string) => ["sts", instance, "sessions"] as const,
+  callerIdentity: (where: RegionParams) => ["sts", where, "caller-identity"] as const,
+  roles: (where: RegionParams) => ["sts", where, "roles"] as const,
+  sessions: (where: RegionParams) => ["sts", where, "sessions"] as const,
 }
 
 /** A role session started from this page, without its credentials. */
@@ -22,9 +23,9 @@ export type StartedSession = {
  * Nothing secret: the credentials are never kept here. Never refetched or
  * dropped, since only this page adds to it.
  */
-export function useStartedSessions(instance: string) {
+export function useStartedSessions(where: RegionParams) {
   return useQuery({
-    queryKey: stsKeys.sessions(instance),
+    queryKey: stsKeys.sessions(where),
     queryFn: (): StartedSession[] => [],
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: Number.POSITIVE_INFINITY,
@@ -32,28 +33,28 @@ export function useStartedSessions(instance: string) {
 }
 
 /** Adds a session to the list useStartedSessions reads. */
-export function useRecordSession(instance: string) {
+export function useRecordSession(where: RegionParams) {
   const queryClient = useQueryClient()
   return (session: StartedSession) =>
-    queryClient.setQueryData<StartedSession[]>(stsKeys.sessions(instance), (sessions = []) => [
+    queryClient.setQueryData<StartedSession[]>(stsKeys.sessions(where), (sessions = []) => [
       session,
       ...sessions,
     ])
 }
 
 /** Who the instance's calls are signed as. */
-export function useCallerIdentity(instance: string) {
+export function useCallerIdentity(where: RegionParams) {
   return useQuery({
-    queryKey: stsKeys.callerIdentity(instance),
-    queryFn: () => sts.getCallerIdentity(instance),
+    queryKey: stsKeys.callerIdentity(where),
+    queryFn: () => sts.getCallerIdentity(where),
   })
 }
 
 /** The IAM roles a person can pick to assume. */
-export function useAssumableRoles(instance: string) {
+export function useAssumableRoles(where: RegionParams) {
   return useQuery({
-    queryKey: stsKeys.roles(instance),
-    queryFn: () => sts.listRoles(instance),
+    queryKey: stsKeys.roles(where),
+    queryFn: () => sts.listRoles(where),
   })
 }
 
@@ -62,32 +63,32 @@ export function useAssumableRoles(instance: string) {
  * credentials never reach the query cache; the page copies them into local
  * state and resets the mutation.
  */
-export function useAssumeRole(instance: string) {
+export function useAssumeRole(where: RegionParams) {
   return useMutation({
-    mutationFn: (request: AssumeRoleRequest) => sts.assumeRole(instance, request),
+    mutationFn: (request: AssumeRoleRequest) => sts.assumeRole(where, request),
     gcTime: 0,
   })
 }
 
 /** Gets a session token when a person asks; kept out of the cache like useAssumeRole. */
-export function useGetSessionToken(instance: string) {
+export function useGetSessionToken(where: RegionParams) {
   return useMutation({
-    mutationFn: (durationSeconds: number) => sts.getSessionToken(instance, durationSeconds),
+    mutationFn: (durationSeconds: number) => sts.getSessionToken(where, durationSeconds),
     gcTime: 0,
   })
 }
 
 /** Looks up the account an access key ID belongs to. */
-export function useGetAccessKeyInfo(instance: string) {
+export function useGetAccessKeyInfo(where: RegionParams) {
   return useMutation({
-    mutationFn: (accessKeyId: string) => sts.getAccessKeyInfo(instance, accessKeyId),
+    mutationFn: (accessKeyId: string) => sts.getAccessKeyInfo(where, accessKeyId),
   })
 }
 
 /** Decodes an encoded authorization failure message. */
-export function useDecodeAuthorizationMessage(instance: string) {
+export function useDecodeAuthorizationMessage(where: RegionParams) {
   return useMutation({
-    mutationFn: (message: string) => sts.decodeAuthorizationMessage(instance, message),
+    mutationFn: (message: string) => sts.decodeAuthorizationMessage(where, message),
     gcTime: 0,
   })
 }

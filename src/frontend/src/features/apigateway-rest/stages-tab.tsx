@@ -1,5 +1,6 @@
 import { useDeployments, useStages } from "@/api/apigateway-rest/queries"
 import { stageUrl } from "@/api/apigateway-rest/requests"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
 import { useInstanceChoice } from "@/components/instance-provider"
@@ -15,9 +16,9 @@ import {
 import { formatDate } from "@/lib/format"
 
 /** An API's stages, each with its invoke URL and the deployment it serves; then every deployment. */
-export function StagesTab({ instance, apiId }: { instance: string; apiId: string }) {
-  const stages = useStages(instance, apiId)
-  const deployments = useDeployments(instance, apiId)
+export function StagesTab({ where, apiId }: { where: RegionParams; apiId: string }) {
+  const stages = useStages(where, apiId)
+  const deployments = useDeployments(where, apiId)
   const endpoint = useInstanceChoice().current?.endpoint
   if (stages.isPending || deployments.isPending) return <Skeleton className="h-24" />
   const error = stages.error ?? deployments.error

@@ -2,6 +2,7 @@
 // shared query keys; each service's hooks are in <service>/queries.ts.
 
 import { type QueryKey, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import type { RegionParams } from "@/api/types"
 import { engine, services } from "./client"
 import type { InstanceStatus } from "./types"
 
@@ -9,7 +10,7 @@ export const keys = {
   instances: ["instances"] as const,
   hello: ["hello"] as const,
   serviceList: (instance: string) => ["services", instance, "list"] as const,
-  activeServices: (instance: string) => ["services", instance, "active"] as const,
+  activeServices: (where: RegionParams) => ["services", where, "active"] as const,
   service: (instance: string, service: string) => ["services", instance, service] as const,
   shapes: (instance: string, service: string, ids: string[]) =>
     ["services", instance, service, "shapes", ...ids] as const,
@@ -88,14 +89,14 @@ export function useServices(instance: string) {
 }
 
 /**
- * The instance's active services, from its CloudTrail event history (ontology
- * rule 14). Read when the page opens and when the person refreshes, not
+ * The instance's active services in its region, from its CloudTrail event
+ * history (ontology rules 14 and 16). Read when the page opens and when the person refreshes, not
  * polled: the engine reads every page of the history each time.
  */
-export function useActiveServices(instance: string) {
+export function useActiveServices(where: RegionParams) {
   return useQuery({
-    queryKey: keys.activeServices(instance),
-    queryFn: () => services.active(instance),
+    queryKey: keys.activeServices(where),
+    queryFn: () => services.active(where),
     refetchOnWindowFocus: false,
   })
 }
@@ -119,9 +120,9 @@ export function useShapes(instance: string, service: string, ids: string[]) {
 }
 
 /** Calls an operation. Coverage comes from the catalog only, so a call never changes it. */
-export function useCallOperation(instance: string, service: string) {
+export function useCallOperation(where: RegionParams, service: string) {
   return useMutation({
     mutationFn: ({ operation, input }: { operation: string; input: unknown }) =>
-      services.call(instance, service, operation, input),
+      services.call(where, service, operation, input),
   })
 }

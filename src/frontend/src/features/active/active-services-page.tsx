@@ -1,10 +1,10 @@
 import { Link } from "@tanstack/react-router"
 import { RefreshCwIcon } from "lucide-react"
-
 import { useActiveServices, useServices } from "@/api/queries"
+import type { RegionParams } from "@/api/types"
 import { categories } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { consoleRoute } from "@/components/nav-paths"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
@@ -35,8 +35,8 @@ const customConsoles = new Map<string, CustomConsole<ServicePage["path"]>>(
  * each opening its custom console or else its generic console.
  */
 export function ActiveServicesPage() {
-  const instance = useInstance()
-  const active = useActiveServices(instance)
+  const where = useWhere()
+  const active = useActiveServices(where)
   return (
     <section className="flex flex-col gap-4" aria-labelledby="active-title">
       <PageBreadcrumb crumbs={[{ label: "Active services" }]} />
@@ -58,14 +58,14 @@ export function ActiveServicesPage() {
         The services this instance&apos;s CloudTrail event history shows a successful write call to,
         since the instance started.
       </p>
-      <ActiveList instance={instance} />
+      <ActiveList where={where} />
     </section>
   )
 }
 
-function ActiveList({ instance }: { instance: string }) {
-  const active = useActiveServices(instance)
-  const services = useServices(instance)
+function ActiveList({ where }: { where: RegionParams }) {
+  const active = useActiveServices(where)
+  const services = useServices(where.instance)
 
   if (active.isPending || services.isPending) {
     return <Skeleton className="h-64" />

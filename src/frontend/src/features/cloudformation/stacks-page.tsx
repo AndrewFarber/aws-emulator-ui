@@ -1,11 +1,11 @@
 import { useNavigate } from "@tanstack/react-router"
 import { LayersIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { StackSummary } from "@/api/cloudformation/client"
 import { useStacks } from "@/api/cloudformation/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
@@ -31,7 +31,7 @@ function stackAddress(stack: StackSummary): string {
 
 /** Every CloudFormation stack on the instance; create one, open one, or delete one. */
 export function StacksPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const navigate = useNavigate()
   const openStack = (stack: string) =>
     navigate({ to: "/cloudformation/stacks/$stack", params: { stack } })
@@ -43,15 +43,15 @@ export function StacksPage() {
         <h1 id="stacks-title" className="font-heading text-lg font-medium">
           Stacks
         </h1>
-        <CreateStackDialog instance={instance} onCreated={openStack} />
+        <CreateStackDialog where={where} onCreated={openStack} />
       </div>
-      <StackTable instance={instance} onOpen={openStack} />
+      <StackTable where={where} onOpen={openStack} />
     </section>
   )
 }
 
-function StackTable({ instance, onOpen }: { instance: string; onOpen: (stack: string) => void }) {
-  const stacks = useStacks(instance)
+function StackTable({ where, onOpen }: { where: RegionParams; onOpen: (stack: string) => void }) {
+  const stacks = useStacks(where)
   const [showDeleted, setShowDeleted] = useState(false)
 
   if (stacks.isPending) {
@@ -121,7 +121,7 @@ function StackTable({ instance, onOpen }: { instance: string; onOpen: (stack: st
                 </TableCell>
                 <TableCell>
                   {stack.status !== "DELETE_COMPLETE" && (
-                    <DeleteStackButton instance={instance} stack={stack} compact />
+                    <DeleteStackButton where={where} stack={stack} compact />
                   )}
                 </TableCell>
               </TableRow>

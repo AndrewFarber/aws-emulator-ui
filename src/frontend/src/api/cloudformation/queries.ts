@@ -1,6 +1,7 @@
 // CloudFormation: TanStack Query hooks for its console, and their query keys.
 
 import { useMutation, useQuery } from "@tanstack/react-query"
+import type { RegionParams } from "@/api/types"
 import { useChange } from "../queries"
 import {
   cloudFormation,
@@ -10,22 +11,22 @@ import {
 } from "./client"
 
 const cfnKeys = {
-  all: (instance: string) => ["cloudformation", instance] as const,
-  stacks: (instance: string) => ["cloudformation", instance, "stacks"] as const,
-  stack: (instance: string, stack: string) => ["cloudformation", instance, "stack", stack] as const,
-  events: (instance: string, stack: string) =>
-    ["cloudformation", instance, "stack", stack, "events"] as const,
-  resources: (instance: string, stack: string) =>
-    ["cloudformation", instance, "stack", stack, "resources"] as const,
-  template: (instance: string, stack: string) =>
-    ["cloudformation", instance, "stack", stack, "template"] as const,
-  changeSets: (instance: string, stack: string) =>
-    ["cloudformation", instance, "stack", stack, "change-sets"] as const,
-  changeSet: (instance: string, stack: string, changeSet: string) =>
-    ["cloudformation", instance, "stack", stack, "change-sets", changeSet] as const,
-  drifts: (instance: string, stack: string) =>
-    ["cloudformation", instance, "stack", stack, "drifts"] as const,
-  coverage: (instance: string) => ["cloudformation", instance, "resource-type-coverage"] as const,
+  all: (where: RegionParams) => ["cloudformation", where] as const,
+  stacks: (where: RegionParams) => ["cloudformation", where, "stacks"] as const,
+  stack: (where: RegionParams, stack: string) => ["cloudformation", where, "stack", stack] as const,
+  events: (where: RegionParams, stack: string) =>
+    ["cloudformation", where, "stack", stack, "events"] as const,
+  resources: (where: RegionParams, stack: string) =>
+    ["cloudformation", where, "stack", stack, "resources"] as const,
+  template: (where: RegionParams, stack: string) =>
+    ["cloudformation", where, "stack", stack, "template"] as const,
+  changeSets: (where: RegionParams, stack: string) =>
+    ["cloudformation", where, "stack", stack, "change-sets"] as const,
+  changeSet: (where: RegionParams, stack: string, changeSet: string) =>
+    ["cloudformation", where, "stack", stack, "change-sets", changeSet] as const,
+  drifts: (where: RegionParams, stack: string) =>
+    ["cloudformation", where, "stack", stack, "drifts"] as const,
+  coverage: (where: RegionParams) => ["cloudformation", where, "resource-type-coverage"] as const,
 }
 
 /** How often to look again while a stack or change set is changing. */
@@ -37,20 +38,20 @@ export function stackIsSettling(status: string): boolean {
 }
 
 /** Every stack on an instance, deleted ones included; polled while any is changing. */
-export function useStacks(instance: string) {
+export function useStacks(where: RegionParams) {
   return useQuery({
-    queryKey: cfnKeys.stacks(instance),
-    queryFn: () => cloudFormation.listStacks(instance),
+    queryKey: cfnKeys.stacks(where),
+    queryFn: () => cloudFormation.listStacks(where),
     refetchInterval: (q) =>
       q.state.data?.some((s) => stackIsSettling(s.status)) ? cfnSettlingPollMs : false,
   })
 }
 
 /** One stack; polled while it's changing. */
-export function useStack(instance: string, stack: string) {
+export function useStack(where: RegionParams, stack: string) {
   return useQuery({
-    queryKey: cfnKeys.stack(instance, stack),
-    queryFn: () => cloudFormation.describeStack(instance, stack),
+    queryKey: cfnKeys.stack(where, stack),
+    queryFn: () => cloudFormation.describeStack(where, stack),
     refetchInterval: (q) =>
       q.state.data && stackIsSettling(q.state.data.status) ? cfnSettlingPollMs : false,
   })
@@ -60,10 +61,10 @@ export function useStack(instance: string, stack: string) {
  * A stack's events, newest first, for the stack's current status: polled while
  * it's changing, and fetched again whenever the status changes.
  */
-export function useStackEvents(instance: string, stack: string, status: string) {
+export function useStackEvents(where: RegionParams, stack: string, status: string) {
   return useQuery({
-    queryKey: [...cfnKeys.events(instance, stack), status],
-    queryFn: () => cloudFormation.listEvents(instance, stack),
+    queryKey: [...cfnKeys.events(where, stack), status],
+    queryFn: () => cloudFormation.listEvents(where, stack),
     refetchInterval: stackIsSettling(status) ? cfnSettlingPollMs : false,
     // Keep the rows shown while the next status's fetch runs.
     placeholderData: (previous) => previous,
@@ -74,105 +75,105 @@ export function useStackEvents(instance: string, stack: string, status: string) 
  * A stack's resources, for the stack's current status: polled while it's
  * changing, and fetched again whenever the status changes.
  */
-export function useStackResources(instance: string, stack: string, status: string) {
+export function useStackResources(where: RegionParams, stack: string, status: string) {
   return useQuery({
-    queryKey: [...cfnKeys.resources(instance, stack), status],
-    queryFn: () => cloudFormation.listResources(instance, stack),
+    queryKey: [...cfnKeys.resources(where, stack), status],
+    queryFn: () => cloudFormation.listResources(where, stack),
     refetchInterval: stackIsSettling(status) ? cfnSettlingPollMs : false,
     placeholderData: (previous) => previous,
   })
 }
 
 /** A stack's template, as sent and as processed. */
-export function useStackTemplate(instance: string, stack: string) {
+export function useStackTemplate(where: RegionParams, stack: string) {
   return useQuery({
-    queryKey: cfnKeys.template(instance, stack),
-    queryFn: () => cloudFormation.getTemplate(instance, stack),
+    queryKey: cfnKeys.template(where, stack),
+    queryFn: () => cloudFormation.getTemplate(where, stack),
   })
 }
 
 /** A stack's change sets; polled while one is being created. */
-export function useStackChangeSets(instance: string, stack: string) {
+export function useStackChangeSets(where: RegionParams, stack: string) {
   return useQuery({
-    queryKey: cfnKeys.changeSets(instance, stack),
-    queryFn: () => cloudFormation.listChangeSets(instance, stack),
+    queryKey: cfnKeys.changeSets(where, stack),
+    queryFn: () => cloudFormation.listChangeSets(where, stack),
     refetchInterval: (q) =>
       q.state.data?.some((c) => stackIsSettling(c.status)) ? cfnSettlingPollMs : false,
   })
 }
 
 /** One change set and its changes; polled while it's being created. */
-export function useStackChangeSet(instance: string, stack: string, changeSet: string) {
+export function useStackChangeSet(where: RegionParams, stack: string, changeSet: string) {
   return useQuery({
-    queryKey: cfnKeys.changeSet(instance, stack, changeSet),
-    queryFn: () => cloudFormation.describeChangeSet(instance, stack, changeSet),
+    queryKey: cfnKeys.changeSet(where, stack, changeSet),
+    queryFn: () => cloudFormation.describeChangeSet(where, stack, changeSet),
     refetchInterval: (q) =>
       q.state.data && stackIsSettling(q.state.data.status) ? cfnSettlingPollMs : false,
   })
 }
 
 /** What the last drift detection found for each of a stack's resources. */
-export function useStackResourceDrifts(instance: string, stack: string) {
+export function useStackResourceDrifts(where: RegionParams, stack: string) {
   return useQuery({
-    queryKey: cfnKeys.drifts(instance, stack),
-    queryFn: () => cloudFormation.resourceDrifts(instance, stack),
+    queryKey: cfnKeys.drifts(where, stack),
+    queryFn: () => cloudFormation.resourceDrifts(where, stack),
   })
 }
 
 /** The release's coverage of each resource type; null while the engine doesn't report it. */
-export function useResourceTypeCoverage(instance: string) {
+export function useResourceTypeCoverage(where: RegionParams) {
   return useQuery({
-    queryKey: cfnKeys.coverage(instance),
-    queryFn: () => cloudFormation.resourceTypeCoverage(instance),
+    queryKey: cfnKeys.coverage(where),
+    queryFn: () => cloudFormation.resourceTypeCoverage(where.instance),
     staleTime: Number.POSITIVE_INFINITY,
   })
 }
 
 /** Checks a template: its parameters, the capabilities it needs, or what's wrong with it. */
-export function useValidateTemplate(instance: string) {
+export function useValidateTemplate(where: RegionParams) {
   return useMutation({
-    mutationFn: (templateBody: string) => cloudFormation.validateTemplate(instance, templateBody),
+    mutationFn: (templateBody: string) => cloudFormation.validateTemplate(where, templateBody),
   })
 }
 
 /** Starts creating a stack. */
-export function useCreateStack(instance: string) {
+export function useCreateStack(where: RegionParams) {
   return useChange(
-    (stack: StackNew) => cloudFormation.createStack(instance, stack),
-    cfnKeys.all(instance),
+    (stack: StackNew) => cloudFormation.createStack(where, stack),
+    cfnKeys.all(where),
   )
 }
 
 /** Starts deleting a stack, keeping the named resources when its delete failed before. */
-export function useDeleteStack(instance: string) {
+export function useDeleteStack(where: RegionParams) {
   return useChange(
     ({ stack, retainResources }: { stack: string; retainResources?: string[] }) =>
-      cloudFormation.deleteStack(instance, stack, retainResources),
-    cfnKeys.all(instance),
+      cloudFormation.deleteStack(where, stack, retainResources),
+    cfnKeys.all(where),
   )
 }
 
 /** Creates a change set for a new template. */
-export function useCreateChangeSet(instance: string) {
+export function useCreateChangeSet(where: RegionParams) {
   return useChange(
-    (changeSet: StackChangeSetNew) => cloudFormation.createChangeSet(instance, changeSet),
-    cfnKeys.all(instance),
+    (changeSet: StackChangeSetNew) => cloudFormation.createChangeSet(where, changeSet),
+    cfnKeys.all(where),
   )
 }
 
 /** Applies a change set to its stack. */
-export function useExecuteChangeSet(instance: string, stack: string) {
+export function useExecuteChangeSet(where: RegionParams, stack: string) {
   return useChange(
-    (changeSet: string) => cloudFormation.executeChangeSet(instance, stack, changeSet),
-    cfnKeys.all(instance),
+    (changeSet: string) => cloudFormation.executeChangeSet(where, stack, changeSet),
+    cfnKeys.all(where),
   )
 }
 
 /** Discards a change set. */
-export function useDeleteChangeSet(instance: string, stack: string) {
+export function useDeleteChangeSet(where: RegionParams, stack: string) {
   return useChange(
-    (changeSet: string) => cloudFormation.deleteChangeSet(instance, stack, changeSet),
-    cfnKeys.all(instance),
+    (changeSet: string) => cloudFormation.deleteChangeSet(where, stack, changeSet),
+    cfnKeys.all(where),
   )
 }
 
@@ -180,12 +181,12 @@ export function useDeleteChangeSet(instance: string, stack: string) {
 const cfnDriftTimeoutMs = 60_000
 
 /** Detects drift on a stack and waits until the detection settles. */
-export function useDetectStackDrift(instance: string, stack: string) {
+export function useDetectStackDrift(where: RegionParams, stack: string) {
   return useChange(async (): Promise<StackDriftDetection> => {
-    const id = await cloudFormation.detectDrift(instance, stack)
+    const id = await cloudFormation.detectDrift(where, stack)
     const deadline = Date.now() + cfnDriftTimeoutMs
     while (true) {
-      const detection = await cloudFormation.driftDetection(instance, id)
+      const detection = await cloudFormation.driftDetection(where, id)
       if (detection.status !== "DETECTION_IN_PROGRESS") {
         return detection
       }
@@ -194,5 +195,5 @@ export function useDetectStackDrift(instance: string, stack: string) {
       }
       await new Promise((resolve) => setTimeout(resolve, cfnSettlingPollMs))
     }
-  }, cfnKeys.all(instance))
+  }, cfnKeys.all(where))
 }

@@ -1,9 +1,10 @@
 import { useNavigate } from "@tanstack/react-router"
 import { NetworkIcon } from "lucide-react"
+import type { RegionParams } from "@/api/types"
 
 import { useVpcs } from "@/api/vpc/queries"
 import { CallFailed } from "@/components/call-failed"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
@@ -23,7 +24,7 @@ import { onOff } from "./labels"
 
 /** VPC: every VPC, with create and delete. */
 export function VpcsPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const navigate = useNavigate()
   const openVpc = (vpc: string) => navigate({ to: "/vpc/vpcs/$vpc", params: { vpc } })
 
@@ -34,15 +35,15 @@ export function VpcsPage() {
         <h1 id="vpcs-title" className="font-heading text-lg font-medium">
           VPCs
         </h1>
-        <CreateVpcDialog instance={instance} onCreated={openVpc} />
+        <CreateVpcDialog where={where} onCreated={openVpc} />
       </div>
-      <VpcTable instance={instance} onOpen={openVpc} />
+      <VpcTable where={where} onOpen={openVpc} />
     </section>
   )
 }
 
-function VpcTable({ instance, onOpen }: { instance: string; onOpen: (vpc: string) => void }) {
-  const vpcs = useVpcs(instance)
+function VpcTable({ where, onOpen }: { where: RegionParams; onOpen: (vpc: string) => void }) {
+  const vpcs = useVpcs(where)
 
   if (vpcs.isPending) {
     return <ListSkeleton />
@@ -101,7 +102,7 @@ function VpcTable({ instance, onOpen }: { instance: string; onOpen: (vpc: string
             <TableCell>{onOff(v.dnsHostnames)}</TableCell>
             <TableCell>{onOff(v.dnsSupport)}</TableCell>
             <TableCell>
-              <DeleteVpcButton instance={instance} vpcId={v.id} />
+              <DeleteVpcButton where={where} vpcId={v.id} />
             </TableCell>
           </TableRow>
         ))}

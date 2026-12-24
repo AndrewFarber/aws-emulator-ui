@@ -1,7 +1,7 @@
 import { BookOpenIcon } from "lucide-react"
 import { useState } from "react"
-
 import { useReadPath } from "@/api/ssm/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
 import { Button } from "@/components/ui/button"
@@ -34,7 +34,7 @@ import { parameterCount, toEnvLines, toJsonObject } from "./values"
  * be copied as a JSON object or .env lines. Decrypted values live only in
  * this dialog while it is open.
  */
-export function ReadPathDialog({ instance, path }: { instance: string; path: string }) {
+export function ReadPathDialog({ where, path }: { where: RegionParams; path: string }) {
   const [open, setOpen] = useState(false)
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -44,17 +44,17 @@ export function ReadPathDialog({ instance, path }: { instance: string; path: str
       </DialogTrigger>
       <DialogContent className="sm:max-w-2xl">
         {/* Mounted only while open, so a read never outlives the dialog. */}
-        {open && <ReadPath instance={instance} start={path} />}
+        {open && <ReadPath where={where} start={path} />}
       </DialogContent>
     </Dialog>
   )
 }
 
-function ReadPath({ instance, start }: { instance: string; start: string }) {
+function ReadPath({ where, start }: { where: RegionParams; start: string }) {
   const [typed, setTyped] = useState(start)
   const [recursive, setRecursive] = useState(true)
   const [decrypt, setDecrypt] = useState(false)
-  const read = useReadPath(instance)
+  const read = useReadPath(where)
   const path = normalizePath(typed)
   // What the result shows was read with these, which may differ from the switches now.
   const asRead = read.variables

@@ -1,9 +1,9 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { NewApiIntegration } from "@/api/apigateway/client"
 import { useCreateApiIntegration } from "@/api/apigateway/queries"
 import { useFunctions } from "@/api/lambda/queries"
+import type { RegionParams } from "@/api/types"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
@@ -18,6 +18,7 @@ import {
 import { Switch } from "@/components/ui/switch"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 
 /** What an integration can send requests to, as this dialog offers them. */
 const integrationTypes = [
@@ -31,12 +32,12 @@ type IntegrationType = (typeof integrationTypes)[number]["value"]
  * Adds an integration: a Lambda function, picked from the instance's own, or
  * a URL. For a function, it can also add the permission API Gateway needs.
  */
-export function CreateIntegrationDialog({ instance, apiId }: { instance: string; apiId: string }) {
+export function CreateIntegrationDialog({ where, apiId }: { where: RegionParams; apiId: string }) {
   const [type, setType] = useState<IntegrationType>("lambda")
   const [functionArn, setFunctionArn] = useState("")
   const [allowInvoke, setAllowInvoke] = useState(true)
   const [url, setUrl] = useState("")
-  const create = useCreateApiIntegration(instance, apiId)
+  const create = useCreateApiIntegration(where, apiId)
 
   const dialog = useFormDialog({
     mutation: create,
@@ -73,7 +74,7 @@ export function CreateIntegrationDialog({ instance, apiId }: { instance: string;
       triggerRender={<Button variant="outline" size="sm" />}
       title="Add integration"
       description={
-        <>What answers a route's requests, in {instance} only; nothing reaches real AWS.</>
+        <>What answers a route's requests, in {whereText(where)} only; nothing reaches real AWS.</>
       }
       mutation={create}
       onSubmit={save}
@@ -103,7 +104,7 @@ export function CreateIntegrationDialog({ instance, apiId }: { instance: string;
       </Field>
       {type === "lambda" ? (
         <FunctionFields
-          instance={instance}
+          where={where}
           functionArn={functionArn}
           onFunctionArn={setFunctionArn}
           allowInvoke={allowInvoke}
@@ -133,13 +134,13 @@ export function CreateIntegrationDialog({ instance, apiId }: { instance: string;
 
 /** Picks a function, and whether to let API Gateway invoke it. */
 function FunctionFields(props: {
-  instance: string
+  where: RegionParams
   functionArn: string
   onFunctionArn: (arn: string) => void
   allowInvoke: boolean
   onAllowInvoke: (allow: boolean) => void
 }) {
-  const functions = useFunctions(props.instance)
+  const functions = useFunctions(props.where)
   const all = functions.data ?? []
 
   return (
@@ -162,7 +163,7 @@ function FunctionFields(props: {
         </Select>
         <FieldDescription>
           {functions.isSuccess && all.length === 0
-            ? `No functions in ${props.instance}; create one on the Lambda page.`
+            ? `No functions in ${whereText(props.where)}; create one on the Lambda page.`
             : "A Lambda proxy: the function gets the whole request (payload format 2.0) and its answer is the response."}
         </FieldDescription>
         {functions.isError && <FieldError>{errorMessage(functions.error)}</FieldError>}

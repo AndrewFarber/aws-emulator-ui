@@ -1,9 +1,9 @@
 import { useNavigate } from "@tanstack/react-router"
 import { DatabaseIcon } from "lucide-react"
-
 import { useDbInstances } from "@/api/rds/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
@@ -22,7 +22,7 @@ import { DbStatusBadge, endpointLabel, engineLabel } from "./labels"
 
 /** Every RDS DB instance on the instance; create one, open one, or delete one. */
 export function DatabasesPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const navigate = useNavigate()
   const openDatabase = (db: string) => navigate({ to: "/rds/databases/$db", params: { db } })
 
@@ -33,15 +33,15 @@ export function DatabasesPage() {
         <h1 id="databases-title" className="font-heading text-lg font-medium">
           RDS databases
         </h1>
-        <CreateDatabaseDialog instance={instance} />
+        <CreateDatabaseDialog where={where} />
       </div>
-      <DatabaseTable instance={instance} onOpen={openDatabase} />
+      <DatabaseTable where={where} onOpen={openDatabase} />
     </section>
   )
 }
 
-function DatabaseTable({ instance, onOpen }: { instance: string; onOpen: (db: string) => void }) {
-  const databases = useDbInstances(instance)
+function DatabaseTable({ where, onOpen }: { where: RegionParams; onOpen: (db: string) => void }) {
+  const databases = useDbInstances(where)
 
   if (databases.isPending) {
     return <ListSkeleton />
@@ -96,7 +96,7 @@ function DatabaseTable({ instance, onOpen }: { instance: string; onOpen: (db: st
             <TableCell className="font-mono text-xs">{endpointLabel(db)}</TableCell>
             <TableCell className="text-right tabular-nums">{db.storageGb} GiB</TableCell>
             <TableCell>
-              <DeleteDatabaseButton instance={instance} db={db} />
+              <DeleteDatabaseButton where={where} db={db} />
             </TableCell>
           </TableRow>
         ))}

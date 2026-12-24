@@ -1,10 +1,10 @@
 import { useNavigate } from "@tanstack/react-router"
 import { UsersIcon } from "lucide-react"
-
 import { useDeleteUserPool, useUserPools } from "@/api/cognito/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
@@ -22,7 +22,7 @@ import { CreateUserPoolDialog } from "./create-user-pool-dialog"
 
 /** Every user pool of the instance, with creating and deleting them. */
 export function UserPoolsPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const navigate = useNavigate()
   const openPool = (pool: string) => navigate({ to: "/cognito/$pool", params: { pool } })
 
@@ -33,16 +33,16 @@ export function UserPoolsPage() {
         <h1 id="user-pools-title" className="font-heading text-lg font-medium">
           User pools
         </h1>
-        <CreateUserPoolDialog instance={instance} onCreated={openPool} />
+        <CreateUserPoolDialog where={where} onCreated={openPool} />
       </div>
-      <UserPoolTable instance={instance} onOpen={openPool} />
+      <UserPoolTable where={where} onOpen={openPool} />
     </section>
   )
 }
 
-function UserPoolTable({ instance, onOpen }: { instance: string; onOpen: (pool: string) => void }) {
-  const pools = useUserPools(instance)
-  const deletePool = useDeleteUserPool(instance)
+function UserPoolTable({ where, onOpen }: { where: RegionParams; onOpen: (pool: string) => void }) {
+  const pools = useUserPools(where)
+  const deletePool = useDeleteUserPool(where)
 
   if (pools.isPending) {
     return <ListSkeleton />

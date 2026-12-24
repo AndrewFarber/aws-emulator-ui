@@ -1,6 +1,5 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import {
   type DistributionCaching,
   type DistributionViewerProtocolPolicy,
@@ -10,6 +9,7 @@ import {
 } from "@/api/cloudfront/client"
 import { useCreateDistribution } from "@/api/cloudfront/queries"
 import { useBuckets } from "@/api/s3/queries"
+import type { RegionParams } from "@/api/types"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -23,6 +23,7 @@ import {
 import { Switch } from "@/components/ui/switch"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 
 /** Where the distribution fetches from. */
 type OriginType = NewDistributionOrigin["type"]
@@ -50,10 +51,10 @@ const defaultRootObjectDefault = "index.html"
  * domain, and a default cache behavior using a managed cache policy.
  */
 export function CreateDistributionDialog({
-  instance,
+  where,
   onCreated,
 }: {
-  instance: string
+  where: RegionParams
   onCreated: (distribution: string) => void
 }) {
   const [originType, setOriginType] = useState<OriginType>("s3")
@@ -65,8 +66,8 @@ export function CreateDistributionDialog({
     useState<DistributionViewerProtocolPolicy>("redirect-to-https")
   const [caching, setCaching] = useState<DistributionCaching>("optimized")
   const [comment, setComment] = useState("")
-  const buckets = useBuckets(instance)
-  const create = useCreateDistribution(instance)
+  const buckets = useBuckets(where)
+  const create = useCreateDistribution(where)
 
   const dialog = useFormDialog({
     mutation: create,
@@ -120,7 +121,10 @@ export function CreateDistributionDialog({
       }
       title="Create a distribution"
       description={
-        <>In {instance} only; nothing reaches real AWS. It starts enabled, with one origin.</>
+        <>
+          In {whereText(where, "cloudfront")} only; nothing reaches real AWS. It starts enabled,
+          with one origin.
+        </>
       }
       mutation={create}
       onSubmit={save}
@@ -170,7 +174,7 @@ export function CreateDistributionDialog({
             </Select>
             {buckets.isSuccess && bucketList.length === 0 && (
               <FieldDescription>
-                No buckets in {instance}; create one on the S3 page.
+                No buckets on {where.instance}; create one on the S3 page.
               </FieldDescription>
             )}
             {buckets.isError && <FieldError>{errorMessage(buckets.error)}</FieldError>}

@@ -1,6 +1,5 @@
 import { PlusIcon, TagIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { LambdaVersion } from "@/api/lambda/client"
 import {
   useCreateFunctionAlias,
@@ -9,6 +8,7 @@ import {
   useFunctionVersions,
   usePublishFunctionVersion,
 } from "@/api/lambda/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
@@ -35,8 +35,8 @@ import { toast } from "@/components/ui/toast"
 import { errorMessage, formatDate } from "@/lib/format"
 
 /** A function's versions (publish one) and aliases (create or delete one). */
-export function VersionsAndAliases({ instance, name }: { instance: string; name: string }) {
-  const versions = useFunctionVersions(instance, name)
+export function VersionsAndAliases({ where, name }: { where: RegionParams; name: string }) {
+  const versions = useFunctionVersions(where, name)
 
   return (
     <div className="flex flex-col gap-6">
@@ -45,13 +45,13 @@ export function VersionsAndAliases({ instance, name }: { instance: string; name:
           <h3 id="versions-title" className="font-heading font-medium">
             Versions
           </h3>
-          <PublishVersionForm instance={instance} name={name} />
+          <PublishVersionForm where={where} name={name} />
         </div>
         {versions.isPending && <Skeleton className="h-16" />}
         {versions.isError && <CallFailed error={versions.error}>Couldn't list versions</CallFailed>}
         {versions.data && <VersionTable versions={versions.data} />}
       </section>
-      <Aliases instance={instance} name={name} versions={versions.data ?? []} />
+      <Aliases where={where} name={name} versions={versions.data ?? []} />
     </div>
   )
 }
@@ -82,9 +82,9 @@ function VersionTable({ versions }: { versions: LambdaVersion[] }) {
 }
 
 /** Publishes $LATEST as a new version, with an optional description. */
-function PublishVersionForm({ instance, name }: { instance: string; name: string }) {
+function PublishVersionForm({ where, name }: { where: RegionParams; name: string }) {
   const [description, setDescription] = useState("")
-  const publish = usePublishFunctionVersion(instance, name)
+  const publish = usePublishFunctionVersion(where, name)
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -118,16 +118,16 @@ function PublishVersionForm({ instance, name }: { instance: string; name: string
 }
 
 function Aliases({
-  instance,
+  where,
   name,
   versions,
 }: {
-  instance: string
+  where: RegionParams
   name: string
   versions: LambdaVersion[]
 }) {
-  const aliases = useFunctionAliases(instance, name)
-  const deleteAlias = useDeleteFunctionAlias(instance, name)
+  const aliases = useFunctionAliases(where, name)
+  const deleteAlias = useDeleteFunctionAlias(where, name)
 
   let body: React.ReactNode
   if (aliases.isPending) {
@@ -179,7 +179,7 @@ function Aliases({
         <h3 id="aliases-title" className="font-heading font-medium">
           Aliases
         </h3>
-        <CreateAliasDialog instance={instance} name={name} versions={versions} />
+        <CreateAliasDialog where={where} name={name} versions={versions} />
       </div>
       {body}
     </section>
@@ -188,18 +188,18 @@ function Aliases({
 
 /** Creates an alias pointing at one version. */
 function CreateAliasDialog({
-  instance,
+  where,
   name,
   versions,
 }: {
-  instance: string
+  where: RegionParams
   name: string
   versions: LambdaVersion[]
 }) {
   const [alias, setAlias] = useState("")
   const [version, setVersion] = useState("")
   const [description, setDescription] = useState("")
-  const create = useCreateFunctionAlias(instance, name)
+  const create = useCreateFunctionAlias(where, name)
   // Newest first, so the version just published is at the top.
   const choices = [...versions].reverse()
 

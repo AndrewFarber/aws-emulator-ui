@@ -1,8 +1,8 @@
 import { PencilIcon } from "lucide-react"
 import { useState } from "react"
-
 import { type LambdaFunction, lambdaIsSettling } from "@/api/lambda/client"
 import { useUpdateFunctionConfiguration } from "@/api/lambda/queries"
+import type { RegionParams } from "@/api/types"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
@@ -20,10 +20,10 @@ import { isWithin, MemoryTimeoutFields, memoryLimits, timeoutLimits } from "./se
 
 /** Changes a function's description, role, handler, memory, timeout and variables. */
 export function EditConfigurationDialog({
-  instance,
+  where,
   fn,
 }: {
-  instance: string
+  where: RegionParams
   fn: LambdaFunction
 }) {
   const [description, setDescription] = useState("")
@@ -32,7 +32,7 @@ export function EditConfigurationDialog({
   const [memory, setMemory] = useState("")
   const [timeoutSeconds, setTimeoutSeconds] = useState("")
   const [environment, setEnvironment] = useState<EnvironmentRow[]>([])
-  const update = useUpdateFunctionConfiguration(instance, fn.name)
+  const update = useUpdateFunctionConfiguration(where, fn.name)
   const zip = fn.packageType !== "Image"
 
   // The update is waited for; keep the dialog until it's done.
@@ -110,7 +110,7 @@ export function EditConfigurationDialog({
           <FieldDescription>file.function, naming a file in the package.</FieldDescription>
         </Field>
       )}
-      <RoleField instance={instance} value={role} onChange={setRole} />
+      <RoleField where={where} value={role} onChange={setRole} />
       <MemoryTimeoutFields
         memory={memory}
         timeout={timeoutSeconds}

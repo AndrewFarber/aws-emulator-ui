@@ -1,8 +1,8 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { Dimension, Metric } from "@/api/cloudwatch/client"
 import { usePutMetricData } from "@/api/cloudwatch/queries"
+import type { RegionParams } from "@/api/types"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -14,6 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { toast } from "@/components/ui/toast"
+import { whereText } from "@/lib/region-choice"
 import { DimensionRows, namedDimensions } from "./dimension-rows"
 import { units } from "./format"
 
@@ -22,11 +23,11 @@ import { units } from "./format"
  * exist yet is created by it. Starts from the selected metric, when there is one.
  */
 export function PutMetricDataDialog({
-  instance,
+  where,
   selected,
   onPut,
 }: {
-  instance: string
+  where: RegionParams
   selected?: Metric
   onPut: (metric: Metric) => void
 }) {
@@ -35,7 +36,7 @@ export function PutMetricDataDialog({
   const [dimensions, setDimensions] = useState<Dimension[]>([])
   const [value, setValue] = useState("")
   const [unit, setUnit] = useState<string>("None")
-  const put = usePutMetricData(instance)
+  const put = usePutMetricData(where)
 
   const dialog = useFormDialog({
     mutation: put,
@@ -75,7 +76,9 @@ export function PutMetricDataDialog({
       }
       title="Put metric data"
       description={
-        <>Adds one datapoint, timestamped now, in {instance} only; nothing reaches real AWS.</>
+        <>
+          Adds one datapoint, timestamped now, in {whereText(where)} only; nothing reaches real AWS.
+        </>
       }
       mutation={put}
       onSubmit={save}

@@ -1,4 +1,5 @@
 import { useApiDeployments } from "@/api/apigateway/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -12,8 +13,8 @@ import {
 import { formatDate } from "@/lib/format"
 
 /** An API's deployments, newest first. A stage's Deploy button adds one. */
-export function DeploymentsSection({ instance, apiId }: { instance: string; apiId: string }) {
-  const deployments = useApiDeployments(instance, apiId)
+export function DeploymentsSection({ where, apiId }: { where: RegionParams; apiId: string }) {
+  const deployments = useApiDeployments(where, apiId)
 
   let body: React.ReactNode
   if (deployments.isPending) {

@@ -1,9 +1,9 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { Dimension } from "@/api/cloudwatch/client"
 import { useCreateAlarm } from "@/api/cloudwatch/queries"
 import { useTopics } from "@/api/sns/queries"
+import type { RegionParams } from "@/api/types"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/select"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 import { DimensionRows, namedDimensions } from "./dimension-rows"
 import { comparisons, missingDataTreatments, periods, statistics } from "./format"
 
@@ -27,10 +28,10 @@ const noTopic = "none"
  * SNS topic of the instance, notified each time the alarm enters ALARM.
  */
 export function CreateAlarmDialog({
-  instance,
+  where,
   onCreated,
 }: {
-  instance: string
+  where: RegionParams
   onCreated: (name: string) => void
 }) {
   const [name, setName] = useState("")
@@ -44,7 +45,7 @@ export function CreateAlarmDialog({
   const [evaluationPeriods, setEvaluationPeriods] = useState("1")
   const [treatMissingData, setTreatMissingData] = useState<string>("missing")
   const [topicArn, setTopicArn] = useState(noTopic)
-  const create = useCreateAlarm(instance)
+  const create = useCreateAlarm(where)
 
   const dialog = useFormDialog({
     mutation: create,
@@ -101,7 +102,7 @@ export function CreateAlarmDialog({
         </>
       }
       title="Create alarm"
-      description={<>Watches one metric, in {instance} only; nothing reaches real AWS.</>}
+      description={<>Watches one metric, in {whereText(where)} only; nothing reaches real AWS.</>}
       mutation={create}
       onSubmit={save}
       submitLabel="Create"
@@ -245,18 +246,18 @@ export function CreateAlarmDialog({
           </SelectContent>
         </Select>
       </Field>
-      <TopicField instance={instance} topicArn={topicArn} onTopicArn={setTopicArn} />
+      <TopicField where={where} topicArn={topicArn} onTopicArn={setTopicArn} />
     </FormDialog>
   )
 }
 
 /** Picks the SNS topic the alarm notifies when it enters ALARM, or none. */
 function TopicField(props: {
-  instance: string
+  where: RegionParams
   topicArn: string
   onTopicArn: (arn: string) => void
 }) {
-  const topics = useTopics(props.instance)
+  const topics = useTopics(props.where)
   const all = topics.data ?? []
 
   return (
@@ -279,7 +280,7 @@ function TopicField(props: {
       </Select>
       <FieldDescription>
         {topics.isSuccess && all.length === 0
-          ? `No topics in ${props.instance}; create one on the SNS page.`
+          ? `No topics in ${whereText(props.where)}; create one on the SNS page.`
           : "The topic gets a notification each time the alarm enters ALARM."}
       </FieldDescription>
       {topics.isError && <FieldError>{errorMessage(topics.error)}</FieldError>}

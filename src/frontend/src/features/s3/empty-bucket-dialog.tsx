@@ -1,7 +1,7 @@
 import { EraserIcon } from "lucide-react"
 import { useState } from "react"
-
 import { useEmptyBucket } from "@/api/s3/queries"
+import type { RegionParams } from "@/api/types"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -21,10 +21,10 @@ import { errorMessage } from "@/lib/format"
  * Deletes every object, version and delete marker in a bucket, once the person
  * types its name (as AWS's console asks); then the bucket can be deleted.
  */
-export function EmptyBucketDialog({ instance, bucket }: { instance: string; bucket: string }) {
+export function EmptyBucketDialog({ where, bucket }: { where: RegionParams; bucket: string }) {
   const [open, setOpen] = useState(false)
   const [typed, setTyped] = useState("")
-  const empty = useEmptyBucket(instance)
+  const empty = useEmptyBucket(where)
   const agentConfirm = `Permanently deletes everything in bucket "${bucket}"`
 
   function onOpenChange(next: boolean) {

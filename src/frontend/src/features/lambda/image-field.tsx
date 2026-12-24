@@ -1,7 +1,7 @@
 import { useId, useState } from "react"
-
 import type { EcrRepository } from "@/api/ecr/client"
 import { useEcrImages, useEcrRepositories } from "@/api/ecr/queries"
+import type { RegionParams } from "@/api/types"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import {
@@ -17,16 +17,16 @@ import {
  * tagged images, or typed.
  */
 export function ImageField({
-  instance,
+  where,
   value,
   onChange,
 }: {
-  instance: string
+  where: RegionParams
   value: string
   onChange: (imageUri: string) => void
 }) {
   const id = useId()
-  const repositories = useEcrRepositories(instance)
+  const repositories = useEcrRepositories(where)
   const [repository, setRepository] = useState<EcrRepository | undefined>()
 
   function onRepositoryChange(name: string) {
@@ -57,7 +57,7 @@ export function ImageField({
           </Field>
           {repository && (
             <ImageTagSelect
-              instance={instance}
+              where={where}
               repository={repository}
               value={value}
               onChange={onChange}
@@ -88,17 +88,17 @@ export function ImageField({
 
 /** Picks one tagged image of a repository, as repository-uri:tag. */
 function ImageTagSelect({
-  instance,
+  where,
   repository,
   value,
   onChange,
 }: {
-  instance: string
+  where: RegionParams
   repository: EcrRepository
   value: string
   onChange: (imageUri: string) => void
 }) {
-  const images = useEcrImages(instance, repository.name)
+  const images = useEcrImages(where, repository.name)
   const tags = (images.data ?? []).flatMap((image) => image.tags)
   const uris = tags.map((tag) => `${repository.uri}:${tag}`)
   let placeholder = "Pick an image"

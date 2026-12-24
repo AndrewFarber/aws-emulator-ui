@@ -1,9 +1,9 @@
 import { useNavigate } from "@tanstack/react-router"
 import { UserIcon } from "lucide-react"
-
 import { useDeleteIamUser, useIamUsers } from "@/api/iam/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
@@ -22,7 +22,7 @@ import { cleanups, DeleteWithCleanupButton } from "./delete-with-cleanup-button"
 
 /** Every IAM user in the instance. */
 export function UsersPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const navigate = useNavigate()
   const openUser = (user: string) => navigate({ to: "/iam/users/$user", params: { user } })
 
@@ -33,16 +33,16 @@ export function UsersPage() {
         <h1 id="users-title" className="font-heading text-lg font-medium">
           IAM users
         </h1>
-        <CreateUserDialog instance={instance} onCreated={openUser} />
+        <CreateUserDialog where={where} onCreated={openUser} />
       </div>
-      <UserTable instance={instance} onOpen={openUser} />
+      <UserTable where={where} onOpen={openUser} />
     </section>
   )
 }
 
-function UserTable({ instance, onOpen }: { instance: string; onOpen: (user: string) => void }) {
-  const users = useIamUsers(instance)
-  const remove = useDeleteIamUser(instance)
+function UserTable({ where, onOpen }: { where: RegionParams; onOpen: (user: string) => void }) {
+  const users = useIamUsers(where)
+  const remove = useDeleteIamUser(where)
 
   if (users.isPending) {
     return <ListSkeleton />

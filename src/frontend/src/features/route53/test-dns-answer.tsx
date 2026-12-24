@@ -1,7 +1,7 @@
 import { useState } from "react"
-
 import { absoluteRecordName, type RecordType, recordTypes } from "@/api/route53/client"
 import { useTestDnsAnswer } from "@/api/route53/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -17,17 +17,17 @@ import {
 
 /** Asks Route 53's DNS what it answers for a name and type in this zone. Changes nothing. */
 export function TestDnsAnswer({
-  instance,
+  where,
   zone,
   zoneName,
 }: {
-  instance: string
+  where: RegionParams
   zone: string
   zoneName: string
 }) {
   const [name, setName] = useState("")
   const [type, setType] = useState<RecordType>("A")
-  const test = useTestDnsAnswer(instance, zone)
+  const test = useTestDnsAnswer(where, zone)
   const fullName = absoluteRecordName(name, zoneName)
 
   function submit(e: React.FormEvent) {

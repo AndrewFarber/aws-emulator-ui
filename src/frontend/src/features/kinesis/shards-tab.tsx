@@ -1,8 +1,8 @@
 import { useState } from "react"
-
 import type { Stream } from "@/api/kinesis/map"
 import { useShards, useUpdateShardCount } from "@/api/kinesis/queries"
 import { hashShare, shardOpen } from "@/api/kinesis/records"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -24,8 +24,8 @@ import { errorMessage } from "@/lib/format"
  * A stream's shards, open and closed: each one's share of the hash key space
  * and its parents after a reshard; a provisioned stream's shard count changes here.
  */
-export function ShardsTab({ instance, stream }: { instance: string; stream: Stream }) {
-  const shards = useShards(instance, stream.name)
+export function ShardsTab({ where, stream }: { where: RegionParams; stream: Stream }) {
+  const shards = useShards(where, stream.name)
   if (shards.isPending) return <Skeleton className="h-24" />
   if (shards.isError) {
     return <CallFailed error={shards.error}>Couldn&apos;t list shards</CallFailed>
@@ -33,7 +33,7 @@ export function ShardsTab({ instance, stream }: { instance: string; stream: Stre
   const open = shards.data.filter(shardOpen).length
   return (
     <div className="flex flex-col gap-4">
-      {!stream.onDemand && <ShardCountForm instance={instance} stream={stream.name} open={open} />}
+      {!stream.onDemand && <ShardCountForm where={where} stream={stream.name} open={open} />}
       <Table aria-label="Shards">
         <TableHeader>
           <TableRow>
@@ -69,16 +69,16 @@ export function ShardsTab({ instance, stream }: { instance: string; stream: Stre
 }
 
 function ShardCountForm({
-  instance,
+  where,
   stream,
   open,
 }: {
-  instance: string
+  where: RegionParams
   stream: string
   open: number
 }) {
   const [target, setTarget] = useState(String(open))
-  const update = useUpdateShardCount(instance, stream)
+  const update = useUpdateShardCount(where, stream)
   const n = Number(target)
   const ok = Number.isInteger(n) && n >= 1 && n !== open
 

@@ -549,7 +549,13 @@ describe("capture on a real emulator", { skip: skipWithoutEmulator }, () => {
     instance = {
       ownership: "external",
       call: async (service, operation, input) => {
-        const result = await caller.call({ instance: id, service, operation, input })
+        const result = await caller.call({
+          instance: id,
+          region: "us-east-1",
+          service,
+          operation,
+          input,
+        })
         return result.output as Record<string, unknown>
       },
       updateMembers: async () => {

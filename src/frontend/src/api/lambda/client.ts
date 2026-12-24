@@ -1,6 +1,7 @@
 // Lambda: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console works with.
 
+import type { RegionParams } from "@/api/types"
 import { bytesToBase64, EngineError, sdkCall, textToBase64 } from "../client"
 import type { ServiceRole } from "../iam/client"
 import type { Jsonified, Lambda } from "../sdk"
@@ -168,13 +169,13 @@ export const lambda = {
    * REST) invoke it (GetPolicy); a function with no policy at all doesn't.
    */
   apiInvokeAllowed: async (
-    instance: string,
+    where: RegionParams,
     functionArn: string,
     apiId: string,
   ): Promise<boolean> => {
     try {
       const output = await sdkCall<Lambda.GetPolicyRequest, Lambda.GetPolicyResponse>(
-        instance,
+        where,
         "lambda",
         "GetPolicy",
         { FunctionName: functionArn },
@@ -191,10 +192,10 @@ export const lambda = {
    * function's resource policy (AddPermission). A statement already there for
    * this API is kept.
    */
-  allowApiInvoke: async (instance: string, functionArn: string, apiId: string) => {
+  allowApiInvoke: async (where: RegionParams, functionArn: string, apiId: string) => {
     try {
       await sdkCall<Lambda.AddPermissionRequest, Lambda.AddPermissionResponse>(
-        instance,
+        where,
         "lambda",
         "AddPermission",
         {
@@ -212,12 +213,12 @@ export const lambda = {
   },
 
   /** Every function, following NextMarker. */
-  listFunctions: async (instance: string): Promise<LambdaFunction[]> => {
+  listFunctions: async (where: RegionParams): Promise<LambdaFunction[]> => {
     const functions: LambdaFunction[] = []
     let marker: string | undefined
     do {
       const output = await sdkCall<Lambda.ListFunctionsRequest, Lambda.ListFunctionsResponse>(
-        instance,
+        where,
         lambdaService,
         "ListFunctions",
         { MaxItems: 50, ...(marker ? { Marker: marker } : {}) },
@@ -229,24 +230,24 @@ export const lambda = {
     // each function's own configuration fills them in.
     const configured = await Promise.all(
       // A function deleted meanwhile keeps the row ListFunctions gave.
-      functions.map((fn) => lambda.getConfiguration(instance, fn.name).catch(() => fn)),
+      functions.map((fn) => lambda.getConfiguration(where, fn.name).catch(() => fn)),
     )
     return configured.sort((a, b) => a.name.localeCompare(b.name))
   },
 
   /** One function's configuration, with its state. */
-  getConfiguration: async (instance: string, name: string): Promise<LambdaFunction> => {
+  getConfiguration: async (where: RegionParams, name: string): Promise<LambdaFunction> => {
     const output = await sdkCall<
       Lambda.GetFunctionConfigurationRequest,
       Lambda.FunctionConfiguration
-    >(instance, lambdaService, "GetFunctionConfiguration", { FunctionName: name })
+    >(where, lambdaService, "GetFunctionConfiguration", { FunctionName: name })
     return toLambdaFunction(output)
   },
 
   /** One function's configuration, and the image it runs. */
-  getFunction: async (instance: string, name: string): Promise<LambdaFunctionDetails> => {
+  getFunction: async (where: RegionParams, name: string): Promise<LambdaFunctionDetails> => {
     const output = await sdkCall<Lambda.GetFunctionRequest, Lambda.GetFunctionResponse>(
-      instance,
+      where,
       lambdaService,
       "GetFunction",
       { FunctionName: name },
@@ -264,10 +265,10 @@ export const lambda = {
    * Waits until a function is neither being created nor updated: Lambda refuses
    * to invoke or change it until then. Throws when it settles as Failed.
    */
-  waitUntilSettled: async (instance: string, name: string): Promise<LambdaFunction> => {
+  waitUntilSettled: async (where: RegionParams, name: string): Promise<LambdaFunction> => {
     const deadline = Date.now() + lambdaSettleTimeoutMs
     while (true) {
-      const f = await lambda.getConfiguration(instance, name)
+      const f = await lambda.getConfiguration(where, name)
       if (f.state === "Failed") {
         throw new Error(f.stateReason ?? `Function ${name} failed to create`)
       }
@@ -283,7 +284,7 @@ export const lambda = {
   },
 
   /** Creates a function, then waits until it can be invoked. */
-  createFunction: async (instance: string, fn: LambdaNewFunction) => {
+  createFunction: async (where: RegionParams, fn: LambdaNewFunction) => {
     const code: LambdaCodeMembers =
       fn.code.packageType === "Zip"
         ? {
@@ -294,7 +295,7 @@ export const lambda = {
           }
         : { PackageType: "Image", Code: { ImageUri: fn.code.imageUri } }
     await sdkCall<Lambda.CreateFunctionRequest, Lambda.FunctionConfiguration>(
-      instance,
+      where,
       lambdaService,
       "CreateFunction",
       {
@@ -306,17 +307,17 @@ export const lambda = {
         ...code,
       },
     )
-    return lambda.waitUntilSettled(instance, fn.name)
+    return lambda.waitUntilSettled(where, fn.name)
   },
 
   /** Changes a function's settings, then waits until the update is done. */
   updateConfiguration: async (
-    instance: string,
+    where: RegionParams,
     name: string,
     change: LambdaConfigurationChange,
   ) => {
     await sdkCall<Lambda.UpdateFunctionConfigurationRequest, Lambda.FunctionConfiguration>(
-      instance,
+      where,
       lambdaService,
       "UpdateFunctionConfiguration",
       {
@@ -329,11 +330,11 @@ export const lambda = {
         ...lambdaEnvironment(change.environment),
       },
     )
-    return lambda.waitUntilSettled(instance, name)
+    return lambda.waitUntilSettled(where, name)
   },
 
   /** Replaces a function's code, then waits until the update is done. */
-  updateCode: async (instance: string, name: string, code: LambdaCode) => {
+  updateCode: async (where: RegionParams, name: string, code: LambdaCode) => {
     // UpdateFunctionCode takes only the package; a new handler or runtime is a
     // configuration change, made once the code is in.
     const input =
@@ -341,27 +342,27 @@ export const lambda = {
         ? { ZipFile: bytesToBase64(code.zipFile.buffer) }
         : { ImageUri: code.imageUri }
     await sdkCall<Lambda.UpdateFunctionCodeRequest, Lambda.FunctionConfiguration>(
-      instance,
+      where,
       lambdaService,
       "UpdateFunctionCode",
       { FunctionName: name, ...input },
     )
-    const settled = await lambda.waitUntilSettled(instance, name)
+    const settled = await lambda.waitUntilSettled(where, name)
     if (code.packageType !== "Zip") return settled
     if (settled.handler === code.handler && settled.runtime === code.runtime) return settled
     await sdkCall<Lambda.UpdateFunctionConfigurationRequest, Lambda.FunctionConfiguration>(
-      instance,
+      where,
       lambdaService,
       "UpdateFunctionConfiguration",
       { FunctionName: name, Handler: code.handler, Runtime: code.runtime as Lambda.Runtime },
     )
-    return lambda.waitUntilSettled(instance, name)
+    return lambda.waitUntilSettled(where, name)
   },
 
   /** Deletes a function, with its versions and aliases. */
-  deleteFunction: (instance: string, name: string) =>
+  deleteFunction: (where: RegionParams, name: string) =>
     sdkCall<Lambda.DeleteFunctionRequest, Lambda.DeleteFunctionResponse>(
-      instance,
+      where,
       lambdaService,
       "DeleteFunction",
       { FunctionName: name },
@@ -372,14 +373,14 @@ export const lambda = {
    * answer with the tail of its log. qualifier picks a version or alias.
    */
   invoke: async (
-    instance: string,
+    where: RegionParams,
     name: string,
     event: string,
     qualifier?: string,
   ): Promise<LambdaInvocation> => {
     // Payload is a blob: it crosses as base64, both ways.
     const output = await sdkCall<Lambda.InvocationRequest, Lambda.InvocationResponse>(
-      instance,
+      where,
       lambdaService,
       "Invoke",
       {
@@ -394,27 +395,22 @@ export const lambda = {
   },
 
   /** Invokes a function asynchronously with an event (JSON text), as a schedule does: no answer. */
-  invokeAsync: (instance: string, name: string, event: string) =>
-    sdkCall<Lambda.InvocationRequest, Lambda.InvocationResponse>(
-      instance,
-      lambdaService,
-      "Invoke",
-      {
-        FunctionName: name,
-        InvocationType: "Event",
-        Payload: textToBase64(event),
-      },
-    ),
+  invokeAsync: (where: RegionParams, name: string, event: string) =>
+    sdkCall<Lambda.InvocationRequest, Lambda.InvocationResponse>(where, lambdaService, "Invoke", {
+      FunctionName: name,
+      InvocationType: "Event",
+      Payload: textToBase64(event),
+    }),
 
   /** Every version of a function, $LATEST first, following NextMarker. */
-  listVersions: async (instance: string, name: string): Promise<LambdaVersion[]> => {
+  listVersions: async (where: RegionParams, name: string): Promise<LambdaVersion[]> => {
     const versions: LambdaVersion[] = []
     let marker: string | undefined
     do {
       const output = await sdkCall<
         Lambda.ListVersionsByFunctionRequest,
         Lambda.ListVersionsByFunctionResponse
-      >(instance, lambdaService, "ListVersionsByFunction", {
+      >(where, lambdaService, "ListVersionsByFunction", {
         FunctionName: name,
         ...(marker ? { Marker: marker } : {}),
       })
@@ -425,9 +421,9 @@ export const lambda = {
   },
 
   /** Publishes $LATEST's code and settings as a new, unchangeable version. */
-  publishVersion: async (instance: string, name: string, description: string) => {
+  publishVersion: async (where: RegionParams, name: string, description: string) => {
     const output = await sdkCall<Lambda.PublishVersionRequest, Lambda.FunctionConfiguration>(
-      instance,
+      where,
       lambdaService,
       "PublishVersion",
       { FunctionName: name, ...(description ? { Description: description } : {}) },
@@ -436,12 +432,12 @@ export const lambda = {
   },
 
   /** Every alias of a function, following NextMarker. */
-  listAliases: async (instance: string, name: string): Promise<LambdaAlias[]> => {
+  listAliases: async (where: RegionParams, name: string): Promise<LambdaAlias[]> => {
     const aliases: LambdaAlias[] = []
     let marker: string | undefined
     do {
       const output = await sdkCall<Lambda.ListAliasesRequest, Lambda.ListAliasesResponse>(
-        instance,
+        where,
         lambdaService,
         "ListAliases",
         { FunctionName: name, ...(marker ? { Marker: marker } : {}) },
@@ -454,12 +450,12 @@ export const lambda = {
 
   /** Creates an alias that points at one version. */
   createAlias: (
-    instance: string,
+    where: RegionParams,
     name: string,
     alias: { name: string; version: string; description: string },
   ) =>
     sdkCall<Lambda.CreateAliasRequest, Lambda.AliasConfiguration>(
-      instance,
+      where,
       lambdaService,
       "CreateAlias",
       {
@@ -470,8 +466,8 @@ export const lambda = {
       },
     ),
 
-  deleteAlias: (instance: string, name: string, alias: string) =>
-    sdkCall<Lambda.DeleteAliasRequest, object>(instance, lambdaService, "DeleteAlias", {
+  deleteAlias: (where: RegionParams, name: string, alias: string) =>
+    sdkCall<Lambda.DeleteAliasRequest, object>(where, lambdaService, "DeleteAlias", {
       FunctionName: name,
       Name: alias,
     }),
@@ -481,7 +477,7 @@ export const lambda = {
    * stream (EventSourceArn), as Lambda returns them, following NextMarker.
    */
   mappings: async (
-    instance: string,
+    where: RegionParams,
     of: { FunctionName: string } | { EventSourceArn: string },
   ): Promise<Jsonified<Lambda.EventSourceMappingConfiguration>[]> => {
     const mappings: Jsonified<Lambda.EventSourceMappingConfiguration>[] = []
@@ -490,7 +486,7 @@ export const lambda = {
       const output = await sdkCall<
         Lambda.ListEventSourceMappingsRequest,
         Lambda.ListEventSourceMappingsResponse
-      >(instance, lambdaService, "ListEventSourceMappings", {
+      >(where, lambdaService, "ListEventSourceMappings", {
         ...of,
         ...(marker ? { Marker: marker } : {}),
       })
@@ -502,19 +498,24 @@ export const lambda = {
 
   /** The event source mappings that invoke a function. */
   listEventSourceMappings: async (
-    instance: string,
+    where: RegionParams,
     name: string,
   ): Promise<LambdaEventSourceMapping[]> =>
-    (await lambda.mappings(instance, { FunctionName: name })).map(toLambdaEventSourceMapping),
+    (await lambda.mappings(where, { FunctionName: name })).map(toLambdaEventSourceMapping),
 
   /** Makes an SQS queue (by URL) invoke a function with batches of up to batchSize messages. */
-  createSqsMapping: async (instance: string, name: string, queueUrl: string, batchSize: number) => {
-    const queueArn = (await sqs.attributes(instance, queueUrl)).QueueArn
+  createSqsMapping: async (
+    where: RegionParams,
+    name: string,
+    queueUrl: string,
+    batchSize: number,
+  ) => {
+    const queueArn = (await sqs.attributes(where, queueUrl)).QueueArn
     if (!queueArn) {
       throw new Error(`Couldn't find the ARN of queue ${queueUrl}`)
     }
     return sdkCall<Lambda.CreateEventSourceMappingRequest, Lambda.EventSourceMappingConfiguration>(
-      instance,
+      where,
       lambdaService,
       "CreateEventSourceMapping",
       { FunctionName: name, EventSourceArn: queueArn, BatchSize: batchSize },
@@ -522,17 +523,17 @@ export const lambda = {
   },
 
   /** Pauses (false) or resumes (true) an event source mapping. */
-  setMappingEnabled: (instance: string, uuid: string, enabled: boolean) =>
+  setMappingEnabled: (where: RegionParams, uuid: string, enabled: boolean) =>
     sdkCall<Lambda.UpdateEventSourceMappingRequest, Lambda.EventSourceMappingConfiguration>(
-      instance,
+      where,
       lambdaService,
       "UpdateEventSourceMapping",
       { UUID: uuid, Enabled: enabled },
     ),
 
-  deleteMapping: (instance: string, uuid: string) =>
+  deleteMapping: (where: RegionParams, uuid: string) =>
     sdkCall<Lambda.DeleteEventSourceMappingRequest, Lambda.EventSourceMappingConfiguration>(
-      instance,
+      where,
       lambdaService,
       "DeleteEventSourceMapping",
       { UUID: uuid },

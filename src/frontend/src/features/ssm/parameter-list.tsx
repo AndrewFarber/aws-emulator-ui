@@ -1,8 +1,8 @@
 import { FileKeyIcon, FolderIcon, RefreshCwIcon, Trash2Icon } from "lucide-react"
 import { useState } from "react"
-
 import type { ParameterSummary } from "@/api/ssm/client"
 import { useDeleteParameters, useParameterValues } from "@/api/ssm/queries"
+import type { RegionParams } from "@/api/types"
 import { ConfirmButton } from "@/components/confirm-button"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -24,7 +24,7 @@ import { parameterCount } from "./values"
  * open, tick and delete.
  */
 export function ParameterList({
-  instance,
+  where,
   path,
   paths,
   parameters,
@@ -36,7 +36,7 @@ export function ParameterList({
   onSelect,
   onDeleted,
 }: {
-  instance: string
+  where: RegionParams
   /** The open path; names show relative to it. A search passes the root, so they show whole. */
   path: string
   paths: PathCount[]
@@ -51,10 +51,10 @@ export function ParameterList({
   onDeleted: (deleted: string[]) => void
 }) {
   const values = useParameterValues(
-    instance,
+    where,
     parameters.map((p) => p.name),
   )
-  const remove = useDeleteParameters(instance)
+  const remove = useDeleteParameters(where)
   // Ticked paths (ending in "/") and parameter names.
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const all = [...paths.map((p) => p.path), ...parameters.map((p) => p.name)]

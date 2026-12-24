@@ -1,10 +1,10 @@
 import { useNavigate } from "@tanstack/react-router"
 import { DatabaseIcon } from "lucide-react"
-
 import { useDeleteKeyValueStore, useKeyValueStores } from "@/api/cloudfront-functions/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
@@ -23,7 +23,7 @@ import { StoreStatusBadge } from "./labels"
 
 /** Every CloudFront key value store on the instance; create one, open one, or delete one. */
 export function KeyValueStoresPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const navigate = useNavigate()
   const openStore = (store: string) => navigate({ to: "/cloudfront/kvs/$store", params: { store } })
 
@@ -34,16 +34,16 @@ export function KeyValueStoresPage() {
         <h1 id="kvs-title" className="font-heading text-lg font-medium">
           Key value stores
         </h1>
-        <CreateStoreDialog instance={instance} />
+        <CreateStoreDialog where={where} />
       </div>
-      <StoreTable instance={instance} onOpen={openStore} />
+      <StoreTable where={where} onOpen={openStore} />
     </section>
   )
 }
 
-function StoreTable({ instance, onOpen }: { instance: string; onOpen: (store: string) => void }) {
-  const stores = useKeyValueStores(instance)
-  const deleteStore = useDeleteKeyValueStore(instance)
+function StoreTable({ where, onOpen }: { where: RegionParams; onOpen: (store: string) => void }) {
+  const stores = useKeyValueStores(where)
+  const deleteStore = useDeleteKeyValueStore(where)
 
   if (stores.isPending) {
     return <ListSkeleton />

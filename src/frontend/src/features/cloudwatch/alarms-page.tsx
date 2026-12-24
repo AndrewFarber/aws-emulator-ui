@@ -1,11 +1,11 @@
 import { useNavigate } from "@tanstack/react-router"
 import { BellIcon } from "lucide-react"
 import { useState } from "react"
-
 import { useAlarms, useDeleteAlarm } from "@/api/cloudwatch/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
@@ -26,7 +26,7 @@ import { alarmMetricText, conditionText } from "./format"
 
 /** Every alarm of the instance, with its state: open one, create one, delete one. */
 export function AlarmsPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const navigate = useNavigate()
   const openAlarm = (alarm: string) =>
     navigate({ to: "/cloudwatch/alarms/$alarm", params: { alarm } })
@@ -38,9 +38,9 @@ export function AlarmsPage() {
         <h1 id="alarms-title" className="font-heading text-lg font-medium">
           CloudWatch alarms
         </h1>
-        <CreateAlarmDialog instance={instance} onCreated={openAlarm} />
+        <CreateAlarmDialog where={where} onCreated={openAlarm} />
       </div>
-      <AlarmTable instance={instance} onOpen={openAlarm} />
+      <AlarmTable where={where} onOpen={openAlarm} />
     </section>
   )
 }
@@ -52,9 +52,9 @@ const stateFilters: { value: StateFilter; label: string }[] = [
   { value: "OK", label: "OK" },
 ]
 
-function AlarmTable({ instance, onOpen }: { instance: string; onOpen: (alarm: string) => void }) {
-  const alarms = useAlarms(instance)
-  const deleteAlarm = useDeleteAlarm(instance)
+function AlarmTable({ where, onOpen }: { where: RegionParams; onOpen: (alarm: string) => void }) {
+  const alarms = useAlarms(where)
+  const deleteAlarm = useDeleteAlarm(where)
   const [state, setState] = useState<StateFilter>("all")
   const [nameFilter, setNameFilter] = useState("")
 

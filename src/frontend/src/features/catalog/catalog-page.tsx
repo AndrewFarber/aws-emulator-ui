@@ -2,11 +2,11 @@ import { Link } from "@tanstack/react-router"
 import { createHoverCardController } from "@ui-sdk/react/hover-card"
 import { ListChecksIcon } from "lucide-react"
 import { useState } from "react"
-
 import { useHello, useServices } from "@/api/queries"
+import type { RegionParams } from "@/api/types"
 import { categories, type ServiceSummary } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
-import { useInstance, useInstanceChoice } from "@/components/instance-provider"
+import { useInstanceChoice, useWhere } from "@/components/instance-provider"
 import { operationsRoute } from "@/components/nav-paths"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
@@ -20,20 +20,21 @@ import {
   inCategory,
 } from "@/features/services/category-select"
 import { matchesSearch } from "@/features/services/search"
+import { whereText } from "@/lib/region-choice"
 import { notImplementedDescription, releaseText } from "./coverage"
 import { DownloadCatalog } from "./download-catalog"
 import { catalogsText, catalogToDownload } from "./releases"
 
 /** The catalog: each service the instance's release covers, by category, with its coverage. */
 export function CatalogPage() {
-  const instance = useInstance()
+  const where = useWhere()
   return (
     <section className="flex flex-col gap-4" aria-labelledby="catalog-title">
       <PageBreadcrumb crumbs={[{ label: "Catalog" }]} />
       <h1 id="catalog-title" className="font-heading text-lg font-medium">
         Catalog
       </h1>
-      <ServiceCards instance={instance} />
+      <ServiceCards where={where} />
     </section>
   )
 }
@@ -41,8 +42,8 @@ export function CatalogPage() {
 /** One hover card for every service card: it shows the service its card was hovered for. */
 const serviceDocs = createHoverCardController<ServiceSummary>()
 
-function ServiceCards({ instance }: { instance: string }) {
-  const services = useServices(instance)
+function ServiceCards({ where }: { where: RegionParams }) {
+  const services = useServices(where.instance)
   const release = useInstanceChoice().current?.release
   const hello = useHello().data
   const catalogs = hello?.catalogs ?? []
@@ -68,7 +69,7 @@ function ServiceCards({ instance }: { instance: string }) {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">
-        {instance} runs {releaseText(release, catalog)}.
+        {whereText(where)} runs {releaseText(release, catalog)}.
         {assumed &&
           " AWS Emulator UI has no catalog for its release, so it uses the newest catalog it has."}{" "}
         {catalogsText(catalogs)}

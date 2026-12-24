@@ -1,7 +1,7 @@
 import { PencilIcon } from "lucide-react"
 import { useState } from "react"
-
 import { useIamAccountId, useUpdateTrustPolicy } from "@/api/iam/queries"
+import type { RegionParams } from "@/api/types"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -21,11 +21,11 @@ import { TrustPresets } from "./trust-presets"
 
 /** A role's trust policy: who may assume it. It can be replaced. */
 export function TrustPolicy({
-  instance,
+  where,
   role,
   trustPolicy,
 }: {
-  instance: string
+  where: RegionParams
   role: string
   trustPolicy: string
 }) {
@@ -35,7 +35,7 @@ export function TrustPolicy({
         <h2 id="trust-title" className="font-heading font-medium">
           Trust policy
         </h2>
-        <EditTrustPolicyDialog instance={instance} role={role} trustPolicy={trustPolicy} />
+        <EditTrustPolicyDialog where={where} role={role} trustPolicy={trustPolicy} />
       </div>
       <PolicyDocumentView document={trustPolicy} />
     </section>
@@ -43,18 +43,18 @@ export function TrustPolicy({
 }
 
 function EditTrustPolicyDialog({
-  instance,
+  where,
   role,
   trustPolicy,
 }: {
-  instance: string
+  where: RegionParams
   role: string
   trustPolicy: string
 }) {
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState(trustPolicy)
-  const account = useIamAccountId(instance)
-  const update = useUpdateTrustPolicy(instance, role)
+  const account = useIamAccountId(where)
+  const update = useUpdateTrustPolicy(where, role)
   const problem = policyDocumentProblem(draft)
 
   function onOpenChange(next: boolean) {

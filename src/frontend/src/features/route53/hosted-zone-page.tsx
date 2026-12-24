@@ -1,10 +1,10 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
-
 import type { HostedZoneDetails } from "@/api/route53/client"
 import { useHostedZone } from "@/api/route53/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -14,7 +14,7 @@ import { TestDnsAnswer } from "./test-dns-answer"
 
 /** One hosted zone: its details, its records, and a DNS lookup to test them. */
 export function HostedZonePage() {
-  const instance = useInstance()
+  const where = useWhere()
   const { zone } = useParams({ from: "/route53/$zone" })
   const navigate = useNavigate()
   const openZones = () => navigate({ to: "/route53" })
@@ -22,21 +22,21 @@ export function HostedZonePage() {
   return (
     <section className="flex flex-col gap-4" aria-labelledby="zone-title">
       <PageBreadcrumb crumbs={[{ label: "Route 53", onOpen: openZones }, { label: zone }]} />
-      <ZoneView instance={instance} zone={zone} onDeleted={openZones} />
+      <ZoneView where={where} zone={zone} onDeleted={openZones} />
     </section>
   )
 }
 
 function ZoneView({
-  instance,
+  where,
   zone,
   onDeleted,
 }: {
-  instance: string
+  where: RegionParams
   zone: string
   onDeleted: () => void
 }) {
-  const details = useHostedZone(instance, zone)
+  const details = useHostedZone(where, zone)
 
   if (details.isPending) {
     return <Skeleton className="h-32" />
@@ -55,11 +55,11 @@ function ZoneView({
           </h1>
           <Badge variant="outline">{z.private ? "Private" : "Public"}</Badge>
         </div>
-        <DeleteHostedZoneButton instance={instance} zone={z} onDeleted={onDeleted} />
+        <DeleteHostedZoneButton where={where} zone={z} onDeleted={onDeleted} />
       </div>
       <Details zone={z} />
-      <RecordsTable instance={instance} zone={z.id} zoneName={z.name} />
-      <TestDnsAnswer instance={instance} zone={z.id} zoneName={z.name} />
+      <RecordsTable where={where} zone={z.id} zoneName={z.name} />
+      <TestDnsAnswer where={where} zone={z.id} zoneName={z.name} />
     </div>
   )
 }

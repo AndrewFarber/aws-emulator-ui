@@ -1,5 +1,6 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
+import type { RegionParams } from "@/api/types"
 
 import { type VpcRuleProtocol, vpcRuleProtocols } from "@/api/vpc/client"
 import { useAuthorizeSecurityGroupRule, useSecurityGroups } from "@/api/vpc/queries"
@@ -39,12 +40,12 @@ function parsePorts(text: string): { from: number; to: number } | undefined {
 
 /** Adds an inbound or outbound rule to a security group. */
 export function RuleDialog({
-  instance,
+  where,
   groupId,
   vpcId,
   egress,
 }: {
-  instance: string
+  where: RegionParams
   groupId: string
   /** The group's VPC: a rule can name another group of it. */
   vpcId: string
@@ -58,8 +59,8 @@ export function RuleDialog({
   const [cidr, setCidr] = useState("")
   const [peerGroup, setPeerGroup] = useState("")
   const [description, setDescription] = useState("")
-  const groups = useSecurityGroups(instance, vpcId)
-  const authorize = useAuthorizeSecurityGroupRule(instance, groupId)
+  const groups = useSecurityGroups(where, vpcId)
+  const authorize = useAuthorizeSecurityGroupRule(where, groupId)
 
   const dialog = useFormDialog({
     mutation: authorize,

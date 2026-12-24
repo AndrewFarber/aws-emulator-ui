@@ -1,5 +1,6 @@
 // Kinesis Data Streams: its calls through the engine, with the AWS SDK's own types.
 
+import type { RegionParams } from "@/api/types"
 import type { Pair } from "@/components/pairs"
 import { sdkCall } from "../client"
 import { lambda } from "../lambda/client"
@@ -15,8 +16,12 @@ import {
 import type { Shard, StartingPosition, StreamRecord } from "./records"
 
 /** One Kinesis call, its input and output typed by the SDK. */
-function kinesisCall<Input, Output>(instance: string, operation: string, input: Jsonified<Input>) {
-  return sdkCall<Input, Output>(instance, "kinesis", operation, input)
+function kinesisCall<Input, Output>(
+  where: RegionParams,
+  operation: string,
+  input: Jsonified<Input>,
+) {
+  return sdkCall<Input, Output>(where, "kinesis", operation, input)
 }
 
 /** How many records one GetRecords asks for. */
@@ -32,12 +37,12 @@ export type ShardRead = {
 }
 
 export const kinesis = {
-  async listStreams(instance: string): Promise<Stream[]> {
+  async listStreams(where: RegionParams): Promise<Stream[]> {
     const streams: Stream[] = []
     let nextToken: string | undefined
     do {
       const out = await kinesisCall<Kinesis.ListStreamsInput, Kinesis.ListStreamsOutput>(
-        instance,
+        where,
         "ListStreams",
         nextToken ? { NextToken: nextToken } : {},
       )
@@ -57,21 +62,21 @@ export const kinesis = {
     return streams.sort((a, b) => a.name.localeCompare(b.name))
   },
 
-  async describeStream(instance: string, name: string): Promise<Stream> {
+  async describeStream(where: RegionParams, name: string): Promise<Stream> {
     const out = await kinesisCall<
       Kinesis.DescribeStreamSummaryInput,
       Kinesis.DescribeStreamSummaryOutput
-    >(instance, "DescribeStreamSummary", { StreamName: name })
+    >(where, "DescribeStreamSummary", { StreamName: name })
     return stream(out.StreamDescriptionSummary ?? {})
   },
 
   async createStream(
-    instance: string,
+    where: RegionParams,
     name: string,
     onDemand: boolean,
     shards: number,
   ): Promise<void> {
-    await kinesisCall<Kinesis.CreateStreamInput, object>(instance, "CreateStream", {
+    await kinesisCall<Kinesis.CreateStreamInput, object>(where, "CreateStream", {
       StreamName: name,
       StreamModeDetails: { StreamMode: onDemand ? "ON_DEMAND" : "PROVISIONED" },
       ...(!onDemand && { ShardCount: shards }),
@@ -79,20 +84,20 @@ export const kinesis = {
   },
 
   /** Deletes a stream, and its enhanced fan-out consumers with it. */
-  async deleteStream(instance: string, name: string): Promise<void> {
-    await kinesisCall<Kinesis.DeleteStreamInput, object>(instance, "DeleteStream", {
+  async deleteStream(where: RegionParams, name: string): Promise<void> {
+    await kinesisCall<Kinesis.DeleteStreamInput, object>(where, "DeleteStream", {
       StreamName: name,
       EnforceConsumerDeletion: true,
     })
   },
 
   /** Every shard, open and closed, all pages. */
-  async listShards(instance: string, name: string): Promise<Shard[]> {
+  async listShards(where: RegionParams, name: string): Promise<Shard[]> {
     const shards: Shard[] = []
     let nextToken: string | undefined
     do {
       const out = await kinesisCall<Kinesis.ListShardsInput, Kinesis.ListShardsOutput>(
-        instance,
+        where,
         "ListShards",
         // With a NextToken, ListShards takes no stream name.
         nextToken ? { NextToken: nextToken } : { StreamName: name },
@@ -116,12 +121,12 @@ export const kinesis = {
 
   /** Puts records; returns how many failed, and where each one went. */
   async putRecords(
-    instance: string,
+    where: RegionParams,
     name: string,
     records: { data: string; partitionKey: string }[],
   ): Promise<{ failed: number; shards: string[] }> {
     const out = await kinesisCall<Kinesis.PutRecordsInput, Kinesis.PutRecordsOutput>(
-      instance,
+      where,
       "PutRecords",
       {
         StreamName: name,
@@ -136,14 +141,14 @@ export const kinesis = {
 
   /** Where a shard's read starts: its oldest record, its next one, or one at a time. */
   async shardIterator(
-    instance: string,
+    where: RegionParams,
     name: string,
     shardId: string,
     position: StartingPosition,
     timestamp?: string,
   ): Promise<string> {
     const out = await kinesisCall<Kinesis.GetShardIteratorInput, Kinesis.GetShardIteratorOutput>(
-      instance,
+      where,
       "GetShardIterator",
       {
         StreamName: name,
@@ -156,9 +161,9 @@ export const kinesis = {
   },
 
   /** One GetRecords from an iterator. */
-  async getRecords(instance: string, shardId: string, iterator: string): Promise<ShardRead> {
+  async getRecords(where: RegionParams, shardId: string, iterator: string): Promise<ShardRead> {
     const out = await kinesisCall<Kinesis.GetRecordsInput, Kinesis.GetRecordsOutput>(
-      instance,
+      where,
       "GetRecords",
       { ShardIterator: iterator, Limit: readLimit },
     )
@@ -177,49 +182,54 @@ export const kinesis = {
     }
   },
 
-  async updateShardCount(instance: string, name: string, target: number): Promise<void> {
+  async updateShardCount(where: RegionParams, name: string, target: number): Promise<void> {
     await kinesisCall<Kinesis.UpdateShardCountInput, Kinesis.UpdateShardCountOutput>(
-      instance,
+      where,
       "UpdateShardCount",
       { StreamName: name, TargetShardCount: target, ScalingType: "UNIFORM_SCALING" },
     )
   },
 
   /** Sets the retention: up when it grows, down when it shrinks. */
-  async setRetention(instance: string, name: string, from: number, hours: number): Promise<void> {
+  async setRetention(
+    where: RegionParams,
+    name: string,
+    from: number,
+    hours: number,
+  ): Promise<void> {
     const operation =
       hours > from ? "IncreaseStreamRetentionPeriod" : "DecreaseStreamRetentionPeriod"
-    await kinesisCall<Kinesis.IncreaseStreamRetentionPeriodInput, object>(instance, operation, {
+    await kinesisCall<Kinesis.IncreaseStreamRetentionPeriodInput, object>(where, operation, {
       StreamName: name,
       RetentionPeriodHours: hours,
     })
   },
 
   /** Turns server-side encryption with the AWS managed key on or off. */
-  async setEncryption(instance: string, name: string, on: boolean): Promise<void> {
+  async setEncryption(where: RegionParams, name: string, on: boolean): Promise<void> {
     await kinesisCall<Kinesis.StartStreamEncryptionInput, object>(
-      instance,
+      where,
       on ? "StartStreamEncryption" : "StopStreamEncryption",
       { StreamName: name, EncryptionType: "KMS", KeyId: "alias/aws/kinesis" },
     )
   },
 
-  async setMode(instance: string, arn: string, onDemand: boolean): Promise<void> {
-    await kinesisCall<Kinesis.UpdateStreamModeInput, object>(instance, "UpdateStreamMode", {
+  async setMode(where: RegionParams, arn: string, onDemand: boolean): Promise<void> {
+    await kinesisCall<Kinesis.UpdateStreamModeInput, object>(where, "UpdateStreamMode", {
       StreamARN: arn,
       StreamModeDetails: { StreamMode: onDemand ? "ON_DEMAND" : "PROVISIONED" },
     })
   },
 
   /** Every enhanced fan-out consumer, all pages. */
-  async consumers(instance: string, arn: string): Promise<Consumer[]> {
+  async consumers(where: RegionParams, arn: string): Promise<Consumer[]> {
     const consumers: Consumer[] = []
     let nextToken: string | undefined
     do {
       const out = await kinesisCall<
         Kinesis.ListStreamConsumersInput,
         Kinesis.ListStreamConsumersOutput
-      >(instance, "ListStreamConsumers", {
+      >(where, "ListStreamConsumers", {
         StreamARN: arn,
         ...(nextToken ? { NextToken: nextToken } : {}),
       })
@@ -230,13 +240,13 @@ export const kinesis = {
   },
 
   /** The Lambda functions reading the stream: event source mappings on its ARN, all pages. */
-  async triggers(instance: string, arn: string): Promise<StreamTrigger[]> {
-    return (await lambda.mappings(instance, { EventSourceArn: arn })).map(streamTrigger)
+  async triggers(where: RegionParams, arn: string): Promise<StreamTrigger[]> {
+    return (await lambda.mappings(where, { EventSourceArn: arn })).map(streamTrigger)
   },
 
-  async tags(instance: string, name: string): Promise<Pair[]> {
+  async tags(where: RegionParams, name: string): Promise<Pair[]> {
     const out = await kinesisCall<Kinesis.ListTagsForStreamInput, Kinesis.ListTagsForStreamOutput>(
-      instance,
+      where,
       "ListTagsForStream",
       { StreamName: name },
     )
@@ -246,24 +256,20 @@ export const kinesis = {
   },
 
   /** Removes what's gone, then adds what's new or changed. */
-  async saveTags(instance: string, name: string, saved: Pair[], next: Pair[]): Promise<void> {
+  async saveTags(where: RegionParams, name: string, saved: Pair[], next: Pair[]): Promise<void> {
     const nextKeys = new Set(next.map((p) => p.key.trim()))
     const removed = saved.map((p) => p.key).filter((key) => !nextKeys.has(key))
     const set = next.filter(
       (p) => !saved.some((s) => s.key === p.key.trim() && s.value === p.value),
     )
     if (removed.length > 0) {
-      await kinesisCall<Kinesis.RemoveTagsFromStreamInput, object>(
-        instance,
-        "RemoveTagsFromStream",
-        {
-          StreamName: name,
-          TagKeys: removed,
-        },
-      )
+      await kinesisCall<Kinesis.RemoveTagsFromStreamInput, object>(where, "RemoveTagsFromStream", {
+        StreamName: name,
+        TagKeys: removed,
+      })
     }
     if (set.length > 0) {
-      await kinesisCall<Kinesis.AddTagsToStreamInput, object>(instance, "AddTagsToStream", {
+      await kinesisCall<Kinesis.AddTagsToStreamInput, object>(where, "AddTagsToStream", {
         StreamName: name,
         Tags: Object.fromEntries(set.map((p) => [p.key.trim(), p.value])),
       })

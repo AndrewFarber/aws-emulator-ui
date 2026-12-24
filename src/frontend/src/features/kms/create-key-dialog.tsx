@@ -1,7 +1,7 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import { useCreateKmsKey } from "@/api/kms/queries"
+import type { RegionParams } from "@/api/types"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { type Pair, pairsProblem } from "@/components/pairs"
 import { PairsEditor } from "@/components/pairs-editor"
@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/select"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 import { usageLabel } from "./key-labels"
 import { keySpecs, usagesOf } from "./kms-data"
 
@@ -34,10 +35,10 @@ const defaultSpec = "SYMMETRIC_DEFAULT"
 
 /** Creates a key, with an optional alias, then opens it. */
 export function CreateKeyDialog({
-  instance,
+  where,
   onCreated,
 }: {
-  instance: string
+  where: RegionParams
   onCreated: (key: string) => void
 }) {
   const [description, setDescription] = useState("")
@@ -45,7 +46,7 @@ export function CreateKeyDialog({
   const [usage, setUsage] = useState(usagesOf(defaultSpec)[0] ?? "")
   const [alias, setAlias] = useState("")
   const [tags, setTags] = useState<Pair[]>([])
-  const create = useCreateKmsKey(instance)
+  const create = useCreateKmsKey(where)
 
   const dialog = useFormDialog({
     mutation: create,
@@ -96,7 +97,7 @@ export function CreateKeyDialog({
         </>
       }
       title="Create key"
-      description={<>In {instance} only; nothing reaches real AWS.</>}
+      description={<>In {whereText(where)} only; nothing reaches real AWS.</>}
       mutation={create}
       onSubmit={save}
       submitLabel="Create"

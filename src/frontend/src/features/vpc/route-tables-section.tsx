@@ -1,4 +1,5 @@
 import { UnlinkIcon } from "lucide-react"
+import type { RegionParams } from "@/api/types"
 
 import type { Vpc, VpcRouteTable } from "@/api/vpc/client"
 import {
@@ -25,8 +26,8 @@ import { errorMessage } from "@/lib/format"
 import { AddRouteDialog, AssociateSubnetDialog, CreateRouteTableDialog } from "./route-dialogs"
 
 /** A VPC's route tables, each with its subnet associations and routes. */
-export function RouteTablesSection({ instance, vpc }: { instance: string; vpc: Vpc }) {
-  const tables = useVpcRouteTables(instance, vpc.id)
+export function RouteTablesSection({ where, vpc }: { where: RegionParams; vpc: Vpc }) {
+  const tables = useVpcRouteTables(where, vpc.id)
 
   let body: React.ReactNode
   if (tables.isPending) {
@@ -35,14 +36,14 @@ export function RouteTablesSection({ instance, vpc }: { instance: string; vpc: V
     body = <CallFailed error={tables.error}>Couldn't list route tables</CallFailed>
   } else {
     body = tables.data.map((table) => (
-      <RouteTableView key={table.id} instance={instance} vpcId={vpc.id} table={table} />
+      <RouteTableView key={table.id} where={where} vpcId={vpc.id} table={table} />
     ))
   }
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex justify-end">
-        <CreateRouteTableDialog instance={instance} vpcId={vpc.id} />
+        <CreateRouteTableDialog where={where} vpcId={vpc.id} />
       </div>
       {body}
     </div>
@@ -50,15 +51,15 @@ export function RouteTablesSection({ instance, vpc }: { instance: string; vpc: V
 }
 
 function RouteTableView({
-  instance,
+  where,
   vpcId,
   table,
 }: {
-  instance: string
+  where: RegionParams
   vpcId: string
   table: VpcRouteTable
 }) {
-  const removeTable = useDeleteRouteTable(instance)
+  const removeTable = useDeleteRouteTable(where)
   const label = table.main ? `Route table ${table.id} (main)` : `Route table ${table.id}`
 
   return (
@@ -70,8 +71,8 @@ function RouteTableView({
           {table.main && <Badge variant="secondary">Main</Badge>}
         </div>
         <div className="flex items-center gap-2">
-          <AddRouteDialog instance={instance} vpcId={vpcId} table={table} />
-          <AssociateSubnetDialog instance={instance} vpcId={vpcId} table={table} />
+          <AddRouteDialog where={where} vpcId={vpcId} table={table} />
+          <AssociateSubnetDialog where={where} vpcId={vpcId} table={table} />
           {!table.main && (
             <ConfirmDelete
               what={`route table ${table.id}`}
@@ -81,15 +82,15 @@ function RouteTableView({
           )}
         </div>
       </div>
-      <Associations instance={instance} table={table} />
-      <RoutesTable instance={instance} table={table} />
+      <Associations where={where} table={table} />
+      <RoutesTable where={where} table={table} />
     </section>
   )
 }
 
 /** The subnets a table is associated with; the main table also covers every other subnet. */
-function Associations({ instance, table }: { instance: string; table: VpcRouteTable }) {
-  const disassociate = useDisassociateRouteTable(instance)
+function Associations({ where, table }: { where: RegionParams; table: VpcRouteTable }) {
+  const disassociate = useDisassociateRouteTable(where)
   const subnetAssociations = table.associations.filter((a) => a.subnetId)
 
   async function end(associationId: string, subnetId: string) {
@@ -125,8 +126,8 @@ function Associations({ instance, table }: { instance: string; table: VpcRouteTa
   )
 }
 
-function RoutesTable({ instance, table }: { instance: string; table: VpcRouteTable }) {
-  const removeRoute = useDeleteRoute(instance)
+function RoutesTable({ where, table }: { where: RegionParams; table: VpcRouteTable }) {
+  const removeRoute = useDeleteRoute(where)
   return (
     <Table aria-label={`Routes of ${table.id}`}>
       <TableHeader>

@@ -1,12 +1,12 @@
 import { useNavigate } from "@tanstack/react-router"
 import { PlusIcon, WavesIcon } from "lucide-react"
 import { useState } from "react"
-
 import { useCreateStream, useDeleteStream, useStreams } from "@/api/kinesis/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useFormDialog } from "@/components/form-dialog"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -34,9 +34,10 @@ import {
 } from "@/components/ui/table"
 import { toast } from "@/components/ui/toast"
 import { errorMessage, formatDate } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 
 export function StreamsPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const navigate = useNavigate()
   const open = (stream: string) => navigate({ to: "/kinesis/streams/$stream", params: { stream } })
   return (
@@ -46,16 +47,16 @@ export function StreamsPage() {
         <h1 id="streams-title" className="font-heading text-lg font-medium">
           Data streams
         </h1>
-        <CreateStreamDialog instance={instance} onCreated={open} />
+        <CreateStreamDialog where={where} onCreated={open} />
       </div>
-      <StreamList instance={instance} onOpen={open} />
+      <StreamList where={where} onOpen={open} />
     </section>
   )
 }
 
-function StreamList({ instance, onOpen }: { instance: string; onOpen: (name: string) => void }) {
-  const streams = useStreams(instance)
-  const remove = useDeleteStream(instance)
+function StreamList({ where, onOpen }: { where: RegionParams; onOpen: (name: string) => void }) {
+  const streams = useStreams(where)
+  const remove = useDeleteStream(where)
   const [filter, setFilter] = useState("")
   if (streams.isPending) return <Skeleton className="h-16" />
   if (streams.isError) {
@@ -133,16 +134,16 @@ function StreamList({ instance, onOpen }: { instance: string; onOpen: (name: str
 
 /** Creates a stream: on demand, as the AWS console starts, or with a number of shards. */
 function CreateStreamDialog({
-  instance,
+  where,
   onCreated,
 }: {
-  instance: string
+  where: RegionParams
   onCreated: (name: string) => void
 }) {
   const [name, setName] = useState("")
   const [onDemand, setOnDemand] = useState(true)
   const [shards, setShards] = useState("1")
-  const create = useCreateStream(instance)
+  const create = useCreateStream(where)
   const shardCount = Number(shards)
   const shardsOk = onDemand || (Number.isInteger(shardCount) && shardCount >= 1)
 
@@ -172,7 +173,9 @@ function CreateStreamDialog({
         <form onSubmit={dialog.submit(save)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Create stream</DialogTitle>
-            <DialogDescription>In {instance} only; nothing reaches real AWS.</DialogDescription>
+            <DialogDescription>
+              In {whereText(where)} only; nothing reaches real AWS.
+            </DialogDescription>
           </DialogHeader>
           <Field data-invalid={create.isError || undefined}>
             <FieldLabel htmlFor="stream-name">Stream name</FieldLabel>

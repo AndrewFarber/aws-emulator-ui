@@ -17,6 +17,8 @@ AWS Emulator UI uses AWS's own words, with AWS's meaning, and doesn't redefine t
   (`com.amazonaws.s3#CORSRule`).
 - **CloudFormation** for stacks: template, stack, stack resource, resource type, output.
 - **The CDK** for deploying: assembly (a cloud assembly, `cdk.out`), asset, bootstrap.
+- **AWS** for where calls go: account, region (`eu-west-1`), and global service: a service whose
+  data every region shares, called in one home region (IAM, Route 53 and CloudFront: `us-east-1`).
 
 "Resource" clashes, so always qualify it: a Smithy resource is a **model resource**; a
 CloudFormation resource is a **stack resource** (CloudFormation's own API says `StackResource`).
@@ -29,7 +31,7 @@ CloudFormation resource is a **stack resource** (CloudFormation's own API says `
 | Release    | One version of the AWS Emulator: `1.0.1296`                                                  |
 | Catalog    | What AWS Emulator UI knows about one release: its Smithy models and its coverage, extracted from the release's source and published once to the project's GitHub releases. **Shipped** when the app is built with it; **downloaded** when the person fetched it |
 | Coverage   | Whether a release handles an operation or a resource type. An operation is **implemented** or **not implemented**; a resource type is **created** or **not created** |
-| Instance   | One running AWS Emulator, identified by its port: `9297`. **Managed** when AWS Emulator UI started it, **external** otherwise |
+| Instance   | One running AWS Emulator, identified by its port: `9297`. **Managed** when AWS Emulator UI started it, **external** otherwise. Its **region** is the one the app calls it in: the region its run folder names (`us-east-1`) until the person chooses another for it. Every region of an instance holds its own data; the emulator keeps them all |
 | Call       | One operation sent to one instance                                                           |
 | Deployment | One run that bootstraps an instance if needed, then deploys an assembly onto it through the CDK's toolkit |
 | Console    | The app's pages for one service, as in "the S3 console": **generic** (built from its model) until a **custom** one replaces it |
@@ -60,6 +62,7 @@ CloudFormation resource is a **stack resource** (CloudFormation's own API says `
 | 13 | Every catalog comes from this project's GitHub releases, published once per release by its publish-catalog workflow on main and never changed, so every version of the app reads every catalog: a catalog's fields only ever grow. The shipped catalog is the one the app's manifest names (`src/engine/shipped-catalog.json`): its attestation is checked when the app is pointed at it, and every file is fetched by its SHA-256. A catalog is downloaded only when the person asks, and is kept only when its attestation verifies (signed through Sigstore by that workflow on main) and every file matches the attested manifest. A catalog that fails is never written. | Tests: `src/engine/test/catalog-download.test.ts` |
 | 14 | Whether a service is active comes only from the instance's CloudTrail event history; the app never infers it by listing what a service holds or from its own record of calls. The page that lists active services says they are active since the instance started. | Tests: `src/engine/test/active.test.ts` (a real emulator's history: writes count, reads and failed calls don't); the desktop smoke test (a fresh instance has none) |
 | 15 | Capture is on for every managed instance, and on for an external instance only when the person switches it on there. It sets nothing up, and makes no write call, until the instance has a user pool, so an instance without one shows no activity of its own (rule 14). Switching it off removes the trigger from every pool it set and deletes what it created (the KMS key is scheduled for deletion, the shortest wait KMS allows). It never replaces a custom sender trigger the person set: such a pool is listed as not captured. When it changes a pool, it changes only the custom sender triggers and their KMS key, and writes every other setting back as it read it. | Tests: `src/engine/test/inbox.test.ts` |
+| 16 | Every call, upload, download, presigned URL and deployment names its region, and the engine signs with exactly that one; it never falls back to another. The app sends the instance's region, except where AWS fixes one: a global service's calls go to its home region, as do WAF v2's CloudFront scope and ACM certificates for CloudFront (`us-east-1`), and the page says so. Choosing a region changes only where the app calls, never the instance; a page listing what a region holds names that region. | Tests: `src/engine/test/calls.test.ts` (a real emulator: what one region creates, another doesn't list; a global service's does); `src/frontend/test/regions.test.ts` (home regions); the desktop smoke test (switching region) |
 
 ## Words
 
@@ -78,3 +81,4 @@ CloudFormation resource is a **stack resource** (CloudFormation's own API says `
 | active (alone, for a service or what it holds) | active service, or AWS's own status | AWS uses ACTIVE as a status, such as an EKS cluster's |
 | outbox, mailbox, sent items (for what the engine captured) | inbox | One word for the app's list |
 | intercept, hook, forwarding (for the setup on an instance) | capture | One word for the setup |
+| location, zone (for a region) | region | AWS's word; an availability zone and S3's `LocationConstraint` keep their own names |

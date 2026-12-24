@@ -1,12 +1,12 @@
 import { useNavigate } from "@tanstack/react-router"
 import { TableIcon } from "lucide-react"
 import { useState } from "react"
-
 import { billingLabel, type Table as DynamoTable, keyLabel } from "@/api/dynamodb/map"
 import { useDeleteTable, useTableNames, useTables } from "@/api/dynamodb/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
@@ -24,7 +24,7 @@ import {
 import { CreateTableDialog } from "./create-table-dialog"
 
 export function TablesPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const navigate = useNavigate()
   const openTable = (table: string) =>
     navigate({ to: "/dynamodb/tables/$table", params: { table } })
@@ -36,15 +36,15 @@ export function TablesPage() {
         <h1 id="tables-title" className="font-heading text-lg font-medium">
           DynamoDB tables
         </h1>
-        <CreateTableDialog instance={instance} onCreated={openTable} />
+        <CreateTableDialog where={where} onCreated={openTable} />
       </div>
-      <TableList instance={instance} onOpen={openTable} />
+      <TableList where={where} onOpen={openTable} />
     </section>
   )
 }
 
-function TableList({ instance, onOpen }: { instance: string; onOpen: (table: string) => void }) {
-  const names = useTableNames(instance)
+function TableList({ where, onOpen }: { where: RegionParams; onOpen: (table: string) => void }) {
+  const names = useTableNames(where)
   const [filter, setFilter] = useState("")
 
   if (names.isPending) {
@@ -80,7 +80,7 @@ function TableList({ instance, onOpen }: { instance: string; onOpen: (table: str
       {shown.length === 0 ? (
         <p className="text-sm text-muted-foreground">No table&apos;s name contains “{filter}”.</p>
       ) : (
-        <DescribedTables instance={instance} names={shown} onOpen={onOpen} />
+        <DescribedTables where={where} names={shown} onOpen={onOpen} />
       )}
     </div>
   )
@@ -88,16 +88,16 @@ function TableList({ instance, onOpen }: { instance: string; onOpen: (table: str
 
 /** The listed tables, one DescribeTable each, for their keys, indexes and modes. */
 function DescribedTables({
-  instance,
+  where,
   names,
   onOpen,
 }: {
-  instance: string
+  where: RegionParams
   names: string[]
   onOpen: (table: string) => void
 }) {
-  const tables = useTables(instance, names)
-  const deleteTable = useDeleteTable(instance)
+  const tables = useTables(where, names)
+  const deleteTable = useDeleteTable(where)
   return (
     <Table aria-label="Tables">
       <TableHeader>

@@ -1,6 +1,5 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
 import { HistoryIcon } from "lucide-react"
-
 import type { Alarm } from "@/api/cloudwatch/client"
 import {
   useAlarm,
@@ -8,8 +7,9 @@ import {
   useMetricData,
   useSetAlarmActionsEnabled,
 } from "@/api/cloudwatch/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -33,7 +33,7 @@ const hour = 60 * 60 * 1000
 
 /** One alarm: its state and why, what it watches, its actions, history and metric. */
 export function AlarmPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const { alarm } = useParams({ from: "/cloudwatch/alarms/$alarm" })
   const navigate = useNavigate()
 
@@ -46,13 +46,13 @@ export function AlarmPage() {
           { label: alarm },
         ]}
       />
-      <AlarmView instance={instance} name={alarm} />
+      <AlarmView where={where} name={alarm} />
     </section>
   )
 }
 
-function AlarmView({ instance, name }: { instance: string; name: string }) {
-  const alarm = useAlarm(instance, name)
+function AlarmView({ where, name }: { where: RegionParams; name: string }) {
+  const alarm = useAlarm(where, name)
 
   if (alarm.isPending) {
     return <Skeleton className="h-32" />
@@ -73,13 +73,13 @@ function AlarmView({ instance, name }: { instance: string; name: string }) {
           </div>
           <p className="truncate font-mono text-xs text-muted-foreground">{a.arn}</p>
         </div>
-        <SetStateDialog instance={instance} alarm={name} />
+        <SetStateDialog where={where} alarm={name} />
       </div>
       <StateSummary alarm={a} />
       <Details alarm={a} />
-      <Actions instance={instance} alarm={a} />
-      {a.metric && a.statistic && a.period && <AlarmChart instance={instance} alarm={a} />}
-      <History instance={instance} name={name} />
+      <Actions where={where} alarm={a} />
+      {a.metric && a.statistic && a.period && <AlarmChart where={where} alarm={a} />}
+      <History where={where} name={name} />
     </div>
   )
 }
@@ -116,8 +116,8 @@ function Details({ alarm }: { alarm: Alarm }) {
   )
 }
 
-function Actions({ instance, alarm }: { instance: string; alarm: Alarm }) {
-  const setEnabled = useSetAlarmActionsEnabled(instance, alarm.name)
+function Actions({ where, alarm }: { where: RegionParams; alarm: Alarm }) {
+  const setEnabled = useSetAlarmActionsEnabled(where, alarm.name)
   const groups = [
     { label: "On ALARM", arns: alarm.alarmActions },
     { label: "On OK", arns: alarm.okActions },
@@ -161,12 +161,12 @@ function Actions({ instance, alarm }: { instance: string; alarm: Alarm }) {
 }
 
 /** The alarm's metric over the last hour, with its threshold. */
-function AlarmChart({ instance, alarm }: { instance: string; alarm: Alarm }) {
+function AlarmChart({ where, alarm }: { where: RegionParams; alarm: Alarm }) {
   const metric = alarm.metric
   const statistic = alarm.statistic
   const period = alarm.period
   const query = metric && statistic && period ? { metric, statistic, period } : undefined
-  const data = useMetricData(instance, query, hour)
+  const data = useMetricData(where, query, hour)
 
   return (
     <div className="flex flex-col gap-3">
@@ -186,8 +186,8 @@ function AlarmChart({ instance, alarm }: { instance: string; alarm: Alarm }) {
   )
 }
 
-function History({ instance, name }: { instance: string; name: string }) {
-  const history = useAlarmHistory(instance, name)
+function History({ where, name }: { where: RegionParams; name: string }) {
+  const history = useAlarmHistory(where, name)
 
   return (
     <div className="flex flex-col gap-3">

@@ -1,7 +1,7 @@
 import { PenLineIcon } from "lucide-react"
 import { useState } from "react"
-
 import { useLogStreams, useWriteLogEvent } from "@/api/cloudwatchlogs/queries"
+import type { RegionParams } from "@/api/types"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -14,18 +14,19 @@ import {
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
+import { whereText } from "@/lib/region-choice"
 
 /** The stream choice for a new stream. A stream's name can't hold "*", so it can't clash. */
 const newStream = "*new*"
 
 /** Writes one log event, timestamped now, to an existing stream or a new one. */
 export function WriteLogEventDialog({
-  instance,
+  where,
   group,
   stream,
   onWritten,
 }: {
-  instance: string
+  where: RegionParams
   group: string
   /** The stream to suggest, such as the one shown. */
   stream: string | undefined
@@ -34,8 +35,8 @@ export function WriteLogEventDialog({
   const [choice, setChoice] = useState(stream ?? newStream)
   const [name, setName] = useState("")
   const [message, setMessage] = useState("")
-  const streams = useLogStreams(instance, group)
-  const write = useWriteLogEvent(instance, group)
+  const streams = useLogStreams(where, group)
+  const write = useWriteLogEvent(where, group)
 
   const dialog = useFormDialog({
     mutation: write,
@@ -70,7 +71,7 @@ export function WriteLogEventDialog({
         </>
       }
       title={<>Write a log event to {group}</>}
-      description={<>In {instance} only; nothing reaches real AWS.</>}
+      description={<>In {whereText(where)} only; nothing reaches real AWS.</>}
       mutation={write}
       onSubmit={save}
       submitLabel="Write"

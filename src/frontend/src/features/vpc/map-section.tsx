@@ -1,3 +1,4 @@
+import type { RegionParams } from "@/api/types"
 import type { Vpc } from "@/api/vpc/client"
 import { useVpcInternetGateways, useVpcRouteTables, useVpcSubnets } from "@/api/vpc/queries"
 import { CallFailed } from "@/components/call-failed"
@@ -23,10 +24,10 @@ const kindHelp: Record<SubnetKind, string> = {
  * availability zone, each marked public, private or isolated from the route
  * table that applies to it, with that table and its next hops.
  */
-export function MapSection({ instance, vpc }: { instance: string; vpc: Vpc }) {
-  const subnets = useVpcSubnets(instance, vpc.id)
-  const tables = useVpcRouteTables(instance, vpc.id)
-  const gateways = useVpcInternetGateways(instance, vpc.id)
+export function MapSection({ where, vpc }: { where: RegionParams; vpc: Vpc }) {
+  const subnets = useVpcSubnets(where, vpc.id)
+  const tables = useVpcRouteTables(where, vpc.id)
+  const gateways = useVpcInternetGateways(where, vpc.id)
 
   if (subnets.isPending || tables.isPending) return <Skeleton className="h-32" />
   const failed = subnets.error ?? tables.error

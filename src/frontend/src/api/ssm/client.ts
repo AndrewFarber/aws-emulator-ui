@@ -1,6 +1,7 @@
 // SSM: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console (Parameter Store) works with.
 
+import type { RegionParams } from "@/api/types"
 import { sdkCall } from "../client"
 import type { SSM } from "../sdk"
 import { batches, tagChanges } from "./changes"
@@ -104,12 +105,12 @@ export type DeleteOutcome = { deleted: string[]; invalid: string[] }
 
 export const ssm = {
   /** Every parameter whose name begins with prefix ("" for all), sorted by name. */
-  listParameters: async (instance: string, prefix: string): Promise<ParameterSummary[]> => {
+  listParameters: async (where: RegionParams, prefix: string): Promise<ParameterSummary[]> => {
     const parameters: ParameterSummary[] = []
     let token: string | undefined
     do {
       const output = await sdkCall<SSM.DescribeParametersRequest, SSM.DescribeParametersResult>(
-        instance,
+        where,
         ssmService,
         "DescribeParameters",
         {
@@ -132,11 +133,11 @@ export const ssm = {
    * The current values of the named parameters, by name, 10 names a call and
    * never decrypted. SecureStrings are left out (see listedValues).
    */
-  getValues: async (instance: string, names: string[]): Promise<Record<string, string>> => {
+  getValues: async (where: RegionParams, names: string[]): Promise<Record<string, string>> => {
     const outputs = await Promise.all(
       batches(names).map((batch) =>
         sdkCall<SSM.GetParametersRequest, SSM.GetParametersResult>(
-          instance,
+          where,
           ssmService,
           "GetParameters",
           { Names: batch, WithDecryption: false },
@@ -151,12 +152,12 @@ export const ssm = {
    * decrypt reads a SecureString's plain value.
    */
   getParameter: async (
-    instance: string,
+    where: RegionParams,
     name: string,
     decrypt: boolean,
   ): Promise<ParameterDetails> => {
     const output = await sdkCall<SSM.GetParameterRequest, SSM.GetParameterResult>(
-      instance,
+      where,
       ssmService,
       "GetParameter",
       { Name: name, WithDecryption: decrypt },
@@ -165,12 +166,12 @@ export const ssm = {
   },
 
   /** Every version of a parameter, newest first. SecureString values stay encrypted. */
-  getHistory: async (instance: string, name: string): Promise<ParameterVersion[]> => {
+  getHistory: async (where: RegionParams, name: string): Promise<ParameterVersion[]> => {
     const versions: ParameterVersion[] = []
     let token: string | undefined
     do {
       const output = await sdkCall<SSM.GetParameterHistoryRequest, SSM.GetParameterHistoryResult>(
-        instance,
+        where,
         ssmService,
         "GetParameterHistory",
         { Name: name, MaxResults: 50, ...(token ? { NextToken: token } : {}) },
@@ -188,7 +189,7 @@ export const ssm = {
    * 10 a page), sorted by name. Decrypted values are only ever returned, never kept.
    */
   readPath: async (
-    instance: string,
+    where: RegionParams,
     path: string,
     recursive: boolean,
     decrypt: boolean,
@@ -197,7 +198,7 @@ export const ssm = {
     let token: string | undefined
     do {
       const output = await sdkCall<SSM.GetParametersByPathRequest, SSM.GetParametersByPathResult>(
-        instance,
+        where,
         ssmService,
         "GetParametersByPath",
         {
@@ -217,8 +218,8 @@ export const ssm = {
   },
 
   /** Creates a parameter; SSM refuses a name that already exists. */
-  createParameter: (instance: string, parameter: NewParameter) =>
-    sdkCall<SSM.PutParameterRequest, SSM.PutParameterResult>(instance, ssmService, "PutParameter", {
+  createParameter: (where: RegionParams, parameter: NewParameter) =>
+    sdkCall<SSM.PutParameterRequest, SSM.PutParameterResult>(where, ssmService, "PutParameter", {
       Name: parameter.name,
       Type: parameter.type,
       Value: parameter.value,
@@ -235,9 +236,9 @@ export const ssm = {
    * Writes a new version of an existing parameter (PutParameter with Overwrite),
    * which may change its type and description. SSM refuses tags here.
    */
-  overwriteParameter: async (instance: string, change: NewVersion): Promise<number> => {
+  overwriteParameter: async (where: RegionParams, change: NewVersion): Promise<number> => {
     const output = await sdkCall<SSM.PutParameterRequest, SSM.PutParameterResult>(
-      instance,
+      where,
       ssmService,
       "PutParameter",
       {
@@ -257,12 +258,12 @@ export const ssm = {
    * version. A SecureString's value is decrypted for the write and returned nowhere.
    */
   restoreVersion: async (
-    instance: string,
+    where: RegionParams,
     name: string,
     version: ParameterVersion,
   ): Promise<number> => {
-    const old = await ssm.getParameter(instance, `${name}:${version.version}`, true)
-    return ssm.overwriteParameter(instance, {
+    const old = await ssm.getParameter(where, `${name}:${version.version}`, true)
+    return ssm.overwriteParameter(where, {
       name,
       type: version.type,
       value: old.value,
@@ -271,17 +272,17 @@ export const ssm = {
     })
   },
 
-  deleteParameter: (instance: string, name: string) =>
-    sdkCall<SSM.DeleteParameterRequest, object>(instance, ssmService, "DeleteParameter", {
+  deleteParameter: (where: RegionParams, name: string) =>
+    sdkCall<SSM.DeleteParameterRequest, object>(where, ssmService, "DeleteParameter", {
       Name: name,
     }),
 
   /** Deletes the named parameters, 10 names a call, one batch after another. */
-  deleteParameters: async (instance: string, names: string[]): Promise<DeleteOutcome> => {
+  deleteParameters: async (where: RegionParams, names: string[]): Promise<DeleteOutcome> => {
     const outcome: DeleteOutcome = { deleted: [], invalid: [] }
     for (const batch of batches(names)) {
       const output = await sdkCall<SSM.DeleteParametersRequest, SSM.DeleteParametersResult>(
-        instance,
+        where,
         ssmService,
         "DeleteParameters",
         { Names: batch },
@@ -297,13 +298,13 @@ export const ssm = {
    * it. Returns the labels SSM refused (InvalidLabels).
    */
   labelVersion: async (
-    instance: string,
+    where: RegionParams,
     name: string,
     version: number,
     labels: string[],
   ): Promise<string[]> => {
     const output = await sdkCall<SSM.LabelParameterVersionRequest, SSM.LabelParameterVersionResult>(
-      instance,
+      where,
       ssmService,
       "LabelParameterVersion",
       {
@@ -316,18 +317,18 @@ export const ssm = {
   },
 
   /** Takes labels off one version. */
-  unlabelVersion: (instance: string, name: string, version: number, labels: string[]) =>
+  unlabelVersion: (where: RegionParams, name: string, version: number, labels: string[]) =>
     sdkCall<SSM.UnlabelParameterVersionRequest, SSM.UnlabelParameterVersionResult>(
-      instance,
+      where,
       ssmService,
       "UnlabelParameterVersion",
       { Name: name, ParameterVersion: version, Labels: labels },
     ),
 
   /** A parameter's tags, by key. */
-  listTags: async (instance: string, name: string): Promise<ParameterTag[]> => {
+  listTags: async (where: RegionParams, name: string): Promise<ParameterTag[]> => {
     const output = await sdkCall<SSM.ListTagsForResourceRequest, SSM.ListTagsForResourceResult>(
-      instance,
+      where,
       ssmService,
       "ListTagsForResource",
       { ResourceType: "Parameter", ResourceId: name },
@@ -337,7 +338,7 @@ export const ssm = {
 
   /** Saves edited tags: removes the dropped keys, then adds the new and changed tags. */
   saveTags: async (
-    instance: string,
+    where: RegionParams,
     name: string,
     saved: ParameterTag[],
     edited: ParameterTag[],
@@ -345,23 +346,18 @@ export const ssm = {
     const { add, remove } = tagChanges(saved, edited)
     if (remove.length > 0) {
       await sdkCall<SSM.RemoveTagsFromResourceRequest, object>(
-        instance,
+        where,
         ssmService,
         "RemoveTagsFromResource",
         { ResourceType: "Parameter", ResourceId: name, TagKeys: remove },
       )
     }
     if (add.length > 0) {
-      await sdkCall<SSM.AddTagsToResourceRequest, object>(
-        instance,
-        ssmService,
-        "AddTagsToResource",
-        {
-          ResourceType: "Parameter",
-          ResourceId: name,
-          Tags: add.map((t) => ({ Key: t.key, Value: t.value })),
-        },
-      )
+      await sdkCall<SSM.AddTagsToResourceRequest, object>(where, ssmService, "AddTagsToResource", {
+        ResourceType: "Parameter",
+        ResourceId: name,
+        Tags: add.map((t) => ({ Key: t.key, Value: t.value })),
+      })
     }
   },
 }

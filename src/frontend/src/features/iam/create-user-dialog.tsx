@@ -1,23 +1,24 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import { useCreateIamUser } from "@/api/iam/queries"
+import type { RegionParams } from "@/api/types"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { toast } from "@/components/ui/toast"
+import { whereText } from "@/lib/region-choice"
 
 /** Creates a user, then opens it. */
 export function CreateUserDialog({
-  instance,
+  where,
   onCreated,
 }: {
-  instance: string
+  where: RegionParams
   onCreated: (user: string) => void
 }) {
   const [name, setName] = useState("")
   const [path, setPath] = useState("")
-  const create = useCreateIamUser(instance)
+  const create = useCreateIamUser(where)
 
   const dialog = useFormDialog({
     mutation: create,
@@ -45,7 +46,7 @@ export function CreateUserDialog({
         </>
       }
       title="Create user"
-      description={<>In {instance} only; nothing reaches real AWS.</>}
+      description={<>In {whereText(where, "iam")} only; nothing reaches real AWS.</>}
       mutation={create}
       onSubmit={save}
       submitLabel="Create"

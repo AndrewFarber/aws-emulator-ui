@@ -110,7 +110,7 @@ describe("reading the event history", () => {
       first: { events: ["CreateQueue"], next: "a" },
       a: { events: ["DeleteQueue"] },
     })
-    const events = await writeEvents(caller, "9297")
+    const events = await writeEvents(caller, "9297", "us-east-1")
     assert.deepEqual(
       events.map((e) => e.EventName),
       ["CreateQueue", "DeleteQueue"],
@@ -123,7 +123,7 @@ describe("reading the event history", () => {
       first: { events: ["CreateQueue"], next: "a" },
       a: { events: ["DeleteQueue"], next: "a" },
     })
-    await writeEvents(caller, "9297")
+    await writeEvents(caller, "9297", "us-east-1")
     assert.deepEqual(sent, [undefined, "a"])
   })
 })
@@ -166,8 +166,8 @@ describe("a real emulator's active services", { skip: skipWithoutEmulator }, () 
   test("are the services written to, not those only read or failed", async () => {
     const { caller, instance, store } = emulator
     const call = (service: string, operation: string, input?: unknown) =>
-      caller.call({ instance: instance.id, service, operation, input })
-    assert.deepEqual(await writeEvents(caller, instance.id), [])
+      caller.call({ instance: instance.id, region: "us-east-1", service, operation, input })
+    assert.deepEqual(await writeEvents(caller, instance.id, "us-east-1"), [])
 
     await call("sqs", "CreateQueue", { QueueName: "active-test" })
     await call("ssm", "PutParameter", { Name: "/active-test", Value: "x", Type: "String" })
@@ -175,7 +175,7 @@ describe("a real emulator's active services", { skip: skipWithoutEmulator }, () 
     await assert.rejects(call("dynamodb", "DeleteTable", { TableName: "nothing-here" }))
 
     const sources = await store.sourcesOf(store.catalogFor(instance.release))
-    const active = activeServices(await writeEvents(caller, instance.id), sources)
+    const active = activeServices(await writeEvents(caller, instance.id, "us-east-1"), sources)
     assert.deepEqual(active.map((a) => a.service).sort(), ["sqs", "ssm"])
   })
 })

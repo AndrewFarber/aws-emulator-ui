@@ -1,6 +1,5 @@
 import { CheckIcon, EyeIcon, PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { IamPolicy } from "@/api/iam/client"
 import {
   useCreatePolicyVersion,
@@ -9,6 +8,7 @@ import {
   usePolicyVersions,
   useSetDefaultPolicyVersion,
 } from "@/api/iam/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { Badge } from "@/components/ui/badge"
@@ -42,10 +42,10 @@ import { PolicyDocumentField, PolicyDocumentView } from "./policy-document-field
 const maxVersions = 5
 
 /** A managed policy's versions: view one, make one the default, delete one, or add one. */
-export function PolicyVersions({ instance, policy }: { instance: string; policy: IamPolicy }) {
-  const versions = usePolicyVersions(instance, policy.arn)
-  const setDefault = useSetDefaultPolicyVersion(instance, policy.arn)
-  const remove = useDeletePolicyVersion(instance, policy.arn)
+export function PolicyVersions({ where, policy }: { where: RegionParams; policy: IamPolicy }) {
+  const versions = usePolicyVersions(where, policy.arn)
+  const setDefault = useSetDefaultPolicyVersion(where, policy.arn)
+  const remove = useDeletePolicyVersion(where, policy.arn)
   // AWS manages its own policies' versions.
   const editable = !policy.awsManaged
 
@@ -90,7 +90,7 @@ export function PolicyVersions({ instance, policy }: { instance: string; policy:
               </TableCell>
               <TableCell>
                 <div className="flex justify-end gap-1">
-                  <ViewVersionDialog instance={instance} arn={policy.arn} version={v.id} />
+                  <ViewVersionDialog where={where} arn={policy.arn} version={v.id} />
                   {editable && !v.isDefault && (
                     <>
                       <Button
@@ -132,7 +132,7 @@ export function PolicyVersions({ instance, policy }: { instance: string; policy:
             </p>
           )}
         </div>
-        {editable && <NewVersionDialog instance={instance} policy={policy} />}
+        {editable && <NewVersionDialog where={where} policy={policy} />}
       </div>
       {body}
     </section>
@@ -141,11 +141,11 @@ export function PolicyVersions({ instance, policy }: { instance: string; policy:
 
 /** Shows one version's document. */
 function ViewVersionDialog({
-  instance,
+  where,
   arn,
   version,
 }: {
-  instance: string
+  where: RegionParams
   arn: string
   version: string
 }) {
@@ -162,7 +162,7 @@ function ViewVersionDialog({
           <DialogTitle>Version {version}</DialogTitle>
           <DialogDescription>Its policy document.</DialogDescription>
         </DialogHeader>
-        {open && <VersionDocument instance={instance} arn={arn} version={version} />}
+        {open && <VersionDocument where={where} arn={arn} version={version} />}
       </DialogContent>
     </Dialog>
   )
@@ -170,15 +170,15 @@ function ViewVersionDialog({
 
 /** One version's document, loaded when shown. */
 export function VersionDocument({
-  instance,
+  where,
   arn,
   version,
 }: {
-  instance: string
+  where: RegionParams
   arn: string
   version: string
 }) {
-  const document = usePolicyDocument(instance, arn, version)
+  const document = usePolicyDocument(where, arn, version)
   if (document.isPending) {
     return <Skeleton className="h-32" />
   }
@@ -189,7 +189,7 @@ export function VersionDocument({
 }
 
 /** Adds a version, starting from the default version's document. */
-function NewVersionDialog({ instance, policy }: { instance: string; policy: IamPolicy }) {
+function NewVersionDialog({ where, policy }: { where: RegionParams; policy: IamPolicy }) {
   const [open, setOpen] = useState(false)
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -199,28 +199,26 @@ function NewVersionDialog({ instance, policy }: { instance: string; policy: IamP
       </DialogTrigger>
       <DialogContent className="sm:max-w-xl">
         {/* Mounted only while open, so each opening starts from the current default. */}
-        {open && (
-          <NewVersionForm instance={instance} policy={policy} onDone={() => setOpen(false)} />
-        )}
+        {open && <NewVersionForm where={where} policy={policy} onDone={() => setOpen(false)} />}
       </DialogContent>
     </Dialog>
   )
 }
 
 function NewVersionForm({
-  instance,
+  where,
   policy,
   onDone,
 }: {
-  instance: string
+  where: RegionParams
   policy: IamPolicy
   onDone: () => void
 }) {
-  const current = usePolicyDocument(instance, policy.arn, policy.defaultVersion)
+  const current = usePolicyDocument(where, policy.arn, policy.defaultVersion)
   // Undefined until people edit, so the default version's document shows until then.
   const [draft, setDraft] = useState<string | undefined>(undefined)
   const [setAsDefault, setSetAsDefault] = useState(true)
-  const create = useCreatePolicyVersion(instance, policy.arn)
+  const create = useCreatePolicyVersion(where, policy.arn)
   const document = draft ?? current.data ?? ""
   const problem = policyDocumentProblem(document)
 

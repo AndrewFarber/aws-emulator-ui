@@ -1,6 +1,5 @@
 import { EyeIcon, EyeOffIcon, HistoryIcon, TagIcon, XIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { ParameterVersion } from "@/api/ssm/client"
 import {
   useDecryptedValue,
@@ -9,6 +8,7 @@ import {
   useRestoreVersion,
   useUnlabelVersion,
 } from "@/api/ssm/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { Badge } from "@/components/ui/badge"
@@ -41,8 +41,8 @@ import { errorMessage, formatDate } from "@/lib/format"
  * Reveal), labels, description and who wrote it. Restore writes an older
  * version's value as a new version; labels are added and removed here.
  */
-export function ParameterHistory({ instance, name }: { instance: string; name: string }) {
-  const history = useParameterHistory(instance, name)
+export function ParameterHistory({ where, name }: { where: RegionParams; name: string }) {
+  const history = useParameterHistory(where, name)
 
   if (history.isPending) return <Skeleton className="h-24" />
   if (history.isError) {
@@ -67,7 +67,7 @@ export function ParameterHistory({ instance, name }: { instance: string; name: s
           <TableRow key={v.version}>
             <TableCell className="text-right align-top tabular-nums">{v.version}</TableCell>
             <TableCell className="max-w-48 align-top">
-              <VersionValue instance={instance} name={name} version={v} />
+              <VersionValue where={where} name={name} version={v} />
               {v.description && (
                 <p className="truncate text-xs text-muted-foreground" title={v.description}>
                   {v.description}
@@ -79,13 +79,13 @@ export function ParameterHistory({ instance, name }: { instance: string; name: s
                 {v.labels.map((label) => (
                   <LabelBadge
                     key={label}
-                    instance={instance}
+                    where={where}
                     name={name}
                     version={v.version}
                     label={label}
                   />
                 ))}
-                <AddLabelDialog instance={instance} name={name} version={v.version} />
+                <AddLabelDialog where={where} name={name} version={v.version} />
               </div>
             </TableCell>
             <TableCell className="align-top text-muted-foreground">
@@ -97,9 +97,7 @@ export function ParameterHistory({ instance, name }: { instance: string; name: s
               )}
             </TableCell>
             <TableCell className="align-top">
-              {v.version !== latest && (
-                <RestoreButton instance={instance} name={name} version={v} />
-              )}
+              {v.version !== latest && <RestoreButton where={where} name={name} version={v} />}
             </TableCell>
           </TableRow>
         ))}
@@ -110,17 +108,17 @@ export function ParameterHistory({ instance, name }: { instance: string; name: s
 
 /** A version's value; a SecureString's decrypts only on Reveal (GetParameter with name:version). */
 function VersionValue({
-  instance,
+  where,
   name,
   version,
 }: {
-  instance: string
+  where: RegionParams
   name: string
   version: ParameterVersion
 }) {
   const secure = version.type === "SecureString"
   const [revealed, setRevealed] = useState(false)
-  const decrypted = useDecryptedValue(instance, `${name}:${version.version}`, secure && revealed)
+  const decrypted = useDecryptedValue(where, `${name}:${version.version}`, secure && revealed)
 
   if (!secure) {
     return (
@@ -157,15 +155,15 @@ function VersionValue({
  * SecureString's is decrypted for the write and kept nowhere.
  */
 function RestoreButton({
-  instance,
+  where,
   name,
   version,
 }: {
-  instance: string
+  where: RegionParams
   name: string
   version: ParameterVersion
 }) {
-  const restore = useRestoreVersion(instance, name)
+  const restore = useRestoreVersion(where, name)
   return (
     <Button
       variant="ghost"
@@ -190,8 +188,8 @@ function RestoreButton({
 }
 
 /** A label on a version; removing it confirms first, since code reading by it then fails. */
-function LabelBadge(props: { instance: string; name: string; version: number; label: string }) {
-  const unlabel = useUnlabelVersion(props.instance, props.name)
+function LabelBadge(props: { where: RegionParams; name: string; version: number; label: string }) {
+  const unlabel = useUnlabelVersion(props.where, props.name)
   return (
     <Badge variant="secondary" className="gap-0.5 pr-0.5">
       {props.label}
@@ -219,11 +217,11 @@ function LabelBadge(props: { instance: string; name: string; version: number; la
 }
 
 /** Puts a label on a version, moving it from any other version that had it. */
-function AddLabelDialog(props: { instance: string; name: string; version: number }) {
+function AddLabelDialog(props: { where: RegionParams; name: string; version: number }) {
   const [open, setOpen] = useState(false)
   const [label, setLabel] = useState("")
   const [refused, setRefused] = useState<string[]>([])
-  const add = useLabelVersion(props.instance, props.name)
+  const add = useLabelVersion(props.where, props.name)
 
   function onOpenChange(next: boolean) {
     setOpen(next)

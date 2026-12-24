@@ -1,11 +1,11 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
 import { useState } from "react"
-
 import type { LogGroup } from "@/api/cloudwatchlogs/client"
 import { useLogGroup, useSetRetention } from "@/api/cloudwatchlogs/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -25,7 +25,7 @@ import { WriteLogEventDialog } from "./write-log-event-dialog"
  * its streams, search it, query it with Insights, and change its settings.
  */
 export function LogGroupPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const { group } = useParams({ from: "/cloudwatchlogs/$group" })
   const navigate = useNavigate()
 
@@ -37,13 +37,13 @@ export function LogGroupPage() {
           { label: group },
         ]}
       />
-      <LogGroupView instance={instance} group={group} />
+      <LogGroupView where={where} group={group} />
     </section>
   )
 }
 
-function LogGroupView({ instance, group }: { instance: string; group: string }) {
-  const details = useLogGroup(instance, group)
+function LogGroupView({ where, group }: { where: RegionParams; group: string }) {
+  const details = useLogGroup(where, group)
   // The stream whose events are shown; kept here so writing an event can show its stream.
   const [stream, setStream] = useState<string | undefined>(undefined)
 
@@ -59,14 +59,9 @@ function LogGroupView({ instance, group }: { instance: string; group: string }) 
         <h1 id="log-group-title" className="font-heading text-lg font-medium break-all">
           {group}
         </h1>
-        <WriteLogEventDialog
-          instance={instance}
-          group={group}
-          stream={stream}
-          onWritten={setStream}
-        />
+        <WriteLogEventDialog where={where} group={group} stream={stream} onWritten={setStream} />
       </div>
-      <Details instance={instance} group={details.data} />
+      <Details where={where} group={details.data} />
       <Tabs defaultValue="live">
         <TabsList aria-label="Log group tabs">
           <TabsTrigger value="live">Live</TabsTrigger>
@@ -76,26 +71,26 @@ function LogGroupView({ instance, group }: { instance: string; group: string }) 
           <TabsTrigger value="settings">Settings</TabsTrigger>
         </TabsList>
         <TabsContent value="live" className="pt-3">
-          <LiveTail instance={instance} group={group} />
+          <LiveTail where={where} group={group} />
         </TabsContent>
         <TabsContent value="streams" className="pt-3">
-          <LogStreams instance={instance} group={group} selected={stream} onSelect={setStream} />
+          <LogStreams where={where} group={group} selected={stream} onSelect={setStream} />
         </TabsContent>
         <TabsContent value="search" className="pt-3">
-          <LogSearch instance={instance} group={group} />
+          <LogSearch where={where} group={group} />
         </TabsContent>
         <TabsContent value="insights" className="pt-3">
-          <Insights instance={instance} group={group} />
+          <Insights where={where} group={group} />
         </TabsContent>
         <TabsContent value="settings" className="pt-3">
-          <GroupSettings instance={instance} group={details.data} />
+          <GroupSettings where={where} group={details.data} />
         </TabsContent>
       </Tabs>
     </div>
   )
 }
 
-function Details({ instance, group }: { instance: string; group: LogGroup }) {
+function Details({ where, group }: { where: RegionParams; group: LogGroup }) {
   const rows = [
     { label: "ARN", value: group.arn },
     { label: "Deletion protection", value: group.deletionProtection ? "On" : "Off" },
@@ -115,7 +110,7 @@ function Details({ instance, group }: { instance: string; group: LogGroup }) {
         {/* A new key when the retention changes, so the select starts from it. */}
         <RetentionControl
           key={group.retentionDays ?? "never"}
-          instance={instance}
+          where={where}
           group={group.name}
           current={group.retentionDays}
         />
@@ -126,16 +121,16 @@ function Details({ instance, group }: { instance: string; group: LogGroup }) {
 
 /** Picks a new retention, then applies it after asking: a shorter one deletes older events. */
 function RetentionControl({
-  instance,
+  where,
   group,
   current,
 }: {
-  instance: string
+  where: RegionParams
   group: string
   current: number | undefined
 }) {
   const [draft, setDraft] = useState(current)
-  const setRetention = useSetRetention(instance, group)
+  const setRetention = useSetRetention(where, group)
   const label = retentionLabel(draft)
 
   return (

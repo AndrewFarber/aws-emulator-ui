@@ -17,6 +17,7 @@ export type { Envelope }
 /** One file to upload, as the person picked or dropped it. */
 export interface UploadRequest {
   instance: string
+  region: string
   bucket: string
   key: string
   file: File
@@ -26,6 +27,7 @@ export interface UploadRequest {
 /** One object to download; the person picks where in a save dialog. */
 export interface DownloadRequest {
   instance: string
+  region: string
   bucket: string
   key: string
   /** The file name the save dialog suggests. */
@@ -61,9 +63,10 @@ export interface AwsEmulatorUiBridge {
   checkAssembly(instance: string, assembly: string): Promise<Envelope<AssemblyCheck>>
   /** Strips a chosen assembly's custom resources into a chosen destination. */
   stripAssembly(assembly: string, destination: string): Promise<Envelope<StripReport>>
-  /** Deploys a chosen assembly onto a managed instance. */
+  /** Deploys a chosen assembly onto a managed instance, in one of its regions (rule 16). */
   deployAssembly(
     instance: string,
+    region: string,
     assembly: string,
     confirmUpdate: boolean,
   ): Promise<Envelope<DeployResult>>

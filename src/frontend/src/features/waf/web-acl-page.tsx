@@ -1,9 +1,10 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
+import type { RegionParams } from "@/api/types"
 
 import type { WafWebAcl } from "@/api/waf/client"
 import { useWafWebAcl } from "@/api/waf/queries"
 import { CallFailed } from "@/components/call-failed"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -15,7 +16,7 @@ import { scopeLabel } from "./scope-select"
 
 /** One web ACL: its details, its rules, what it's in front of, and what it sampled. */
 export function WebAclPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const { acl } = useParams({ from: "/waf/acls/$acl" })
   const navigate = useNavigate()
   const openAcls = () => navigate({ to: "/waf/acls" })
@@ -23,21 +24,21 @@ export function WebAclPage() {
   return (
     <section className="flex flex-col gap-4" aria-labelledby="acl-title">
       <PageBreadcrumb crumbs={[{ label: "WAF", onOpen: openAcls }, { label: acl }]} />
-      <AclView instance={instance} id={acl} onDeleted={openAcls} />
+      <AclView where={where} id={acl} onDeleted={openAcls} />
     </section>
   )
 }
 
 function AclView({
-  instance,
+  where,
   id,
   onDeleted,
 }: {
-  instance: string
+  where: RegionParams
   id: string
   onDeleted: () => void
 }) {
-  const details = useWafWebAcl(instance, id)
+  const details = useWafWebAcl(where, id)
 
   if (details.isPending) {
     return <Skeleton className="h-32" />
@@ -56,12 +57,12 @@ function AclView({
           </h1>
           <Badge variant="outline">{scopeLabel(acl.scope)}</Badge>
         </div>
-        <DeleteWebAclButton instance={instance} acl={acl} onDeleted={onDeleted} />
+        <DeleteWebAclButton where={where} acl={acl} onDeleted={onDeleted} />
       </div>
       <Details acl={acl} />
-      <RulesSection instance={instance} acl={acl} />
-      <AssociationsSection instance={instance} acl={acl} />
-      <SampledRequests instance={instance} acl={acl} />
+      <RulesSection where={where} acl={acl} />
+      <AssociationsSection where={where} acl={acl} />
+      <SampledRequests where={where} acl={acl} />
     </div>
   )
 }

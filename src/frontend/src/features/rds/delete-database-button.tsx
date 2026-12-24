@@ -1,8 +1,8 @@
 import { Trash2Icon } from "lucide-react"
 import { useId, useState } from "react"
-
 import type { DbDeletion, DbInstance } from "@/api/rds/client"
 import { useDeleteDbInstance, useTurnOffDeletionProtection } from "@/api/rds/queries"
+import type { RegionParams } from "@/api/types"
 import { ConfirmButton } from "@/components/confirm-button"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -15,12 +15,12 @@ import { Switch } from "@/components/ui/switch"
  * leaves agents out.
  */
 export function DeleteDatabaseButton({
-  instance,
+  where,
   db,
   withLabel = false,
   onDeleted,
 }: {
-  instance: string
+  where: RegionParams
   db: DbInstance
   /** A labeled outline button rather than an icon. */
   withLabel?: boolean
@@ -30,8 +30,8 @@ export function DeleteDatabaseButton({
   const [skipFinalSnapshot, setSkipFinalSnapshot] = useState(true)
   const [finalSnapshot, setFinalSnapshot] = useState(`${db.identifier}-final`)
   const [turnOffProtection, setTurnOffProtection] = useState(false)
-  const remove = useDeleteDbInstance(instance)
-  const unprotect = useTurnOffDeletionProtection(instance)
+  const remove = useDeleteDbInstance(where)
+  const unprotect = useTurnOffDeletionProtection(where)
   const what = `database "${db.identifier}"`
 
   async function confirm() {

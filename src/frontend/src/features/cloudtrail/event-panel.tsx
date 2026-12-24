@@ -1,9 +1,9 @@
 import { useNavigate } from "@tanstack/react-router"
 import { ExternalLinkIcon, SearchIcon, XIcon } from "lucide-react"
-
 import type { CloudTrailEvent, CloudTrailLookupKey } from "@/api/cloudtrail/client"
 import { eventLinks, lookupValues, prettyJson } from "@/api/cloudtrail/events"
 import { useCloudTrailEvent } from "@/api/cloudtrail/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -19,19 +19,19 @@ import { formatEventTime, yesNo } from "./labels"
  * shows at once; one opened from the URL alone is looked up by its ID.
  */
 export function EventPanel({
-  instance,
+  where,
   id,
   loaded,
   onClose,
   onLookUp,
 }: {
-  instance: string
+  where: RegionParams
   id: string
   loaded: CloudTrailEvent | undefined
   onClose: () => void
   onLookUp: (key: CloudTrailLookupKey, value: string) => void
 }) {
-  const found = useCloudTrailEvent(instance, id, loaded === undefined)
+  const found = useCloudTrailEvent(where, id, loaded === undefined)
   const event = loaded ?? found.data
 
   let body: React.ReactNode

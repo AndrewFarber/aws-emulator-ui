@@ -1,7 +1,7 @@
 import { useState } from "react"
-
 import type { DistributionDetails } from "@/api/cloudfront/client"
 import { useSetDistributionWebAcl } from "@/api/cloudfront/queries"
+import type { RegionParams } from "@/api/types"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -19,15 +19,15 @@ import { errorMessage } from "@/lib/format"
 
 /** Sets or removes the web ACL that protects a distribution. */
 export function WebAclDialog({
-  instance,
+  where,
   distribution,
 }: {
-  instance: string
+  where: RegionParams
   distribution: DistributionDetails
 }) {
   const [open, setOpen] = useState(false)
   const [webAclId, setWebAclId] = useState(distribution.webAclId)
-  const save = useSetDistributionWebAcl(instance, distribution.id)
+  const save = useSetDistributionWebAcl(where, distribution.id)
 
   function onOpenChange(next: boolean) {
     if (!next && save.isPending) return

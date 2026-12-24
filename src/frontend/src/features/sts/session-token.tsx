@@ -1,6 +1,6 @@
 import { useState } from "react"
-
 import { useGetSessionToken } from "@/api/sts/queries"
+import type { RegionParams } from "@/api/types"
 import { Button } from "@/components/ui/button"
 import { CallError } from "./call-error"
 import {
@@ -18,8 +18,8 @@ import {
 } from "./lifetimes"
 
 /** Gets temporary credentials for the caller itself, with GetSessionToken. */
-export function SessionToken({ instance }: { instance: string }) {
-  const getToken = useGetSessionToken(instance)
+export function SessionToken({ where }: { where: RegionParams }) {
+  const getToken = useGetSessionToken(where)
   const [duration, setDuration] = useState(String(sessionTokenDefault))
   // The credentials live here only, never in a query or mutation cache.
   const [credentials, setCredentials] = useState<HeldCredentials>()

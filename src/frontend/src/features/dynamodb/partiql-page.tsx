@@ -1,11 +1,11 @@
 import { PlayIcon } from "lucide-react"
 import { useState } from "react"
-
 import { plainItem } from "@/api/dynamodb/attribute-values"
 import { useStatement, useTableNames } from "@/api/dynamodb/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
@@ -25,20 +25,20 @@ import { ItemGrid, itemsLabel } from "./item-grid"
  * ExecuteStatement. A SELECT shows its items; INSERT, UPDATE and DELETE write.
  */
 export function PartiqlPage() {
-  const instance = useInstance()
+  const where = useWhere()
   return (
     <section className="flex flex-col gap-4" aria-labelledby="partiql-title">
       <PageBreadcrumb crumbs={[{ label: "DynamoDB" }, { label: "PartiQL editor" }]} />
       <h1 id="partiql-title" className="font-heading text-lg font-medium">
         PartiQL editor
       </h1>
-      <Editor instance={instance} />
+      <Editor where={where} />
     </section>
   )
 }
 
-function Editor({ instance }: { instance: string }) {
-  const tables = useTableNames(instance)
+function Editor({ where }: { where: RegionParams }) {
+  const tables = useTableNames(where)
   const [statement, setStatement] = useState("")
   // Each Run gets its own ID, so running one statement twice runs it twice.
   const [run, setRun] = useState<{ statement: string; id: number }>()
@@ -97,13 +97,13 @@ function Editor({ instance }: { instance: string }) {
           Run
         </Button>
       </form>
-      {run && <Result instance={instance} run={run} />}
+      {run && <Result where={where} run={run} />}
     </div>
   )
 }
 
-function Result({ instance, run }: { instance: string; run: { statement: string; id: number } }) {
-  const result = useStatement(instance, run)
+function Result({ where, run }: { where: RegionParams; run: { statement: string; id: number } }) {
+  const result = useStatement(where, run)
   if (result.isPending) return <Skeleton className="h-32" />
   if (result.isError) {
     return <CallFailed error={result.error}>The statement failed</CallFailed>

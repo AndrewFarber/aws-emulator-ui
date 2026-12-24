@@ -1,15 +1,15 @@
 import { BracesIcon } from "lucide-react"
 import { useState } from "react"
-
 import { useDistributionConfigJson } from "@/api/cloudfront/queries"
+import type { RegionParams } from "@/api/types"
 import { CopyButton } from "@/components/copy-button"
 import { Button } from "@/components/ui/button"
 import { errorMessage } from "@/lib/format"
 
 /** The distribution's whole configuration as JSON, to read and copy: what a stack wrote. */
-export function ConfigJson({ instance, id }: { instance: string; id: string }) {
+export function ConfigJson({ where, id }: { where: RegionParams; id: string }) {
   const [open, setOpen] = useState(false)
-  const json = useDistributionConfigJson(instance, id, open)
+  const json = useDistributionConfigJson(where, id, open)
   return (
     <section aria-labelledby="config-json-title" className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">

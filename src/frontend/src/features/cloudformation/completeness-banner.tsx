@@ -1,11 +1,11 @@
 import { TriangleAlertIcon } from "lucide-react"
-
 import type { StackDetails } from "@/api/cloudformation/client"
 import {
   useResourceTypeCoverage,
   useStackResources,
   useStackTemplate,
 } from "@/api/cloudformation/queries"
+import type { RegionParams } from "@/api/types"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { coverageOf } from "./labels"
 import { templateResources } from "./template"
@@ -17,10 +17,10 @@ import { templateResources } from "./template"
  * stack resources whose type the release doesn't create. Only for a stack that
  * claims success (claimsSuccess).
  */
-export function CompletenessBanner({ instance, stack }: { instance: string; stack: StackDetails }) {
-  const template = useStackTemplate(instance, stack.name)
-  const resources = useStackResources(instance, stack.name, stack.status)
-  const coverage = useResourceTypeCoverage(instance)
+export function CompletenessBanner({ where, stack }: { where: RegionParams; stack: StackDetails }) {
+  const template = useStackTemplate(where, stack.name)
+  const resources = useStackResources(where, stack.name, stack.status)
+  const coverage = useResourceTypeCoverage(where)
 
   const declared = template.data ? templateResources(template.data.original) : []
   const present = new Set((resources.data ?? []).map((r) => r.logicalId))

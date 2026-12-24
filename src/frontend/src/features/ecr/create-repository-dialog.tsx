@@ -1,8 +1,8 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { EcrEncryptionType, EcrTagMutability } from "@/api/ecr/client"
 import { useCreateEcrRepository } from "@/api/ecr/queries"
+import type { RegionParams } from "@/api/types"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { toast } from "@/components/ui/toast"
+import { whereText } from "@/lib/region-choice"
 
 /** The tag mutability choices, as the select shows them. */
 const mutabilityOptions: { value: EcrTagMutability; label: string }[] = [
@@ -30,10 +31,10 @@ const encryptionOptions: { value: EcrEncryptionType; label: string }[] = [
 
 /** Creates a repository, then opens it. */
 export function CreateRepositoryDialog({
-  instance,
+  where,
   onCreated,
 }: {
-  instance: string
+  where: RegionParams
   onCreated: (name: string) => void
 }) {
   const [name, setName] = useState("")
@@ -41,7 +42,7 @@ export function CreateRepositoryDialog({
   const [scanOnPush, setScanOnPush] = useState(false)
   const [encryptionType, setEncryptionType] = useState<EcrEncryptionType>("AES256")
   const [kmsKey, setKmsKey] = useState("")
-  const create = useCreateEcrRepository(instance)
+  const create = useCreateEcrRepository(where)
 
   const dialog = useFormDialog({
     mutation: create,
@@ -77,7 +78,7 @@ export function CreateRepositoryDialog({
         </>
       }
       title="Create repository"
-      description={<>In {instance} only; nothing reaches real AWS.</>}
+      description={<>In {whereText(where)} only; nothing reaches real AWS.</>}
       mutation={create}
       onSubmit={save}
       submitLabel="Create"

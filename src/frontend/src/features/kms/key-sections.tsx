@@ -1,6 +1,5 @@
 import { PencilIcon, RefreshCwIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { KmsKeyDetails } from "@/api/kms/client"
 import {
   useKmsKeyLastUsage,
@@ -15,6 +14,7 @@ import {
   useSetKmsKeyRotation,
   useUpdateKmsKeyDescription,
 } from "@/api/kms/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
 import { type Pair, pairsProblem } from "@/components/pairs"
@@ -64,15 +64,15 @@ function Section({
 
 /** Changes the key's description (UpdateKeyDescription). */
 export function EditDescriptionDialog({
-  instance,
+  where,
   details,
 }: {
-  instance: string
+  where: RegionParams
   details: KmsKeyDetails
 }) {
   const [open, setOpen] = useState(false)
   const [description, setDescription] = useState("")
-  const update = useUpdateKmsKeyDescription(instance, details.id)
+  const update = useUpdateKmsKeyDescription(where, details.id)
 
   function onOpenChange(next: boolean) {
     if (!next && update.isPending) return
@@ -127,8 +127,8 @@ export function EditDescriptionDialog({
 }
 
 /** An asymmetric key's public key, as PEM, to copy. */
-export function PublicKey({ instance, details }: { instance: string; details: KmsKeyDetails }) {
-  const publicKey = useKmsPublicKey(instance, details.id)
+export function PublicKey({ where, details }: { where: RegionParams; details: KmsKeyDetails }) {
+  const publicKey = useKmsPublicKey(where, details.id)
   const pem = publicKey.data ? pemFromDer(publicKey.data) : undefined
 
   return (
@@ -152,11 +152,11 @@ export function PublicKey({ instance, details }: { instance: string; details: Km
 }
 
 /** Automatic rotation (on or off, its period, the next date), Rotate now, and past rotations. */
-export function Rotation({ instance, details }: { instance: string; details: KmsKeyDetails }) {
-  const rotation = useKmsKeyRotation(instance, details.id)
-  const rotations = useKmsKeyRotations(instance, details.id)
-  const set = useSetKmsKeyRotation(instance, details.id)
-  const rotateNow = useRotateKmsKeyNow(instance, details.id)
+export function Rotation({ where, details }: { where: RegionParams; details: KmsKeyDetails }) {
+  const rotation = useKmsKeyRotation(where, details.id)
+  const rotations = useKmsKeyRotations(where, details.id)
+  const set = useSetKmsKeyRotation(where, details.id)
+  const rotateNow = useRotateKmsKeyNow(where, details.id)
   const [period, setPeriod] = useState(String(rotationDays.default))
   const problem = rotationPeriodProblem(period)
 
@@ -246,8 +246,8 @@ export function Rotation({ instance, details }: { instance: string; details: Kms
 }
 
 /** When the key was last used, and since when KMS has been tracking. */
-export function LastUsed({ instance, details }: { instance: string; details: KmsKeyDetails }) {
-  const usage = useKmsKeyLastUsage(instance, details.id)
+export function LastUsed({ where, details }: { where: RegionParams; details: KmsKeyDetails }) {
+  const usage = useKmsKeyLastUsage(where, details.id)
   if (!usage.data) return null
   const { operation, at, trackingSince } = usage.data
   return (
@@ -265,9 +265,9 @@ export function LastUsed({ instance, details }: { instance: string; details: Kms
 }
 
 /** The key policy as formatted JSON, editable. */
-export function KeyPolicy({ instance, details }: { instance: string; details: KmsKeyDetails }) {
-  const policy = useKmsKeyPolicy(instance, details.id)
-  const put = usePutKmsKeyPolicy(instance, details.id)
+export function KeyPolicy({ where, details }: { where: RegionParams; details: KmsKeyDetails }) {
+  const policy = useKmsKeyPolicy(where, details.id)
+  const put = usePutKmsKeyPolicy(where, details.id)
   const [editing, setEditing] = useState<string>()
   let problem: string | undefined
   if (editing !== undefined) {
@@ -359,9 +359,9 @@ function formatJson(text: string): string {
 }
 
 /** The key's tags, editable. */
-export function KeyTags({ instance, details }: { instance: string; details: KmsKeyDetails }) {
-  const tags = useKmsKeyTags(instance, details.id)
-  const save = useSaveKmsKeyTags(instance, details.id)
+export function KeyTags({ where, details }: { where: RegionParams; details: KmsKeyDetails }) {
+  const tags = useKmsKeyTags(where, details.id)
+  const save = useSaveKmsKeyTags(where, details.id)
   const [editing, setEditing] = useState<Pair[]>()
   const problem = editing && editing.length > 0 ? pairsProblem(editing) : undefined
 

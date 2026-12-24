@@ -22,6 +22,23 @@ export function consolePath(service: string): string {
   return consoleRoute.replace("$service", service)
 }
 
+/**
+ * The service whose page is at pathname: a custom console's page (pages maps
+ * each page's path to its service), or a catalog page (/catalog/<service>,
+ * its generic console and below). Undefined for every other page.
+ */
+export function serviceAt(
+  pathname: string,
+  pages: readonly { path: string; service: string }[],
+): string | undefined {
+  const page = pages.find((p) => isUnder(pathname, p.path))
+  if (page) {
+    return page.service
+  }
+  const catalog = /^\/catalog\/([^/]+)/.exec(pathname)
+  return catalog ? decodeURIComponent(catalog[1]) : undefined
+}
+
 /** Whether pathname is one of a service's catalog pages: its operations or its generic console. */
 export function onCatalogPageOf(pathname: string, service: string): boolean {
   return pathname === operationsPath(service) || pathname === consolePath(service)

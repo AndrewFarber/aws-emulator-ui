@@ -1,6 +1,5 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
 import { PowerIcon, PowerOffIcon, RotateCcwIcon } from "lucide-react"
-
 import type { KmsKeyDetails } from "@/api/kms/client"
 import {
   useCancelKmsKeyDeletion,
@@ -9,9 +8,10 @@ import {
   useKmsKey,
   useKmsKeyAliases,
 } from "@/api/kms/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -35,7 +35,7 @@ import { TryKey } from "./try-key"
 
 /** One key: its details and aliases; enable, disable, schedule or cancel deletion; try it. */
 export function KeyPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const { key } = useParams({ from: "/kms/keys/$key" })
   const navigate = useNavigate()
 
@@ -44,14 +44,14 @@ export function KeyPage() {
       <PageBreadcrumb
         crumbs={[{ label: "KMS", onOpen: () => navigate({ to: "/kms/keys" }) }, { label: key }]}
       />
-      <KeyView instance={instance} keyId={key} />
+      <KeyView where={where} keyId={key} />
     </section>
   )
 }
 
-function KeyView({ instance, keyId }: { instance: string; keyId: string }) {
-  const details = useKmsKey(instance, keyId)
-  const aliases = useKmsKeyAliases(instance, keyId)
+function KeyView({ where, keyId }: { where: RegionParams; keyId: string }) {
+  const details = useKmsKey(where, keyId)
+  const aliases = useKmsKeyAliases(where, keyId)
 
   if (details.isPending) {
     return <Skeleton className="h-32" />
@@ -83,45 +83,45 @@ function KeyView({ instance, keyId }: { instance: string; keyId: string }) {
         {/* AWS manages its own keys; nothing here can change them. */}
         {!key.awsManaged && !pendingDeletion && (
           <div className="flex gap-2">
-            <EnableDisableButton instance={instance} keyId={key.id} state={key.state} />
-            <ScheduleDeletionButton instance={instance} keyId={key.id} label={label} />
+            <EnableDisableButton where={where} keyId={key.id} state={key.state} />
+            <ScheduleDeletionButton where={where} keyId={key.id} label={label} />
           </div>
         )}
       </div>
-      {pendingDeletion && <PendingDeletion instance={instance} details={key} label={label} />}
-      <Details instance={instance} details={key} />
-      <LastUsed instance={instance} details={key} />
-      <KeyAliases instance={instance} keyId={key.id} awsManaged={key.awsManaged} />
+      {pendingDeletion && <PendingDeletion where={where} details={key} label={label} />}
+      <Details where={where} details={key} />
+      <LastUsed where={where} details={key} />
+      <KeyAliases where={where} keyId={key.id} awsManaged={key.awsManaged} />
       {/* Only symmetric encryption keys rotate automatically or on demand. */}
       {key.spec === "SYMMETRIC_DEFAULT" && !key.awsManaged && (
-        <Rotation instance={instance} details={key} />
+        <Rotation where={where} details={key} />
       )}
-      {hasPublicKey(key.spec) && <PublicKey instance={instance} details={key} />}
+      {hasPublicKey(key.spec) && <PublicKey where={where} details={key} />}
       {key.state === "Enabled" ? (
-        <TryKey instance={instance} details={key} />
+        <TryKey where={where} details={key} />
       ) : (
         <p className="text-sm text-muted-foreground">
           Only an enabled key can be tried; this one is {key.state}.
         </p>
       )}
-      <KeyPolicy instance={instance} details={key} />
-      <KeyTags instance={instance} details={key} />
+      <KeyPolicy where={where} details={key} />
+      <KeyTags where={where} details={key} />
     </div>
   )
 }
 
 /** Enables a disabled key, or disables an enabled one. Either can be undone. */
 function EnableDisableButton({
-  instance,
+  where,
   keyId,
   state,
 }: {
-  instance: string
+  where: RegionParams
   keyId: string
   state: string
 }) {
-  const enable = useEnableKmsKey(instance)
-  const disable = useDisableKmsKey(instance)
+  const enable = useEnableKmsKey(where)
+  const disable = useDisableKmsKey(where)
 
   async function onEnable() {
     try {
@@ -164,15 +164,15 @@ function EnableDisableButton({
 }
 
 function PendingDeletion({
-  instance,
+  where,
   details,
   label,
 }: {
-  instance: string
+  where: RegionParams
   details: KmsKeyDetails
   label: string
 }) {
-  const cancel = useCancelKmsKeyDeletion(instance)
+  const cancel = useCancelKmsKeyDeletion(where)
 
   async function onCancel() {
     try {
@@ -204,7 +204,7 @@ function PendingDeletion({
   )
 }
 
-function Details({ instance, details }: { instance: string; details: KmsKeyDetails }) {
+function Details({ where, details }: { where: RegionParams; details: KmsKeyDetails }) {
   const algorithms = [
     ...details.encryptionAlgorithms,
     ...details.signingAlgorithms,
@@ -225,7 +225,7 @@ function Details({ instance, details }: { instance: string; details: KmsKeyDetai
       value: (
         <span className="inline-flex items-center gap-1">
           {details.description ?? "—"}
-          {!details.awsManaged && <EditDescriptionDialog instance={instance} details={details} />}
+          {!details.awsManaged && <EditDescriptionDialog where={where} details={details} />}
         </span>
       ),
     },

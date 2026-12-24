@@ -1,6 +1,5 @@
 import { FileTextIcon, PencilIcon, PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { SesTemplate } from "@/api/ses/client"
 import {
   useDeleteSesTemplate,
@@ -9,10 +8,11 @@ import {
   useSesTemplate,
   useSesTemplates,
 } from "@/api/ses/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
@@ -33,7 +33,7 @@ const templateNamePattern = /^[\w-]{1,64}$/
 
 /** SES's email templates: list, create, edit, render with data, delete. */
 export function TemplatesPage() {
-  const instance = useInstance()
+  const where = useWhere()
   return (
     <section className="flex flex-col gap-4" aria-labelledby="ses-templates-title">
       <PageBreadcrumb crumbs={[{ label: "SES" }, { label: "Templates" }]} />
@@ -41,20 +41,20 @@ export function TemplatesPage() {
         <h1 id="ses-templates-title" className="font-heading text-lg font-medium">
           Email templates
         </h1>
-        <TemplateDialog instance={instance} />
+        <TemplateDialog where={where} />
       </div>
       <p className="text-sm text-muted-foreground">
         Subject, text and HTML with {"{{variables}}"}, which SendEmail and SendBulkEmail fill from
         template data.
       </p>
-      <TemplateList instance={instance} />
+      <TemplateList where={where} />
     </section>
   )
 }
 
-function TemplateList({ instance }: { instance: string }) {
-  const templates = useSesTemplates(instance)
-  const remove = useDeleteSesTemplate(instance)
+function TemplateList({ where }: { where: RegionParams }) {
+  const templates = useSesTemplates(where)
+  const remove = useDeleteSesTemplate(where)
   const [opened, setOpened] = useState<string>()
 
   if (templates.isPending) return <Skeleton className="h-16" />
@@ -93,7 +93,7 @@ function TemplateList({ instance }: { instance: string }) {
         ))}
       </ul>
       {opened ? (
-        <TemplateView key={opened} instance={instance} name={opened} />
+        <TemplateView key={opened} where={where} name={opened} />
       ) : (
         <p className="text-sm text-muted-foreground">Pick a template to see and render it.</p>
       )}
@@ -102,9 +102,9 @@ function TemplateList({ instance }: { instance: string }) {
 }
 
 /** One template's parts, and a render with sample data (TestRenderEmailTemplate). */
-function TemplateView({ instance, name }: { instance: string; name: string }) {
-  const template = useSesTemplate(instance, name)
-  const render = useRenderSesTemplate(instance)
+function TemplateView({ where, name }: { where: RegionParams; name: string }) {
+  const template = useSesTemplate(where, name)
+  const render = useRenderSesTemplate(where)
   const [data, setData] = useState<string>()
 
   if (template.isPending) return <Skeleton className="h-32" />
@@ -121,7 +121,7 @@ function TemplateView({ instance, name }: { instance: string; name: string }) {
     <section aria-label={`Template ${name}`} className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
         <h2 className="font-heading font-medium">{name}</h2>
-        <TemplateDialog instance={instance} existing={t} />
+        <TemplateDialog where={where} existing={t} />
       </div>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
         <dt className="text-muted-foreground">Subject</dt>
@@ -173,12 +173,12 @@ function TemplateView({ instance, name }: { instance: string; name: string }) {
 }
 
 /** Creates a template, or (given one) edits its parts. */
-function TemplateDialog({ instance, existing }: { instance: string; existing?: SesTemplate }) {
+function TemplateDialog({ where, existing }: { where: RegionParams; existing?: SesTemplate }) {
   const [name, setName] = useState("")
   const [subject, setSubject] = useState("")
   const [text, setText] = useState("")
   const [html, setHtml] = useState("")
-  const save = useSaveSesTemplate(instance)
+  const save = useSaveSesTemplate(where)
   const nameValid = templateNamePattern.test(name)
 
   const dialog = useFormDialog({

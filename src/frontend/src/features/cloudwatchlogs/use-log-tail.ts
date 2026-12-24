@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
-
 import { type LogEvent, logs } from "@/api/cloudwatchlogs/client"
+import type { RegionParams } from "@/api/types"
 
 /** How often a shown stream is read for new events. */
 export const tailPollMs = 3_000
@@ -27,7 +27,7 @@ export type LogTail = {
  * it goes, and a query's refetch would read every page again. Key the
  * component that uses it by stream, so a new stream starts afresh.
  */
-export function useLogTail(instance: string, group: string, stream: string): LogTail {
+export function useLogTail(where: RegionParams, group: string, stream: string): LogTail {
   const [events, setEvents] = useState<TailEvent[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<unknown>(undefined)
@@ -48,7 +48,7 @@ export function useLogTail(instance: string, group: string, stream: string): Log
       if (reading || (!first && document.hidden)) return
       reading = true
       try {
-        const page = await logs.getLogEvents(instance, group, stream, forwardToken)
+        const page = await logs.getLogEvents(where, group, stream, forwardToken)
         if (!active) return
         if (first) {
           // An empty stream has nothing older either.
@@ -74,13 +74,13 @@ export function useLogTail(instance: string, group: string, stream: string): Log
       active = false
       clearInterval(timer)
     }
-  }, [instance, group, stream])
+  }, [where, group, stream])
 
   const loadOlder = async () => {
     if (!olderToken || loadingOlder) return
     setLoadingOlder(true)
     try {
-      const page = await logs.getLogEvents(instance, group, stream, olderToken)
+      const page = await logs.getLogEvents(where, group, stream, olderToken)
       // At the start of the stream, CloudWatch Logs returns no events and the same token.
       const more = page.events.length > 0 && page.backwardToken !== olderToken
       // Number the page so its last event sits just before the first one shown.

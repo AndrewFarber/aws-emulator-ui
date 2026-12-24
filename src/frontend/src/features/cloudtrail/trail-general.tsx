@@ -1,13 +1,13 @@
 import { useNavigate } from "@tanstack/react-router"
 import { PencilIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { TrailDetails } from "@/api/cloudtrail/client"
 import { trailLogsFolder } from "@/api/cloudtrail/map"
 import { useUpdateTrail } from "@/api/cloudtrail/queries"
 import { useKmsKeys } from "@/api/kms/queries"
 import { useBuckets } from "@/api/s3/queries"
 import { useTopics } from "@/api/sns/queries"
+import type { RegionParams } from "@/api/types"
 import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
@@ -43,7 +43,7 @@ import {
 const none = "none"
 
 /** Where the trail delivers, and how: storage, regions, validation, SNS and KMS. */
-export function TrailGeneral({ instance, trail }: { instance: string; trail: TrailDetails }) {
+export function TrailGeneral({ where, trail }: { where: RegionParams; trail: TrailDetails }) {
   const navigate = useNavigate()
 
   const rows: { label: string; value: React.ReactNode }[] = [
@@ -104,7 +104,7 @@ export function TrailGeneral({ instance, trail }: { instance: string; trail: Tra
         <h2 id="general-title" className="font-heading font-medium">
           General
         </h2>
-        <EditGeneralDialog instance={instance} trail={trail} />
+        <EditGeneralDialog where={where} trail={trail} />
       </div>
       <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
         {rows.map((row) => (
@@ -119,14 +119,14 @@ export function TrailGeneral({ instance, trail }: { instance: string; trail: Tra
 }
 
 /** Changes the trail's general settings through UpdateTrail, sending only what changed. */
-function EditGeneralDialog({ instance, trail }: { instance: string; trail: TrailDetails }) {
+function EditGeneralDialog({ where, trail }: { where: RegionParams; trail: TrailDetails }) {
   const before = generalSettingsOf(trail)
   const [settings, setSettings] = useState<GeneralSettings>(before)
   const [allowDelivery, setAllowDelivery] = useState(true)
-  const buckets = useBuckets(instance)
-  const topics = useTopics(instance)
-  const keys = useKmsKeys(instance)
-  const update = useUpdateTrail(instance)
+  const buckets = useBuckets(where)
+  const topics = useTopics(where)
+  const keys = useKmsKeys(where)
+  const update = useUpdateTrail(where)
 
   const dialog = useFormDialog({
     mutation: update,

@@ -7,7 +7,6 @@ import {
   XIcon,
 } from "lucide-react"
 import { Fragment, useState } from "react"
-
 import type { EcrImage } from "@/api/ecr/client"
 import {
   useAddEcrTag,
@@ -18,6 +17,7 @@ import {
   usePushEcrTestImage,
   useRemoveEcrTag,
 } from "@/api/ecr/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { ConfirmDelete } from "@/components/confirm-delete"
@@ -80,15 +80,15 @@ const tagFilters: { value: TagFilter; label: string }[] = [
  * push a test image.
  */
 export function Images({
-  instance,
+  where,
   repository,
   uri,
 }: {
-  instance: string
+  where: RegionParams
   repository: string
   uri: string
 }) {
-  const images = useEcrImages(instance, repository)
+  const images = useEcrImages(where, repository)
 
   let body: React.ReactNode
   if (images.isPending) {
@@ -108,7 +108,7 @@ export function Images({
       </Empty>
     )
   } else {
-    body = <ImageTable instance={instance} repository={repository} uri={uri} images={images.data} />
+    body = <ImageTable where={where} repository={repository} uri={uri} images={images.data} />
   }
 
   return (
@@ -116,25 +116,25 @@ export function Images({
       <h2 id="images-title" className="sr-only">
         Images
       </h2>
-      <PushTestImage instance={instance} repository={repository} />
+      <PushTestImage where={where} repository={repository} />
       {body}
     </section>
   )
 }
 
 function ImageTable({
-  instance,
+  where,
   repository,
   uri,
   images,
 }: {
-  instance: string
+  where: RegionParams
   repository: string
   uri: string
   images: EcrImage[]
 }) {
-  const remove = useDeleteEcrImage(instance, repository)
-  const removeSeveral = useDeleteEcrImages(instance, repository)
+  const remove = useDeleteEcrImage(where, repository)
+  const removeSeveral = useDeleteEcrImages(where, repository)
   const [filter, setFilter] = useState<TagFilter>("all")
   const [picked, setPicked] = useState<string[]>([])
   const [opened, setOpened] = useState<string>()
@@ -247,7 +247,7 @@ function ImageTable({
                     </div>
                   </TableCell>
                   <TableCell>
-                    <ImageTags instance={instance} repository={repository} image={image} />
+                    <ImageTags where={where} repository={repository} image={image} />
                   </TableCell>
                   <TableCell>
                     {/* The full digest shows on hover, and is what a screen reader reads. */}
@@ -267,11 +267,7 @@ function ImageTable({
                   {scanned && <TableCell>{image.scanStatus ?? "—"}</TableCell>}
                   <TableCell>
                     <div className="flex justify-end">
-                      <AddTagDialog
-                        instance={instance}
-                        repository={repository}
-                        digest={image.digest}
-                      />
+                      <AddTagDialog where={where} repository={repository} digest={image.digest} />
                       <ConfirmDelete
                         what={`image ${shortDigest(image.digest)}`}
                         description={
@@ -288,7 +284,7 @@ function ImageTable({
                   <TableRow>
                     <TableCell colSpan={columns} className="bg-muted/30 whitespace-normal">
                       <ImageDetails
-                        instance={instance}
+                        where={where}
                         repository={repository}
                         digest={image.digest}
                         refs={refs}
@@ -307,15 +303,15 @@ function ImageTable({
 
 /** An image's tags, each with a remove button: the image stays when its tag goes. */
 function ImageTags({
-  instance,
+  where,
   repository,
   image,
 }: {
-  instance: string
+  where: RegionParams
   repository: string
   image: EcrImage
 }) {
-  const removeTag = useRemoveEcrTag(instance, repository)
+  const removeTag = useRemoveEcrTag(where, repository)
   async function onRemove(tag: string) {
     try {
       await removeTag.mutateAsync(tag)
@@ -348,16 +344,16 @@ function ImageTags({
 
 /** Adds a tag to an image without Docker: its manifest put again under the tag. */
 function AddTagDialog({
-  instance,
+  where,
   repository,
   digest,
 }: {
-  instance: string
+  where: RegionParams
   repository: string
   digest: string
 }) {
   const [tag, setTag] = useState("")
-  const add = useAddEcrTag(instance, repository)
+  const add = useAddEcrTag(where, repository)
   const problem = tag === "" ? undefined : tagProblem(tag)
 
   const dialog = useFormDialog({ mutation: add, onClose: () => setTag(""), holdWhilePending: true })
@@ -416,17 +412,17 @@ function AddTagDialog({
 
 /** An opened image: references to copy, and what its manifest holds. */
 function ImageDetails({
-  instance,
+  where,
   repository,
   digest,
   refs,
 }: {
-  instance: string
+  where: RegionParams
   repository: string
   digest: string
   refs: ReturnType<typeof imageRefs>
 }) {
-  const manifest = useEcrManifest(instance, repository, digest)
+  const manifest = useEcrManifest(where, repository, digest)
   const summary = manifest.data
     ? manifestSummary(manifest.data.text, manifest.data.mediaType)
     : undefined
@@ -491,9 +487,9 @@ function ImageDetails({
  * Pushes a tiny test image (one empty layer) through ECR's own layer API, so
  * images can be tried out without Docker.
  */
-function PushTestImage({ instance, repository }: { instance: string; repository: string }) {
+function PushTestImage({ where, repository }: { where: RegionParams; repository: string }) {
   const [tag, setTag] = useState("test")
-  const push = usePushEcrTestImage(instance, repository)
+  const push = usePushEcrTestImage(where, repository)
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()

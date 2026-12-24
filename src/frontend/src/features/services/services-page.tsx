@@ -1,10 +1,10 @@
 import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from "lucide-react"
 import { useState } from "react"
-
 import { useServices } from "@/api/queries"
+import type { RegionParams } from "@/api/types"
 import { categories } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -32,7 +32,7 @@ import { defaultSort, nextSort, type Sort, type SortColumn, sortServices } from 
  * person sees (ontology rule 12): the catalog still lists every service.
  */
 export function ServicesPage() {
-  const instance = useInstance()
+  const where = useWhere()
   return (
     <section className="flex flex-col gap-4" aria-labelledby="services-title">
       <PageBreadcrumb crumbs={[{ label: "Choose services" }]} />
@@ -43,13 +43,13 @@ export function ServicesPage() {
         The left panel shows only the services you enable here. The catalog still lists every
         service, and you can call any of them whether it&apos;s enabled or not.
       </p>
-      <ServiceChoices instance={instance} />
+      <ServiceChoices where={where} />
     </section>
   )
 }
 
-function ServiceChoices({ instance }: { instance: string }) {
-  const services = useServices(instance)
+function ServiceChoices({ where }: { where: RegionParams }) {
+  const services = useServices(where.instance)
   const enabled = useEnabledServices()
   const [search, setSearch] = useState("")
   const [onlyEnabled, setOnlyEnabled] = useState(false)

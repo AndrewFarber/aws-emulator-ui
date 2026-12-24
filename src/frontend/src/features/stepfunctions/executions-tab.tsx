@@ -1,8 +1,8 @@
 import { useState } from "react"
-
 import { durationLabel, millisBetween } from "@/api/stepfunctions/history"
 import { type StateMachine, statusCounts } from "@/api/stepfunctions/map"
 import { useExecutions } from "@/api/stepfunctions/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { Button } from "@/components/ui/button"
 import {
@@ -31,16 +31,16 @@ const statuses = ["RUNNING", "SUCCEEDED", "FAILED", "TIMED_OUT", "ABORTED", "PEN
 
 /** A Standard state machine's executions, newest first, with counts by status and a filter. */
 export function ExecutionsTab({
-  instance,
+  where,
   machine,
   onOpen,
 }: {
-  instance: string
+  where: RegionParams
   machine: StateMachine
   onOpen: (name: string) => void
 }) {
   const express = machine.type === "EXPRESS"
-  const executions = useExecutions(instance, machine.arn, express)
+  const executions = useExecutions(where, machine.arn, express)
   const [status, setStatus] = useState(anyStatus)
 
   if (express) {

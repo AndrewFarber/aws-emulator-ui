@@ -1,11 +1,12 @@
 import { NetworkIcon } from "lucide-react"
 import { useState } from "react"
+import type { RegionParams } from "@/api/types"
 
 import type { WafIpSet, WafScope } from "@/api/waf/client"
 import { useDeleteWafIpSet, useSetWafIpSetAddresses, useWafIpSets } from "@/api/waf/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
@@ -28,7 +29,7 @@ const shownAddresses = 3
 
 /** WAF: the IP sets in one scope, with create, edit addresses and delete. */
 export function IpSetsPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const [scope, setScope] = useState<WafScope>("REGIONAL")
 
   return (
@@ -40,16 +41,16 @@ export function IpSetsPage() {
         </h1>
         <div className="flex items-center gap-2">
           <ScopeSelect value={scope} onChange={setScope} />
-          <CreateIpSetDialog instance={instance} scope={scope} />
+          <CreateIpSetDialog where={where} scope={scope} />
         </div>
       </div>
-      <IpSetTable instance={instance} scope={scope} />
+      <IpSetTable where={where} scope={scope} />
     </section>
   )
 }
 
-function IpSetTable({ instance, scope }: { instance: string; scope: WafScope }) {
-  const ipSets = useWafIpSets(instance, scope)
+function IpSetTable({ where, scope }: { where: RegionParams; scope: WafScope }) {
+  const ipSets = useWafIpSets(where, scope)
 
   if (ipSets.isPending) {
     return <ListSkeleton />
@@ -87,16 +88,16 @@ function IpSetTable({ instance, scope }: { instance: string; scope: WafScope }) 
       </TableHeader>
       <TableBody>
         {ipSets.data.map((ipSet) => (
-          <IpSetRow key={ipSet.id} instance={instance} ipSet={ipSet} />
+          <IpSetRow key={ipSet.id} where={where} ipSet={ipSet} />
         ))}
       </TableBody>
     </Table>
   )
 }
 
-function IpSetRow({ instance, ipSet }: { instance: string; ipSet: WafIpSet }) {
-  const remove = useDeleteWafIpSet(instance)
-  const setAddresses = useSetWafIpSetAddresses(instance)
+function IpSetRow({ where, ipSet }: { where: RegionParams; ipSet: WafIpSet }) {
+  const remove = useDeleteWafIpSet(where)
+  const setAddresses = useSetWafIpSetAddresses(where)
   const shown = ipSet.addresses.slice(0, shownAddresses)
   const more = ipSet.addresses.length - shown.length
   // The address requests from this machine come from, as WAF sees them on the instance.
@@ -169,7 +170,7 @@ function IpSetRow({ instance, ipSet }: { instance: string; ipSet: WafIpSet }) {
       </TableCell>
       <TableCell>
         <span className="flex items-center gap-1">
-          <EditIpSetDialog instance={instance} ipSet={ipSet} />
+          <EditIpSetDialog where={where} ipSet={ipSet} />
           <ConfirmDelete
             what={`IP set ${ipSet.name}`}
             description="This can't be undone. WAF won't delete an IP set a web ACL rule still uses."

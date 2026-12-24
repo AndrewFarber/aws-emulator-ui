@@ -1,5 +1,6 @@
 // EKS: its calls through the engine, with the AWS SDK's own types.
 
+import type { RegionParams } from "@/api/types"
 import { sdkCall } from "../client"
 import type { EKS, Jsonified } from "../sdk"
 import {
@@ -18,8 +19,8 @@ import {
 } from "./map"
 
 /** One EKS call, its input and output typed by the SDK. */
-function eksCall<Input, Output>(instance: string, operation: string, input: Jsonified<Input>) {
-  return sdkCall<Input, Output>(instance, "eks", operation, input)
+function eksCall<Input, Output>(where: RegionParams, operation: string, input: Jsonified<Input>) {
+  return sdkCall<Input, Output>(where, "eks", operation, input)
 }
 
 /** Reads every page of a list that pages by nextToken. */
@@ -46,48 +47,48 @@ export type AccessEntry = {
 }
 
 export const eks = {
-  async clusters(instance: string): Promise<Cluster[]> {
+  async clusters(where: RegionParams): Promise<Cluster[]> {
     const names = await allPages(async (token) => {
       const out = await eksCall<EKS.ListClustersRequest, EKS.ListClustersResponse>(
-        instance,
+        where,
         "ListClusters",
         token ? { nextToken: token } : {},
       )
       return { items: out.clusters ?? [], next: out.nextToken }
     })
-    const clusters = await Promise.all(names.map((name) => eks.cluster(instance, name)))
+    const clusters = await Promise.all(names.map((name) => eks.cluster(where, name)))
     return clusters.sort((a, b) => a.name.localeCompare(b.name))
   },
 
-  async cluster(instance: string, name: string): Promise<Cluster> {
+  async cluster(where: RegionParams, name: string): Promise<Cluster> {
     const out = await eksCall<EKS.DescribeClusterRequest, EKS.DescribeClusterResponse>(
-      instance,
+      where,
       "DescribeCluster",
       { name },
     )
     return cluster(out.cluster ?? {})
   },
 
-  async deleteCluster(instance: string, name: string): Promise<void> {
-    await eksCall<EKS.DeleteClusterRequest, EKS.DeleteClusterResponse>(instance, "DeleteCluster", {
+  async deleteCluster(where: RegionParams, name: string): Promise<void> {
+    await eksCall<EKS.DeleteClusterRequest, EKS.DeleteClusterResponse>(where, "DeleteCluster", {
       name,
     })
   },
 
   /** Starts the upgrade to a version; returns the update's ID. */
-  async upgrade(instance: string, name: string, version: string): Promise<string> {
+  async upgrade(where: RegionParams, name: string, version: string): Promise<string> {
     const out = await eksCall<EKS.UpdateClusterVersionRequest, EKS.UpdateClusterVersionResponse>(
-      instance,
+      where,
       "UpdateClusterVersion",
       { name, version },
     )
     return out.update?.id ?? ""
   },
 
-  async nodegroups(instance: string, clusterName: string): Promise<Nodegroup[]> {
+  async nodegroups(where: RegionParams, clusterName: string): Promise<Nodegroup[]> {
     const names = await allPages(async (token) => {
       const out = await eksCall<EKS.ListNodegroupsRequest, EKS.ListNodegroupsResponse>(
-        instance,
+        where,
         "ListNodegroups",
         { clusterName, ...(token && { nextToken: token }) },
       )
@@ -96,7 +97,7 @@ export const eks = {
     return Promise.all(
       names.map(async (nodegroupName) => {
         const out = await eksCall<EKS.DescribeNodegroupRequest, EKS.DescribeNodegroupResponse>(
-          instance,
+          where,
           "DescribeNodegroup",
           { clusterName, nodegroupName },
         )
@@ -106,13 +107,13 @@ export const eks = {
   },
 
   async scale(
-    instance: string,
+    where: RegionParams,
     clusterName: string,
     nodegroupName: string,
     sizes: { min: number; desired: number; max: number },
   ): Promise<void> {
     await eksCall<EKS.UpdateNodegroupConfigRequest, EKS.UpdateNodegroupConfigResponse>(
-      instance,
+      where,
       "UpdateNodegroupConfig",
       {
         clusterName,
@@ -122,10 +123,10 @@ export const eks = {
     )
   },
 
-  async fargateProfiles(instance: string, clusterName: string): Promise<string[]> {
+  async fargateProfiles(where: RegionParams, clusterName: string): Promise<string[]> {
     return allPages(async (token) => {
       const out = await eksCall<EKS.ListFargateProfilesRequest, EKS.ListFargateProfilesResponse>(
-        instance,
+        where,
         "ListFargateProfiles",
         { clusterName, ...(token && { nextToken: token }) },
       )
@@ -134,13 +135,13 @@ export const eks = {
   },
 
   /** The cluster's updates and each node group's, newest first. */
-  async updates(instance: string, name: string, nodegroups: string[]): Promise<Update[]> {
+  async updates(where: RegionParams, name: string, nodegroups: string[]): Promise<Update[]> {
     const owners = [undefined, ...nodegroups]
     const lists = await Promise.all(
       owners.map(async (nodegroupName) => {
         const ids = await allPages(async (token) => {
           const out = await eksCall<EKS.ListUpdatesRequest, EKS.ListUpdatesResponse>(
-            instance,
+            where,
             "ListUpdates",
             {
               name,
@@ -153,7 +154,7 @@ export const eks = {
         return Promise.all(
           ids.map(async (updateId) => {
             const out = await eksCall<EKS.DescribeUpdateRequest, EKS.DescribeUpdateResponse>(
-              instance,
+              where,
               "DescribeUpdate",
               { name, updateId, ...(nodegroupName && { nodegroupName }) },
             )
@@ -165,9 +166,9 @@ export const eks = {
     return lists.flat().sort((a, b) => (b.created ?? "").localeCompare(a.created ?? ""))
   },
 
-  async insights(instance: string, clusterName: string): Promise<Insight[]> {
+  async insights(where: RegionParams, clusterName: string): Promise<Insight[]> {
     const out = await eksCall<EKS.ListInsightsRequest, EKS.ListInsightsResponse>(
-      instance,
+      where,
       "ListInsights",
       {
         clusterName,
@@ -176,10 +177,10 @@ export const eks = {
     return (out.insights ?? []).map(insight)
   },
 
-  async addons(instance: string, clusterName: string): Promise<Addon[]> {
+  async addons(where: RegionParams, clusterName: string): Promise<Addon[]> {
     const names = await allPages(async (token) => {
       const out = await eksCall<EKS.ListAddonsRequest, EKS.ListAddonsResponse>(
-        instance,
+        where,
         "ListAddons",
         {
           clusterName,
@@ -191,7 +192,7 @@ export const eks = {
     return Promise.all(
       names.map(async (addonName) => {
         const out = await eksCall<EKS.DescribeAddonRequest, EKS.DescribeAddonResponse>(
-          instance,
+          where,
           "DescribeAddon",
           { clusterName, addonName },
         )
@@ -202,12 +203,12 @@ export const eks = {
 
   /** An add-on's versions for a Kubernetes version. */
   async addonVersions(
-    instance: string,
+    where: RegionParams,
     addonName: string,
     kubernetesVersion: string,
   ): Promise<AddonVersions> {
     const out = await eksCall<EKS.DescribeAddonVersionsRequest, EKS.DescribeAddonVersionsResponse>(
-      instance,
+      where,
       "DescribeAddonVersions",
       { addonName, kubernetesVersion },
     )
@@ -215,10 +216,10 @@ export const eks = {
     return info ? addonVersions(info, kubernetesVersion) : { versions: [] }
   },
 
-  async accessEntries(instance: string, clusterName: string): Promise<AccessEntry[]> {
+  async accessEntries(where: RegionParams, clusterName: string): Promise<AccessEntry[]> {
     const arns = await allPages(async (token) => {
       const out = await eksCall<EKS.ListAccessEntriesRequest, EKS.ListAccessEntriesResponse>(
-        instance,
+        where,
         "ListAccessEntries",
         { clusterName, ...(token && { nextToken: token }) },
       )
@@ -228,14 +229,14 @@ export const eks = {
       arns.map(async (principalArn) => {
         const [entry, policies] = await Promise.all([
           eksCall<EKS.DescribeAccessEntryRequest, EKS.DescribeAccessEntryResponse>(
-            instance,
+            where,
             "DescribeAccessEntry",
             { clusterName, principalArn },
           ),
           eksCall<
             EKS.ListAssociatedAccessPoliciesRequest,
             EKS.ListAssociatedAccessPoliciesResponse
-          >(instance, "ListAssociatedAccessPolicies", { clusterName, principalArn }),
+          >(where, "ListAssociatedAccessPolicies", { clusterName, principalArn }),
         ])
         const e = entry.accessEntry
         return {

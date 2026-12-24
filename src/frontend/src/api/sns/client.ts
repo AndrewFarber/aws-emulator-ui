@@ -1,7 +1,9 @@
 // SNS: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console works with.
 
+import type { RegionParams } from "@/api/types"
 import type { Pair } from "@/components/pairs"
+import { whereText } from "@/lib/region-choice"
 import { sdkCall } from "../client"
 import { type PolicyStatement, withStatements } from "../iam/policies"
 import type { SNS } from "../sdk"
@@ -99,12 +101,12 @@ export const snsProtocols = [
 export const pendingConfirmation = "PendingConfirmation"
 
 export const sns = {
-  listTopics: async (instance: string): Promise<Topic[]> => {
+  listTopics: async (where: RegionParams): Promise<Topic[]> => {
     const topics: Topic[] = []
     let token: string | undefined
     do {
       const output = await sdkCall<SNS.ListTopicsInput, SNS.ListTopicsResponse>(
-        instance,
+        where,
         "sns",
         "ListTopics",
         { ...(token ? { NextToken: token } : {}) },
@@ -116,11 +118,11 @@ export const sns = {
   },
 
   /** A topic's ARN, by name, from the list; SNS has no call that looks one up. */
-  topicArn: async (instance: string, name: string): Promise<string> => {
-    const topics = await sns.listTopics(instance)
+  topicArn: async (where: RegionParams, name: string): Promise<string> => {
+    const topics = await sns.listTopics(where)
     const topic = topics.find((t) => t.name === name)
     if (!topic) {
-      throw new Error(`No topic named ${name} in ${instance}`)
+      throw new Error(`No topic named ${name} in ${whereText(where)}`)
     }
     return topic.arn
   },
@@ -129,20 +131,20 @@ export const sns = {
    * Adds statements to a topic's policy, each only once; the policy's other
    * statements are kept (see withStatements).
    */
-  addPolicyStatements: async (instance: string, arn: string, statements: PolicyStatement[]) => {
+  addPolicyStatements: async (where: RegionParams, arn: string, statements: PolicyStatement[]) => {
     const output = await sdkCall<SNS.GetTopicAttributesInput, SNS.GetTopicAttributesResponse>(
-      instance,
+      where,
       "sns",
       "GetTopicAttributes",
       { TopicArn: arn },
     )
     const policy = withStatements(output.Attributes?.Policy, statements)
-    if (policy !== undefined) await sns.setTopicAttribute(instance, arn, "Policy", policy)
+    if (policy !== undefined) await sns.setTopicAttribute(where, arn, "Policy", policy)
   },
 
-  details: async (instance: string, arn: string): Promise<TopicDetails> => {
+  details: async (where: RegionParams, arn: string): Promise<TopicDetails> => {
     const output = await sdkCall<SNS.GetTopicAttributesInput, SNS.GetTopicAttributesResponse>(
-      instance,
+      where,
       "sns",
       "GetTopicAttributes",
       { TopicArn: arn },
@@ -151,30 +153,30 @@ export const sns = {
   },
 
   /** Creates a topic; a FIFO topic's name must end in ".fifo". */
-  createTopic: (instance: string, topic: NewTopic) => {
+  createTopic: (where: RegionParams, topic: NewTopic) => {
     const attributes: Record<string, string> = {}
     if (topic.displayName) attributes.DisplayName = topic.displayName
     if (topic.fifo) {
       attributes.FifoTopic = "true"
       attributes.ContentBasedDeduplication = String(topic.contentBasedDeduplication)
     }
-    return sdkCall<SNS.CreateTopicInput, SNS.CreateTopicResponse>(instance, "sns", "CreateTopic", {
+    return sdkCall<SNS.CreateTopicInput, SNS.CreateTopicResponse>(where, "sns", "CreateTopic", {
       Name: topic.name,
       ...(Object.keys(attributes).length > 0 ? { Attributes: attributes } : {}),
     })
   },
 
-  deleteTopic: (instance: string, arn: string) =>
-    sdkCall<SNS.DeleteTopicInput, object>(instance, "sns", "DeleteTopic", { TopicArn: arn }),
+  deleteTopic: (where: RegionParams, arn: string) =>
+    sdkCall<SNS.DeleteTopicInput, object>(where, "sns", "DeleteTopic", { TopicArn: arn }),
 
-  listSubscriptions: async (instance: string, arn: string): Promise<Subscription[]> => {
+  listSubscriptions: async (where: RegionParams, arn: string): Promise<Subscription[]> => {
     const subscriptions: Subscription[] = []
     let token: string | undefined
     do {
       const output = await sdkCall<
         SNS.ListSubscriptionsByTopicInput,
         SNS.ListSubscriptionsByTopicResponse
-      >(instance, "sns", "ListSubscriptionsByTopic", {
+      >(where, "sns", "ListSubscriptionsByTopic", {
         TopicArn: arn,
         ...(token ? { NextToken: token } : {}),
       })
@@ -185,14 +187,14 @@ export const sns = {
   },
 
   /** Subscribes an endpoint; rawMessageDelivery sends the bare message, without SNS's envelope. */
-  subscribe: (instance: string, arn: string, subscription: NewSubscription) => {
+  subscribe: (where: RegionParams, arn: string, subscription: NewSubscription) => {
     const attributes: Record<string, string> = {}
     if (subscription.rawMessageDelivery) attributes.RawMessageDelivery = "true"
     if (subscription.filterPolicy) {
       attributes.FilterPolicy = subscription.filterPolicy
       attributes.FilterPolicyScope = subscription.filterPolicyScope ?? "MessageAttributes"
     }
-    return sdkCall<SNS.SubscribeInput, SNS.SubscribeResponse>(instance, "sns", "Subscribe", {
+    return sdkCall<SNS.SubscribeInput, SNS.SubscribeResponse>(where, "sns", "Subscribe", {
       TopicArn: arn,
       Protocol: subscription.protocol,
       Endpoint: subscription.endpoint,
@@ -208,15 +210,15 @@ export const sns = {
    * it is added only once; the policy's other statements are kept.
    */
   allowTopicToSendToQueue: async (
-    instance: string,
+    where: RegionParams,
     topicArn: string,
     queue: { url: string; arn: string },
   ) => {
-    await sqs.addPolicyStatements(instance, queue.url, [topicSendStatement(topicArn, queue.arn)])
+    await sqs.addPolicyStatements(where, queue.url, [topicSendStatement(topicArn, queue.arn)])
   },
 
-  unsubscribe: (instance: string, subscriptionArn: string) =>
-    sdkCall<SNS.UnsubscribeInput, object>(instance, "sns", "Unsubscribe", {
+  unsubscribe: (where: RegionParams, subscriptionArn: string) =>
+    sdkCall<SNS.UnsubscribeInput, object>(where, "sns", "Unsubscribe", {
       SubscriptionArn: subscriptionArn,
     }),
 
@@ -224,9 +226,9 @@ export const sns = {
    * Publishes one message to every subscription. A FIFO topic needs a message
    * group, and a deduplication ID unless it deduplicates by content.
    */
-  publish: (instance: string, arn: string, message: OutgoingMessage) => {
+  publish: (where: RegionParams, arn: string, message: OutgoingMessage) => {
     const named = message.attributes.filter((row) => row.name.trim() !== "")
-    return sdkCall<SNS.PublishInput, SNS.PublishResponse>(instance, "sns", "Publish", {
+    return sdkCall<SNS.PublishInput, SNS.PublishResponse>(where, "sns", "Publish", {
       TopicArn: arn,
       Message: message.body,
       ...(message.perProtocol ? { MessageStructure: "json" } : {}),
@@ -249,8 +251,8 @@ export const sns = {
   },
 
   /** Changes one of a topic's settings. */
-  setTopicAttribute: (instance: string, arn: string, name: TopicSetting, value: string) =>
-    sdkCall<SNS.SetTopicAttributesInput, object>(instance, "sns", "SetTopicAttributes", {
+  setTopicAttribute: (where: RegionParams, arn: string, name: TopicSetting, value: string) =>
+    sdkCall<SNS.SetTopicAttributesInput, object>(where, "sns", "SetTopicAttributes", {
       TopicArn: arn,
       AttributeName: name,
       AttributeValue: value,
@@ -258,37 +260,36 @@ export const sns = {
 
   /** A subscription's filter policy, raw delivery and dead-letter queue. */
   subscriptionSettings: async (
-    instance: string,
+    where: RegionParams,
     subscriptionArn: string,
   ): Promise<SubscriptionSettings> => {
     const output = await sdkCall<
       SNS.GetSubscriptionAttributesInput,
       SNS.GetSubscriptionAttributesResponse
-    >(instance, "sns", "GetSubscriptionAttributes", { SubscriptionArn: subscriptionArn })
+    >(where, "sns", "GetSubscriptionAttributes", { SubscriptionArn: subscriptionArn })
     return subscriptionSettings(output.Attributes ?? {})
   },
 
   /** Changes one of a subscription's settings; an empty FilterPolicy removes it. */
   setSubscriptionAttribute: (
-    instance: string,
+    where: RegionParams,
     subscriptionArn: string,
     name: SubscriptionSetting,
     value: string,
   ) =>
-    sdkCall<SNS.SetSubscriptionAttributesInput, object>(
-      instance,
-      "sns",
-      "SetSubscriptionAttributes",
-      { SubscriptionArn: subscriptionArn, AttributeName: name, AttributeValue: value },
-    ),
+    sdkCall<SNS.SetSubscriptionAttributesInput, object>(where, "sns", "SetSubscriptionAttributes", {
+      SubscriptionArn: subscriptionArn,
+      AttributeName: name,
+      AttributeValue: value,
+    }),
 
   /** Every subscription of every topic (ListSubscriptions, all pages). */
-  listAllSubscriptions: async (instance: string): Promise<Subscription[]> => {
+  listAllSubscriptions: async (where: RegionParams): Promise<Subscription[]> => {
     const subscriptions: Subscription[] = []
     let token: string | undefined
     do {
       const output = await sdkCall<SNS.ListSubscriptionsInput, SNS.ListSubscriptionsResponse>(
-        instance,
+        where,
         "sns",
         "ListSubscriptions",
         { ...(token ? { NextToken: token } : {}) },
@@ -299,9 +300,9 @@ export const sns = {
     return subscriptions
   },
 
-  listTags: async (instance: string, arn: string): Promise<Pair[]> => {
+  listTags: async (where: RegionParams, arn: string): Promise<Pair[]> => {
     const output = await sdkCall<SNS.ListTagsForResourceRequest, SNS.ListTagsForResourceResponse>(
-      instance,
+      where,
       "sns",
       "ListTagsForResource",
       { ResourceArn: arn },
@@ -310,17 +311,17 @@ export const sns = {
   },
 
   /** Replaces a topic's tags: removes the keys that went, then sets the rest. */
-  saveTags: async (instance: string, arn: string, saved: Pair[], next: Pair[]) => {
+  saveTags: async (where: RegionParams, arn: string, saved: Pair[], next: Pair[]) => {
     const kept = new Set(next.map((tag) => tag.key.trim()))
     const removed = saved.map((tag) => tag.key).filter((key) => !kept.has(key))
     if (removed.length > 0) {
-      await sdkCall<SNS.UntagResourceRequest, object>(instance, "sns", "UntagResource", {
+      await sdkCall<SNS.UntagResourceRequest, object>(where, "sns", "UntagResource", {
         ResourceArn: arn,
         TagKeys: removed,
       })
     }
     if (next.length > 0) {
-      await sdkCall<SNS.TagResourceRequest, object>(instance, "sns", "TagResource", {
+      await sdkCall<SNS.TagResourceRequest, object>(where, "sns", "TagResource", {
         ResourceArn: arn,
         Tags: next.map((tag) => ({ Key: tag.key.trim(), Value: tag.value })),
       })

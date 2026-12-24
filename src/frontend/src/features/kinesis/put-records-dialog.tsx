@@ -1,8 +1,8 @@
 import { SendIcon } from "lucide-react"
 import { useState } from "react"
-
 import { usePutRecords } from "@/api/kinesis/queries"
 import { partitionKeys, putRecordsLimit, textData } from "@/api/kinesis/records"
+import type { RegionParams } from "@/api/types"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -24,13 +24,13 @@ import { errorMessage } from "@/lib/format"
  * Puts a record, as text, one or more times in one PutRecords: the same
  * partition key (one shard, in order) or one per record (spread over shards).
  */
-export function PutRecordsDialog({ instance, stream }: { instance: string; stream: string }) {
+export function PutRecordsDialog({ where, stream }: { where: RegionParams; stream: string }) {
   const [open, setOpen] = useState(false)
   const [key, setKey] = useState("key-1")
   const [data, setData] = useState('{"hello": "world"}')
   const [times, setTimes] = useState("1")
   const [spread, setSpread] = useState(false)
-  const put = usePutRecords(instance, stream)
+  const put = usePutRecords(where, stream)
   const n = Number(times)
   const timesOk = Number.isInteger(n) && n >= 1 && n <= putRecordsLimit
 

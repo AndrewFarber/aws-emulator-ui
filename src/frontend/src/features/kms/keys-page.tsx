@@ -1,10 +1,10 @@
 import { useNavigate } from "@tanstack/react-router"
 import { KeySquareIcon } from "lucide-react"
 import { useId, useState } from "react"
-
 import { useKmsKeys } from "@/api/kms/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
@@ -29,7 +29,7 @@ import { keyMatches } from "./kms-data"
 
 /** Every KMS key in the instance, with its aliases and state. */
 export function KeysPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const navigate = useNavigate()
   const openKey = (key: string) => navigate({ to: "/kms/keys/$key", params: { key } })
 
@@ -40,15 +40,15 @@ export function KeysPage() {
         <h1 id="keys-title" className="font-heading text-lg font-medium">
           KMS keys
         </h1>
-        <CreateKeyDialog instance={instance} onCreated={openKey} />
+        <CreateKeyDialog where={where} onCreated={openKey} />
       </div>
-      <KeyTable instance={instance} onOpen={openKey} />
+      <KeyTable where={where} onOpen={openKey} />
     </section>
   )
 }
 
-function KeyTable({ instance, onOpen }: { instance: string; onOpen: (key: string) => void }) {
-  const keys = useKmsKeys(instance)
+function KeyTable({ where, onOpen }: { where: RegionParams; onOpen: (key: string) => void }) {
+  const keys = useKmsKeys(where)
   const [filter, setFilter] = useState("")
   const [showPending, setShowPending] = useState(false)
   const filterId = useId()

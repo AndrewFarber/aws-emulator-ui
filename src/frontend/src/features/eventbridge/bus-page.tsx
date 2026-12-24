@@ -7,7 +7,6 @@ import {
   UnplugIcon,
 } from "lucide-react"
 import { Fragment, useState } from "react"
-
 import type { EventBus, Rule, RuleTarget } from "@/api/eventbridge/client"
 import {
   useDeleteRule,
@@ -17,10 +16,11 @@ import {
   useRuleTargets,
   useSetRuleEnabled,
 } from "@/api/eventbridge/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { CopyButton } from "@/components/copy-button"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -39,6 +39,7 @@ import {
 import { toast } from "@/components/ui/toast"
 import { arnName } from "@/lib/arn"
 import { errorMessage } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 import { AddTargetDialog } from "./add-target-dialog"
 import { Archives } from "./archives"
 import { CreateRuleDialog } from "./create-rule-dialog"
@@ -48,7 +49,7 @@ import { RulePattern } from "./rule-pattern"
 
 /** One event bus: its rules, each rule's targets, and putting events on it. */
 export function BusPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const { bus } = useParams({ from: "/eventbridge/$bus" })
   const navigate = useNavigate()
 
@@ -60,13 +61,13 @@ export function BusPage() {
           { label: bus },
         ]}
       />
-      <BusView instance={instance} bus={bus} />
+      <BusView where={where} bus={bus} />
     </section>
   )
 }
 
-function BusView({ instance, bus }: { instance: string; bus: string }) {
-  const buses = useEventBuses(instance)
+function BusView({ where, bus }: { where: RegionParams; bus: string }) {
+  const buses = useEventBuses(where)
 
   if (buses.isPending) {
     return <Skeleton className="h-32" />
@@ -80,21 +81,21 @@ function BusView({ instance, bus }: { instance: string; bus: string }) {
       <Alert variant="destructive">
         <AlertTitle>Couldn't open event bus {bus}</AlertTitle>
         <AlertDescription>
-          No event bus named {bus} in {instance}.
+          No event bus named {bus} in {whereText(where)}.
         </AlertDescription>
       </Alert>
     )
   }
   return (
     <div className="flex flex-col gap-4">
-      <Header instance={instance} bus={details} />
-      <Rules instance={instance} bus={bus} />
-      <Archives instance={instance} bus={details} />
+      <Header where={where} bus={details} />
+      <Rules where={where} bus={bus} />
+      <Archives where={where} bus={details} />
     </div>
   )
 }
 
-function Header({ instance, bus }: { instance: string; bus: EventBus }) {
+function Header({ where, bus }: { where: RegionParams; bus: EventBus }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-4">
       <div className="flex min-w-0 flex-col gap-1">
@@ -108,8 +109,8 @@ function Header({ instance, bus }: { instance: string; bus: EventBus }) {
         {bus.description && <p className="text-sm text-muted-foreground">{bus.description}</p>}
       </div>
       <div className="flex gap-2">
-        <PutEventsDialog instance={instance} bus={bus.name} />
-        <CreateRuleDialog instance={instance} bus={bus.name} />
+        <PutEventsDialog where={where} bus={bus.name} />
+        <CreateRuleDialog where={where} bus={bus.name} />
       </div>
     </div>
   )
@@ -118,8 +119,8 @@ function Header({ instance, bus }: { instance: string; bus: EventBus }) {
 /** The number of columns in the rules table, so an opened rule's row spans them all. */
 const ruleColumns = 6
 
-function Rules({ instance, bus }: { instance: string; bus: string }) {
-  const rules = useRules(instance, bus)
+function Rules({ where, bus }: { where: RegionParams; bus: string }) {
+  const rules = useRules(where, bus)
   // The rule whose targets are shown, if any.
   const [opened, setOpened] = useState<string | undefined>(undefined)
 
@@ -195,20 +196,20 @@ function Rules({ instance, bus }: { instance: string; bus: string }) {
                   {rule.eventPattern ?? rule.scheduleExpression}
                 </TableCell>
                 <TableCell>
-                  <TargetCount instance={instance} bus={bus} rule={rule.name} />
+                  <TargetCount where={where} bus={bus} rule={rule.name} />
                 </TableCell>
                 <TableCell>
                   <div className="flex items-center justify-end gap-1">
-                    <EnableButton instance={instance} bus={bus} rule={rule} />
-                    <DeleteRuleButton instance={instance} bus={bus} rule={rule} />
+                    <EnableButton where={where} bus={bus} rule={rule} />
+                    <DeleteRuleButton where={where} bus={bus} rule={rule} />
                   </div>
                 </TableCell>
               </TableRow>
               {isOpen && (
                 <TableRow>
                   <TableCell colSpan={ruleColumns} className="bg-muted/30 whitespace-normal">
-                    <RulePattern instance={instance} bus={bus} rule={rule} />
-                    <Targets instance={instance} bus={bus} rule={rule} />
+                    <RulePattern where={where} bus={bus} rule={rule} />
+                    <Targets where={where} bus={bus} rule={rule} />
                   </TableCell>
                 </TableRow>
               )}
@@ -220,8 +221,8 @@ function Rules({ instance, bus }: { instance: string; bus: string }) {
   )
 }
 
-function TargetCount({ instance, bus, rule }: { instance: string; bus: string; rule: string }) {
-  const targets = useRuleTargets(instance, bus, rule)
+function TargetCount({ where, bus, rule }: { where: RegionParams; bus: string; rule: string }) {
+  const targets = useRuleTargets(where, bus, rule)
   if (targets.isPending) {
     return <Skeleton className="h-4 w-6" />
   }
@@ -231,8 +232,8 @@ function TargetCount({ instance, bus, rule }: { instance: string; bus: string; r
   return <span className="tabular-nums">{targets.data.length}</span>
 }
 
-function EnableButton({ instance, bus, rule }: { instance: string; bus: string; rule: Rule }) {
-  const setEnabled = useSetRuleEnabled(instance, bus)
+function EnableButton({ where, bus, rule }: { where: RegionParams; bus: string; rule: Rule }) {
+  const setEnabled = useSetRuleEnabled(where, bus)
   const label = rule.enabled ? "Disable" : "Enable"
 
   async function toggle() {
@@ -252,8 +253,8 @@ function EnableButton({ instance, bus, rule }: { instance: string; bus: string; 
   )
 }
 
-function DeleteRuleButton({ instance, bus, rule }: { instance: string; bus: string; rule: Rule }) {
-  const deleteRule = useDeleteRule(instance, bus)
+function DeleteRuleButton({ where, bus, rule }: { where: RegionParams; bus: string; rule: Rule }) {
+  const deleteRule = useDeleteRule(where, bus)
   const what = `rule "${rule.name}"`
   return (
     <ConfirmButton
@@ -272,14 +273,14 @@ function DeleteRuleButton({ instance, bus, rule }: { instance: string; bus: stri
 }
 
 /** An opened rule's targets: where its events go, with adding and removing them. */
-function Targets({ instance, bus, rule }: { instance: string; bus: string; rule: Rule }) {
-  const targets = useRuleTargets(instance, bus, rule.name)
+function Targets({ where, bus, rule }: { where: RegionParams; bus: string; rule: Rule }) {
+  const targets = useRuleTargets(where, bus, rule.name)
 
   return (
     <div className="flex flex-col gap-2 py-1">
       <div className="flex items-center justify-between gap-4">
         <h2 className="text-sm font-medium">Rule targets</h2>
-        <AddTargetDialog instance={instance} bus={bus} rule={rule} />
+        <AddTargetDialog where={where} bus={bus} rule={rule} />
       </div>
       {targets.isPending && <Skeleton className="h-8" />}
       {targets.isError && <CallFailed error={targets.error}>Couldn't list targets</CallFailed>}
@@ -315,7 +316,7 @@ function Targets({ instance, bus, rule }: { instance: string; bus: string; rule:
                   {(t.settings && deliveryOf(t.settings)) ?? "defaults"}
                 </TableCell>
                 <TableCell>
-                  <RemoveTargetButton instance={instance} bus={bus} rule={rule.name} target={t} />
+                  <RemoveTargetButton where={where} bus={bus} rule={rule.name} target={t} />
                 </TableCell>
               </TableRow>
             ))}
@@ -358,17 +359,17 @@ function TargetArn({ arn }: { arn: string }) {
 }
 
 function RemoveTargetButton({
-  instance,
+  where,
   bus,
   rule,
   target,
 }: {
-  instance: string
+  where: RegionParams
   bus: string
   rule: string
   target: RuleTarget
 }) {
-  const removeTarget = useRemoveTarget(instance, bus, rule)
+  const removeTarget = useRemoveTarget(where, bus, rule)
   const what = `target ${target.id} of rule ${rule}`
   return (
     <ConfirmButton

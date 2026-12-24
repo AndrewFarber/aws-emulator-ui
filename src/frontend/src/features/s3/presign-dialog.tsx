@@ -1,7 +1,7 @@
 import { LinkIcon } from "lucide-react"
 import { useState } from "react"
-
 import { type ObjectRef, s3 } from "@/api/s3/client"
+import type { RegionParams } from "@/api/types"
 import { CopyButton } from "@/components/copy-button"
 import { Button } from "@/components/ui/button"
 import {
@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { errorMessage } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 
 /** How long a presigned URL works: AWS's console offers 1 minute to 12 hours. */
 const expiries = [
@@ -32,7 +33,7 @@ const expiries = [
 ]
 
 /** Makes a presigned GET URL for the object, for curl or a browser, and copies it. */
-export function PresignDialog({ instance, object }: { instance: string; object: ObjectRef }) {
+export function PresignDialog({ where, object }: { where: RegionParams; object: ObjectRef }) {
   const [open, setOpen] = useState(false)
   const [expiry, setExpiry] = useState(String(expiries[1].seconds))
   const [url, setUrl] = useState<string>()
@@ -49,7 +50,7 @@ export function PresignDialog({ instance, object }: { instance: string; object: 
   async function make() {
     setError(undefined)
     try {
-      setUrl(await s3.presign(instance, object, Number(expiry)))
+      setUrl(await s3.presign(where, object, Number(expiry)))
     } catch (err) {
       setError(err)
     }
@@ -65,8 +66,9 @@ export function PresignDialog({ instance, object }: { instance: string; object: 
         <DialogHeader>
           <DialogTitle>Presigned URL for {object.key}</DialogTitle>
           <DialogDescription>
-            Anyone with the URL can download the object from {instance} until it expires. The
-            instance's certificate is its own: give curl <code>--cacert</code> or <code>-k</code>.
+            Anyone with the URL can download the object from {whereText(where)} until it expires.
+            The instance's certificate is its own: give curl <code>--cacert</code> or{" "}
+            <code>-k</code>.
           </DialogDescription>
         </DialogHeader>
         <Field>

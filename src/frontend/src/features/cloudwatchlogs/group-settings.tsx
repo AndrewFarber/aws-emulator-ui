@@ -1,6 +1,5 @@
 import { PencilIcon } from "lucide-react"
 import { useId, useState } from "react"
-
 import type { LogGroup } from "@/api/cloudwatchlogs/client"
 import {
   useLogGroupTags,
@@ -9,6 +8,7 @@ import {
   useSetDeletionProtection,
   useTestPattern,
 } from "@/api/cloudwatchlogs/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { type Pair, pairsProblem } from "@/components/pairs"
 import { PairsEditor } from "@/components/pairs-editor"
@@ -21,19 +21,19 @@ import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
 
 /** A group's settings: deletion protection, tags, metric filters, and a pattern tester. */
-export function GroupSettings({ instance, group }: { instance: string; group: LogGroup }) {
+export function GroupSettings({ where, group }: { where: RegionParams; group: LogGroup }) {
   return (
     <div className="flex flex-col gap-6">
-      <DeletionProtection instance={instance} group={group} />
-      <GroupTags instance={instance} arn={group.arn} />
-      <MetricFilters instance={instance} group={group.name} />
-      <PatternTester instance={instance} />
+      <DeletionProtection where={where} group={group} />
+      <GroupTags where={where} arn={group.arn} />
+      <MetricFilters where={where} group={group.name} />
+      <PatternTester where={where} />
     </div>
   )
 }
 
-function DeletionProtection({ instance, group }: { instance: string; group: LogGroup }) {
-  const set = useSetDeletionProtection(instance, group.name)
+function DeletionProtection({ where, group }: { where: RegionParams; group: LogGroup }) {
+  const set = useSetDeletionProtection(where, group.name)
   async function onChange(enabled: boolean) {
     try {
       await set.mutateAsync(enabled)
@@ -61,9 +61,9 @@ function DeletionProtection({ instance, group }: { instance: string; group: LogG
   )
 }
 
-function GroupTags({ instance, arn }: { instance: string; arn: string }) {
-  const tags = useLogGroupTags(instance, arn)
-  const save = useSaveLogGroupTags(instance, arn)
+function GroupTags({ where, arn }: { where: RegionParams; arn: string }) {
+  const tags = useLogGroupTags(where, arn)
+  const save = useSaveLogGroupTags(where, arn)
   const [editing, setEditing] = useState<Pair[]>()
   const problem = editing && editing.length > 0 ? pairsProblem(editing) : undefined
 
@@ -132,8 +132,8 @@ function GroupTags({ instance, arn }: { instance: string; arn: string }) {
   )
 }
 
-function MetricFilters({ instance, group }: { instance: string; group: string }) {
-  const filters = useMetricFilters(instance, group)
+function MetricFilters({ where, group }: { where: RegionParams; group: string }) {
+  const filters = useMetricFilters(where, group)
   return (
     <section aria-labelledby="cwl-metric-filters-title" className="flex flex-col gap-2 text-sm">
       <h3 id="cwl-metric-filters-title" className="font-medium">
@@ -159,12 +159,12 @@ function MetricFilters({ instance, group }: { instance: string; group: string })
 }
 
 /** Tests a filter pattern against sample lines (TestMetricFilter), as AWS's metric filter wizard does. */
-function PatternTester({ instance }: { instance: string }) {
+function PatternTester({ where }: { where: RegionParams }) {
   const [pattern, setPattern] = useState("ERROR")
   const [sample, setSample] = useState(
     'ERROR 404 not found\nINFO ok\n{"level":"ERROR","latency":1200}',
   )
-  const test = useTestPattern(instance)
+  const test = useTestPattern(where)
   const patternId = useId()
   const sampleId = useId()
   const lines = sample.split("\n").filter((line) => line !== "")

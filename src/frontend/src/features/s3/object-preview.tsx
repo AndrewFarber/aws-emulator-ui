@@ -1,13 +1,14 @@
 import type { ObjectRef } from "@/api/s3/client"
 import { previewOf } from "@/api/s3/objects"
 import { useObjectStart } from "@/api/s3/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { Skeleton } from "@/components/ui/skeleton"
 import { formatFileSize } from "@/lib/format"
 
 /** An object's start, shown as an image, formatted JSON, text or hex: read, never saved. */
-export function ObjectPreview({ instance, object }: { instance: string; object: ObjectRef }) {
-  const start = useObjectStart(instance, object)
+export function ObjectPreview({ where, object }: { where: RegionParams; object: ObjectRef }) {
+  const start = useObjectStart(where, object)
   if (start.isPending) return <Skeleton className="h-40" />
   if (start.isError) {
     return <CallFailed error={start.error}>Couldn't read the object</CallFailed>

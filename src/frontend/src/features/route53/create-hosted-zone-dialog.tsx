@@ -1,26 +1,27 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import { useCreateHostedZone } from "@/api/route53/queries"
+import type { RegionParams } from "@/api/types"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { toast } from "@/components/ui/toast"
+import { whereText } from "@/lib/region-choice"
 
 /**
  * Creates a public hosted zone. Private zones, which Route 53 associates
  * with a VPC, aren't offered here yet; the generic console creates them.
  */
 export function CreateHostedZoneDialog({
-  instance,
+  where,
   onCreated,
 }: {
-  instance: string
+  where: RegionParams
   onCreated: (zone: string) => void
 }) {
   const [name, setName] = useState("")
   const [comment, setComment] = useState("")
-  const create = useCreateHostedZone(instance)
+  const create = useCreateHostedZone(where)
 
   const dialog = useFormDialog({
     mutation: create,
@@ -50,8 +51,8 @@ export function CreateHostedZoneDialog({
       title="Create hosted zone"
       description={
         <>
-          A public zone, in {instance} only; nothing reaches real AWS. A private zone, for a VPC,
-          can be created from the generic console.
+          A public zone, in {whereText(where, "route53")} only; nothing reaches real AWS. A private
+          zone, for a VPC, can be created from the generic console.
         </>
       }
       mutation={create}
