@@ -5,6 +5,7 @@ import { test } from "node:test"
 
 import type { CaptureStatus, InboxMessage } from "../src/api/types.ts"
 import {
+  captureErrorTitle,
   captureSummary,
   flowLabel,
   isCaptureForwarder,
@@ -64,4 +65,31 @@ test("capture's summary counts only the pools it captures", () => {
     "Capture is off on this instance.",
   )
   assert.match(captureSummary({ ...capture, state: "waiting", pools: [] }), /has a user pool/)
+})
+
+test("a switch-off that didn't finish shows capture off, not retrying", () => {
+  const unfinished: CaptureStatus = {
+    state: "off",
+    switchable: true,
+    error: "switching capture off didn't finish; retry to remove the rest.",
+    pools: [],
+  }
+  assert.doesNotMatch(captureSummary(unfinished), /trying again/)
+  assert.match(captureSummary(unfinished), /off .* may not have removed everything/)
+  assert.equal(captureErrorTitle(unfinished), "Switching capture off didn't finish")
+  assert.equal(captureErrorTitle({ ...unfinished, state: "failed" }), "Capture failed")
+  assert.equal(captureErrorTitle({ ...unfinished, state: "on" }), "Capture failed in some regions")
+})
+
+test("waiting with pools it can't take says so, rather than waiting for a pool", () => {
+  const waiting: CaptureStatus = { state: "waiting", switchable: true, pools: [] }
+  assert.match(captureSummary(waiting), /once this instance has a user pool/)
+  const south = {
+    region: "af-south-1",
+    userPoolId: "af-south-1_abc",
+    name: "south",
+    captured: false,
+    reason: "af-south-1 isn't enabled on this instance",
+  }
+  assert.match(captureSummary({ ...waiting, pools: [south] }), /can be captured yet/)
 })

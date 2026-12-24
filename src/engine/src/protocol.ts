@@ -492,7 +492,7 @@ export interface CaptureStatus {
   state: CaptureState
   /** Whether the person may switch it: only on an external instance; a managed one is always on. */
   switchable: boolean
-  /** Why setting it up or keeping it up failed, when it did. */
+  /** Why setting it up, keeping it up or switching it off failed, when it did. */
   error?: string
   pools: PoolCapture[]
 }

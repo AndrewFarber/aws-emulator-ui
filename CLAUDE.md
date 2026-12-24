@@ -97,7 +97,10 @@ ontology first.
     each code (AWS Encryption SDK message version 2, suite 0x0478 only, as the emulator writes
     it); `inbox.ts` runs one loop per instance: always on a managed one, switched by the person
     on an external one. It looks for user pools in every region the app offers (the engine's
-    `regions`) and the run folder's: every tick until a region is set up, then every fifth. A
+    `regions`) and the run folder's: every tick until a region is set up, then every fifth. It
+    sets up only in the instance's enabled regions (Account's `ListRegions`, every offered
+    region when the release lacks it, the last answer when a look fails); a pool in any other
+    region is listed as not captured, and switching off still releases it. A
     pool is capture's when its senders name a forwarder, by its exact name; switching
     off finds what capture made in every region by name (not from memory), so it works after a
     failed setup or a restart. It sets nothing up in a region until that region has a user pool

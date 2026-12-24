@@ -9,7 +9,7 @@ import { getTrustedRoot } from "@sigstore/tuf"
 import { activeServices, regionWriteEvents } from "./calls/active.ts"
 import { Caller } from "./calls/caller.ts"
 import { presign } from "./calls/presign.ts"
-import { checkRegion, regionFor, regions } from "./calls/regions.ts"
+import { checkRegion, homeRegions, regionFor, regions } from "./calls/regions.ts"
 import { download, putText, readObject, upload } from "./calls/transfers.ts"
 import { verifyAttestation } from "./catalog/attestation.ts"
 import { downloadedCatalogs } from "./catalog/catalog.ts"
@@ -19,7 +19,8 @@ import { checkAssembly, coverageLookup } from "./cdk/check.ts"
 import { assemblyStacks, checkStackRegions, runDeployment } from "./cdk/deploy.ts"
 import { stripAssembly } from "./cdk/strip.ts"
 import { EngineError, toErrorData } from "./errors.ts"
-import { captureRegions, Inbox, type InboxInstance } from "./inbox/inbox.ts"
+import type { CallInstance } from "./inbox/capture.ts"
+import { captureRegions, enabledAmong, Inbox, type InboxInstance } from "./inbox/inbox.ts"
 import type { WatchdogCommand } from "./instances/process.ts"
 import { type Instance, Registry } from "./instances/registry.ts"
 import type {
@@ -208,22 +209,28 @@ export class Engine {
   /**
    * What the inbox needs to capture on an instance: calls to it, and its
    * release's model. Capture follows each user pool's region (rule 15), so
-   * it looks in every region the app offers, and the run folder's; a global
-   * service's calls (IAM's) go to its home region (rule 16).
+   * it looks in every region the app offers, and the run folder's, and sets
+   * up only in those the instance has enabled; a global service's calls
+   * (IAM's, Account's) go to its home region (rule 16).
    */
   private async inboxInstance(id: string): Promise<InboxInstance> {
     const instance = this.registry.get(id)
     // An instance that doesn't answer yet has its run folder's region read on its next start.
     const connection = await instance.connection().catch(() => undefined)
-    return {
-      ownership: instance.ownership,
-      regions: captureRegions(regions, connection?.region),
-      callIn: (region) => async (service, operation, input) => {
+    const callIn = (region: string): CallInstance => {
+      return async (service, operation, input) => {
         const signedFor = regionFor(service, region)
         const call = { instance: id, region: signedFor, service, operation, input }
         const result = await this.caller.call(call)
         return result.output as Record<string, unknown>
-      },
+      }
+    }
+    const looked = captureRegions(regions, connection?.region)
+    return {
+      ownership: instance.ownership,
+      regions: looked,
+      enabledRegions: () => enabledAmong(looked, callIn(homeRegions.account)),
+      callIn,
       updateMembers: async () => {
         const model = await this.store.service(this.catalogOf(id), "cognitoidentityprovider")
         const update = model.operations.find((operation) => operation.name === "UpdateUserPool")

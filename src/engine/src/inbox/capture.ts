@@ -98,9 +98,31 @@ export interface LambdaConfig {
  * until it does, so an instance without one has no write call of capture's
  * (ontology rule 14 counts writes as activity). ListUserPools only reads.
  */
-export async function hasUserPools(call: CallInstance): Promise<boolean> {
-  const page = await call("cognitoidentityprovider", "ListUserPools", { MaxResults: 1 })
-  return ((page.UserPools ?? []) as unknown[]).length > 0
+export async function hasUserPools(call: CallInstance, region: string): Promise<boolean> {
+  const pools = await listPools(call, region)
+  return pools.length > 0
+}
+
+/**
+ * The regions the instance has enabled, from the Account service (a global
+ * service, so any region's calls reach it). The emulator copies AWS's opt-in
+ * regions: until one is enabled, SQS, KMS and Lambda refuse every call there
+ * with InvalidClientTokenId, so capture can neither set up nor tear down in it.
+ */
+export async function enabledRegions(call: CallInstance): Promise<string[]> {
+  const enabled: string[] = []
+  let token: string | undefined
+  do {
+    const page = await call("account", "ListRegions", {
+      RegionOptStatusContains: ["ENABLED", "ENABLED_BY_DEFAULT"],
+      NextToken: token,
+    })
+    for (const region of (page.Regions ?? []) as Record<string, unknown>[]) {
+      enabled.push(text(region.RegionName))
+    }
+    token = page.NextToken as string | undefined
+  } while (token)
+  return enabled
 }
 
 /** Sets capture up in the region (call's, named by region), or finds what an earlier run set up there. */
@@ -389,7 +411,7 @@ export async function capturePools(
   updateMembers: string[],
 ): Promise<PoolCapture[]> {
   const pools: PoolCapture[] = []
-  for (const id of await listPoolIds(call)) {
+  for (const id of await listPoolIds(call, region)) {
     // Read right before writing it back, so a change made meanwhile is less likely
     // to be undone: Cognito has no conditional update.
     const pool = await describePool(call, id)
@@ -419,14 +441,23 @@ export async function capturePools(
   return pools
 }
 
+/** What releasing a region's pools did: how many it released, and the ones it couldn't, each with why. */
+export interface Release {
+  released: number
+  failures: string[]
+}
+
 /**
  * Removes capture's custom senders from every pool in the region that has
- * them, under any key. Each pool is released on its own; the ones that
- * couldn't be are returned, each with why.
+ * them, under any key. Each pool is released on its own.
  */
-export async function releasePools(call: CallInstance, updateMembers: string[]): Promise<string[]> {
-  const failures: string[] = []
-  for (const id of await listPoolIds(call)) {
+export async function releasePools(
+  call: CallInstance,
+  region: string,
+  updateMembers: string[],
+): Promise<Release> {
+  const release: Release = { released: 0, failures: [] }
+  for (const id of await listPoolIds(call, region)) {
     try {
       const pool = await describePool(call, id)
       const config = (pool?.LambdaConfig ?? {}) as LambdaConfig
@@ -434,29 +465,55 @@ export async function releasePools(call: CallInstance, updateMembers: string[]):
       if (pool && (standing === "captured" || standing === "stale")) {
         const input = poolUpdate(pool, updateMembers, withoutCapture(config))
         await call("cognitoidentityprovider", "UpdateUserPool", input)
+        release.released += 1
       }
     } catch (error) {
-      failures.push(`${id}: ${errorText(error)}`)
+      release.failures.push(`${id}: ${errorText(error)}`)
     }
   }
-  return failures
+  return release
+}
+
+/**
+ * Every user pool in a region the instance hasn't enabled, listed as not
+ * captured: Cognito answers there, but SQS, KMS and Lambda don't (rule 15).
+ */
+export async function notEnabledPools(call: CallInstance, region: string): Promise<PoolCapture[]> {
+  const reason = `${region} isn't enabled on this instance`
+  const summaries = await listPools(call, region)
+  return summaries.map((pool) => ({
+    region,
+    userPoolId: text(pool.Id),
+    name: text(pool.Name),
+    captured: false,
+    reason,
+  }))
 }
 
 /** The ID of every user pool in the region. */
-async function listPoolIds(call: CallInstance): Promise<string[]> {
-  const ids: string[] = []
+async function listPoolIds(call: CallInstance, region: string): Promise<string[]> {
+  const summaries = await listPools(call, region)
+  return summaries.map((pool) => text(pool.Id))
+}
+
+/**
+ * The summary of every user pool in the region: its ID and name. A pool's ID
+ * starts with its region (`eu-west-1_…`); the emulator's ListUserPools lists
+ * every region's pools in each region (1.0.1325), so only the region's own are
+ * kept.
+ */
+async function listPools(call: CallInstance, region: string): Promise<Record<string, unknown>[]> {
+  const summaries: Record<string, unknown>[] = []
   let token: string | undefined
   do {
     const page = await call("cognitoidentityprovider", "ListUserPools", {
       MaxResults: userPoolsPageSize,
       NextToken: token,
     })
-    for (const summary of (page.UserPools ?? []) as Record<string, unknown>[]) {
-      ids.push(text(summary.Id))
-    }
+    summaries.push(...((page.UserPools ?? []) as Record<string, unknown>[]))
     token = page.NextToken as string | undefined
   } while (token)
-  return ids
+  return summaries.filter((pool) => text(pool.Id).startsWith(`${region}_`))
 }
 
 /** A user pool as DescribeUserPool returns it, or undefined when it was deleted meanwhile. */
