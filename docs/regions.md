@@ -68,3 +68,9 @@ Status: agreed; being built.
   partition data, which would be a new dependency). The run folder's region is always in it.
 - The global services are a hand list in the app, not derived from the models' endpoint rules.
 - External instances remember their region too, by port, like managed ones.
+- The inbox's capture (rule 15) follows each user pool's region: every fifth tick it looks for
+  user pools in every offered region, and sets up a key, a queue and a forwarder in each region
+  that has one (a Cognito trigger must be in its pool's region), with one IAM role for all.
+  Each pool and message names its region. 1.0.1325's Lambda keeps one function namespace for
+  every region (a function named in us-east-1 can't be created again in eu-west-1, though
+  eu-west-1 doesn't list it), so each region's forwarder is named for its region.

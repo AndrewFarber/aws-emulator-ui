@@ -1,7 +1,8 @@
 // The inbox: per instance, the messages capture (capture.ts) took from the
 // emulator, and the loop that keeps capture up. On a managed instance capture
 // is always on; on an external one only when the person switches it on there
-// (ontology rule 15). Messages are kept only while the app runs.
+// (ontology rule 15). It follows each user pool's region: every region with a
+// pool gets its own setup. Messages are kept only while the app runs.
 
 import { EngineError } from "../errors.ts"
 import type {
@@ -23,7 +24,8 @@ import {
   receiveMessages,
   releasePools,
   setUpCapture,
-  tearDownCapture,
+  tearDownRegion,
+  tearDownRole,
 } from "./capture.ts"
 
 /** Every this many ticks, the loop points new pools at the forwarder. */
@@ -36,7 +38,10 @@ const maxMessages = 500
 /** What the inbox needs from the engine for one instance. */
 export interface InboxInstance {
   ownership: Ownership
-  call: CallInstance
+  /** The regions capture looks for user pools in (the engine: every region the app offers). */
+  regions: readonly string[]
+  /** Calls to the instance in one region (rule 16). */
+  callIn(region: string): CallInstance
   /** The members of the instance's release's UpdateUserPool input. */
   updateMembers(): Promise<string[]>
 }
@@ -55,7 +60,10 @@ class InstanceCapture {
   pools: PoolCapture[] = []
   /** Newest first. */
   messages: InboxMessage[] = []
-  private setup?: CaptureSetup
+  /** What capture set up, by region: each region with a user pool has its own (rule 15). */
+  private readonly setups = new Map<string, CaptureSetup>()
+  /** How each set-up region's pools stand, by region. */
+  private readonly poolsByRegion = new Map<string, PoolCapture[]>()
   private ticks = 0
   /** Ticks that failed in a row, which lengthen the wait before the next. */
   private failures = 0
@@ -113,55 +121,107 @@ class InstanceCapture {
     return Math.min(this.tickMs * 2 ** this.failures, maxBackoffMs)
   }
 
+  /**
+   * One look at the instance. Every poolTicks ticks it looks for user pools in
+   * each region not set up yet, sets capture up where it finds one, and points
+   * each set-up region's pools at its forwarder; every tick it reads each
+   * set-up region's queue. Each region fails apart from the others: a region
+   * that fails mustn't keep codes from another waiting.
+   */
   private async tick(): Promise<void> {
+    const errors: unknown[] = []
+    if (this.ticks % poolTicks === 0) {
+      await this.setUpNewRegions(errors)
+      await this.capturePools(errors)
+    }
+    this.ticks += 1
+    // A stopped loop takes nothing more off a queue: a new loop may read it.
+    if (this.stopped) {
+      return
+    }
+    await this.receive(errors)
+    if (this.stopped) {
+      return
+    }
+    this.pools = [...this.poolsByRegion.values()].flat()
+    if (errors.length > 0) {
+      this.fail(errors)
+      return
+    }
+    // Nothing to capture until a user pool exists, so nothing is set up either.
+    this.state = this.setups.size > 0 ? "on" : "waiting"
+    this.error = undefined
+    this.failures = 0
+  }
+
+  /** Sets capture up in each region not set up yet that has a user pool. */
+  private async setUpNewRegions(errors: unknown[]): Promise<void> {
+    for (const region of this.instance.regions) {
+      if (this.stopped) {
+        return
+      }
+      if (this.setups.has(region)) {
+        continue
+      }
+      const call = this.instance.callIn(region)
+      try {
+        if (await hasUserPools(call)) {
+          this.setups.set(region, await setUpCapture(call, region, () => this.stopped))
+        }
+      } catch (error) {
+        errors.push(inRegion(region, error))
+      }
+    }
+  }
+
+  /**
+   * Points each set-up region's pools at its forwarder. A pool scan that fails
+   * keeps the region's setup: a pool isn't part of it.
+   */
+  private async capturePools(errors: unknown[]): Promise<void> {
+    if (this.setups.size === 0 || this.stopped) {
+      return
+    }
+    let members: string[]
     try {
-      if (!this.setup) {
-        // Nothing to capture until a user pool exists, so nothing is set up either.
-        if (!(await hasUserPools(this.instance.call))) {
-          this.state = "waiting"
-          this.error = undefined
-          this.pools = []
-          this.failures = 0
-          return
-        }
-        this.setup = await setUpCapture(this.instance.call, () => this.stopped)
-        this.ticks = 0
-      }
-      // Pointing pools at the forwarder and reading the queue fail apart: a
-      // pool scan that fails mustn't keep codes from other pools waiting, nor
-      // make capture set itself up again (a pool isn't part of its setup).
-      let poolError: unknown
-      if (this.ticks % poolTicks === 0 && !this.stopped) {
-        try {
-          const members = await this.instance.updateMembers()
-          this.pools = await capturePools(this.instance.call, this.setup, members)
-        } catch (error) {
-          poolError = error
-        }
-      }
-      this.ticks += 1
-      // A stopped loop takes nothing more off the queue: a new loop may read it.
-      if (this.stopped) {
-        return
-      }
-      const received = await receiveMessages(this.instance.call, this.setup)
-      this.keep(received)
-      if (poolError !== undefined) {
-        this.fail(poolError)
-        return
-      }
-      this.state = "on"
-      this.error = undefined
-      this.failures = 0
+      members = await this.instance.updateMembers()
     } catch (error) {
+      errors.push(error)
+      return
+    }
+    for (const [region, setup] of this.setups) {
       if (this.stopped) {
         return
       }
-      this.fail(error)
-      // Set up again only when part of the setup is gone (the instance
-      // restarted, or someone deleted it); any other failure retries as is.
-      if (isMissing(error)) {
-        this.setup = undefined
+      try {
+        const call = this.instance.callIn(region)
+        this.poolsByRegion.set(region, await capturePools(call, region, setup, members))
+      } catch (error) {
+        errors.push(inRegion(region, error))
+      }
+    }
+  }
+
+  /**
+   * Reads each set-up region's queue. A region whose setup is partly gone (the
+   * instance restarted, or someone deleted it) is set up again on the next
+   * look; any other failure retries as is.
+   */
+  private async receive(errors: unknown[]): Promise<void> {
+    for (const [region, setup] of this.setups) {
+      if (this.stopped) {
+        return
+      }
+      try {
+        this.keep(await receiveMessages(this.instance.callIn(region), region, setup))
+      } catch (error) {
+        errors.push(inRegion(region, error))
+        if (isMissing(error)) {
+          this.setups.delete(region)
+          this.poolsByRegion.delete(region)
+          // The next tick looks for pools, and so sets the region up again.
+          this.ticks = 0
+        }
       }
     }
   }
@@ -173,11 +233,23 @@ class InstanceCapture {
     this.messages = [...fresh, ...this.messages].slice(0, maxMessages)
   }
 
-  private fail(error: unknown): void {
+  private fail(errors: unknown[]): void {
     this.state = "failed"
-    this.error = error instanceof Error ? error.message : String(error)
+    this.error = errors.map(errorText).join("; ")
     this.failures += 1
   }
+}
+
+/** An error, with the region it happened in in front of its message. */
+function inRegion(region: string, error: unknown): EngineError {
+  if (error instanceof EngineError) {
+    return new EngineError(error.kind, `${region}: ${error.message}`, error.code)
+  }
+  return new EngineError("instance", `${region}: ${errorText(error)}`)
+}
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
 }
 
 export class Inbox {
@@ -214,7 +286,7 @@ export class Inbox {
       return
     }
     this.looked.add(id)
-    const leftOn = await forwarderExists(instance.call).catch(() => false)
+    const leftOn = await forwarderInAnyRegion(instance)
     if (leftOn && !this.captures.has(id)) {
       this.start(id, instance)
     }
@@ -222,8 +294,8 @@ export class Inbox {
 
   /**
    * Switches capture on an external instance on or off (rule 15). Off removes
-   * it from every pool and deletes what it created, found by name, even when
-   * this run of the app never set it up.
+   * it from every pool in every region and deletes what it created there,
+   * found by name, even when this run of the app never set it up.
    */
   async capture(id: InstanceID, instance: InboxInstance, on: boolean): Promise<CaptureStatus> {
     if (instance.ownership === "managed") {
@@ -248,17 +320,36 @@ export class Inbox {
     // Every pool is released and the teardown always tried, whatever fails;
     // what's left is reported rather than shown as a clean off.
     const leftovers: string[] = []
+    let members: string[] | undefined
     try {
-      const members = await instance.updateMembers()
-      const notReleased = await releasePools(instance.call, members)
-      leftovers.push(...notReleased.map((pool) => `pool ${pool}`))
+      members = await instance.updateMembers()
     } catch (error) {
-      leftovers.push(`the pools: ${error instanceof Error ? error.message : String(error)}`)
+      leftovers.push(`the pools: ${errorText(error)}`)
     }
-    try {
-      await tearDownCapture(instance.call)
-    } catch (error) {
-      leftovers.push(`the setup: ${error instanceof Error ? error.message : String(error)}`)
+    for (const region of instance.regions) {
+      const call = instance.callIn(region)
+      if (members !== undefined) {
+        try {
+          const notReleased = await releasePools(call, members)
+          leftovers.push(...notReleased.map((pool) => `pool ${region} ${pool}`))
+        } catch (error) {
+          leftovers.push(`the pools in ${region}: ${errorText(error)}`)
+        }
+      }
+      try {
+        await tearDownRegion(call, region)
+      } catch (error) {
+        leftovers.push(`the setup in ${region}: ${errorText(error)}`)
+      }
+    }
+    // The role last: every region's forwarder used it. IAM is global, so any region's calls reach it.
+    const [anyRegion] = instance.regions
+    if (anyRegion !== undefined) {
+      try {
+        await tearDownRole(instance.callIn(anyRegion))
+      } catch (error) {
+        leftovers.push(`the role: ${errorText(error)}`)
+      }
     }
     if (leftovers.length > 0) {
       const message = `switching capture off didn't finish; switch it off again to retry. Not removed from ${leftovers.join("; ")}`
@@ -309,6 +400,17 @@ export class Inbox {
     const capture = this.captures.get(id)
     return capture ? capture.status() : offStatus(ownership)
   }
+}
+
+/** Whether capture's forwarder is in any of the instance's regions: an earlier run left it on. */
+async function forwarderInAnyRegion(instance: InboxInstance): Promise<boolean> {
+  for (const region of instance.regions) {
+    const found = await forwarderExists(instance.callIn(region), region).catch(() => false)
+    if (found) {
+      return true
+    }
+  }
+  return false
 }
 
 function offStatus(ownership: Ownership): CaptureStatus {

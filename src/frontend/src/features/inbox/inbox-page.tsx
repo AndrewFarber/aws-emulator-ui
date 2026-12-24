@@ -114,7 +114,7 @@ function NotCaptured({ pools }: { pools: PoolCapture[] }) {
           <li key={pool.userPoolId}>
             <span className="font-medium">{pool.name}</span>{" "}
             <span className="text-muted-foreground">
-              ({pool.userPoolId}): {pool.reason}
+              ({pool.userPoolId}, {pool.region}): {pool.reason}
             </span>
           </li>
         ))}
@@ -179,7 +179,11 @@ function MessagesSection({
           {messages.map((message) => (
             <TableRow key={message.id}>
               <TableCell className="whitespace-nowrap">{formatDate(message.received)}</TableCell>
-              <TableCell>{poolName(message.userPoolId)}</TableCell>
+              <TableCell>
+                {poolName(message.userPoolId)}
+                {/* Capture follows each pool's region (rule 15). */}
+                <span className="block text-muted-foreground text-xs">{message.region}</span>
+              </TableCell>
               <TableCell>{message.userName}</TableCell>
               <TableCell>{flowLabel(message.trigger)}</TableCell>
               <TableCell>

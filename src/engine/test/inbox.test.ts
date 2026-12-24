@@ -9,10 +9,13 @@ import { readFileSync } from "node:fs"
 import { after, before, describe, test } from "node:test"
 import { crc32 } from "node:zlib"
 
+import { regionFor } from "../src/calls/regions.ts"
 import { EngineError } from "../src/errors.ts"
 import {
   type CaptureSetup,
   capturePools,
+  forwarderName,
+  inAnyRegion,
   poolTriggers,
   poolUpdate,
   receiveMessages,
@@ -196,7 +199,8 @@ function standIn(handlers: Record<string, (input: Record<string, unknown>) => un
   }
   const instance: InboxInstance = {
     ownership: "external",
-    call,
+    regions: ["us-east-1"],
+    callIn: () => call,
     updateMembers: async () => ["UserPoolId", "LambdaConfig", "Policies"],
   }
   return { calls, call, instance }
@@ -239,7 +243,7 @@ describe("capture against a stand-in instance", () => {
         return {}
       },
     })
-    const captured = await capturePools(call, setup, ["UserPoolId", "LambdaConfig"])
+    const captured = await capturePools(call, "us-east-1", setup, ["UserPoolId", "LambdaConfig"])
     assert.deepEqual(
       captured.map((pool) => [pool.name, pool.captured]),
       [
@@ -257,7 +261,7 @@ describe("capture against a stand-in instance", () => {
       "sqs.ReceiveMessage": () => ({ Messages: [queued("junk", 1, "hello"), queued("code")] }),
       "kms.Decrypt": unwrapped,
     })
-    const messages = await receiveMessages(call, setup)
+    const messages = await receiveMessages(call, "us-east-1", setup)
     assert.deepEqual(
       messages.map((m) => [m.id, m.code, m.error === undefined]),
       [
@@ -280,14 +284,14 @@ describe("capture against a stand-in instance", () => {
       "sqs.ReceiveMessage": () => ({ Messages: [queued("code", 1)] }),
       "kms.Decrypt": unanswered,
     })
-    assert.deepEqual(await receiveMessages(first.call, setup), [])
+    assert.deepEqual(await receiveMessages(first.call, "us-east-1", setup), [])
     assert.equal(first.calls.filter((c) => c.name === "sqs.DeleteMessage").length, 0)
 
     const last = standIn({
       "sqs.ReceiveMessage": () => ({ Messages: [queued("code", 3)] }),
       "kms.Decrypt": unanswered,
     })
-    const [message] = await receiveMessages(last.call, setup)
+    const [message] = await receiveMessages(last.call, "us-east-1", setup)
     assert.match(message.error ?? "", /didn't answer/)
     assert.equal(last.calls.filter((c) => c.name === "sqs.DeleteMessage").length, 1)
   })
@@ -301,7 +305,7 @@ describe("capture against a stand-in instance", () => {
         throw new EngineError("instance", "no such role", "NoSuchEntity")
       },
     })
-    await tearDownCapture(call)
+    await tearDownCapture(call, "us-east-1")
     const names = calls.map((c) => c.name)
     for (const name of ["iam.DeleteRole", "sqs.DeleteQueue", "kms.ScheduleKeyDeletion"]) {
       assert.ok(names.includes(name), `${name} wasn't called: ${names.join(", ")}`)
@@ -343,7 +347,7 @@ describe("capture against a stand-in instance", () => {
         throw new EngineError("instance", "bad ciphertext", "InvalidCiphertextException")
       },
     })
-    const [message] = await receiveMessages(refused.call, setup)
+    const [message] = await receiveMessages(refused.call, "us-east-1", setup)
     assert.match(message.error ?? "", /bad ciphertext/)
 
     const throttled = standIn({
@@ -352,7 +356,7 @@ describe("capture against a stand-in instance", () => {
         throw new EngineError("instance", "slow down", "ThrottlingException")
       },
     })
-    assert.deepEqual(await receiveMessages(throttled.call, setup), [])
+    assert.deepEqual(await receiveMessages(throttled.call, "us-east-1", setup), [])
   })
 
   test("a pool deleted mid-scan is skipped; each pool is read right before it's updated", async () => {
@@ -367,7 +371,7 @@ describe("capture against a stand-in instance", () => {
         return { UserPool: { Id: input.UserPoolId, Name: input.UserPoolId } }
       },
     })
-    const pools = await capturePools(call, setup, ["UserPoolId", "LambdaConfig"])
+    const pools = await capturePools(call, "us-east-1", setup, ["UserPoolId", "LambdaConfig"])
     assert.deepEqual(
       pools.map((pool) => pool.userPoolId),
       ["a", "b"],
@@ -517,6 +521,88 @@ describe("capture against a stand-in instance", () => {
     assert.ok(calls.filter((c) => c.name === "sqs.ReceiveMessage").length > 1)
   })
 
+  /** An instance whose regions are each a stand-in of their own, by region. */
+  function regional(byRegion: Record<string, ReturnType<typeof standIn>>): InboxInstance {
+    return {
+      ownership: "external",
+      regions: Object.keys(byRegion),
+      callIn: (region) => byRegion[region].call,
+      updateMembers: async () => ["UserPoolId", "LambdaConfig"],
+    }
+  }
+
+  const noPools = () =>
+    standIn({ "cognitoidentityprovider.ListUserPools": () => ({ UserPools: [] }) })
+  const writes = (calls: RecordedCall[]) =>
+    calls.filter((c) => !/\.(List|Get|Describe|Receive)/.test(c.name))
+
+  test("follows each pool's region: sets up only where a pool is, and names its region", async () => {
+    const east = noPools()
+    const west = standIn({
+      "sqs.ReceiveMessage": () => ({ Messages: [queued("w1")] }),
+      "kms.Decrypt": unwrapped,
+    })
+    const inbox = new Inbox({ tickMs: 20 })
+    await inbox.capture("4566", regional({ "us-east-1": east, "eu-west-1": west }), true)
+    await waitUntil(() => inbox.list("4566", "external").messages.length > 0, 2_000)
+    const { capture, messages } = inbox.list("4566", "external")
+    inbox.shutdown()
+    assert.deepEqual(writes(east.calls), [], "capture wrote in a region with no user pool")
+    assert.ok(
+      west.calls.some((c) => c.name === "kms.DescribeKey"),
+      "no setup in eu-west-1",
+    )
+    assert.deepEqual(
+      capture.pools.map((pool) => [pool.region, pool.userPoolId]),
+      [["eu-west-1", "us-east-1_abc"]],
+    )
+    assert.equal(messages[0].region, "eu-west-1")
+    assert.equal(capture.state, "on")
+  })
+
+  test("a region that fails doesn't keep another region's codes waiting", async () => {
+    const failing = standIn({
+      "sqs.ReceiveMessage": () => {
+        throw new EngineError("instance", "throttled", "RequestThrottled")
+      },
+    })
+    const working = standIn({
+      "sqs.ReceiveMessage": () => ({ Messages: [queued("ok")] }),
+      "kms.Decrypt": unwrapped,
+    })
+    const inbox = new Inbox({ tickMs: 20 })
+    await inbox.capture("4566", regional({ "us-east-1": failing, "eu-west-1": working }), true)
+    await waitUntil(() => inbox.list("4566", "external").messages.length > 0, 2_000)
+    await sleep(60)
+    const { capture, messages } = inbox.list("4566", "external")
+    inbox.shutdown()
+    assert.equal(messages[0].region, "eu-west-1")
+    assert.equal(capture.state, "failed")
+    assert.match(capture.error ?? "", /^us-east-1: throttled/)
+  })
+
+  test("switched off, it releases and tears down in every region, and deletes the role once", async () => {
+    const east = standIn()
+    const west = standIn()
+    const instance = regional({ "us-east-1": east, "eu-west-1": west })
+    await new Inbox({ tickMs: 20 }).capture("4566", instance, false)
+    for (const region of [east, west]) {
+      const names = region.calls.map((c) => c.name)
+      assert.ok(names.includes("lambda.DeleteFunction"))
+      assert.ok(names.includes("kms.ScheduleKeyDeletion"))
+      assert.ok(names.includes("cognitoidentityprovider.ListUserPools"))
+    }
+    const roleDeletes = [...east.calls, ...west.calls].filter((c) => c.name === "iam.DeleteRole")
+    assert.equal(roleDeletes.length, 1)
+  })
+
+  test("its role may send to capture's queue in any region", () => {
+    assert.equal(
+      inAnyRegion("arn:aws:sqs:eu-west-1:000000000000:aws-emulator-ui-inbox"),
+      "arn:aws:sqs:*:000000000000:aws-emulator-ui-inbox",
+    )
+  })
+
   test("two switches on at once leave one loop, which switching off stops", async () => {
     const { instance, calls } = standIn()
     const inbox = new Inbox({ tickMs: 20 })
@@ -539,7 +625,7 @@ describe("capture on a real emulator", { skip: skipWithoutEmulator }, () => {
   let id: string
 
   const call = (service: string, operation: string, input?: unknown) =>
-    instance.call(service, operation, input)
+    instance.callIn("us-east-1")(service, operation, input)
 
   before(async () => {
     emulator = await startRealEmulator()
@@ -548,10 +634,11 @@ describe("capture on a real emulator", { skip: skipWithoutEmulator }, () => {
     // As the engine builds it, but external, so capture can be switched off.
     instance = {
       ownership: "external",
-      call: async (service, operation, input) => {
+      regions: ["us-east-1", "eu-west-1"],
+      callIn: (region) => async (service, operation, input) => {
         const result = await caller.call({
           instance: id,
-          region: "us-east-1",
+          region: regionFor(service, region),
           service,
           operation,
           input,
@@ -669,6 +756,50 @@ describe("capture on a real emulator", { skip: skipWithoutEmulator }, () => {
     })
   })
 
+  test("captures a code from a pool in another region, through that region's own setup", async () => {
+    const west = instance.callIn("eu-west-1")
+    const created = await west("cognitoidentityprovider", "CreateUserPool", {
+      PoolName: "west",
+      AutoVerifiedAttributes: ["email"],
+    })
+    const poolId = (created.UserPool as { Id: string }).Id
+    const client = await west("cognitoidentityprovider", "CreateUserPoolClient", {
+      UserPoolId: poolId,
+      ClientName: "app",
+    })
+    const clientId = (client.UserPoolClient as { ClientId: string }).ClientId
+    await waitUntil(() => {
+      const pools = inbox.list(id, "external").capture.pools
+      return pools.some((pool) => pool.userPoolId === poolId && pool.captured)
+    }, 90_000)
+    const pool = inbox.list(id, "external").capture.pools.find((p) => p.userPoolId === poolId)
+    assert.equal(pool?.region, "eu-west-1")
+    // Its triggers name eu-west-1's forwarder: a trigger must be in its pool's region.
+    const described = await west("cognitoidentityprovider", "DescribeUserPool", {
+      UserPoolId: poolId,
+    })
+    const config = (
+      described.UserPool as { LambdaConfig: { CustomEmailSender: { LambdaArn: string } } }
+    ).LambdaConfig
+    assert.match(config.CustomEmailSender.LambdaArn, /^arn:aws:lambda:eu-west-1:/)
+
+    await west("cognitoidentityprovider", "SignUp", {
+      ClientId: clientId,
+      Username: "bob",
+      // The default password policy: a symbol too.
+      Password: "Passw0rd!Passw0rd",
+      UserAttributes: [{ Name: "email", Value: "bob@example.com" }],
+    })
+    await waitUntil(
+      () => inbox.list(id, "external").messages.some((m) => m.userPoolId === poolId),
+      30_000,
+    )
+    const message = inbox.list(id, "external").messages.find((m) => m.userPoolId === poolId)
+    assert.equal(message?.region, "eu-west-1")
+    assert.equal(message?.error, undefined)
+    assert.match(message?.code ?? "", /^\d{6}$/)
+  })
+
   test("leaves a pool with its own custom sender key alone", async () => {
     const key = await call("kms", "CreateKey", { Description: "the person's own" })
     const theirKey = (key.KeyMetadata as { Arn: string }).Arn
@@ -690,11 +821,17 @@ describe("capture on a real emulator", { skip: skipWithoutEmulator }, () => {
     assert.ok(pools.length > 0)
     // As if the app quit with capture on, and the person deleted the forwarder meanwhile.
     inbox.shutdown()
-    await call("lambda", "DeleteFunction", { FunctionName: `${captureName}-forwarder` })
+    await call("lambda", "DeleteFunction", { FunctionName: forwarderName("us-east-1") })
     const status = await new Inbox().capture(id, instance, false)
     assert.equal(status.state, "off")
+    assert.deepEqual(new Set(pools.map((pool) => pool.region)), new Set(["us-east-1", "eu-west-1"]))
     for (const pool of pools) {
-      const config = ((await describePool(pool.userPoolId)).LambdaConfig ?? {}) as Record<
+      const described = await instance.callIn(pool.region)(
+        "cognitoidentityprovider",
+        "DescribeUserPool",
+        { UserPoolId: pool.userPoolId },
+      )
+      const config = ((described.UserPool as Record<string, unknown>).LambdaConfig ?? {}) as Record<
         string,
         unknown
       >
@@ -702,11 +839,16 @@ describe("capture on a real emulator", { skip: skipWithoutEmulator }, () => {
       assert.equal(config.CustomSMSSender, undefined)
       assert.equal(config.KMSKeyID, undefined)
     }
-    await assert.rejects(
-      call("lambda", "GetFunction", { FunctionName: `${captureName}-forwarder` }),
-      (error) => error instanceof EngineError && error.code === "ResourceNotFoundException",
-    )
-    const queues = await call("sqs", "ListQueues", { QueueNamePrefix: captureName })
-    assert.deepEqual(queues.QueueUrls ?? [], [])
+    for (const region of ["us-east-1", "eu-west-1"]) {
+      await assert.rejects(
+        instance.callIn(region)("lambda", "GetFunction", { FunctionName: forwarderName(region) }),
+        (error) => error instanceof EngineError && error.code === "ResourceNotFoundException",
+        `capture's forwarder is left in ${region}`,
+      )
+      const queues = await instance.callIn(region)("sqs", "ListQueues", {
+        QueueNamePrefix: captureName,
+      })
+      assert.deepEqual(queues.QueueUrls ?? [], [], `capture's queue is left in ${region}`)
+    }
   })
 })

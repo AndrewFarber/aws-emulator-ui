@@ -9,7 +9,7 @@ import { getTrustedRoot } from "@sigstore/tuf"
 import { activeServices, regionWriteEvents } from "./calls/active.ts"
 import { Caller } from "./calls/caller.ts"
 import { presign } from "./calls/presign.ts"
-import { checkRegion } from "./calls/regions.ts"
+import { checkRegion, regionFor, regions } from "./calls/regions.ts"
 import { download, putText, readObject, upload } from "./calls/transfers.ts"
 import { verifyAttestation } from "./catalog/attestation.ts"
 import { downloadedCatalogs } from "./catalog/catalog.ts"
@@ -207,15 +207,18 @@ export class Engine {
 
   /**
    * What the inbox needs to capture on an instance: calls to it, and its
-   * release's model. Capture works in the region the instance's run folder
-   * names (rule 16), so it covers that region's user pools only.
+   * release's model. Capture follows each user pool's region (rule 15), so
+   * it looks in every region the app offers; a global service's calls (IAM's)
+   * go to its home region (rule 16).
    */
   private inboxInstance(id: string): InboxInstance {
     return {
       ownership: this.registry.get(id).ownership,
-      call: async (service, operation, input) => {
-        const { region } = await this.registry.get(id).connection()
-        const result = await this.caller.call({ instance: id, region, service, operation, input })
+      regions,
+      callIn: (region) => async (service, operation, input) => {
+        const signedFor = regionFor(service, region)
+        const call = { instance: id, region: signedFor, service, operation, input }
+        const result = await this.caller.call(call)
         return result.output as Record<string, unknown>
       },
       updateMembers: async () => {

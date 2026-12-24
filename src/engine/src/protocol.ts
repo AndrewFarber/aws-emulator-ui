@@ -454,6 +454,8 @@ export interface InboxMessage {
   id: string
   /** When the engine received it, as an ISO 8601 time. */
   received: string
+  /** The region of its user pool, whose setup it came through (rule 15). */
+  region: string
   userPoolId: string
   userName: string
   /** Cognito's triggerSource: "CustomEmailSender_SignUp", "CustomSMSSender_ForgotPassword", … */
@@ -476,6 +478,8 @@ export type CaptureState = "off" | "waiting" | "starting" | "on" | "failed"
 
 /** Whether one user pool's messages reach the inbox. */
 export interface PoolCapture {
+  /** The pool's region, whose setup captures it (rule 15). */
+  region: string
   userPoolId: string
   name: string
   captured: boolean
