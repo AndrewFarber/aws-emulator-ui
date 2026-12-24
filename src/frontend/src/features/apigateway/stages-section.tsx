@@ -1,7 +1,7 @@
 import { RocketIcon } from "lucide-react"
-
 import { type ApiGatewayApi, type ApiStage, apiInvokeUrl } from "@/api/apigateway/client"
 import { useApiStages, useDeleteApiStage, useDeployApiStage } from "@/api/apigateway/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { Badge } from "@/components/ui/badge"
@@ -20,8 +20,8 @@ import { errorMessage, formatDate } from "@/lib/format"
 import { CreateStageDialog } from "./create-stage-dialog"
 
 /** An API's stages with their invoke URLs, with create, deploy and delete. */
-export function StagesSection({ instance, api }: { instance: string; api: ApiGatewayApi }) {
-  const stages = useApiStages(instance, api.id)
+export function StagesSection({ where, api }: { where: RegionParams; api: ApiGatewayApi }) {
+  const stages = useApiStages(where, api.id)
 
   let body: React.ReactNode
   if (stages.isPending) {
@@ -52,7 +52,7 @@ export function StagesSection({ instance, api }: { instance: string; api: ApiGat
         </TableHeader>
         <TableBody>
           {stages.data.map((stage) => (
-            <StageRow key={stage.name} instance={instance} api={api} stage={stage} />
+            <StageRow key={stage.name} where={where} api={api} stage={stage} />
           ))}
         </TableBody>
       </Table>
@@ -67,7 +67,7 @@ export function StagesSection({ instance, api }: { instance: string; api: ApiGat
         <h2 id="stages-title" className="font-heading font-medium">
           Stages
         </h2>
-        <CreateStageDialog instance={instance} apiId={api.id} existing={stageNames} />
+        <CreateStageDialog where={where} apiId={api.id} existing={stageNames} />
       </div>
       {body}
     </section>
@@ -75,16 +75,16 @@ export function StagesSection({ instance, api }: { instance: string; api: ApiGat
 }
 
 function StageRow({
-  instance,
+  where,
   api,
   stage,
 }: {
-  instance: string
+  where: RegionParams
   api: ApiGatewayApi
   stage: ApiStage
 }) {
-  const deploy = useDeployApiStage(instance, api.id)
-  const remove = useDeleteApiStage(instance, api.id)
+  const deploy = useDeployApiStage(where, api.id)
+  const remove = useDeleteApiStage(where, api.id)
 
   async function deployNow() {
     try {

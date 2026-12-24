@@ -1,21 +1,21 @@
 import { PlayIcon } from "lucide-react"
 import { useState } from "react"
-
 import { EngineError } from "@/api/client"
 import { useCallOperation, useShapes } from "@/api/queries"
-import type { OperationDescription, CallResult as Result } from "@/api/types"
+import type { OperationDescription, RegionParams, CallResult as Result } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { JsonField, type Shapes, StructureField } from "@/components/shape-field"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { whereText } from "@/lib/region-choice"
 
 /** Operations that remove things ask first, as the engine's call says to. */
 const destructive = /^(Delete|Remove|Terminate|Purge)/
 
 type Props = {
-  instance: string
+  where: RegionParams
   service: string
   operation: OperationDescription
   /** Runs after each call that succeeds, so a page can show what changed. */
@@ -26,10 +26,10 @@ type Props = {
  * Calls an operation with input built from its shape, or typed as JSON, and
  * shows its output. Keyed by operation, so each starts with empty input.
  */
-export function CallPanel({ instance, service, operation, onCalled }: Props) {
+export function CallPanel({ where, service, operation, onCalled }: Props) {
   const ids = operation.input ? [operation.input] : []
-  const shapes = useShapes(instance, service, ids)
-  const call = useCallOperation(instance, service)
+  const shapes = useShapes(where.instance, service, ids)
+  const call = useCallOperation(where, service)
   const [input, setInput] = useState<unknown>({})
   // Bumped when the form changes, so the JSON tab re-reads the input.
   const [revision, setRevision] = useState(0)
@@ -84,9 +84,9 @@ export function CallPanel({ instance, service, operation, onCalled }: Props) {
           <ConfirmButton
             trigger={<Button variant="destructive" disabled={call.isPending} />}
             title={`Call ${operation.name}?`}
-            description={`This sends ${operation.name} to ${instance}, which may delete data there.`}
+            description={`This sends ${operation.name} to ${whereText(where, service)}, which may delete data there.`}
             confirmLabel={`Call ${operation.name}`}
-            agentConfirm={`Calls ${service} ${operation.name} on ${instance}`}
+            agentConfirm={`Calls ${service} ${operation.name} on ${whereText(where, service)}`}
             done={`${operation.name} answered`}
             failed={`${operation.name} failed`}
             onConfirm={send}

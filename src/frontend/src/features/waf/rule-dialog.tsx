@@ -1,7 +1,7 @@
 import { PencilIcon, PlusIcon } from "lucide-react"
 import { useState } from "react"
-
-import type { WafRule, WafWebAcl } from "@/api/waf/client"
+import type { RegionParams } from "@/api/types"
+import { scopeWhere, type WafRule, type WafWebAcl } from "@/api/waf/client"
 import { usePutWafRule, useWafIpSets, useWafManagedRuleGroups } from "@/api/waf/queries"
 import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
@@ -26,6 +26,7 @@ import {
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
+import { whereText } from "@/lib/region-choice"
 import { ruleActions } from "../../api/waf/rule-order"
 import { wafErrorMessage } from "./errors"
 import {
@@ -73,19 +74,19 @@ const starterRule = {
  * reads the web ACL afresh, for its lock token, and writes all its rules back.
  */
 export function RuleDialog({
-  instance,
+  where,
   acl,
   rule,
 }: {
-  instance: string
+  where: RegionParams
   acl: WafWebAcl
   rule?: WafRule
 }) {
   const editing = rule !== undefined
   const initialForm = () => (rule ? ruleFormFor(rule, acl.rules) : newRuleForm(acl.rules))
   const [form, setForm] = useState<RuleForm>(initialForm)
-  const put = usePutWafRule(instance, acl)
-  const managedGroups = useWafManagedRuleGroups(instance, acl.scope)
+  const put = usePutWafRule(where, acl)
+  const managedGroups = useWafManagedRuleGroups(where, acl.scope)
   const offersManaged = (managedGroups.data?.length ?? 0) > 0
   const kinds = ruleKinds.filter(
     (k) => k.value !== "managed" || offersManaged || form.kind === "managed",
@@ -141,7 +142,7 @@ export function RuleDialog({
             <DialogTitle>{editing ? `Edit rule ${rule.name}` : "Add rule"}</DialogTitle>
             <DialogDescription>
               Rules run from the lowest priority up; the first Allow or Block decides the request.
-              In {instance} only; nothing reaches real AWS.
+              In {whereText(scopeWhere(where, acl.scope))} only; nothing reaches real AWS.
             </DialogDescription>
           </DialogHeader>
           <Field>
@@ -167,7 +168,7 @@ export function RuleDialog({
           ) : (
             <>
               <CommonFields form={form} onChange={change} />
-              <KindFields instance={instance} acl={acl} form={form} onChange={change} />
+              <KindFields where={where} acl={acl} form={form} onChange={change} />
             </>
           )}
           {typedSomething && problem && <FieldError>{problem}</FieldError>}
@@ -251,14 +252,14 @@ function CommonFields({ form, onChange }: FieldsProps) {
 
 /** The fields of the chosen kind. */
 function KindFields({
-  instance,
+  where,
   acl,
   form,
   onChange,
-}: FieldsProps & { instance: string; acl: WafWebAcl }) {
+}: FieldsProps & { where: RegionParams; acl: WafWebAcl }) {
   switch (form.kind) {
     case "ipSet":
-      return <IpSetField instance={instance} acl={acl} form={form} onChange={onChange} />
+      return <IpSetField where={where} acl={acl} form={form} onChange={onChange} />
     case "rate":
       return (
         <Field>
@@ -297,19 +298,19 @@ function KindFields({
     case "string":
       return <StringMatchFields form={form} onChange={onChange} />
     case "managed":
-      return <ManagedGroupField instance={instance} acl={acl} form={form} onChange={onChange} />
+      return <ManagedGroupField where={where} acl={acl} form={form} onChange={onChange} />
     case "json":
       return null
   }
 }
 
 function IpSetField({
-  instance,
+  where,
   acl,
   form,
   onChange,
-}: FieldsProps & { instance: string; acl: WafWebAcl }) {
-  const ipSets = useWafIpSets(instance, acl.scope)
+}: FieldsProps & { where: RegionParams; acl: WafWebAcl }) {
+  const ipSets = useWafIpSets(where, acl.scope)
   const options = ipSets.data ?? []
   let description = "IP sets in the same scope as this web ACL."
   if (ipSets.isError) description = `Couldn't list IP sets: ${wafErrorMessage(ipSets.error)}`
@@ -423,12 +424,12 @@ function StringMatchFields({ form, onChange }: FieldsProps) {
 }
 
 function ManagedGroupField({
-  instance,
+  where,
   acl,
   form,
   onChange,
-}: FieldsProps & { instance: string; acl: WafWebAcl }) {
-  const groups = useWafManagedRuleGroups(instance, acl.scope)
+}: FieldsProps & { where: RegionParams; acl: WafWebAcl }) {
+  const groups = useWafManagedRuleGroups(where, acl.scope)
   const options = groups.data ?? []
   const chosen = options.find((g) => `${g.vendor}/${g.name}` === form.managedGroup)
   return (

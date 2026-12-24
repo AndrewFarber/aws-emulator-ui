@@ -1,11 +1,11 @@
 import { useNavigate } from "@tanstack/react-router"
 import { MegaphoneIcon } from "lucide-react"
-
 import { useDeleteTopic, useTopics, useTopicsDetails } from "@/api/sns/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { CopyButton } from "@/components/copy-button"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
@@ -22,7 +22,7 @@ import { CreateTopicDialog } from "./create-topic-dialog"
 
 /** Every topic of the instance: open one, create one, delete one. */
 export function TopicsPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const navigate = useNavigate()
   const openTopic = (topic: string) => navigate({ to: "/sns/topics/$topic", params: { topic } })
 
@@ -33,17 +33,17 @@ export function TopicsPage() {
         <h1 id="topics-title" className="font-heading text-lg font-medium">
           SNS topics
         </h1>
-        <CreateTopicDialog instance={instance} onCreated={openTopic} />
+        <CreateTopicDialog where={where} onCreated={openTopic} />
       </div>
-      <TopicTable instance={instance} onOpen={openTopic} />
+      <TopicTable where={where} onOpen={openTopic} />
     </section>
   )
 }
 
-function TopicTable({ instance, onOpen }: { instance: string; onOpen: (topic: string) => void }) {
-  const topics = useTopics(instance)
-  const deleteTopic = useDeleteTopic(instance)
-  const details = useTopicsDetails(instance, topics.data ?? [])
+function TopicTable({ where, onOpen }: { where: RegionParams; onOpen: (topic: string) => void }) {
+  const topics = useTopics(where)
+  const deleteTopic = useDeleteTopic(where)
+  const details = useTopicsDetails(where, topics.data ?? [])
 
   if (topics.isPending) {
     return <ListSkeleton />

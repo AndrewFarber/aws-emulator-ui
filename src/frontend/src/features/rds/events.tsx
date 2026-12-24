@@ -1,4 +1,5 @@
 import { useDbEvents } from "@/api/rds/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -13,8 +14,8 @@ import {
 import { formatDate } from "@/lib/format"
 
 /** What RDS recorded for a DB instance over the last day, newest first. */
-export function Events({ instance, identifier }: { instance: string; identifier: string }) {
-  const events = useDbEvents(instance, identifier)
+export function Events({ where, identifier }: { where: RegionParams; identifier: string }) {
+  const events = useDbEvents(where, identifier)
 
   let body: React.ReactNode
   if (events.isPending) {

@@ -6,14 +6,14 @@ const defaultRegion = "us-east-1"
 
 /** The commands that push an image with Docker, to copy. */
 export function PushCommands({ repository }: { repository: string }) {
-  const { current } = useInstanceChoice()
+  const { current, region } = useInstanceChoice()
   if (!current?.endpoint) return null
 
   const registry = new URL(current.endpoint).host
   const commands = pushCommands({
     registry,
     repository,
-    region: current.region ?? defaultRegion,
+    region: region ?? defaultRegion,
     runDir: current.runDir ?? "<run folder>",
   })
 

@@ -1,8 +1,8 @@
 import { EyeIcon, EyeOffIcon, XIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { ParameterDetails, ParameterSummary } from "@/api/ssm/client"
 import { useDecryptedValue, useDeleteParameter, useParameter } from "@/api/ssm/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { Button } from "@/components/ui/button"
@@ -23,25 +23,25 @@ import { showValue } from "./values"
  * the rest DescribeParameters says.
  */
 export function ParameterPanel({
-  instance,
+  where,
   name,
   summary,
   onOpen,
   onClose,
 }: {
-  instance: string
+  where: RegionParams
   name: string
   summary: ParameterSummary | undefined
   onOpen: (name: string) => void
   onClose: () => void
 }) {
-  const parameter = useParameter(instance, name)
-  const remove = useDeleteParameter(instance)
+  const parameter = useParameter(where, name)
+  const remove = useDeleteParameter(where)
   const secure = parameter.data?.type === "SecureString"
   // Revealing decrypts the value; it is never cached, and the panel's key
   // (the name) drops it when another parameter opens.
   const [revealed, setRevealed] = useState(false)
-  const decrypted = useDecryptedValue(instance, name, secure && revealed)
+  const decrypted = useDecryptedValue(where, name, secure && revealed)
   // The value as shown, or undefined while a SecureString's is hidden or decrypting.
   const shownValue = secure ? (revealed ? decrypted.data : undefined) : parameter.data?.value
 
@@ -58,12 +58,12 @@ export function ParameterPanel({
           {parameter.data && summary && (
             <>
               <EditParameterDialog
-                instance={instance}
+                where={where}
                 parameter={summary}
                 value={secure ? undefined : parameter.data.value}
               />
               <CreateParameterDialog
-                instance={instance}
+                where={where}
                 source={{
                   parameter: summary,
                   value: secure ? undefined : parameter.data.value,
@@ -108,10 +108,10 @@ export function ParameterPanel({
               <Details parameter={parameter.data} summary={summary} />
             </TabsContent>
             <TabsContent value="history" className="pt-2">
-              <ParameterHistory instance={instance} name={name} />
+              <ParameterHistory where={where} name={name} />
             </TabsContent>
             <TabsContent value="tags" className="pt-2">
-              <ParameterTags instance={instance} name={name} />
+              <ParameterTags where={where} name={name} />
             </TabsContent>
           </Tabs>
         </>

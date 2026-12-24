@@ -1,7 +1,7 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
-
-import type { WafDefaultAction, WafScope } from "@/api/waf/client"
+import type { RegionParams } from "@/api/types"
+import { scopeWhere, type WafDefaultAction, type WafScope } from "@/api/waf/client"
 import { useCreateWafWebAcl } from "@/api/waf/queries"
 import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
@@ -24,6 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { toast } from "@/components/ui/toast"
+import { whereText } from "@/lib/region-choice"
 import { wafErrorMessage } from "./errors"
 import { wafNamePattern } from "./rules"
 import { ScopeSelect } from "./scope-select"
@@ -39,11 +40,11 @@ const defaultActions: { value: WafDefaultAction; label: string }[] = [
  * under its own name, so the web ACL page can show what it decided.
  */
 export function CreateWebAclDialog({
-  instance,
+  where,
   scope: initialScope,
   onCreated,
 }: {
-  instance: string
+  where: RegionParams
   /** The scope the list shows, which a new web ACL starts in. */
   scope: WafScope
   onCreated: (id: string) => void
@@ -52,7 +53,7 @@ export function CreateWebAclDialog({
   const [description, setDescription] = useState("")
   const [scope, setScope] = useState<WafScope>(initialScope)
   const [defaultAction, setDefaultAction] = useState<WafDefaultAction>("Allow")
-  const create = useCreateWafWebAcl(instance)
+  const create = useCreateWafWebAcl(where)
 
   const dialog = useFormDialog({
     mutation: create,
@@ -89,8 +90,8 @@ export function CreateWebAclDialog({
           <DialogHeader>
             <DialogTitle>Create web ACL</DialogTitle>
             <DialogDescription>
-              In {instance} only; nothing reaches real AWS. It starts with no rules, so its default
-              action decides every request until you add some.
+              In {whereText(scopeWhere(where, scope))} only; nothing reaches real AWS. It starts
+              with no rules, so its default action decides every request until you add some.
             </DialogDescription>
           </DialogHeader>
           <Field data-invalid={trimmed !== "" && !nameValid ? true : undefined}>

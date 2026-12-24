@@ -1,9 +1,9 @@
 import { useNavigate } from "@tanstack/react-router"
 import { ShipWheelIcon } from "lucide-react"
-
 import { useClusters } from "@/api/eks/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -20,7 +20,7 @@ import {
 import { formatDate } from "@/lib/format"
 
 export function EksClustersPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const navigate = useNavigate()
   const open = (cluster: string) => navigate({ to: "/eks/clusters/$cluster", params: { cluster } })
   return (
@@ -29,13 +29,13 @@ export function EksClustersPage() {
       <h1 id="eks-clusters-title" className="font-heading text-lg font-medium">
         EKS clusters
       </h1>
-      <ClusterList instance={instance} onOpen={open} />
+      <ClusterList where={where} onOpen={open} />
     </section>
   )
 }
 
-function ClusterList({ instance, onOpen }: { instance: string; onOpen: (name: string) => void }) {
-  const clusters = useClusters(instance)
+function ClusterList({ where, onOpen }: { where: RegionParams; onOpen: (name: string) => void }) {
+  const clusters = useClusters(where)
   if (clusters.isPending) return <Skeleton className="h-16" />
   if (clusters.isError) {
     return <CallFailed error={clusters.error}>Couldn&apos;t list clusters</CallFailed>

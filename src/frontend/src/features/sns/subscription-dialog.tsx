@@ -1,9 +1,9 @@
 import { PencilIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { Subscription, SubscriptionSettings } from "@/api/sns/client"
 import { useEditSubscription } from "@/api/sns/queries"
 import { useQueues } from "@/api/sqs/queries"
+import type { RegionParams } from "@/api/types"
 import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
@@ -36,11 +36,11 @@ import {
 
 /** Changes a subscription's filter policy, raw delivery and dead-letter queue. */
 export function EditSubscriptionDialog({
-  instance,
+  where,
   subscription,
   settings,
 }: {
-  instance: string
+  where: RegionParams
   subscription: Subscription
   settings: SubscriptionSettings
 }) {
@@ -48,8 +48,8 @@ export function EditSubscriptionDialog({
   const [scope, setScope] = useState("MessageAttributes")
   const [raw, setRaw] = useState(false)
   const [deadLetterUrl, setDeadLetterUrl] = useState("")
-  const edit = useEditSubscription(instance, subscription.arn)
-  const queues = useQueues(instance)
+  const edit = useEditSubscription(where, subscription.arn)
+  const queues = useQueues(where)
   const name =
     subscription.protocol === "sqs" ? arnName(subscription.endpoint) : subscription.endpoint
 

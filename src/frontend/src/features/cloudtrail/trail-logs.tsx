@@ -1,11 +1,11 @@
 import { useNavigate } from "@tanstack/react-router"
 import { PencilIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { TrailDetails } from "@/api/cloudtrail/client"
 import { useUpdateTrail } from "@/api/cloudtrail/queries"
 import { useLogGroups } from "@/api/cloudwatchlogs/queries"
 import { useRoles } from "@/api/iam/queries"
+import type { RegionParams } from "@/api/types"
 import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
@@ -27,10 +27,11 @@ import {
 } from "@/components/ui/select"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 import { logGroupName, logsUpdate } from "./trail-form"
 
 /** Where the trail also delivers its events: a CloudWatch Logs log group, through a role. */
-export function TrailLogs({ instance, trail }: { instance: string; trail: TrailDetails }) {
+export function TrailLogs({ where, trail }: { where: RegionParams; trail: TrailDetails }) {
   const navigate = useNavigate()
   const group = trail.logGroupArn ? logGroupName(trail.logGroupArn) : undefined
   const role = trail.logsRoleArn?.split("/").at(-1)
@@ -41,7 +42,7 @@ export function TrailLogs({ instance, trail }: { instance: string; trail: TrailD
         <h2 id="logs-title" className="font-heading font-medium">
           CloudWatch Logs
         </h2>
-        <EditLogsDialog instance={instance} trail={trail} />
+        <EditLogsDialog where={where} trail={trail} />
       </div>
       {trail.logGroupArn ? (
         <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
@@ -92,12 +93,12 @@ const none = "none"
  * trust cloudtrail.amazonaws.com and allow logs:CreateLogStream and
  * logs:PutLogEvents on the group (the IAM console creates roles).
  */
-function EditLogsDialog({ instance, trail }: { instance: string; trail: TrailDetails }) {
+function EditLogsDialog({ where, trail }: { where: RegionParams; trail: TrailDetails }) {
   const [groupArn, setGroupArn] = useState(trail.logGroupArn ?? none)
   const [roleArn, setRoleArn] = useState(trail.logsRoleArn ?? "")
-  const groups = useLogGroups(instance, "")
-  const roles = useRoles(instance)
-  const update = useUpdateTrail(instance)
+  const groups = useLogGroups(where, "")
+  const roles = useRoles(where)
+  const update = useUpdateTrail(where)
 
   const dialog = useFormDialog({
     mutation: update,
@@ -156,7 +157,7 @@ function EditLogsDialog({ instance, trail }: { instance: string; trail: TrailDet
             </Select>
             {groups.isSuccess && groupList.length === 0 && (
               <FieldDescription>
-                No log groups in {instance}; create one in the CloudWatch Logs console.
+                No log groups in {whereText(where)}; create one in the CloudWatch Logs console.
               </FieldDescription>
             )}
           </Field>

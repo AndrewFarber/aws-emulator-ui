@@ -1,4 +1,5 @@
 import { useStackTemplate } from "@/api/cloudformation/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { Skeleton } from "@/components/ui/skeleton"
 
@@ -12,8 +13,8 @@ export function TemplateView({ body }: { body: string }) {
 }
 
 /** A stack's template as sent, and as CloudFormation processed it when that differs. */
-export function StackTemplateView({ instance, stack }: { instance: string; stack: string }) {
-  const template = useStackTemplate(instance, stack)
+export function StackTemplateView({ where, stack }: { where: RegionParams; stack: string }) {
+  const template = useStackTemplate(where, stack)
 
   if (template.isPending) {
     return <Skeleton className="h-48" />

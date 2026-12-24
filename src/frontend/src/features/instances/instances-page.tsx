@@ -166,7 +166,7 @@ function Details({ instance }: { instance: InstanceStatus }) {
     ["Release", releaseText(instance.release, instance.catalog)],
     ["Ownership", instance.ownership],
     ["Endpoint", instance.endpoint ?? "—"],
-    ["Region", instance.region ?? "—"],
+    ["Run folder's region", instance.region ?? "—"],
     ["Run folder", instance.runDir ?? "—"],
   ]
   if (instance.process?.pid) {

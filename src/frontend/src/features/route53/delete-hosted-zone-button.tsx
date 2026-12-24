@@ -1,8 +1,8 @@
 import { Trash2Icon } from "lucide-react"
 import { useState } from "react"
-
 import type { HostedZone } from "@/api/route53/client"
 import { useDeleteHostedZone } from "@/api/route53/queries"
+import type { RegionParams } from "@/api/types"
 import { ConfirmButton } from "@/components/confirm-button"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
@@ -15,15 +15,15 @@ const defaultRecordCount = 2
  * than its apex SOA and NS, so the dialog offers to delete those first.
  */
 export function DeleteHostedZoneButton({
-  instance,
+  where,
   zone,
   onDeleted,
 }: {
-  instance: string
+  where: RegionParams
   zone: HostedZone
   onDeleted?: () => void
 }) {
-  const remove = useDeleteHostedZone(instance)
+  const remove = useDeleteHostedZone(where)
   const [deleteRecords, setDeleteRecords] = useState(false)
   const extraRecords = zone.recordCount - defaultRecordCount
   const hasRecords = extraRecords > 0

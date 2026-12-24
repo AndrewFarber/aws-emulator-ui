@@ -1,5 +1,6 @@
 import type { Addon, Cluster } from "@/api/eks/map"
 import { useAddons, useAddonVersions } from "@/api/eks/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -13,8 +14,8 @@ import {
 } from "@/components/ui/table"
 
 /** Installed add-ons, each with the versions that fit the cluster's Kubernetes version. */
-export function AddonsTab({ instance, cluster }: { instance: string; cluster: Cluster }) {
-  const addons = useAddons(instance, cluster.name)
+export function AddonsTab({ where, cluster }: { where: RegionParams; cluster: Cluster }) {
+  const addons = useAddons(where, cluster.name)
   if (addons.isPending) return <Skeleton className="h-24" />
   if (addons.isError) {
     return <CallFailed error={addons.error}>Couldn&apos;t read the add-ons</CallFailed>
@@ -33,7 +34,7 @@ export function AddonsTab({ instance, cluster }: { instance: string; cluster: Cl
       </TableHeader>
       <TableBody>
         {addons.data.map((a) => (
-          <AddonRow key={a.name} instance={instance} cluster={cluster} addon={a} />
+          <AddonRow key={a.name} where={where} cluster={cluster} addon={a} />
         ))}
       </TableBody>
     </Table>
@@ -41,15 +42,15 @@ export function AddonsTab({ instance, cluster }: { instance: string; cluster: Cl
 }
 
 function AddonRow({
-  instance,
+  where,
   cluster,
   addon,
 }: {
-  instance: string
+  where: RegionParams
   cluster: Cluster
   addon: Addon
 }) {
-  const versions = useAddonVersions(instance, addon.name, cluster.version)
+  const versions = useAddonVersions(where, addon.name, cluster.version)
   const fits = versions.data?.versions.some((v) => v.version === addon.version)
   const preferred = versions.data?.versions.find((v) => v.isDefault)
   return (

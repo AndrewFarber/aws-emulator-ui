@@ -1,6 +1,6 @@
 import { ScrollTextIcon } from "lucide-react"
-
 import { useDeleteLogStream, useLogStreams } from "@/api/cloudwatchlogs/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { ListSkeleton } from "@/components/list-skeleton"
@@ -19,18 +19,18 @@ import { StreamEvents } from "./stream-events"
 
 /** A group's streams, newest event first, and the chosen stream's events beside them. */
 export function LogStreams({
-  instance,
+  where,
   group,
   selected,
   onSelect,
 }: {
-  instance: string
+  where: RegionParams
   group: string
   selected: string | undefined
   onSelect: (stream: string | undefined) => void
 }) {
-  const streams = useLogStreams(instance, group)
-  const deleteStream = useDeleteLogStream(instance, group)
+  const streams = useLogStreams(where, group)
+  const deleteStream = useDeleteLogStream(where, group)
 
   if (streams.isPending) {
     return <ListSkeleton />
@@ -94,7 +94,7 @@ export function LogStreams({
       </Table>
       {selected ? (
         // A new key per stream, so one stream's events never carry over to the next.
-        <StreamEvents key={selected} instance={instance} group={group} stream={selected} />
+        <StreamEvents key={selected} where={where} group={group} stream={selected} />
       ) : (
         <Empty className="border">
           <EmptyHeader>

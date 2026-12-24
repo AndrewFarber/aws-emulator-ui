@@ -1,9 +1,9 @@
 import { useNavigate } from "@tanstack/react-router"
 import { GlobeIcon } from "lucide-react"
-
 import { useHostedZones } from "@/api/route53/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
@@ -22,7 +22,7 @@ import { DeleteHostedZoneButton } from "./delete-hosted-zone-button"
 
 /** Route 53: the hosted zones, with create and delete. */
 export function HostedZonesPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const navigate = useNavigate()
   const openZone = (zone: string) => navigate({ to: "/route53/$zone", params: { zone } })
 
@@ -33,15 +33,15 @@ export function HostedZonesPage() {
         <h1 id="zones-title" className="font-heading text-lg font-medium">
           Hosted zones
         </h1>
-        <CreateHostedZoneDialog instance={instance} onCreated={openZone} />
+        <CreateHostedZoneDialog where={where} onCreated={openZone} />
       </div>
-      <ZoneTable instance={instance} onOpen={openZone} />
+      <ZoneTable where={where} onOpen={openZone} />
     </section>
   )
 }
 
-function ZoneTable({ instance, onOpen }: { instance: string; onOpen: (zone: string) => void }) {
-  const zones = useHostedZones(instance)
+function ZoneTable({ where, onOpen }: { where: RegionParams; onOpen: (zone: string) => void }) {
+  const zones = useHostedZones(where)
 
   if (zones.isPending) {
     return <ListSkeleton />
@@ -91,7 +91,7 @@ function ZoneTable({ instance, onOpen }: { instance: string; onOpen: (zone: stri
               {z.comment || "—"}
             </TableCell>
             <TableCell>
-              <DeleteHostedZoneButton instance={instance} zone={z} />
+              <DeleteHostedZoneButton where={where} zone={z} />
             </TableCell>
           </TableRow>
         ))}

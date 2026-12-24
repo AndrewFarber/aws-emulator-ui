@@ -4,9 +4,9 @@
 
 import { MinusIcon, PlusIcon, TrashIcon } from "lucide-react"
 import { type ReactNode, useState } from "react"
-
 import { EngineError } from "@/api/client"
 import { useServiceDescription, useShapes } from "@/api/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { type Shapes, StructureField } from "@/components/shape-field"
@@ -30,11 +30,11 @@ import {
 } from "./specs"
 import { type SettingState, useSetting, useSettingChanges } from "./use-setting"
 
-type Where = { instance: string; bucket: string }
+type Where = { where: RegionParams; bucket: string }
 
 /** One setting: its title, coverage and current value, in the view its kind names. */
-export function SettingView({ instance, bucket, spec }: Where & { spec: SettingSpec }) {
-  const setting = useSetting(instance, bucket, spec)
+export function SettingView({ where, bucket, spec }: Where & { spec: SettingSpec }) {
+  const setting = useSetting(where, bucket, spec)
   return (
     <article className="flex min-w-0 flex-col gap-4" aria-labelledby="setting-title">
       <header className="flex flex-col gap-1">
@@ -42,7 +42,7 @@ export function SettingView({ instance, bucket, spec }: Where & { spec: SettingS
           {spec.title}
         </h2>
         <p className="text-sm text-muted-foreground">{spec.description}</p>
-        <Coverage instance={instance} spec={spec} />
+        <Coverage where={where} spec={spec} />
       </header>
       {setting.isPending ? (
         <Skeleton className="h-24" />
@@ -52,7 +52,7 @@ export function SettingView({ instance, bucket, spec }: Where & { spec: SettingS
         // A new reading starts the editor afresh.
         <KindView
           key={JSON.stringify(setting.data)}
-          instance={instance}
+          where={where}
           bucket={bucket}
           spec={spec}
           state={setting.data}
@@ -63,8 +63,8 @@ export function SettingView({ instance, bucket, spec }: Where & { spec: SettingS
 }
 
 /** Whether the release implements each of the setting's operations, as the engine reports it. */
-function Coverage({ instance, spec }: { instance: string; spec: SettingSpec }) {
-  const description = useServiceDescription(instance, "s3")
+function Coverage({ where, spec }: { where: RegionParams; spec: SettingSpec }) {
+  const description = useServiceDescription(where.instance, "s3")
   const operations = description.data?.operations ?? []
   return (
     <ul
@@ -105,7 +105,7 @@ function KindView(props: KindProps<SettingSpec>) {
 
 /** Save and, when S3 can, Remove, with the outcome of the last attempt. */
 function Actions({
-  instance,
+  where,
   bucket,
   spec,
   input,
@@ -124,7 +124,7 @@ function Actions({
   removeLabel?: string
   children?: ReactNode
 }) {
-  const { save, remove } = useSettingChanges(instance, bucket, spec)
+  const { save, remove } = useSettingChanges(where, bucket, spec)
   const what = removeLabel ?? spec.title.toLowerCase()
 
   return (
@@ -181,8 +181,8 @@ function NotSet() {
 
 // --- toggle ---------------------------------------------------------------
 
-function ToggleView({ instance, bucket, spec, state }: KindProps<ToggleSpec>) {
-  const { save } = useSettingChanges(instance, bucket, spec)
+function ToggleView({ where, bucket, spec, state }: KindProps<ToggleSpec>) {
+  const { save } = useSettingChanges(where, bucket, spec)
   const value = state.set ? spec.read(state.output) : undefined
   return (
     <div className="flex flex-col gap-3">
@@ -315,8 +315,8 @@ function KeyValueView(props: KindProps<KeyValueSpec>) {
 // --- rule lists -----------------------------------------------------------
 
 function RuleListView(props: KindProps<RuleListSpec>) {
-  const { instance, spec, state } = props
-  const shapes = useShapeMap(instance, spec.rule)
+  const { where, spec, state } = props
+  const shapes = useShapeMap(where, spec.rule)
   const [rules, setRules] = useState<unknown[]>(() => (state.set ? spec.read(state.output) : []))
 
   if (!shapes.ready) return shapes.placeholder
@@ -377,8 +377,8 @@ function RuleListView(props: KindProps<RuleListSpec>) {
 // --- one structure ----------------------------------------------------------
 
 function FormView(props: KindProps<FormSpec>) {
-  const { instance, spec, state } = props
-  const shapes = useShapeMap(instance, spec.shape)
+  const { where, spec, state } = props
+  const shapes = useShapeMap(where, spec.shape)
   const current = state.set ? spec.read(state.output) : undefined
   const [value, setValue] = useState<unknown>(() => current ?? {})
 
@@ -406,8 +406,8 @@ function FormView(props: KindProps<FormSpec>) {
 // --- configurations by ID -------------------------------------------------
 
 function CollectionView(props: KindProps<CollectionSpec>) {
-  const { instance, spec, state } = props
-  const shapes = useShapeMap(instance, spec.shape)
+  const { where, spec, state } = props
+  const shapes = useShapeMap(where, spec.shape)
   const items = (state.set ? spec.read(state.output) : []) as { Id?: string }[]
   const [chosen, setChosen] = useState<string | undefined>(items[0]?.Id)
   const [draft, setDraft] = useState<unknown>(() => items[0] ?? { Id: "" })
@@ -465,8 +465,8 @@ function CollectionView(props: KindProps<CollectionSpec>) {
 }
 
 /** A shape with every shape it reaches, from the instance's release. */
-function useShapeMap(instance: string, id: string) {
-  const shapes = useShapes(instance, "s3", [id])
+function useShapeMap(where: RegionParams, id: string) {
+  const shapes = useShapes(where.instance, "s3", [id])
   if (shapes.isPending) {
     return { ready: false as const, placeholder: <Skeleton className="h-32" /> }
   }

@@ -1,5 +1,6 @@
 import type { ApiIntegration, ApiRoute } from "@/api/apigateway/client"
 import { useApiIntegrations, useApiRoutes, useDeleteApiRoute } from "@/api/apigateway/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -15,9 +16,9 @@ import { integrationLabel } from "./labels"
 import { RouteDialog } from "./route-dialog"
 
 /** An API's routes, with add, edit and delete. */
-export function RoutesSection({ instance, apiId }: { instance: string; apiId: string }) {
-  const routes = useApiRoutes(instance, apiId)
-  const integrations = useApiIntegrations(instance, apiId)
+export function RoutesSection({ where, apiId }: { where: RegionParams; apiId: string }) {
+  const routes = useApiRoutes(where, apiId)
+  const integrations = useApiIntegrations(where, apiId)
   const knownIntegrations = integrations.data ?? []
 
   let body: React.ReactNode
@@ -48,7 +49,7 @@ export function RoutesSection({ instance, apiId }: { instance: string; apiId: st
           {routes.data.map((route) => (
             <RouteRow
               key={route.id}
-              instance={instance}
+              where={where}
               apiId={apiId}
               route={route}
               integrations={knownIntegrations}
@@ -65,7 +66,7 @@ export function RoutesSection({ instance, apiId }: { instance: string; apiId: st
         <h2 id="routes-title" className="font-heading font-medium">
           Routes
         </h2>
-        <RouteDialog instance={instance} apiId={apiId} integrations={knownIntegrations} />
+        <RouteDialog where={where} apiId={apiId} integrations={knownIntegrations} />
       </div>
       {body}
     </section>
@@ -73,17 +74,17 @@ export function RoutesSection({ instance, apiId }: { instance: string; apiId: st
 }
 
 function RouteRow({
-  instance,
+  where,
   apiId,
   route,
   integrations,
 }: {
-  instance: string
+  where: RegionParams
   apiId: string
   route: ApiRoute
   integrations: ApiIntegration[]
 }) {
-  const remove = useDeleteApiRoute(instance, apiId)
+  const remove = useDeleteApiRoute(where, apiId)
   const integration = integrations.find((i) => i.id === route.integrationId)
 
   let integrationText = "—"
@@ -100,12 +101,7 @@ function RouteRow({
       <TableCell>{route.authorization}</TableCell>
       <TableCell>
         <span className="flex items-center gap-1">
-          <RouteDialog
-            instance={instance}
-            apiId={apiId}
-            integrations={integrations}
-            route={route}
-          />
+          <RouteDialog where={where} apiId={apiId} integrations={integrations} route={route} />
           <ConfirmDelete
             what={`route ${route.key}`}
             onConfirm={() => remove.mutateAsync(route.id)}

@@ -1,11 +1,11 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
 import { Trash2Icon } from "lucide-react"
-
 import type { LambdaFunctionDetails } from "@/api/lambda/client"
 import { useDeleteFunction, useLambdaFunction } from "@/api/lambda/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -19,7 +19,7 @@ import { VersionsAndAliases } from "./versions-aliases"
 
 /** One function: test it, see and change its configuration and code, versions, aliases, triggers. */
 export function FunctionPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const { fn } = useParams({ from: "/lambda/$fn" })
   const navigate = useNavigate()
 
@@ -28,21 +28,21 @@ export function FunctionPage() {
       <PageBreadcrumb
         crumbs={[{ label: "Lambda", onOpen: () => navigate({ to: "/lambda" }) }, { label: fn }]}
       />
-      <FunctionView instance={instance} name={fn} onDeleted={() => navigate({ to: "/lambda" })} />
+      <FunctionView where={where} name={fn} onDeleted={() => navigate({ to: "/lambda" })} />
     </section>
   )
 }
 
 function FunctionView({
-  instance,
+  where,
   name,
   onDeleted,
 }: {
-  instance: string
+  where: RegionParams
   name: string
   onDeleted: () => void
 }) {
-  const details = useLambdaFunction(instance, name)
+  const details = useLambdaFunction(where, name)
 
   if (details.isPending) {
     return <Skeleton className="h-32" />
@@ -65,7 +65,7 @@ function FunctionView({
           </div>
           <p className="truncate font-mono text-xs text-muted-foreground">{fn.arn}</p>
         </div>
-        <DeleteFunctionButton instance={instance} fn={fn} onDeleted={onDeleted} />
+        <DeleteFunctionButton where={where} fn={fn} onDeleted={onDeleted} />
       </div>
       <Tabs defaultValue="test">
         <TabsList aria-label="Function views">
@@ -76,20 +76,20 @@ function FunctionView({
           <TabsTrigger value="triggers">Triggers</TabsTrigger>
         </TabsList>
         <TabsContent value="test" className="pt-3">
-          <TestFunction instance={instance} fn={fn} />
+          <TestFunction where={where} fn={fn} />
         </TabsContent>
         <TabsContent value="logs" className="pt-3">
           {/* Every invocation's lines as they arrive, however it was invoked. */}
-          <LiveTail instance={instance} group={fn.logGroup} />
+          <LiveTail where={where} group={fn.logGroup} />
         </TabsContent>
         <TabsContent value="configuration" className="pt-3">
-          <Configuration instance={instance} fn={fn} />
+          <Configuration where={where} fn={fn} />
         </TabsContent>
         <TabsContent value="versions" className="pt-3">
-          <VersionsAndAliases instance={instance} name={fn.name} />
+          <VersionsAndAliases where={where} name={fn.name} />
         </TabsContent>
         <TabsContent value="triggers" className="pt-3">
-          <Triggers instance={instance} fn={fn} />
+          <Triggers where={where} fn={fn} />
         </TabsContent>
       </Tabs>
     </div>
@@ -98,15 +98,15 @@ function FunctionView({
 
 /** Deletes the function, then goes back to the list. */
 function DeleteFunctionButton({
-  instance,
+  where,
   fn,
   onDeleted,
 }: {
-  instance: string
+  where: RegionParams
   fn: LambdaFunctionDetails
   onDeleted: () => void
 }) {
-  const deleteFunction = useDeleteFunction(instance)
+  const deleteFunction = useDeleteFunction(where)
   const what = `function "${fn.name}"`
   return (
     <ConfirmButton

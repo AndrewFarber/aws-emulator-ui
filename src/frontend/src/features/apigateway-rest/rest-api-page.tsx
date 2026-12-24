@@ -1,7 +1,6 @@
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router"
 import { FileDownIcon, RocketIcon, Trash2Icon } from "lucide-react"
 import { useState } from "react"
-
 import {
   useDeleteRestApi,
   useDeploy,
@@ -9,10 +8,11 @@ import {
   useRestApi,
   useStages,
 } from "@/api/apigateway-rest/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { CopyButton } from "@/components/copy-button"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
 import {
@@ -43,7 +43,7 @@ import { StagesTab } from "./stages-tab"
 
 /** One REST API: its resources (call any method) and its stages. */
 export function RestApiPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const { api } = useParams({ from: "/apigateway-rest/apis/$api" })
   const tab = useSearch({ from: "/apigateway-rest/apis/$api", select: (s) => s.tab ?? "resources" })
   const navigate = useNavigate()
@@ -64,26 +64,26 @@ export function RestApiPage() {
           { label: api },
         ]}
       />
-      <ApiView instance={instance} id={api} tab={tab} onTab={show} onDeleted={openList} />
+      <ApiView where={where} id={api} tab={tab} onTab={show} onDeleted={openList} />
     </section>
   )
 }
 
 function ApiView({
-  instance,
+  where,
   id,
   tab,
   onTab,
   onDeleted,
 }: {
-  instance: string
+  where: RegionParams
   id: string
   tab: RestApiTab
   onTab: (tab: RestApiTab) => void
   onDeleted: () => void
 }) {
-  const api = useRestApi(instance, id)
-  const remove = useDeleteRestApi(instance)
+  const api = useRestApi(where, id)
+  const remove = useDeleteRestApi(where)
   if (api.isPending) return <Skeleton className="h-24" />
   if (api.isError) {
     return <CallFailed error={api.error}>Couldn&apos;t open REST API {id}</CallFailed>
@@ -103,8 +103,8 @@ function ApiView({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <DeployDialog instance={instance} id={id} />
-          <ExportDialog instance={instance} id={id} />
+          <DeployDialog where={where} id={id} />
+          <ExportDialog where={where} id={id} />
           <ConfirmButton
             trigger={<Button variant="destructive" />}
             title={`Delete REST API ${a.name}?`}
@@ -132,10 +132,10 @@ function ApiView({
           ))}
         </TabsList>
         <TabsContent value="resources" className="pt-3">
-          <ResourcesTab instance={instance} apiId={id} />
+          <ResourcesTab where={where} apiId={id} />
         </TabsContent>
         <TabsContent value="stages" className="pt-3">
-          <StagesTab instance={instance} apiId={id} />
+          <StagesTab where={where} apiId={id} />
         </TabsContent>
       </Tabs>
     </div>
@@ -143,12 +143,12 @@ function ApiView({
 }
 
 /** Deploys the API as it is now to a stage: an existing one, or a new one by name. */
-function DeployDialog({ instance, id }: { instance: string; id: string }) {
+function DeployDialog({ where, id }: { where: RegionParams; id: string }) {
   const [open, setOpen] = useState(false)
   const [stage, setStage] = useState("dev")
   const [description, setDescription] = useState("")
-  const stages = useStages(instance, id)
-  const deploy = useDeploy(instance, id)
+  const stages = useStages(where, id)
+  const deploy = useDeploy(where, id)
 
   function onOpenChange(next: boolean) {
     setOpen(next)
@@ -220,12 +220,12 @@ function DeployDialog({ instance, id }: { instance: string; id: string }) {
 }
 
 /** A stage as OpenAPI 3 JSON, with API Gateway's extensions, to copy. */
-function ExportDialog({ instance, id }: { instance: string; id: string }) {
+function ExportDialog({ where, id }: { where: RegionParams; id: string }) {
   const [open, setOpen] = useState(false)
-  const stages = useStages(instance, id)
+  const stages = useStages(where, id)
   const [stage, setStage] = useState<string>()
   const chosen = open ? (stage ?? stages.data?.[0]?.name) : undefined
-  const exported = useExport(instance, id, chosen)
+  const exported = useExport(where, id, chosen)
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={<Button variant="outline" />}>

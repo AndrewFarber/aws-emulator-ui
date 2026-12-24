@@ -1,7 +1,7 @@
 import { PlayIcon } from "lucide-react"
 import { useState } from "react"
-
 import { useSimulatePolicy } from "@/api/iam/queries"
+import type { RegionParams } from "@/api/types"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
@@ -42,15 +42,15 @@ function DecisionBadge({ decision }: { decision: string }) {
 
 /** Asks IAM whether a user or role may do some actions, from the policies it has. */
 export function PolicySimulator({
-  instance,
+  where,
   principalArn,
 }: {
-  instance: string
+  where: RegionParams
   principalArn: string
 }) {
   const [actions, setActions] = useState("s3:GetObject")
   const [resource, setResource] = useState("*")
-  const simulate = useSimulatePolicy(instance, principalArn)
+  const simulate = useSimulatePolicy(where, principalArn)
   const actionNames = parseActions(actions)
 
   function submit(e: React.FormEvent) {

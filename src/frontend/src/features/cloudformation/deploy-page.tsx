@@ -5,13 +5,12 @@
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { FolderOpenIcon, RocketIcon, ScissorsIcon } from "lucide-react"
 import { useEffect, useState } from "react"
-
 import { assemblies, updateNeedsConfirmation } from "@/api/assemblies"
 import { EngineError } from "@/api/client"
-import type { CheckedResource, DeploymentProgress, DeployResult } from "@/api/types"
+import type { CheckedResource, DeploymentProgress, DeployResult, RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -26,9 +25,10 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { errorMessage } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 
 export function DeployPage() {
-  const instance = useInstance()
+  const where = useWhere()
   return (
     <section className="flex flex-col gap-4" aria-labelledby="deploy-title">
       <PageBreadcrumb crumbs={[{ label: "CloudFormation" }, { label: "Deploy" }]} />
@@ -39,12 +39,12 @@ export function DeployPage() {
         Choose an assembly (the cdk.out folder a CDK app synthesizes). AWS Emulator UI deploys it as
         it is, through the CDK's own toolkit; it never synthesizes the app or runs its code.
       </p>
-      <Deploy instance={instance} />
+      <Deploy where={where} />
     </section>
   )
 }
 
-function Deploy({ instance }: { instance: string }) {
+function Deploy({ where }: { where: RegionParams }) {
   const [assembly, setAssembly] = useState<string>()
   const choose = async () => {
     const choice = await assemblies.chooseFolder("Choose an assembly (cdk.out)")
@@ -65,29 +65,24 @@ function Deploy({ instance }: { instance: string }) {
       </div>
       {assembly && (
         // A new assembly starts fresh.
-        <AssemblySteps
-          key={assembly}
-          instance={instance}
-          assembly={assembly}
-          onStripped={setAssembly}
-        />
+        <AssemblySteps key={assembly} where={where} assembly={assembly} onStripped={setAssembly} />
       )}
     </div>
   )
 }
 
 function AssemblySteps({
-  instance,
+  where,
   assembly,
   onStripped,
 }: {
-  instance: string
+  where: RegionParams
   assembly: string
   onStripped: (stripped: string) => void
 }) {
   const check = useQuery({
-    queryKey: ["assembly", instance, assembly],
-    queryFn: () => assemblies.check(instance, assembly),
+    queryKey: ["assembly", where, assembly],
+    queryFn: () => assemblies.check(where.instance, assembly),
   })
   if (check.isPending) {
     return <Skeleton className="h-24" />
@@ -119,7 +114,8 @@ function AssemblySteps({
           <StripButton assembly={assembly} onStripped={onStripped} />
         </>
       )}
-      <DeployButton instance={instance} assembly={assembly} />
+      {/* A confirmation holds for the stacks checked in one region only: another starts fresh. */}
+      <DeployButton key={whereText(where)} where={where} assembly={assembly} />
     </div>
   )
 }
@@ -187,15 +183,15 @@ function StripButton({
   )
 }
 
-function DeployButton({ instance, assembly }: { instance: string; assembly: string }) {
+function DeployButton({ where, assembly }: { where: RegionParams; assembly: string }) {
   const [progress, setProgress] = useState<DeploymentProgress[]>([])
   const deploy = useMutation({
-    mutationFn: (confirmUpdate: boolean) => assemblies.deploy(instance, assembly, confirmUpdate),
+    mutationFn: (confirmUpdate: boolean) => assemblies.deploy(where, assembly, confirmUpdate),
     onMutate: () => setProgress([]),
   })
   useEffect(
-    () => assemblies.onProgress(instance, (line) => setProgress((lines) => [...lines, line])),
-    [instance],
+    () => assemblies.onProgress(where.instance, (line) => setProgress((lines) => [...lines, line])),
+    [where],
   )
   const needsConfirmation =
     deploy.error instanceof EngineError && deploy.error.code === updateNeedsConfirmation
@@ -213,7 +209,7 @@ function DeployButton({ instance, assembly }: { instance: string; assembly: stri
             title="Update the existing stacks?"
             description="Stacks with these names already exist on the instance. Deploying changes them, which may replace or delete their stack resources."
             confirmLabel="Update stacks"
-            agentConfirm={`Updates existing stacks on ${instance}`}
+            agentConfirm={`Updates existing stacks on ${whereText(where)}`}
             done="Deployed"
             failed="The deployment failed"
             onConfirm={() => deploy.mutateAsync(true)}

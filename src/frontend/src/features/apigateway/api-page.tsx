@@ -1,10 +1,10 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
-
 import type { ApiGatewayApi } from "@/api/apigateway/client"
 import { useApiGatewayApi, useDeleteApiGatewayApi } from "@/api/apigateway/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -22,7 +22,7 @@ const httpProtocol = "HTTP"
 
 /** One API: its details, routes, integrations, stages and deployments, and how to call it. */
 export function ApiPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const { api } = useParams({ from: "/apigateway/$api" })
   const navigate = useNavigate()
   const openApis = () => navigate({ to: "/apigateway" })
@@ -30,22 +30,22 @@ export function ApiPage() {
   return (
     <section className="flex flex-col gap-4" aria-labelledby="api-title">
       <PageBreadcrumb crumbs={[{ label: "API Gateway", onOpen: openApis }, { label: api }]} />
-      <ApiView instance={instance} apiId={api} onDeleted={openApis} />
+      <ApiView where={where} apiId={api} onDeleted={openApis} />
     </section>
   )
 }
 
 function ApiView({
-  instance,
+  where,
   apiId,
   onDeleted,
 }: {
-  instance: string
+  where: RegionParams
   apiId: string
   onDeleted: () => void
 }) {
-  const details = useApiGatewayApi(instance, apiId)
-  const remove = useDeleteApiGatewayApi(instance)
+  const details = useApiGatewayApi(where, apiId)
+  const remove = useDeleteApiGatewayApi(where)
 
   if (details.isPending) {
     return <Skeleton className="h-32" />
@@ -78,11 +78,11 @@ function ApiView({
       <Details api={api} />
       {api.protocol === httpProtocol ? (
         <>
-          <RoutesSection instance={instance} apiId={apiId} />
-          <IntegrationsSection instance={instance} apiId={apiId} />
-          <StagesSection instance={instance} api={api} />
-          <DeploymentsSection instance={instance} apiId={apiId} />
-          <TryItSection instance={instance} api={api} />
+          <RoutesSection where={where} apiId={apiId} />
+          <IntegrationsSection where={where} apiId={apiId} />
+          <StagesSection where={where} api={api} />
+          <DeploymentsSection where={where} apiId={apiId} />
+          <TryItSection where={where} api={api} />
         </>
       ) : (
         <Alert>

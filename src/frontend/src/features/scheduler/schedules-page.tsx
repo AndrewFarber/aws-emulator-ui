@@ -1,12 +1,12 @@
 import { useNavigate } from "@tanstack/react-router"
 import { AlarmClockIcon } from "lucide-react"
 import { useState } from "react"
-
 import { type Schedule, untilLabel } from "@/api/scheduler/map"
 import { useSchedules, useSetState } from "@/api/scheduler/queries"
 import { targetKind, targetLabel } from "@/api/scheduler/targets"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
@@ -26,7 +26,7 @@ import { scheduleRuns } from "./next-run"
 import { ScheduleFormDialog } from "./schedule-form-dialog"
 
 export function SchedulesPage() {
-  const instance = useInstance()
+  const where = useWhere()
   return (
     <section className="flex flex-col gap-4" aria-labelledby="schedules-title">
       <PageBreadcrumb crumbs={[{ label: "Scheduler" }, { label: "Schedules" }]} />
@@ -34,16 +34,16 @@ export function SchedulesPage() {
         <h1 id="schedules-title" className="font-heading text-lg font-medium">
           Schedules
         </h1>
-        <ScheduleFormDialog instance={instance} />
+        <ScheduleFormDialog where={where} />
       </div>
-      <ScheduleList instance={instance} />
+      <ScheduleList where={where} />
     </section>
   )
 }
 
-function ScheduleList({ instance }: { instance: string }) {
-  const schedules = useSchedules(instance)
-  const setState = useSetState(instance)
+function ScheduleList({ where }: { where: RegionParams }) {
+  const schedules = useSchedules(where)
+  const setState = useSetState(where)
   const navigate = useNavigate()
   const [filter, setFilter] = useState("")
   if (schedules.isPending) return <Skeleton className="h-16" />

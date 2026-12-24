@@ -1,9 +1,9 @@
 import { PlayIcon } from "lucide-react"
 import { useState } from "react"
-
 import { prettyJson } from "@/api/stepfunctions/history"
 import { inputProblem, type StateMachine } from "@/api/stepfunctions/map"
 import { useStartExecution, useStartSyncExecution } from "@/api/stepfunctions/queries"
+import type { RegionParams } from "@/api/types"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -29,13 +29,13 @@ import { errorMessage } from "@/lib/format"
  * here, since AWS keeps no history of it.
  */
 export function StartExecutionDialog({
-  instance,
+  where,
   machine,
   initialInput = "{}",
   label = "Start execution",
   onStarted,
 }: {
-  instance: string
+  where: RegionParams
   machine: StateMachine
   initialInput?: string
   label?: string
@@ -44,8 +44,8 @@ export function StartExecutionDialog({
   const [open, setOpen] = useState(false)
   const [name, setName] = useState("")
   const [input, setInput] = useState(prettyJson(initialInput))
-  const start = useStartExecution(instance, machine.arn)
-  const sync = useStartSyncExecution(instance, machine.arn)
+  const start = useStartExecution(where, machine.arn)
+  const sync = useStartSyncExecution(where, machine.arn)
   const express = machine.type === "EXPRESS"
   const problem = inputProblem(input)
 

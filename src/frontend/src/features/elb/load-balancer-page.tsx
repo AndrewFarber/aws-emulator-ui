@@ -1,6 +1,5 @@
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router"
 import { Trash2Icon } from "lucide-react"
-
 import type { LoadBalancer } from "@/api/elb/map"
 import {
   useAttributes,
@@ -9,9 +8,10 @@ import {
   useLoadBalancers,
   useTags,
 } from "@/api/elb/queries"
+import type { RegionParams } from "@/api/types"
 import { ConfirmButton } from "@/components/confirm-button"
 import { CopyButton } from "@/components/copy-button"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -25,7 +25,7 @@ import { RouteTesterTab } from "./route-tester-tab"
 
 /** One load balancer: where it listens, its rules, a route tester, its attributes and tags. */
 export function LoadBalancerPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const { lb } = useParams({ from: "/elb/load-balancers/$lb" })
   const tab = useSearch({ from: "/elb/load-balancers/$lb", select: (s) => s.tab ?? "listeners" })
   const navigate = useNavigate()
@@ -42,27 +42,27 @@ export function LoadBalancerPage() {
       <PageBreadcrumb
         crumbs={[{ label: "ELB" }, { label: "Load balancers", onOpen: openList }, { label: lb }]}
       />
-      <Found instance={instance} name={lb} tab={tab} onTab={show} onDeleted={openList} />
+      <Found where={where} name={lb} tab={tab} onTab={show} onDeleted={openList} />
     </section>
   )
 }
 
 function Found({
-  instance,
+  where,
   name,
   tab,
   onTab,
   onDeleted,
 }: {
-  instance: string
+  where: RegionParams
   name: string
   tab: LbTab
   onTab: (tab: LbTab) => void
   onDeleted: () => void
 }) {
-  const lbs = useLoadBalancers(instance)
+  const lbs = useLoadBalancers(where)
   const lb = lbs.data?.find((l) => l.name === name)
-  const listeners = useListeners(instance, lb?.arn)
+  const listeners = useListeners(where, lb?.arn)
   if (lbs.isPending || (lb && listeners.isPending)) return <Skeleton className="h-32" />
   const error = lbs.error ?? listeners.error
   if (error || !lb || !listeners.data) {
@@ -77,7 +77,7 @@ function Found({
   }
   return (
     <LoadBalancerView
-      instance={instance}
+      where={where}
       lb={lb}
       listeners={listeners.data}
       tab={tab}
@@ -88,21 +88,21 @@ function Found({
 }
 
 function LoadBalancerView({
-  instance,
+  where,
   lb,
   listeners,
   tab,
   onTab,
   onDeleted,
 }: {
-  instance: string
+  where: RegionParams
   lb: LoadBalancer
   listeners: Parameters<typeof ListenersTab>[0]["listeners"]
   tab: LbTab
   onTab: (tab: LbTab) => void
   onDeleted: () => void
 }) {
-  const remove = useDeleteLoadBalancer(instance)
+  const remove = useDeleteLoadBalancer(where)
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -152,28 +152,28 @@ function LoadBalancerView({
           ))}
         </TabsList>
         <TabsContent value="listeners" className="pt-3">
-          <ListenersTab instance={instance} loadBalancer={lb} listeners={listeners} />
+          <ListenersTab where={where} loadBalancer={lb} listeners={listeners} />
         </TabsContent>
         <TabsContent value="tester" className="pt-3">
-          <RouteTesterTab instance={instance} listeners={listeners} />
+          <RouteTesterTab where={where} listeners={listeners} />
         </TabsContent>
         <TabsContent value="attributes" className="pt-3">
-          <Attributes instance={instance} arn={lb.arn} />
+          <Attributes where={where} arn={lb.arn} />
         </TabsContent>
         <TabsContent value="tags" className="pt-3">
-          <Tags instance={instance} arn={lb.arn} />
+          <Tags where={where} arn={lb.arn} />
         </TabsContent>
       </Tabs>
     </div>
   )
 }
 
-function Attributes({ instance, arn }: { instance: string; arn: string }) {
-  return <Pairs label="Attributes" read={useAttributes(instance, arn)} />
+function Attributes({ where, arn }: { where: RegionParams; arn: string }) {
+  return <Pairs label="Attributes" read={useAttributes(where, arn)} />
 }
 
-function Tags({ instance, arn }: { instance: string; arn: string }) {
-  return <Pairs label="Tags" read={useTags(instance, arn)} />
+function Tags({ where, arn }: { where: RegionParams; arn: string }) {
+  return <Pairs label="Tags" read={useTags(where, arn)} />
 }
 
 /** Keys and values, as a two-column list. */

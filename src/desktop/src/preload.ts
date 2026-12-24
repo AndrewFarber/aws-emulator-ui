@@ -12,6 +12,7 @@ const bridge: AwsEmulatorUiBridge = {
   upload: (request) =>
     ipcRenderer.invoke("aws-emulator-ui:upload", {
       instance: request.instance,
+      region: request.region,
       bucket: request.bucket,
       key: request.key,
       contentType: request.contentType,
@@ -27,9 +28,10 @@ const bridge: AwsEmulatorUiBridge = {
     ipcRenderer.invoke("aws-emulator-ui:assembly", "assembly.check", { instance, assembly }),
   stripAssembly: (assembly, destination) =>
     ipcRenderer.invoke("aws-emulator-ui:assembly", "assembly.strip", { assembly, destination }),
-  deployAssembly: (instance, assembly, confirmUpdate) =>
+  deployAssembly: (instance, region, assembly, confirmUpdate) =>
     ipcRenderer.invoke("aws-emulator-ui:assembly", "assembly.deploy", {
       instance,
+      region,
       assembly,
       confirmUpdate,
     }),

@@ -2,6 +2,7 @@ import { FilePlusIcon, FolderPlusIcon } from "lucide-react"
 import { useState } from "react"
 import { contentTypeFor, keyProblem } from "@/api/s3/objects"
 import { usePutText } from "@/api/s3/queries"
+import type { RegionParams } from "@/api/types"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -20,7 +21,7 @@ import { errorMessage } from "@/lib/format"
 
 /** Creates an object from typed text, under the current prefix: test data, a fixture. */
 export function NewObjectDialog(props: {
-  instance: string
+  where: RegionParams
   bucket: string
   prefix: string
   onCreated: (key: string) => void
@@ -28,7 +29,7 @@ export function NewObjectDialog(props: {
   const [open, setOpen] = useState(false)
   const [name, setName] = useState("")
   const [text, setText] = useState("")
-  const put = usePutText(props.instance, props.bucket)
+  const put = usePutText(props.where, props.bucket)
   const key = props.prefix + name.trim()
   const problem = name.trim() === "" ? "Enter a name." : keyProblem(key)
 
@@ -106,14 +107,14 @@ export function NewObjectDialog(props: {
 
 /** Creates a folder as AWS's console does: an empty object whose key ends in "/". */
 export function NewFolderDialog(props: {
-  instance: string
+  where: RegionParams
   bucket: string
   prefix: string
   onCreated: (prefix: string) => void
 }) {
   const [open, setOpen] = useState(false)
   const [name, setName] = useState("")
-  const put = usePutText(props.instance, props.bucket)
+  const put = usePutText(props.where, props.bucket)
   const folder = `${props.prefix}${name.trim().replace(/\/+$/, "")}/`
   const problem = name.trim().replace(/\/+$/, "") === "" ? "Enter a name." : keyProblem(folder)
 

@@ -1,6 +1,7 @@
 // Secrets Manager: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console works with.
 
+import type { RegionParams } from "@/api/types"
 import { sdkCall } from "../client"
 import type { SecretsManager } from "../sdk"
 import { secretDetails, secretValue, secretVersion, toSecret } from "./map"
@@ -103,14 +104,14 @@ export type RotationSetup = {
 
 export const secretsManager = {
   /** Every secret, including those scheduled for deletion, by name. */
-  listSecrets: async (instance: string): Promise<Secret[]> => {
+  listSecrets: async (where: RegionParams): Promise<Secret[]> => {
     const secrets: Secret[] = []
     let token: string | undefined
     do {
       const output = await sdkCall<
         SecretsManager.ListSecretsRequest,
         SecretsManager.ListSecretsResponse
-      >(instance, "secretsmanager", "ListSecrets", {
+      >(where, "secretsmanager", "ListSecrets", {
         IncludePlannedDeletion: true,
         MaxResults: 100,
         ...(token ? { NextToken: token } : {}),
@@ -121,23 +122,23 @@ export const secretsManager = {
     return secrets.sort((a, b) => a.name.localeCompare(b.name))
   },
 
-  describeSecret: async (instance: string, name: string): Promise<SecretDetails> => {
+  describeSecret: async (where: RegionParams, name: string): Promise<SecretDetails> => {
     const output = await sdkCall<
       SecretsManager.DescribeSecretRequest,
       SecretsManager.DescribeSecretResponse
-    >(instance, "secretsmanager", "DescribeSecret", { SecretId: name })
+    >(where, "secretsmanager", "DescribeSecret", { SecretId: name })
     return secretDetails(output)
   },
 
   /** Every version of a secret, newest first, including those with no stage left. */
-  listVersions: async (instance: string, name: string): Promise<SecretVersion[]> => {
+  listVersions: async (where: RegionParams, name: string): Promise<SecretVersion[]> => {
     const versions: SecretVersion[] = []
     let token: string | undefined
     do {
       const output = await sdkCall<
         SecretsManager.ListSecretVersionIdsRequest,
         SecretsManager.ListSecretVersionIdsResponse
-      >(instance, "secretsmanager", "ListSecretVersionIds", {
+      >(where, "secretsmanager", "ListSecretVersionIds", {
         SecretId: name,
         IncludeDeprecated: true,
         MaxResults: 100,
@@ -153,11 +154,11 @@ export const secretsManager = {
    * A version's value: the current one (AWSCURRENT) unless a version ID is
    * given. Call it only when a person asks to see it.
    */
-  getValue: async (instance: string, name: string, versionId?: string): Promise<SecretValue> => {
+  getValue: async (where: RegionParams, name: string, versionId?: string): Promise<SecretValue> => {
     const output = await sdkCall<
       SecretsManager.GetSecretValueRequest,
       SecretsManager.GetSecretValueResponse
-    >(instance, "secretsmanager", "GetSecretValue", {
+    >(where, "secretsmanager", "GetSecretValue", {
       SecretId: name,
       ...(versionId ? { VersionId: versionId } : {}),
     })
@@ -165,9 +166,9 @@ export const secretsManager = {
   },
 
   /** Creates a secret with a text value; no KMS key ID means the default key. */
-  createSecret: (instance: string, secret: NewSecret) =>
+  createSecret: (where: RegionParams, secret: NewSecret) =>
     sdkCall<SecretsManager.CreateSecretRequest, SecretsManager.CreateSecretResponse>(
-      instance,
+      where,
       "secretsmanager",
       "CreateSecret",
       {
@@ -182,9 +183,9 @@ export const secretsManager = {
     ),
 
   /** Stores a new value, which becomes the AWSCURRENT version. */
-  putValue: (instance: string, name: string, value: string) =>
+  putValue: (where: RegionParams, name: string, value: string) =>
     sdkCall<SecretsManager.PutSecretValueRequest, SecretsManager.PutSecretValueResponse>(
-      instance,
+      where,
       "secretsmanager",
       "PutSecretValue",
       { SecretId: name, SecretString: value },
@@ -195,12 +196,12 @@ export const secretsManager = {
    * value this makes no new version.
    */
   updateDetails: (
-    instance: string,
+    where: RegionParams,
     name: string,
     details: { description: string; kmsKeyId?: string },
   ) =>
     sdkCall<SecretsManager.UpdateSecretRequest, SecretsManager.UpdateSecretResponse>(
-      instance,
+      where,
       "secretsmanager",
       "UpdateSecret",
       {
@@ -211,27 +212,25 @@ export const secretsManager = {
     ),
 
   /** Adds tags, or changes the values of tags it has. */
-  tagSecret: (instance: string, name: string, tags: SecretTag[]) =>
-    sdkCall<SecretsManager.TagResourceRequest, object>(instance, "secretsmanager", "TagResource", {
+  tagSecret: (where: RegionParams, name: string, tags: SecretTag[]) =>
+    sdkCall<SecretsManager.TagResourceRequest, object>(where, "secretsmanager", "TagResource", {
       SecretId: name,
       Tags: tags.map((t) => ({ Key: t.key, Value: t.value })),
     }),
 
   /** Removes tags by key. */
-  untagSecret: (instance: string, name: string, keys: string[]) =>
-    sdkCall<SecretsManager.UntagResourceRequest, object>(
-      instance,
-      "secretsmanager",
-      "UntagResource",
-      { SecretId: name, TagKeys: keys },
-    ),
+  untagSecret: (where: RegionParams, name: string, keys: string[]) =>
+    sdkCall<SecretsManager.UntagResourceRequest, object>(where, "secretsmanager", "UntagResource", {
+      SecretId: name,
+      TagKeys: keys,
+    }),
 
   /** Moves a staging label to a version, off a version, or both. */
-  moveStage: (instance: string, name: string, move: StageMove) =>
+  moveStage: (where: RegionParams, name: string, move: StageMove) =>
     sdkCall<
       SecretsManager.UpdateSecretVersionStageRequest,
       SecretsManager.UpdateSecretVersionStageResponse
-    >(instance, "secretsmanager", "UpdateSecretVersionStage", {
+    >(where, "secretsmanager", "UpdateSecretVersionStage", {
       SecretId: name,
       VersionStage: move.stage,
       ...(move.to ? { MoveToVersionId: move.to } : {}),
@@ -239,11 +238,11 @@ export const secretsManager = {
     }),
 
   /** A random password, made by Secrets Manager; nothing is stored. */
-  randomPassword: async (instance: string, options: PasswordOptions): Promise<string> => {
+  randomPassword: async (where: RegionParams, options: PasswordOptions): Promise<string> => {
     const output = await sdkCall<
       SecretsManager.GetRandomPasswordRequest,
       SecretsManager.GetRandomPasswordResponse
-    >(instance, "secretsmanager", "GetRandomPassword", {
+    >(where, "secretsmanager", "GetRandomPassword", {
       PasswordLength: options.length,
       ...(options.excludeCharacters ? { ExcludeCharacters: options.excludeCharacters } : {}),
       ExcludeNumbers: options.excludeNumbers,
@@ -260,9 +259,9 @@ export const secretsManager = {
   },
 
   /** Sets up rotation (a function and a schedule), or with none rotates now as configured. */
-  rotateSecret: (instance: string, name: string, setup?: RotationSetup) =>
+  rotateSecret: (where: RegionParams, name: string, setup?: RotationSetup) =>
     sdkCall<SecretsManager.RotateSecretRequest, SecretsManager.RotateSecretResponse>(
-      instance,
+      where,
       "secretsmanager",
       "RotateSecret",
       setup
@@ -280,27 +279,27 @@ export const secretsManager = {
     ),
 
   /** Turns rotation off, cancelling one in progress. */
-  cancelRotation: (instance: string, name: string) =>
+  cancelRotation: (where: RegionParams, name: string) =>
     sdkCall<SecretsManager.CancelRotateSecretRequest, SecretsManager.CancelRotateSecretResponse>(
-      instance,
+      where,
       "secretsmanager",
       "CancelRotateSecret",
       { SecretId: name },
     ),
 
   /** The resource policy's JSON text, or undefined when the secret has none. */
-  getResourcePolicy: async (instance: string, name: string): Promise<string | undefined> => {
+  getResourcePolicy: async (where: RegionParams, name: string): Promise<string | undefined> => {
     const output = await sdkCall<
       SecretsManager.GetResourcePolicyRequest,
       SecretsManager.GetResourcePolicyResponse
-    >(instance, "secretsmanager", "GetResourcePolicy", { SecretId: name })
+    >(where, "secretsmanager", "GetResourcePolicy", { SecretId: name })
     return output.ResourcePolicy
   },
 
   /** Deletes a secret; a forced deletion also waits until the list no longer has it. */
-  deleteSecret: async (instance: string, name: string, deletion: SecretDeletion) => {
+  deleteSecret: async (where: RegionParams, name: string, deletion: SecretDeletion) => {
     await sdkCall<SecretsManager.DeleteSecretRequest, SecretsManager.DeleteSecretResponse>(
-      instance,
+      where,
       "secretsmanager",
       "DeleteSecret",
       {
@@ -311,15 +310,15 @@ export const secretsManager = {
       },
     )
     if (!("force" in deletion)) return
-    const listNames = async () => (await secretsManager.listSecrets(instance)).map((s) => s.name)
+    const listNames = async () => (await secretsManager.listSecrets(where)).map((s) => s.name)
     const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
     await waitUntilUnlisted(name, listNames, sleep)
   },
 
   /** Cancels a scheduled deletion. */
-  restoreSecret: (instance: string, name: string) =>
+  restoreSecret: (where: RegionParams, name: string) =>
     sdkCall<SecretsManager.RestoreSecretRequest, SecretsManager.RestoreSecretResponse>(
-      instance,
+      where,
       "secretsmanager",
       "RestoreSecret",
       { SecretId: name },

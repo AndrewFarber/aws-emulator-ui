@@ -1,8 +1,8 @@
 import { FilePenLineIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { StackDetails } from "@/api/cloudformation/client"
 import { useCreateChangeSet, useStackTemplate } from "@/api/cloudformation/queries"
+import type { RegionParams } from "@/api/types"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -37,23 +37,23 @@ function newChangeSetName(): string {
  * review before it's executed. The template starts as the stack's own.
  */
 export function CreateChangeSetDialog({
-  instance,
+  where,
   stack,
   disabled,
   onCreated,
 }: {
-  instance: string
+  where: RegionParams
   stack: StackDetails
   disabled: boolean
   onCreated: (changeSet: string) => void
 }) {
-  const current = useStackTemplate(instance, stack.name)
+  const current = useStackTemplate(where, stack.name)
   const [open, setOpen] = useState(false)
   const [name, setName] = useState("")
-  const template = useTemplateState(instance, "")
+  const template = useTemplateState(where, "")
   const [values, setValues] = useState<ParameterValues>({})
   const [capabilities, setCapabilities] = useState<string[]>([])
-  const create = useCreateChangeSet(instance)
+  const create = useCreateChangeSet(where)
 
   function onOpenChange(next: boolean) {
     if (!next && create.isPending) return
@@ -143,7 +143,7 @@ export function CreateChangeSetDialog({
                 chosen={capabilities}
                 onChange={setCapabilities}
               />
-              <CoveragePreview instance={instance} body={template.body} />
+              <CoveragePreview where={where} body={template.body} />
             </>
           )}
           {create.isError && <FieldError>{errorMessage(create.error)}</FieldError>}

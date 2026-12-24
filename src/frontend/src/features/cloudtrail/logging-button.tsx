@@ -1,6 +1,6 @@
 import { PlayIcon, SquareIcon } from "lucide-react"
-
 import { useSetTrailLogging } from "@/api/cloudtrail/queries"
+import type { RegionParams } from "@/api/types"
 import { ConfirmButton } from "@/components/confirm-button"
 import { Button } from "@/components/ui/button"
 import { toast } from "@/components/ui/toast"
@@ -11,15 +11,15 @@ import { errorMessage } from "@/lib/format"
  * a stopped trail delivers no log files until it starts again.
  */
 export function LoggingButton({
-  instance,
+  where,
   name,
   logging,
 }: {
-  instance: string
+  where: RegionParams
   name: string
   logging: boolean
 }) {
-  const setLogging = useSetTrailLogging(instance)
+  const setLogging = useSetTrailLogging(where)
 
   if (logging) {
     return (

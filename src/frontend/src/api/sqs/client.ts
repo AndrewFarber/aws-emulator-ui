@@ -1,6 +1,7 @@
 // SQS: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console works with.
 
+import type { RegionParams } from "@/api/types"
 import { sdkCall } from "../client"
 import { type PolicyStatement, withStatements } from "../iam/policies"
 import { lambda } from "../lambda/client"
@@ -133,12 +134,12 @@ export type CopiesSent = { sent: number; failures: string[] }
 const batchLimit = 10
 
 export const sqs = {
-  listQueues: async (instance: string): Promise<Queue[]> => {
+  listQueues: async (where: RegionParams): Promise<Queue[]> => {
     const queues: Queue[] = []
     let token: string | undefined
     do {
       const output = await sdkCall<SQS.ListQueuesRequest, SQS.ListQueuesResult>(
-        instance,
+        where,
         "sqs",
         "ListQueues",
         { MaxResults: 1000, ...(token ? { NextToken: token } : {}) },
@@ -149,9 +150,9 @@ export const sqs = {
     return queues.sort((a, b) => a.name.localeCompare(b.name))
   },
 
-  queueUrl: async (instance: string, name: string): Promise<string> => {
+  queueUrl: async (where: RegionParams, name: string): Promise<string> => {
     const output = await sdkCall<SQS.GetQueueUrlRequest, SQS.GetQueueUrlResult>(
-      instance,
+      where,
       "sqs",
       "GetQueueUrl",
       { QueueName: name },
@@ -160,9 +161,9 @@ export const sqs = {
   },
 
   /** Every attribute of a queue, as GetQueueAttributes returns them. */
-  attributes: async (instance: string, url: string): Promise<Record<string, string>> => {
+  attributes: async (where: RegionParams, url: string): Promise<Record<string, string>> => {
     const output = await sdkCall<SQS.GetQueueAttributesRequest, SQS.GetQueueAttributesResult>(
-      instance,
+      where,
       "sqs",
       "GetQueueAttributes",
       { QueueUrl: url, AttributeNames: ["All"] },
@@ -170,14 +171,14 @@ export const sqs = {
     return output.Attributes ?? {}
   },
 
-  details: async (instance: string, url: string): Promise<QueueDetails> =>
-    queueDetails(await sqs.attributes(instance, url)),
+  details: async (where: RegionParams, url: string): Promise<QueueDetails> =>
+    queueDetails(await sqs.attributes(where, url)),
 
   /** A queue's ARN, by name: what a redrive policy and a message move task name it by. */
-  queueArn: async (instance: string, name: string): Promise<string> => {
-    const url = await sqs.queueUrl(instance, name)
+  queueArn: async (where: RegionParams, name: string): Promise<string> => {
+    const url = await sqs.queueUrl(where, name)
     const output = await sdkCall<SQS.GetQueueAttributesRequest, SQS.GetQueueAttributesResult>(
-      instance,
+      where,
       "sqs",
       "GetQueueAttributes",
       { QueueUrl: url, AttributeNames: ["QueueArn"] },
@@ -187,19 +188,19 @@ export const sqs = {
 
   /** Creates a queue; a FIFO queue's name must end in ".fifo", and its attributes say FIFO. */
   createQueue: (
-    instance: string,
+    where: RegionParams,
     name: string,
     attributes: QueueAttributes,
     tags: Record<string, string>,
   ) =>
-    sdkCall<SQS.CreateQueueRequest, SQS.CreateQueueResult>(instance, "sqs", "CreateQueue", {
+    sdkCall<SQS.CreateQueueRequest, SQS.CreateQueueResult>(where, "sqs", "CreateQueue", {
       QueueName: name,
       ...(Object.keys(attributes).length > 0 ? { Attributes: attributes } : {}),
       ...(Object.keys(tags).length > 0 ? { tags } : {}),
     }),
 
-  setAttributes: (instance: string, url: string, attributes: QueueAttributes) =>
-    sdkCall<SQS.SetQueueAttributesRequest, object>(instance, "sqs", "SetQueueAttributes", {
+  setAttributes: (where: RegionParams, url: string, attributes: QueueAttributes) =>
+    sdkCall<SQS.SetQueueAttributesRequest, object>(where, "sqs", "SetQueueAttributes", {
       QueueUrl: url,
       Attributes: attributes,
     }),
@@ -208,21 +209,21 @@ export const sqs = {
    * Adds statements to a queue's policy, each only once; the policy's other
    * statements are kept (see withStatements).
    */
-  addPolicyStatements: async (instance: string, url: string, statements: PolicyStatement[]) => {
-    const current = (await sqs.attributes(instance, url)).Policy
+  addPolicyStatements: async (where: RegionParams, url: string, statements: PolicyStatement[]) => {
+    const current = (await sqs.attributes(where, url)).Policy
     const policy = withStatements(current, statements)
-    if (policy !== undefined) await sqs.setAttributes(instance, url, { Policy: policy })
+    if (policy !== undefined) await sqs.setAttributes(where, url, { Policy: policy })
   },
 
-  deleteQueue: (instance: string, url: string) =>
-    sdkCall<SQS.DeleteQueueRequest, object>(instance, "sqs", "DeleteQueue", { QueueUrl: url }),
+  deleteQueue: (where: RegionParams, url: string) =>
+    sdkCall<SQS.DeleteQueueRequest, object>(where, "sqs", "DeleteQueue", { QueueUrl: url }),
 
-  purgeQueue: (instance: string, url: string) =>
-    sdkCall<SQS.PurgeQueueRequest, object>(instance, "sqs", "PurgeQueue", { QueueUrl: url }),
+  purgeQueue: (where: RegionParams, url: string) =>
+    sdkCall<SQS.PurgeQueueRequest, object>(where, "sqs", "PurgeQueue", { QueueUrl: url }),
 
-  tags: async (instance: string, url: string): Promise<Record<string, string>> => {
+  tags: async (where: RegionParams, url: string): Promise<Record<string, string>> => {
     const output = await sdkCall<SQS.ListQueueTagsRequest, SQS.ListQueueTagsResult>(
-      instance,
+      where,
       "sqs",
       "ListQueueTags",
       { QueueUrl: url },
@@ -230,21 +231,21 @@ export const sqs = {
     return output.Tags ?? {}
   },
 
-  tagQueue: (instance: string, url: string, tags: Record<string, string>) =>
-    sdkCall<SQS.TagQueueRequest, object>(instance, "sqs", "TagQueue", {
+  tagQueue: (where: RegionParams, url: string, tags: Record<string, string>) =>
+    sdkCall<SQS.TagQueueRequest, object>(where, "sqs", "TagQueue", {
       QueueUrl: url,
       Tags: tags,
     }),
 
-  untagQueue: (instance: string, url: string, keys: string[]) =>
-    sdkCall<SQS.UntagQueueRequest, object>(instance, "sqs", "UntagQueue", {
+  untagQueue: (where: RegionParams, url: string, keys: string[]) =>
+    sdkCall<SQS.UntagQueueRequest, object>(where, "sqs", "UntagQueue", {
       QueueUrl: url,
       TagKeys: keys,
     }),
 
-  sendMessage: (instance: string, url: string, outgoing: OutgoingMessage) =>
+  sendMessage: (where: RegionParams, url: string, outgoing: OutgoingMessage) =>
     sdkCall<SQS.SendMessageRequest, SQS.SendMessageResult>(
-      instance,
+      where,
       "sqs",
       "SendMessage",
       sendInput(url, outgoing),
@@ -255,7 +256,7 @@ export const sqs = {
    * a deduplication ID of its own (newId makes one), or SQS would keep only one.
    */
   sendCopies: async (
-    instance: string,
+    where: RegionParams,
     url: string,
     outgoing: OutgoingMessage,
     copies: number,
@@ -265,7 +266,7 @@ export const sqs = {
     for (const entries of copyEntries(outgoing, copies, newId)) {
       outputs.push(
         await sdkCall<SQS.SendMessageBatchRequest, SQS.SendMessageBatchResult>(
-          instance,
+          where,
           "sqs",
           "SendMessageBatch",
           { QueueUrl: url, Entries: entries },
@@ -282,12 +283,12 @@ export const sqs = {
    * A wait above 0 is a long poll: it returns as soon as a message is there.
    */
   receiveMessages: async (
-    instance: string,
+    where: RegionParams,
     url: string,
     receiving: Receiving,
   ): Promise<ReceivedMessage[]> => {
     const output = await sdkCall<SQS.ReceiveMessageRequest, SQS.ReceiveMessageResult>(
-      instance,
+      where,
       "sqs",
       "ReceiveMessage",
       {
@@ -303,20 +304,20 @@ export const sqs = {
     return (output.Messages ?? []).map(receivedMessage)
   },
 
-  deleteMessage: (instance: string, url: string, receiptHandle: string) =>
-    sdkCall<SQS.DeleteMessageRequest, object>(instance, "sqs", "DeleteMessage", {
+  deleteMessage: (where: RegionParams, url: string, receiptHandle: string) =>
+    sdkCall<SQS.DeleteMessageRequest, object>(where, "sqs", "DeleteMessage", {
       QueueUrl: url,
       ReceiptHandle: receiptHandle,
     }),
 
   /** Deletes up to 10 received messages at once; returns why any couldn't be deleted. */
   deleteMessages: async (
-    instance: string,
+    where: RegionParams,
     url: string,
     receiptHandles: string[],
   ): Promise<string[]> => {
     const output = await sdkCall<SQS.DeleteMessageBatchRequest, SQS.DeleteMessageBatchResult>(
-      instance,
+      where,
       "sqs",
       "DeleteMessageBatch",
       {
@@ -328,23 +329,22 @@ export const sqs = {
   },
 
   /** Changes how long a received message stays in flight; 0 makes it available again. */
-  changeVisibility: (instance: string, url: string, receiptHandle: string, seconds: number) =>
-    sdkCall<SQS.ChangeMessageVisibilityRequest, object>(
-      instance,
-      "sqs",
-      "ChangeMessageVisibility",
-      { QueueUrl: url, ReceiptHandle: receiptHandle, VisibilityTimeout: seconds },
-    ),
+  changeVisibility: (where: RegionParams, url: string, receiptHandle: string, seconds: number) =>
+    sdkCall<SQS.ChangeMessageVisibilityRequest, object>(where, "sqs", "ChangeMessageVisibility", {
+      QueueUrl: url,
+      ReceiptHandle: receiptHandle,
+      VisibilityTimeout: seconds,
+    }),
 
   /** The queues whose redrive policy names this one as their dead-letter queue. */
-  deadLetterSources: async (instance: string, url: string): Promise<Queue[]> => {
+  deadLetterSources: async (where: RegionParams, url: string): Promise<Queue[]> => {
     const queues: Queue[] = []
     let token: string | undefined
     do {
       const output = await sdkCall<
         SQS.ListDeadLetterSourceQueuesRequest,
         SQS.ListDeadLetterSourceQueuesResult
-      >(instance, "sqs", "ListDeadLetterSourceQueues", {
+      >(where, "sqs", "ListDeadLetterSourceQueues", {
         QueueUrl: url,
         MaxResults: 1000,
         ...(token ? { NextToken: token } : {}),
@@ -358,9 +358,9 @@ export const sqs = {
   },
 
   /** A dead-letter queue's most recent redrives (up to 10), as SQS lists them. */
-  moveTasks: async (instance: string, sourceArn: string): Promise<MoveTask[]> => {
+  moveTasks: async (where: RegionParams, sourceArn: string): Promise<MoveTask[]> => {
     const output = await sdkCall<SQS.ListMessageMoveTasksRequest, SQS.ListMessageMoveTasksResult>(
-      instance,
+      where,
       "sqs",
       "ListMessageMoveTasks",
       { SourceArn: sourceArn, MaxResults: batchLimit },
@@ -369,12 +369,12 @@ export const sqs = {
   },
 
   /** Starts a redrive; a destination named by queue name is looked up for its ARN first. */
-  startMoveTask: async (instance: string, redrive: Redrive) => {
+  startMoveTask: async (where: RegionParams, redrive: Redrive) => {
     const destinationArn = redrive.destination
-      ? await sqs.queueArn(instance, redrive.destination)
+      ? await sqs.queueArn(where, redrive.destination)
       : undefined
     return sdkCall<SQS.StartMessageMoveTaskRequest, SQS.StartMessageMoveTaskResult>(
-      instance,
+      where,
       "sqs",
       "StartMessageMoveTask",
       {
@@ -385,19 +385,19 @@ export const sqs = {
     )
   },
 
-  cancelMoveTask: (instance: string, handle: string) =>
+  cancelMoveTask: (where: RegionParams, handle: string) =>
     sdkCall<SQS.CancelMessageMoveTaskRequest, SQS.CancelMessageMoveTaskResult>(
-      instance,
+      where,
       "sqs",
       "CancelMessageMoveTask",
       { TaskHandle: handle },
     ),
 
   /** The Lambda functions reading a queue: event source mappings whose source is its ARN. */
-  triggers: async (instance: string, queueArn: string): Promise<QueueTrigger[]> =>
-    (await lambda.mappings(instance, { EventSourceArn: queueArn })).map(queueTrigger),
+  triggers: async (where: RegionParams, queueArn: string): Promise<QueueTrigger[]> =>
+    (await lambda.mappings(where, { EventSourceArn: queueArn })).map(queueTrigger),
 
   /** The SNS topics delivering to a queue: every subscription, kept where it ends at the queue. */
-  subscriptions: async (instance: string, queueArn: string): Promise<QueueSubscription[]> =>
-    queueSubscriptions(await sns.listAllSubscriptions(instance), queueArn),
+  subscriptions: async (where: RegionParams, queueArn: string): Promise<QueueSubscription[]> =>
+    queueSubscriptions(await sns.listAllSubscriptions(where), queueArn),
 }

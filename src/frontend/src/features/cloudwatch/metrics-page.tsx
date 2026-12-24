@@ -1,11 +1,11 @@
 import { useNavigate } from "@tanstack/react-router"
 import { ChartLineIcon } from "lucide-react"
 import { useState } from "react"
-
 import { type Metric, metricKey } from "@/api/cloudwatch/client"
 import { useAlarms, useMetricData, useMetrics } from "@/api/cloudwatch/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
@@ -49,7 +49,7 @@ const allNamespaces = "all"
 
 /** Every metric of the instance, filtered by namespace and name; pick one to chart it. */
 export function MetricsPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const [selected, setSelected] = useState<Metric | undefined>(undefined)
 
   return (
@@ -59,28 +59,28 @@ export function MetricsPage() {
         <h1 id="metrics-title" className="font-heading text-lg font-medium">
           CloudWatch metrics
         </h1>
-        <PutMetricDataDialog instance={instance} selected={selected} onPut={setSelected} />
+        <PutMetricDataDialog where={where} selected={selected} onPut={setSelected} />
       </div>
       {selected && (
         <MetricPanel
           key={metricKey(selected)}
-          instance={instance}
+          where={where}
           metric={selected}
           onClose={() => setSelected(undefined)}
         />
       )}
-      <MetricList instance={instance} selected={selected} onSelect={setSelected} />
+      <MetricList where={where} selected={selected} onSelect={setSelected} />
     </section>
   )
 }
 
 /** The selected metric's chart, with its range, statistic and period. */
 function MetricPanel({
-  instance,
+  where,
   metric,
   onClose,
 }: {
-  instance: string
+  where: RegionParams
   metric: Metric
   onClose: () => void
 }) {
@@ -88,7 +88,7 @@ function MetricPanel({
   const [statistic, setStatistic] = useState<string>("Average")
   const [period, setPeriod] = useState(60)
   const rangeMs = ranges.find((r) => r.value === range)?.ms ?? hour
-  const data = useMetricData(instance, { metric, statistic, period }, rangeMs)
+  const data = useMetricData(where, { metric, statistic, period }, rangeMs)
 
   function changeRange(next: Range) {
     setRange(next)
@@ -158,14 +158,14 @@ function MetricPanel({
           end={data.data.end}
         />
       )}
-      <AlarmsOnMetric instance={instance} metric={metric} />
+      <AlarmsOnMetric where={where} metric={metric} />
     </section>
   )
 }
 
 /** The alarms that watch the charted metric, each opening its page. */
-function AlarmsOnMetric({ instance, metric }: { instance: string; metric: Metric }) {
-  const alarms = useAlarms(instance)
+function AlarmsOnMetric({ where, metric }: { where: RegionParams; metric: Metric }) {
+  const alarms = useAlarms(where)
   const navigate = useNavigate()
   const watching = alarmsOnMetric(alarms.data ?? [], metric)
   return (
@@ -190,19 +190,19 @@ function AlarmsOnMetric({ instance, metric }: { instance: string; metric: Metric
 
 /** The metrics, filtered by namespace (through ListMetrics), and by name or dimension (here). */
 function MetricList({
-  instance,
+  where,
   selected,
   onSelect,
 }: {
-  instance: string
+  where: RegionParams
   selected?: Metric
   onSelect: (metric: Metric) => void
 }) {
   const [namespace, setNamespace] = useState(allNamespaces)
   const [nameFilter, setNameFilter] = useState("")
   // Every metric, for the namespace select; and the metrics of the chosen namespace.
-  const everything = useMetrics(instance, "")
-  const metrics = useMetrics(instance, namespace === allNamespaces ? "" : namespace)
+  const everything = useMetrics(where, "")
+  const metrics = useMetrics(where, namespace === allNamespaces ? "" : namespace)
 
   const namespaces = [...new Set((everything.data ?? []).map((m) => m.namespace))].sort()
   const filter = nameFilter.trim()

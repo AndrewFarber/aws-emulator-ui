@@ -1,8 +1,8 @@
 import { PencilIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { SecretValue } from "@/api/secretsmanager/client"
 import { usePutSecretValue, useRevealSecretValue } from "@/api/secretsmanager/queries"
+import type { RegionParams } from "@/api/types"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -17,6 +17,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Skeleton } from "@/components/ui/skeleton"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 import { SecretValueField } from "./secret-value-field"
 import {
   draftFromValue,
@@ -32,16 +33,16 @@ import {
  * opens (a person asked for it), so one field can change without retyping the rest.
  */
 export function EditValueDialog({
-  instance,
+  where,
   secret,
   onSaved,
 }: {
-  instance: string
+  where: RegionParams
   secret: string
   onSaved: () => void
 }) {
   const [open, setOpen] = useState(false)
-  const current = useRevealSecretValue(instance, secret)
+  const current = useRevealSecretValue(where, secret)
 
   function onOpenChange(next: boolean) {
     setOpen(next)
@@ -63,7 +64,7 @@ export function EditValueDialog({
           <DialogTitle>Edit the value of {secret}</DialogTitle>
           <DialogDescription>
             Saving creates a new version labeled AWSCURRENT; the current one becomes AWSPREVIOUS. In{" "}
-            {instance} only.
+            {whereText(where)} only.
           </DialogDescription>
         </DialogHeader>
         {current.isPending || current.isIdle ? (
@@ -72,7 +73,7 @@ export function EditValueDialog({
           // Keyed by what was read, so the form starts from it.
           <ValueForm
             key={current.data?.versionId ?? "none"}
-            instance={instance}
+            where={where}
             secret={secret}
             current={current.data}
             readError={current.isError ? errorMessage(current.error) : undefined}
@@ -94,20 +95,20 @@ function startingDraft(current: SecretValue | undefined): ValueDraft {
 }
 
 function ValueForm({
-  instance,
+  where,
   secret,
   current,
   readError,
   onSaved,
 }: {
-  instance: string
+  where: RegionParams
   secret: string
   current: SecretValue | undefined
   readError: string | undefined
   onSaved: () => void
 }) {
   const [draft, setDraft] = useState(() => startingDraft(current))
-  const put = usePutSecretValue(instance, secret)
+  const put = usePutSecretValue(where, secret)
   const problem = draftProblem(draft)
 
   async function submit(e: React.FormEvent) {
@@ -125,12 +126,7 @@ function ValueForm({
     <form onSubmit={submit} className="grid gap-4">
       <Field>
         <FieldLabel htmlFor="edit-secret-value">Value</FieldLabel>
-        <SecretValueField
-          instance={instance}
-          id="edit-secret-value"
-          draft={draft}
-          onChange={setDraft}
-        />
+        <SecretValueField where={where} id="edit-secret-value" draft={draft} onChange={setDraft} />
         {readError && (
           <FieldDescription>
             Couldn't read the current value ({readError}), so the editor starts empty.

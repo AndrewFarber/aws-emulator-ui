@@ -1,11 +1,11 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
 import { Trash2Icon } from "lucide-react"
-
 import type { TrailStatus } from "@/api/cloudtrail/client"
 import { useDeleteTrail, useTrail, useTrailStatus } from "@/api/cloudtrail/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -23,7 +23,7 @@ import { TrailTags } from "./trail-tags"
  * and deliveries, CloudWatch Logs, what it records, its log files and tags.
  */
 export function TrailPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const { trail } = useParams({ from: "/cloudtrail/trails/$trail" })
   const navigate = useNavigate()
   const openTrails = () => navigate({ to: "/cloudtrail/trails" })
@@ -37,23 +37,23 @@ export function TrailPage() {
           { label: trail },
         ]}
       />
-      <TrailView instance={instance} name={trail} onDeleted={openTrails} />
+      <TrailView where={where} name={trail} onDeleted={openTrails} />
     </section>
   )
 }
 
 function TrailView({
-  instance,
+  where,
   name,
   onDeleted,
 }: {
-  instance: string
+  where: RegionParams
   name: string
   onDeleted: () => void
 }) {
-  const details = useTrail(instance, name)
-  const status = useTrailStatus(instance, name)
-  const deleteTrail = useDeleteTrail(instance)
+  const details = useTrail(where, name)
+  const status = useTrailStatus(where, name)
+  const deleteTrail = useDeleteTrail(where)
 
   if (details.isPending) {
     return <Skeleton className="h-32" />
@@ -84,7 +84,7 @@ function TrailView({
             ))}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {status.data && <LoggingButton instance={instance} name={name} logging={logging} />}
+          {status.data && <LoggingButton where={where} name={name} logging={logging} />}
           <ConfirmButton
             trigger={<Button variant="outline" size="sm" />}
             title={`Delete trail ${name}?`}
@@ -100,12 +100,12 @@ function TrailView({
           </ConfirmButton>
         </div>
       </div>
-      <TrailGeneral instance={instance} trail={trail} />
+      <TrailGeneral where={where} trail={trail} />
       <Status status={status.data} error={status.isError ? status.error : undefined} />
-      <TrailLogs instance={instance} trail={trail} />
-      <TrailEventsRecorded instance={instance} trail={trail} />
-      <TrailLogFiles instance={instance} trail={trail} logging={logging} />
-      <TrailTags instance={instance} arn={trail.arn} />
+      <TrailLogs where={where} trail={trail} />
+      <TrailEventsRecorded where={where} trail={trail} />
+      <TrailLogFiles where={where} trail={trail} logging={logging} />
+      <TrailTags where={where} arn={trail.arn} />
     </div>
   )
 }

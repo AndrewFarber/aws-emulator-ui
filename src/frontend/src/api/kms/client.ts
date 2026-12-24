@@ -1,6 +1,7 @@
 // KMS: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console works with.
 
+import type { RegionParams } from "@/api/types"
 import type { Pair } from "@/components/pairs"
 import { hasCode, sdkCall, textToBase64 } from "../client"
 import type { KMS } from "../sdk"
@@ -62,12 +63,12 @@ export type KmsAlias = { name: string; arn: string; keyId?: string }
 export type Plaintext = { text?: string; base64: string }
 
 /** Every alias, or only one key's, following the list's pages. */
-async function listAllAliases(instance: string, key?: string): Promise<KmsAlias[]> {
+async function listAllAliases(where: RegionParams, key?: string): Promise<KmsAlias[]> {
   const aliases: KmsAlias[] = []
   let marker: string | undefined
   do {
     const output = await sdkCall<KMS.ListAliasesRequest, KMS.ListAliasesResponse>(
-      instance,
+      where,
       "kms",
       "ListAliases",
       { ...(key ? { KeyId: key } : {}), ...(marker ? { Marker: marker } : {}) },
@@ -82,12 +83,12 @@ async function listAllAliases(instance: string, key?: string): Promise<KmsAlias[
 
 export const kms = {
   /** Every key with its details and aliases, by alias (or ID when it has none). */
-  listKeys: async (instance: string): Promise<KmsKey[]> => {
+  listKeys: async (where: RegionParams): Promise<KmsKey[]> => {
     const ids: string[] = []
     let marker: string | undefined
     do {
       const output = await sdkCall<KMS.ListKeysRequest, KMS.ListKeysResponse>(
-        instance,
+        where,
         "kms",
         "ListKeys",
         { ...(marker ? { Marker: marker } : {}) },
@@ -97,15 +98,15 @@ export const kms = {
       }
       marker = output.Truncated ? output.NextMarker : undefined
     } while (marker)
-    const details = await Promise.all(ids.map((id) => kms.describeKey(instance, id)))
-    const aliases = await listAllAliases(instance)
+    const details = await Promise.all(ids.map((id) => kms.describeKey(where, id)))
+    const aliases = await listAllAliases(where)
     return keysWithAliases(details, aliases)
   },
 
   /** A key's details; the key is its ID, ARN or alias name. */
-  describeKey: async (instance: string, key: string): Promise<KmsKeyDetails> => {
+  describeKey: async (where: RegionParams, key: string): Promise<KmsKeyDetails> => {
     const output = await sdkCall<KMS.DescribeKeyRequest, KMS.DescribeKeyResponse>(
-      instance,
+      where,
       "kms",
       "DescribeKey",
       { KeyId: key },
@@ -117,15 +118,15 @@ export const kms = {
   },
 
   /** One key's aliases. */
-  listAliases: (instance: string, key: string) => listAllAliases(instance, key),
+  listAliases: (where: RegionParams, key: string) => listAllAliases(where, key),
 
   /** Creates a key and returns its ID. */
   createKey: async (
-    instance: string,
+    where: RegionParams,
     key: { description?: string; spec: string; usage: string; tags: Pair[] },
   ): Promise<string> => {
     const output = await sdkCall<KMS.CreateKeyRequest, KMS.CreateKeyResponse>(
-      instance,
+      where,
       "kms",
       "CreateKey",
       {
@@ -140,47 +141,48 @@ export const kms = {
     return output.KeyMetadata?.KeyId ?? ""
   },
 
-  updateDescription: (instance: string, key: string, description: string) =>
-    sdkCall<KMS.UpdateKeyDescriptionRequest, object>(instance, "kms", "UpdateKeyDescription", {
+  updateDescription: (where: RegionParams, key: string, description: string) =>
+    sdkCall<KMS.UpdateKeyDescriptionRequest, object>(where, "kms", "UpdateKeyDescription", {
       KeyId: key,
       Description: description,
     }),
 
   /** Decrypts symmetric ciphertext without naming its key; KMS finds it from the blob. */
   decryptAny: async (
-    instance: string,
+    where: RegionParams,
     ciphertext: string,
     context?: Context,
   ): Promise<Decrypted> => {
-    const output = await sdkCall<KMS.DecryptRequest, KMS.DecryptResponse>(
-      instance,
-      "kms",
-      "Decrypt",
-      { CiphertextBlob: ciphertext.replace(/\s/g, ""), ...contextInput(context) },
-    )
+    const output = await sdkCall<KMS.DecryptRequest, KMS.DecryptResponse>(where, "kms", "Decrypt", {
+      CiphertextBlob: ciphertext.replace(/\s/g, ""),
+      ...contextInput(context),
+    })
     return { keyId: output.KeyId ?? "", plaintext: toPlaintext(output.Plaintext ?? "") }
   },
 
   /** Encrypts base64 plaintext with a key and an optional context; returns base64 ciphertext. */
   encryptBase64: async (
-    instance: string,
+    where: RegionParams,
     key: string,
     plaintext: string,
     context?: Context,
   ): Promise<string> => {
-    const output = await sdkCall<KMS.EncryptRequest, KMS.EncryptResponse>(
-      instance,
-      "kms",
-      "Encrypt",
-      { KeyId: key, Plaintext: plaintext.replace(/\s/g, ""), ...contextInput(context) },
-    )
+    const output = await sdkCall<KMS.EncryptRequest, KMS.EncryptResponse>(where, "kms", "Encrypt", {
+      KeyId: key,
+      Plaintext: plaintext.replace(/\s/g, ""),
+      ...contextInput(context),
+    })
     return output.CiphertextBlob ?? ""
   },
 
   /** A 256-bit data key: its plaintext and its copy encrypted under the key. */
-  generateDataKey: async (instance: string, key: string, context?: Context): Promise<DataKey> => {
+  generateDataKey: async (
+    where: RegionParams,
+    key: string,
+    context?: Context,
+  ): Promise<DataKey> => {
     const output = await sdkCall<KMS.GenerateDataKeyRequest, KMS.GenerateDataKeyResponse>(
-      instance,
+      where,
       "kms",
       "GenerateDataKey",
       { KeyId: key, KeySpec: "AES_256", ...contextInput(context) },
@@ -193,9 +195,9 @@ export const kms = {
   },
 
   /** Random bytes, as base64. */
-  generateRandom: async (instance: string, bytes: number): Promise<string> => {
+  generateRandom: async (where: RegionParams, bytes: number): Promise<string> => {
     const output = await sdkCall<KMS.GenerateRandomRequest, KMS.GenerateRandomResponse>(
-      instance,
+      where,
       "kms",
       "GenerateRandom",
       { NumberOfBytes: bytes },
@@ -204,9 +206,9 @@ export const kms = {
   },
 
   /** An asymmetric key's public key, DER as base64. */
-  publicKey: async (instance: string, key: string): Promise<string> => {
+  publicKey: async (where: RegionParams, key: string): Promise<string> => {
     const output = await sdkCall<KMS.GetPublicKeyRequest, KMS.GetPublicKeyResponse>(
-      instance,
+      where,
       "kms",
       "GetPublicKey",
       { KeyId: key },
@@ -214,9 +216,9 @@ export const kms = {
     return output.PublicKey ?? ""
   },
 
-  rotation: async (instance: string, key: string): Promise<KeyRotation> => {
+  rotation: async (where: RegionParams, key: string): Promise<KeyRotation> => {
     const output = await sdkCall<KMS.GetKeyRotationStatusRequest, KMS.GetKeyRotationStatusResponse>(
-      instance,
+      where,
       "kms",
       "GetKeyRotationStatus",
       { KeyId: key },
@@ -228,29 +230,29 @@ export const kms = {
     }
   },
 
-  enableRotation: (instance: string, key: string, days: number) =>
-    sdkCall<KMS.EnableKeyRotationRequest, object>(instance, "kms", "EnableKeyRotation", {
+  enableRotation: (where: RegionParams, key: string, days: number) =>
+    sdkCall<KMS.EnableKeyRotationRequest, object>(where, "kms", "EnableKeyRotation", {
       KeyId: key,
       RotationPeriodInDays: days,
     }),
 
-  disableRotation: (instance: string, key: string) =>
-    sdkCall<KMS.DisableKeyRotationRequest, object>(instance, "kms", "DisableKeyRotation", {
+  disableRotation: (where: RegionParams, key: string) =>
+    sdkCall<KMS.DisableKeyRotationRequest, object>(where, "kms", "DisableKeyRotation", {
       KeyId: key,
     }),
 
-  rotateNow: (instance: string, key: string) =>
+  rotateNow: (where: RegionParams, key: string) =>
     sdkCall<KMS.RotateKeyOnDemandRequest, KMS.RotateKeyOnDemandResponse>(
-      instance,
+      where,
       "kms",
       "RotateKeyOnDemand",
       { KeyId: key },
     ),
 
   /** The key's past rotations, newest first. */
-  rotations: async (instance: string, key: string): Promise<KeyMaterial[]> => {
+  rotations: async (where: RegionParams, key: string): Promise<KeyMaterial[]> => {
     const output = await sdkCall<KMS.ListKeyRotationsRequest, KMS.ListKeyRotationsResponse>(
-      instance,
+      where,
       "kms",
       "ListKeyRotations",
       { KeyId: key },
@@ -264,9 +266,9 @@ export const kms = {
     return materials.reverse()
   },
 
-  lastUsage: async (instance: string, key: string): Promise<KeyLastUsage> => {
+  lastUsage: async (where: RegionParams, key: string): Promise<KeyLastUsage> => {
     const output = await sdkCall<KMS.GetKeyLastUsageRequest, KMS.GetKeyLastUsageResponse>(
-      instance,
+      where,
       "kms",
       "GetKeyLastUsage",
       { KeyId: key },
@@ -279,9 +281,9 @@ export const kms = {
   },
 
   /** The key's policy (its one policy, named default), as JSON. */
-  policy: async (instance: string, key: string): Promise<string> => {
+  policy: async (where: RegionParams, key: string): Promise<string> => {
     const output = await sdkCall<KMS.GetKeyPolicyRequest, KMS.GetKeyPolicyResponse>(
-      instance,
+      where,
       "kms",
       "GetKeyPolicy",
       { KeyId: key, PolicyName: "default" },
@@ -289,16 +291,16 @@ export const kms = {
     return output.Policy ?? ""
   },
 
-  putPolicy: (instance: string, key: string, policy: string) =>
-    sdkCall<KMS.PutKeyPolicyRequest, object>(instance, "kms", "PutKeyPolicy", {
+  putPolicy: (where: RegionParams, key: string, policy: string) =>
+    sdkCall<KMS.PutKeyPolicyRequest, object>(where, "kms", "PutKeyPolicy", {
       KeyId: key,
       PolicyName: "default",
       Policy: policy,
     }),
 
-  tags: async (instance: string, key: string): Promise<Pair[]> => {
+  tags: async (where: RegionParams, key: string): Promise<Pair[]> => {
     const output = await sdkCall<KMS.ListResourceTagsRequest, KMS.ListResourceTagsResponse>(
-      instance,
+      where,
       "kms",
       "ListResourceTags",
       { KeyId: key },
@@ -307,17 +309,17 @@ export const kms = {
   },
 
   /** Replaces a key's tags: removes the keys that went, then sets the rest. */
-  saveTags: async (instance: string, key: string, saved: Pair[], next: Pair[]) => {
+  saveTags: async (where: RegionParams, key: string, saved: Pair[], next: Pair[]) => {
     const kept = new Set(next.map((t) => t.key.trim()))
     const removed = saved.map((t) => t.key).filter((k) => !kept.has(k))
     if (removed.length > 0) {
-      await sdkCall<KMS.UntagResourceRequest, object>(instance, "kms", "UntagResource", {
+      await sdkCall<KMS.UntagResourceRequest, object>(where, "kms", "UntagResource", {
         KeyId: key,
         TagKeys: removed,
       })
     }
     if (next.length > 0) {
-      await sdkCall<KMS.TagResourceRequest, object>(instance, "kms", "TagResource", {
+      await sdkCall<KMS.TagResourceRequest, object>(where, "kms", "TagResource", {
         KeyId: key,
         Tags: next.map((t) => ({ TagKey: t.key.trim(), TagValue: t.value })),
       })
@@ -325,34 +327,34 @@ export const kms = {
   },
 
   /** Names a key; the name gets the alias/ prefix AWS requires when it lacks one. */
-  createAlias: (instance: string, key: string, alias: string) =>
-    sdkCall<KMS.CreateAliasRequest, object>(instance, "kms", "CreateAlias", {
+  createAlias: (where: RegionParams, key: string, alias: string) =>
+    sdkCall<KMS.CreateAliasRequest, object>(where, "kms", "CreateAlias", {
       AliasName: alias.startsWith("alias/") ? alias : `alias/${alias}`,
       TargetKeyId: key,
     }),
 
-  deleteAlias: (instance: string, alias: string) =>
-    sdkCall<KMS.DeleteAliasRequest, object>(instance, "kms", "DeleteAlias", { AliasName: alias }),
+  deleteAlias: (where: RegionParams, alias: string) =>
+    sdkCall<KMS.DeleteAliasRequest, object>(where, "kms", "DeleteAlias", { AliasName: alias }),
 
-  enableKey: (instance: string, key: string) =>
-    sdkCall<KMS.EnableKeyRequest, object>(instance, "kms", "EnableKey", { KeyId: key }),
+  enableKey: (where: RegionParams, key: string) =>
+    sdkCall<KMS.EnableKeyRequest, object>(where, "kms", "EnableKey", { KeyId: key }),
 
-  disableKey: (instance: string, key: string) =>
-    sdkCall<KMS.DisableKeyRequest, object>(instance, "kms", "DisableKey", { KeyId: key }),
+  disableKey: (where: RegionParams, key: string) =>
+    sdkCall<KMS.DisableKeyRequest, object>(where, "kms", "DisableKey", { KeyId: key }),
 
   /** Schedules a key's deletion after a waiting period of 7 to 30 days. */
-  scheduleDeletion: (instance: string, key: string, days: number) =>
+  scheduleDeletion: (where: RegionParams, key: string, days: number) =>
     sdkCall<KMS.ScheduleKeyDeletionRequest, KMS.ScheduleKeyDeletionResponse>(
-      instance,
+      where,
       "kms",
       "ScheduleKeyDeletion",
       { KeyId: key, PendingWindowInDays: days },
     ),
 
   /** Cancels a scheduled deletion. AWS leaves the key disabled afterwards. */
-  cancelDeletion: (instance: string, key: string) =>
+  cancelDeletion: (where: RegionParams, key: string) =>
     sdkCall<KMS.CancelKeyDeletionRequest, KMS.CancelKeyDeletionResponse>(
-      instance,
+      where,
       "kms",
       "CancelKeyDeletion",
       { KeyId: key },
@@ -360,47 +362,42 @@ export const kms = {
 
   /** Encrypts text and returns the ciphertext as base64. No algorithm means the default. */
   encrypt: async (
-    instance: string,
+    where: RegionParams,
     key: string,
     text: string,
     algorithm: string,
   ): Promise<string> => {
-    const output = await sdkCall<KMS.EncryptRequest, KMS.EncryptResponse>(
-      instance,
-      "kms",
-      "Encrypt",
-      {
-        KeyId: key,
-        Plaintext: textToBase64(text),
-        ...(algorithm ? { EncryptionAlgorithm: algorithm as KMS.EncryptionAlgorithmSpec } : {}),
-      },
-    )
+    const output = await sdkCall<KMS.EncryptRequest, KMS.EncryptResponse>(where, "kms", "Encrypt", {
+      KeyId: key,
+      Plaintext: textToBase64(text),
+      ...(algorithm ? { EncryptionAlgorithm: algorithm as KMS.EncryptionAlgorithmSpec } : {}),
+    })
     return output.CiphertextBlob ?? ""
   },
 
   /** Decrypts base64 ciphertext made with this key. No algorithm means the default. */
   decrypt: async (
-    instance: string,
+    where: RegionParams,
     key: string,
     ciphertext: string,
     algorithm: string,
   ): Promise<Plaintext> => {
-    const output = await sdkCall<KMS.DecryptRequest, KMS.DecryptResponse>(
-      instance,
-      "kms",
-      "Decrypt",
-      {
-        KeyId: key,
-        CiphertextBlob: ciphertext.trim(),
-        ...(algorithm ? { EncryptionAlgorithm: algorithm as KMS.EncryptionAlgorithmSpec } : {}),
-      },
-    )
+    const output = await sdkCall<KMS.DecryptRequest, KMS.DecryptResponse>(where, "kms", "Decrypt", {
+      KeyId: key,
+      CiphertextBlob: ciphertext.trim(),
+      ...(algorithm ? { EncryptionAlgorithm: algorithm as KMS.EncryptionAlgorithmSpec } : {}),
+    })
     return toPlaintext(output.Plaintext ?? "")
   },
 
   /** Signs text and returns the signature as base64. */
-  sign: async (instance: string, key: string, text: string, algorithm: string): Promise<string> => {
-    const output = await sdkCall<KMS.SignRequest, KMS.SignResponse>(instance, "kms", "Sign", {
+  sign: async (
+    where: RegionParams,
+    key: string,
+    text: string,
+    algorithm: string,
+  ): Promise<string> => {
+    const output = await sdkCall<KMS.SignRequest, KMS.SignResponse>(where, "kms", "Sign", {
       KeyId: key,
       Message: textToBase64(text),
       MessageType: "RAW",
@@ -411,23 +408,18 @@ export const kms = {
 
   /** Whether a base64 signature matches the text. */
   verify: async (
-    instance: string,
+    where: RegionParams,
     key: string,
     check: { text: string; signature: string; algorithm: string },
   ): Promise<boolean> => {
     try {
-      const output = await sdkCall<KMS.VerifyRequest, KMS.VerifyResponse>(
-        instance,
-        "kms",
-        "Verify",
-        {
-          KeyId: key,
-          Message: textToBase64(check.text),
-          MessageType: "RAW",
-          Signature: check.signature.trim(),
-          SigningAlgorithm: check.algorithm as KMS.SigningAlgorithmSpec,
-        },
-      )
+      const output = await sdkCall<KMS.VerifyRequest, KMS.VerifyResponse>(where, "kms", "Verify", {
+        KeyId: key,
+        Message: textToBase64(check.text),
+        MessageType: "RAW",
+        Signature: check.signature.trim(),
+        SigningAlgorithm: check.algorithm as KMS.SigningAlgorithmSpec,
+      })
       return output.SignatureValid ?? false
     } catch (err) {
       // AWS answers a signature that doesn't match with this error, not with false.
@@ -438,13 +430,13 @@ export const kms = {
 
   /** Computes text's HMAC and returns it as base64. */
   generateMac: async (
-    instance: string,
+    where: RegionParams,
     key: string,
     text: string,
     algorithm: string,
   ): Promise<string> => {
     const output = await sdkCall<KMS.GenerateMacRequest, KMS.GenerateMacResponse>(
-      instance,
+      where,
       "kms",
       "GenerateMac",
       {
@@ -458,13 +450,13 @@ export const kms = {
 
   /** Whether a base64 HMAC matches the text. */
   verifyMac: async (
-    instance: string,
+    where: RegionParams,
     key: string,
     check: { text: string; mac: string; algorithm: string },
   ): Promise<boolean> => {
     try {
       const output = await sdkCall<KMS.VerifyMacRequest, KMS.VerifyMacResponse>(
-        instance,
+        where,
         "kms",
         "VerifyMac",
         {

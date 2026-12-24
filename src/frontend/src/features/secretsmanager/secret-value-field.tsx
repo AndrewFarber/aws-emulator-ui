@@ -1,4 +1,5 @@
 import { DatabaseIcon, PlusIcon, XIcon } from "lucide-react"
+import type { RegionParams } from "@/api/types"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -18,12 +19,12 @@ import {
  * generated password for the whole text or any one field.
  */
 export function SecretValueField({
-  instance,
+  where,
   id,
   draft,
   onChange,
 }: {
-  instance: string
+  where: RegionParams
   /** The textarea's id, for its label. */
   id: string
   draft: ValueDraft
@@ -60,7 +61,7 @@ export function SecretValueField({
         />
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <GeneratePasswordButton
-            instance={instance}
+            where={where}
             what="the value"
             onGenerated={(text) => onChange({ ...draft, text })}
           />
@@ -88,7 +89,7 @@ export function SecretValueField({
               onValueChange={(value) => setPair(pair.id, { value })}
             />
             <GeneratePasswordButton
-              instance={instance}
+              where={where}
               what={pair.key.trim() ? `"${pair.key.trim()}"` : `value ${i + 1}`}
               onGenerated={(value) => setPair(pair.id, { value })}
             />

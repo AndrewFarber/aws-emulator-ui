@@ -1,11 +1,12 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import { useCreateRole, useIamAccountId } from "@/api/iam/queries"
+import type { RegionParams } from "@/api/types"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { toast } from "@/components/ui/toast"
+import { whereText } from "@/lib/region-choice"
 import { policyDocumentProblem, serviceTrustPolicy, trustedServices } from "../../api/iam/policies"
 import { PolicyDocumentField } from "./policy-document-field"
 import { TrustPresets } from "./trust-presets"
@@ -14,17 +15,17 @@ const defaultTrustPolicy = serviceTrustPolicy(trustedServices[0])
 
 /** Creates a role with a trust policy, then opens it. */
 export function CreateRoleDialog({
-  instance,
+  where,
   onCreated,
 }: {
-  instance: string
+  where: RegionParams
   onCreated: (role: string) => void
 }) {
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
   const [trustPolicy, setTrustPolicy] = useState(defaultTrustPolicy)
-  const account = useIamAccountId(instance)
-  const create = useCreateRole(instance)
+  const account = useIamAccountId(where)
+  const create = useCreateRole(where)
 
   const dialog = useFormDialog({
     mutation: create,
@@ -58,7 +59,7 @@ export function CreateRoleDialog({
         </>
       }
       title="Create role"
-      description={<>In {instance} only; nothing reaches real AWS.</>}
+      description={<>In {whereText(where, "iam")} only; nothing reaches real AWS.</>}
       mutation={create}
       onSubmit={save}
       submitLabel="Create"

@@ -1,11 +1,11 @@
 import { useNavigate } from "@tanstack/react-router"
 import { RefreshCwIcon, SettingsIcon } from "lucide-react"
 import { useState } from "react"
-
 import { lambdaFunctionName } from "@/api/lambda/map"
 import { useFunctions } from "@/api/lambda/queries"
 import type { SecretRotation } from "@/api/secretsmanager/client"
 import { useCancelRotation, useRotateSecret } from "@/api/secretsmanager/queries"
+import type { RegionParams } from "@/api/types"
 import { ConfirmButton } from "@/components/confirm-button"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -24,6 +24,7 @@ import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { toast } from "@/components/ui/toast"
 import { errorMessage, formatDate } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 import {
   type RotationForm,
   rotationForm,
@@ -38,14 +39,14 @@ import {
  * rotation runs, the page polls (pending); timedOut says it ran past a minute.
  */
 export function SecretRotationSection({
-  instance,
+  where,
   secret,
   rotation,
   pending,
   timedOut,
   scheduled,
 }: {
-  instance: string
+  where: RegionParams
   secret: string
   rotation: SecretRotation
   pending: boolean
@@ -54,8 +55,8 @@ export function SecretRotationSection({
   scheduled: boolean
 }) {
   const navigate = useNavigate()
-  const rotate = useRotateSecret(instance, secret)
-  const cancel = useCancelRotation(instance, secret)
+  const rotate = useRotateSecret(where, secret)
+  const cancel = useCancelRotation(where, secret)
   const fn = rotation.lambdaArn ? lambdaFunctionName(rotation.lambdaArn) : undefined
   const date = (iso?: string) => (iso ? formatDate(iso) : "—")
 
@@ -102,7 +103,7 @@ export function SecretRotationSection({
               <RefreshCwIcon data-icon="inline-start" />
               {rotate.isPending ? "Starting…" : "Rotate now"}
             </Button>
-            <EditRotationDialog instance={instance} secret={secret} rotation={rotation} />
+            <EditRotationDialog where={where} secret={secret} rotation={rotation} />
             {rotation.enabled && (
               <ConfirmButton
                 trigger={<Button variant="outline" size="sm" />}
@@ -158,16 +159,16 @@ export function SecretRotationSection({
  * own, and a schedule in days or as a rate() or cron() expression.
  */
 function EditRotationDialog({
-  instance,
+  where,
   secret,
   rotation,
 }: {
-  instance: string
+  where: RegionParams
   secret: string
   rotation: SecretRotation
 }) {
   const [form, setForm] = useState<RotationForm>(() => rotationForm(rotation))
-  const rotate = useRotateSecret(instance, secret)
+  const rotate = useRotateSecret(where, secret)
 
   const dialog = useFormDialog({
     mutation: rotate,
@@ -197,7 +198,8 @@ function EditRotationDialog({
       title={<>Rotation for {secret}</>}
       description={
         <>
-          The function makes each new value (AWSPENDING), then makes it current. Only in {instance}.
+          The function makes each new value (AWSPENDING), then makes it current. Only in{" "}
+          {whereText(where)}.
         </>
       }
       mutation={rotate}
@@ -209,7 +211,7 @@ function EditRotationDialog({
       <Field>
         <FieldLabel>Rotation function</FieldLabel>
         <RotationFunctionField
-          instance={instance}
+          where={where}
           value={form.lambdaArn}
           onChange={(lambdaArn) => setForm({ ...form, lambdaArn })}
         />
@@ -283,15 +285,15 @@ function EditRotationDialog({
  * It lists them only once the dialog is open.
  */
 function RotationFunctionField({
-  instance,
+  where,
   value,
   onChange,
 }: {
-  instance: string
+  where: RegionParams
   value: string
   onChange: (lambdaArn: string) => void
 }) {
-  const functions = useFunctions(instance)
+  const functions = useFunctions(where)
 
   if (functions.isPending) {
     return <Skeleton className="h-8" />

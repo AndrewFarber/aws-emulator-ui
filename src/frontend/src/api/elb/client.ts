@@ -1,5 +1,6 @@
 // Elastic Load Balancing v2: its calls through the engine, with the AWS SDK's own types.
 
+import type { RegionParams } from "@/api/types"
 import { sdkCall } from "../client"
 import type { ElasticLoadBalancingV2 as ELB, Jsonified } from "../sdk"
 import {
@@ -17,8 +18,8 @@ import {
 } from "./map"
 
 /** One ELBv2 call, its input and output typed by the SDK. */
-function elbCall<Input, Output>(instance: string, operation: string, input: Jsonified<Input>) {
-  return sdkCall<Input, Output>(instance, "elasticloadbalancingv2", operation, input)
+function elbCall<Input, Output>(where: RegionParams, operation: string, input: Jsonified<Input>) {
+  return sdkCall<Input, Output>(where, "elasticloadbalancingv2", operation, input)
 }
 
 /** Reads every page of a Describe call that pages by Marker. */
@@ -36,10 +37,10 @@ async function allPages<Item>(
 }
 
 export const elb = {
-  async loadBalancers(instance: string): Promise<LoadBalancer[]> {
+  async loadBalancers(where: RegionParams): Promise<LoadBalancer[]> {
     const items = await allPages(async (marker) => {
       const out = await elbCall<ELB.DescribeLoadBalancersInput, ELB.DescribeLoadBalancersOutput>(
-        instance,
+        where,
         "DescribeLoadBalancers",
         marker ? { Marker: marker } : {},
       )
@@ -48,10 +49,10 @@ export const elb = {
     return items.map(loadBalancer).sort((a, b) => a.name.localeCompare(b.name))
   },
 
-  async listeners(instance: string, lbArn: string): Promise<Listener[]> {
+  async listeners(where: RegionParams, lbArn: string): Promise<Listener[]> {
     const items = await allPages(async (marker) => {
       const out = await elbCall<ELB.DescribeListenersInput, ELB.DescribeListenersOutput>(
-        instance,
+        where,
         "DescribeListeners",
         { LoadBalancerArn: lbArn, ...(marker && { Marker: marker }) },
       )
@@ -60,10 +61,10 @@ export const elb = {
     return items.map(listener).sort((a, b) => a.port - b.port)
   },
 
-  async rules(instance: string, listenerArn: string): Promise<Rule[]> {
+  async rules(where: RegionParams, listenerArn: string): Promise<Rule[]> {
     const items = await allPages(async (marker) => {
       const out = await elbCall<ELB.DescribeRulesInput, ELB.DescribeRulesOutput>(
-        instance,
+        where,
         "DescribeRules",
         {
           ListenerArn: listenerArn,
@@ -76,9 +77,9 @@ export const elb = {
   },
 
   /** Swaps two rules' priorities: a rule moves up or down past its neighbour. */
-  async swapPriorities(instance: string, a: Rule, b: Rule): Promise<void> {
+  async swapPriorities(where: RegionParams, a: Rule, b: Rule): Promise<void> {
     await elbCall<ELB.SetRulePrioritiesInput, ELB.SetRulePrioritiesOutput>(
-      instance,
+      where,
       "SetRulePriorities",
       {
         RulePriorities: [
@@ -89,16 +90,16 @@ export const elb = {
     )
   },
 
-  async deleteRule(instance: string, arn: string): Promise<void> {
-    await elbCall<ELB.DeleteRuleInput, ELB.DeleteRuleOutput>(instance, "DeleteRule", {
+  async deleteRule(where: RegionParams, arn: string): Promise<void> {
+    await elbCall<ELB.DeleteRuleInput, ELB.DeleteRuleOutput>(where, "DeleteRule", {
       RuleArn: arn,
     })
   },
 
-  async targetGroups(instance: string): Promise<TargetGroup[]> {
+  async targetGroups(where: RegionParams): Promise<TargetGroup[]> {
     const items = await allPages(async (marker) => {
       const out = await elbCall<ELB.DescribeTargetGroupsInput, ELB.DescribeTargetGroupsOutput>(
-        instance,
+        where,
         "DescribeTargetGroups",
         marker ? { Marker: marker } : {},
       )
@@ -107,29 +108,30 @@ export const elb = {
     return items.map(targetGroup).sort((a, b) => a.name.localeCompare(b.name))
   },
 
-  async health(instance: string, groupArn: string): Promise<TargetHealth[]> {
+  async health(where: RegionParams, groupArn: string): Promise<TargetHealth[]> {
     const out = await elbCall<ELB.DescribeTargetHealthInput, ELB.DescribeTargetHealthOutput>(
-      instance,
+      where,
       "DescribeTargetHealth",
       { TargetGroupArn: groupArn },
     )
     return (out.TargetHealthDescriptions ?? []).map(targetHealth)
   },
 
-  async register(instance: string, groupArn: string, id: string, port?: number): Promise<void> {
-    await elbCall<ELB.RegisterTargetsInput, ELB.RegisterTargetsOutput>(
-      instance,
-      "RegisterTargets",
-      {
-        TargetGroupArn: groupArn,
-        Targets: [{ Id: id, ...(port !== undefined && { Port: port }) }],
-      },
-    )
+  async register(where: RegionParams, groupArn: string, id: string, port?: number): Promise<void> {
+    await elbCall<ELB.RegisterTargetsInput, ELB.RegisterTargetsOutput>(where, "RegisterTargets", {
+      TargetGroupArn: groupArn,
+      Targets: [{ Id: id, ...(port !== undefined && { Port: port }) }],
+    })
   },
 
-  async deregister(instance: string, groupArn: string, id: string, port?: number): Promise<void> {
+  async deregister(
+    where: RegionParams,
+    groupArn: string,
+    id: string,
+    port?: number,
+  ): Promise<void> {
     await elbCall<ELB.DeregisterTargetsInput, ELB.DeregisterTargetsOutput>(
-      instance,
+      where,
       "DeregisterTargets",
       {
         TargetGroupArn: groupArn,
@@ -138,17 +140,17 @@ export const elb = {
     )
   },
 
-  async attributes(instance: string, lbArn: string) {
+  async attributes(where: RegionParams, lbArn: string) {
     const out = await elbCall<
       ELB.DescribeLoadBalancerAttributesInput,
       ELB.DescribeLoadBalancerAttributesOutput
-    >(instance, "DescribeLoadBalancerAttributes", { LoadBalancerArn: lbArn })
+    >(where, "DescribeLoadBalancerAttributes", { LoadBalancerArn: lbArn })
     return attributes(out.Attributes ?? [])
   },
 
-  async tags(instance: string, arn: string): Promise<{ key: string; value: string }[]> {
+  async tags(where: RegionParams, arn: string): Promise<{ key: string; value: string }[]> {
     const out = await elbCall<ELB.DescribeTagsInput, ELB.DescribeTagsOutput>(
-      instance,
+      where,
       "DescribeTags",
       {
         ResourceArns: [arn],
@@ -159,9 +161,9 @@ export const elb = {
       .sort((a, b) => a.key.localeCompare(b.key))
   },
 
-  async deleteLoadBalancer(instance: string, arn: string): Promise<void> {
+  async deleteLoadBalancer(where: RegionParams, arn: string): Promise<void> {
     await elbCall<ELB.DeleteLoadBalancerInput, ELB.DeleteLoadBalancerOutput>(
-      instance,
+      where,
       "DeleteLoadBalancer",
       {
         LoadBalancerArn: arn,
@@ -169,9 +171,9 @@ export const elb = {
     )
   },
 
-  async deleteTargetGroup(instance: string, arn: string): Promise<void> {
+  async deleteTargetGroup(where: RegionParams, arn: string): Promise<void> {
     await elbCall<ELB.DeleteTargetGroupInput, ELB.DeleteTargetGroupOutput>(
-      instance,
+      where,
       "DeleteTargetGroup",
       {
         TargetGroupArn: arn,

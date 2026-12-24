@@ -1,11 +1,11 @@
 import { useState } from "react"
-
 import {
   type DistributionFunctionAssociation,
   type DistributionFunctionEvent,
   distributionFunctionEvents,
 } from "@/api/cloudfront/client"
 import { useDistributionLiveFunctions, useSetDistributionFunctions } from "@/api/cloudfront/queries"
+import type { RegionParams } from "@/api/types"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -27,6 +27,7 @@ import {
 import { toast } from "@/components/ui/toast"
 import { arnName } from "@/lib/arn"
 import { errorMessage } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 
 /** The select's value for "no function on this event". */
 const noFunction = "none"
@@ -50,18 +51,18 @@ function currentPicks(current: DistributionFunctionAssociation[]): Picks {
  * that's the stage a distribution runs.
  */
 export function FunctionsDialog({
-  instance,
+  where,
   distributionId,
   current,
 }: {
-  instance: string
+  where: RegionParams
   distributionId: string
   current: DistributionFunctionAssociation[]
 }) {
   const [open, setOpen] = useState(false)
   const [picks, setPicks] = useState<Picks>(() => currentPicks(current))
-  const functions = useDistributionLiveFunctions(instance)
-  const save = useSetDistributionFunctions(instance, distributionId)
+  const functions = useDistributionLiveFunctions(where)
+  const save = useSetDistributionFunctions(where, distributionId)
 
   function onOpenChange(next: boolean) {
     if (!next && save.isPending) return
@@ -129,8 +130,8 @@ export function FunctionsDialog({
           ))}
           {functions.isSuccess && functions.data.length === 0 && (
             <FieldDescription>
-              No published functions in {instance}. Create one on the Functions page and publish it
-              to LIVE.
+              No published functions in {whereText(where, "cloudfront")}. Create one on the
+              Functions page and publish it to LIVE.
             </FieldDescription>
           )}
           {functions.isError && <FieldError>{errorMessage(functions.error)}</FieldError>}

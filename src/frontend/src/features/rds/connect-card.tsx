@@ -1,9 +1,9 @@
 import { useNavigate } from "@tanstack/react-router"
 import { EyeIcon, EyeOffIcon, KeyRoundIcon } from "lucide-react"
 import { useState } from "react"
-
 import { type DbInstance, dbClientCommand } from "@/api/rds/client"
 import { secretsManager } from "@/api/secretsmanager/client"
+import type { RegionParams } from "@/api/types"
 import { CopyButton } from "@/components/copy-button"
 import { Button } from "@/components/ui/button"
 import { toast } from "@/components/ui/toast"
@@ -17,7 +17,7 @@ import { envLines, passwordFromSecret, uriWithPassword } from "./connect"
  * this card's state only, and Hide forgets it. The emulator serves each DB
  * instance's engine wire on a local port, so these work from this machine.
  */
-export function ConnectCard({ instance, db }: { instance: string; db: DbInstance }) {
+export function ConnectCard({ where, db }: { where: RegionParams; db: DbInstance }) {
   const navigate = useNavigate()
   const [password, setPassword] = useState<string>()
   const [revealing, setRevealing] = useState(false)
@@ -28,7 +28,7 @@ export function ConnectCard({ instance, db }: { instance: string; db: DbInstance
     if (!db.masterSecretArn) return
     setRevealing(true)
     try {
-      const value = await secretsManager.getValue(instance, db.masterSecretArn)
+      const value = await secretsManager.getValue(where, db.masterSecretArn)
       const found = passwordFromSecret(value.text)
       if (found === undefined) throw new Error("The secret holds no password field")
       setPassword(found)

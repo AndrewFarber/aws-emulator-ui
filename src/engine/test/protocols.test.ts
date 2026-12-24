@@ -146,7 +146,7 @@ describe("every protocol round-trips", { skip: skipWithoutEmulator }, () => {
       const document = await emulator.store.document(release, roundTrip.service)
       const service = new SdkService(document, roundTrip.protocol)
       const connection = await emulator.instance.connection()
-      await roundTrip.run(clientFor(connection, service))
+      await roundTrip.run(clientFor(connection, "us-east-1", service))
     })
   }
 })

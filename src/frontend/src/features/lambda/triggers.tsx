@@ -1,7 +1,6 @@
 import { useNavigate } from "@tanstack/react-router"
 import { KeyRoundIcon, PlusIcon } from "lucide-react"
 import { useId, useState } from "react"
-
 import type { LambdaEventSourceMapping, LambdaFunction } from "@/api/lambda/client"
 import {
   useCreateSqsMapping,
@@ -11,6 +10,7 @@ import {
   useSetMappingEnabled,
 } from "@/api/lambda/queries"
 import { useQueues } from "@/api/sqs/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { Badge } from "@/components/ui/badge"
@@ -49,8 +49,8 @@ const sqsArnPrefix = "arn:aws:sqs:"
  * A function's event source mappings: SQS queues Lambda reads and invokes the
  * function with. Add one, pause or resume it, or delete it.
  */
-export function Triggers({ instance, fn }: { instance: string; fn: LambdaFunction }) {
-  const mappings = useEventSourceMappings(instance, fn.name)
+export function Triggers({ where, fn }: { where: RegionParams; fn: LambdaFunction }) {
+  const mappings = useEventSourceMappings(where, fn.name)
 
   let body: React.ReactNode
   if (mappings.isPending) {
@@ -60,12 +60,12 @@ export function Triggers({ instance, fn }: { instance: string; fn: LambdaFunctio
   } else if (mappings.data.length === 0) {
     body = <p className="text-sm text-muted-foreground">No triggers yet.</p>
   } else {
-    body = <MappingTable instance={instance} mappings={mappings.data} />
+    body = <MappingTable where={where} mappings={mappings.data} />
   }
 
   return (
     <div className="flex flex-col gap-6">
-      <AddSqsTrigger instance={instance} fn={fn} />
+      <AddSqsTrigger where={where} fn={fn} />
       <section aria-labelledby="mappings-title" className="flex flex-col gap-3">
         <h3 id="mappings-title" className="font-heading font-medium">
           Event source mappings
@@ -77,15 +77,15 @@ export function Triggers({ instance, fn }: { instance: string; fn: LambdaFunctio
 }
 
 function MappingTable({
-  instance,
+  where,
   mappings,
 }: {
-  instance: string
+  where: RegionParams
   mappings: LambdaEventSourceMapping[]
 }) {
   const navigate = useNavigate()
-  const setEnabled = useSetMappingEnabled(instance)
-  const deleteMapping = useDeleteMapping(instance)
+  const setEnabled = useSetMappingEnabled(where)
+  const deleteMapping = useDeleteMapping(where)
 
   async function onToggle(mapping: LambdaEventSourceMapping, enabled: boolean) {
     try {
@@ -167,13 +167,13 @@ function MappingTable({
 }
 
 /** Adds an SQS queue as a trigger, and can grant the function's role what reading it takes. */
-function AddSqsTrigger({ instance, fn }: { instance: string; fn: LambdaFunction }) {
+function AddSqsTrigger({ where, fn }: { where: RegionParams; fn: LambdaFunction }) {
   const batchId = useId()
-  const queues = useQueues(instance)
+  const queues = useQueues(where)
   const [queueUrl, setQueueUrl] = useState("")
   const [batchSize, setBatchSize] = useState("10")
-  const create = useCreateSqsMapping(instance, fn.name)
-  const grant = useGrantLambdaSqsAccess(instance)
+  const create = useCreateSqsMapping(where, fn.name)
+  const grant = useGrantLambdaSqsAccess(where)
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()

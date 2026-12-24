@@ -1,12 +1,12 @@
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router"
 import { Trash2Icon } from "lucide-react"
-
 import { retentionLabel, type Stream } from "@/api/kinesis/map"
 import { useDeleteStream, useStream } from "@/api/kinesis/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { CopyButton } from "@/components/copy-button"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -21,7 +21,7 @@ import { defaultStreamTab, isStreamTab, type StreamTab, streamTabs } from "./str
 
 /** One stream: its mode and shards above tabs for its records, shards, consumers and settings. */
 export function StreamPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const { stream } = useParams({ from: "/kinesis/streams/$stream" })
   const tab = useSearch({
     from: "/kinesis/streams/$stream",
@@ -46,25 +46,25 @@ export function StreamPage() {
           { label: stream },
         ]}
       />
-      <StreamView instance={instance} name={stream} tab={tab} onTab={show} onDeleted={openList} />
+      <StreamView where={where} name={stream} tab={tab} onTab={show} onDeleted={openList} />
     </section>
   )
 }
 
 function StreamView({
-  instance,
+  where,
   name,
   tab,
   onTab,
   onDeleted,
 }: {
-  instance: string
+  where: RegionParams
   name: string
   tab: StreamTab
   onTab: (tab: StreamTab) => void
   onDeleted: () => void
 }) {
-  const described = useStream(instance, name)
+  const described = useStream(where, name)
   if (described.isPending) return <Skeleton className="h-32" />
   if (described.isError) {
     return <CallFailed error={described.error}>Couldn&apos;t open stream {name}</CallFailed>
@@ -93,8 +93,8 @@ function StreamView({
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <PutRecordsDialog instance={instance} stream={name} />
-          <DeleteStreamButton instance={instance} stream={stream} onDeleted={onDeleted} />
+          <PutRecordsDialog where={where} stream={name} />
+          <DeleteStreamButton where={where} stream={stream} onDeleted={onDeleted} />
         </div>
       </div>
       <Tabs value={tab} onValueChange={(next) => isStreamTab(next) && onTab(next)}>
@@ -106,16 +106,16 @@ function StreamView({
           ))}
         </TabsList>
         <TabsContent value="data" className="pt-3">
-          <DataViewer instance={instance} stream={name} />
+          <DataViewer where={where} stream={name} />
         </TabsContent>
         <TabsContent value="shards" className="pt-3">
-          <ShardsTab instance={instance} stream={stream} />
+          <ShardsTab where={where} stream={stream} />
         </TabsContent>
         <TabsContent value="consumers" className="pt-3">
-          <ConsumersTab instance={instance} arn={stream.arn} />
+          <ConsumersTab where={where} arn={stream.arn} />
         </TabsContent>
         <TabsContent value="configuration" className="pt-3">
-          <ConfigurationTab instance={instance} stream={stream} />
+          <ConfigurationTab where={where} stream={stream} />
         </TabsContent>
       </Tabs>
     </div>
@@ -123,15 +123,15 @@ function StreamView({
 }
 
 function DeleteStreamButton({
-  instance,
+  where,
   stream,
   onDeleted,
 }: {
-  instance: string
+  where: RegionParams
   stream: Stream
   onDeleted: () => void
 }) {
-  const remove = useDeleteStream(instance)
+  const remove = useDeleteStream(where)
   return (
     <ConfirmButton
       trigger={<Button variant="destructive" />}

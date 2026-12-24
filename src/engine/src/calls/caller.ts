@@ -7,6 +7,7 @@ import { EngineError } from "../errors.ts"
 import type { Instance, Registry } from "../instances/registry.ts"
 import type { Call, CallResult, ServiceID } from "../protocol.ts"
 import { clientFor, type ServiceClient } from "./clients.ts"
+import { checkRegion } from "./regions.ts"
 import { sdkServiceFor } from "./sdk-service.ts"
 import { fromSdkOutput, streams, toSdkInput } from "./shapes.ts"
 
@@ -20,6 +21,7 @@ export class Caller {
   }
 
   async call(call: Call): Promise<CallResult> {
+    const region = checkRegion(call.region)
     const instance = this.registry.get(call.instance)
     const model = await this.store.service(this.store.catalogFor(instance.release), call.service)
     const operation = model.operations.find((o) => o.name === call.operation)
@@ -33,7 +35,7 @@ export class Caller {
       )
     }
     const input = toSdkInput(call.input, operation.input, model.shapes) as object
-    const client = await this.client(instance, call.service)
+    const client = await this.client(instance, region, call.service)
     const started = Date.now()
     const output = await send(client, call.operation, input).catch((error: unknown) => {
       throw namingRelease(error, instance.release, call)
@@ -47,13 +49,14 @@ export class Caller {
   }
 
   /**
-   * The service's client for the instance's current run, built from the model
-   * in the instance's catalog.
+   * The service's client for the instance's current run, signing for region
+   * (rule 16), built from the model in the instance's catalog.
    */
-  async client(instance: Instance, service: ServiceID): Promise<ServiceClient> {
+  async client(instance: Instance, region: string, service: ServiceID): Promise<ServiceClient> {
+    checkRegion(region)
     const document = await this.store.document(this.store.catalogFor(instance.release), service)
     const connection = await instance.connection()
-    return clientFor(connection, sdkServiceFor(document))
+    return clientFor(connection, region, sdkServiceFor(document))
   }
 }
 

@@ -2,6 +2,7 @@
 
 import { useQueries, useQuery } from "@tanstack/react-query"
 import { subscriptionRedrivePolicy } from "@/api/sns/subscription-settings"
+import type { RegionParams } from "@/api/types"
 import type { Pair } from "@/components/pairs"
 import { useChange } from "../queries"
 import { sqs } from "../sqs/client"
@@ -18,95 +19,95 @@ import {
 } from "./client"
 
 const snsKeys = {
-  all: (instance: string) => ["sns", instance] as const,
-  topics: (instance: string) => ["sns", instance, "topics"] as const,
-  topic: (instance: string, name: string) => ["sns", instance, "topic", name] as const,
-  subscriptions: (instance: string, arn: string) =>
-    ["sns", instance, "subscriptions", arn] as const,
-  allSubscriptions: (instance: string) => ["sns", instance, "all-subscriptions"] as const,
-  subscription: (instance: string, arn: string) => ["sns", instance, "subscription", arn] as const,
-  details: (instance: string, arn: string) => ["sns", instance, "details", arn] as const,
-  tags: (instance: string, arn: string) => ["sns", instance, "tags", arn] as const,
+  all: (where: RegionParams) => ["sns", where] as const,
+  topics: (where: RegionParams) => ["sns", where, "topics"] as const,
+  topic: (where: RegionParams, name: string) => ["sns", where, "topic", name] as const,
+  subscriptions: (where: RegionParams, arn: string) =>
+    ["sns", where, "subscriptions", arn] as const,
+  allSubscriptions: (where: RegionParams) => ["sns", where, "all-subscriptions"] as const,
+  subscription: (where: RegionParams, arn: string) => ["sns", where, "subscription", arn] as const,
+  details: (where: RegionParams, arn: string) => ["sns", where, "details", arn] as const,
+  tags: (where: RegionParams, arn: string) => ["sns", where, "tags", arn] as const,
 }
 
-export function useTopics(instance: string) {
-  return useQuery({ queryKey: snsKeys.topics(instance), queryFn: () => sns.listTopics(instance) })
+export function useTopics(where: RegionParams) {
+  return useQuery({ queryKey: snsKeys.topics(where), queryFn: () => sns.listTopics(where) })
 }
 
 /** A topic's ARN and details, by name. */
-export function useTopic(instance: string, name: string) {
+export function useTopic(where: RegionParams, name: string) {
   return useQuery({
-    queryKey: snsKeys.topic(instance, name),
-    queryFn: async () => sns.details(instance, await sns.topicArn(instance, name)),
+    queryKey: snsKeys.topic(where, name),
+    queryFn: async () => sns.details(where, await sns.topicArn(where, name)),
   })
 }
 
 /** Each topic's settings and counts, for the topic list's columns. */
-export function useTopicsDetails(instance: string, topics: Topic[]) {
+export function useTopicsDetails(where: RegionParams, topics: Topic[]) {
   return useQueries({
     queries: topics.map((t) => ({
-      queryKey: snsKeys.details(instance, t.arn),
-      queryFn: () => sns.details(instance, t.arn),
+      queryKey: snsKeys.details(where, t.arn),
+      queryFn: () => sns.details(where, t.arn),
     })),
   })
 }
 
 /** Every subscription of every topic. */
-export function useAllSubscriptions(instance: string) {
+export function useAllSubscriptions(where: RegionParams) {
   return useQuery({
-    queryKey: snsKeys.allSubscriptions(instance),
-    queryFn: () => sns.listAllSubscriptions(instance),
+    queryKey: snsKeys.allSubscriptions(where),
+    queryFn: () => sns.listAllSubscriptions(where),
   })
 }
 
 /** A confirmed subscription's settings; a pending one has none to read. */
 export function useSubscriptionSettings(
-  instance: string,
+  where: RegionParams,
   subscriptionArn: string,
   enabled: boolean,
 ) {
   return useQuery({
-    queryKey: snsKeys.subscription(instance, subscriptionArn),
-    queryFn: () => sns.subscriptionSettings(instance, subscriptionArn),
+    queryKey: snsKeys.subscription(where, subscriptionArn),
+    queryFn: () => sns.subscriptionSettings(where, subscriptionArn),
     enabled,
   })
 }
 
-export function useTopicTags(instance: string, arn: string) {
+export function useTopicTags(where: RegionParams, arn: string) {
   return useQuery({
-    queryKey: snsKeys.tags(instance, arn),
-    queryFn: () => sns.listTags(instance, arn),
+    queryKey: snsKeys.tags(where, arn),
+    queryFn: () => sns.listTags(where, arn),
   })
 }
 
-export function useSubscriptions(instance: string, arn: string) {
+export function useSubscriptions(where: RegionParams, arn: string) {
   return useQuery({
-    queryKey: snsKeys.subscriptions(instance, arn),
-    queryFn: () => sns.listSubscriptions(instance, arn),
+    queryKey: snsKeys.subscriptions(where, arn),
+    queryFn: () => sns.listSubscriptions(where, arn),
   })
 }
 
-export function useCreateTopic(instance: string) {
-  return useChange((topic: NewTopic) => sns.createTopic(instance, topic), snsKeys.all(instance))
+export function useCreateTopic(where: RegionParams) {
+  return useChange((topic: NewTopic) => sns.createTopic(where, topic), snsKeys.all(where))
 }
 
-export function useDeleteTopic(instance: string) {
-  return useChange((arn: string) => sns.deleteTopic(instance, arn), snsKeys.all(instance))
+export function useDeleteTopic(where: RegionParams) {
+  return useChange((arn: string) => sns.deleteTopic(where, arn), snsKeys.all(where))
 }
 
 /** Subscribes an endpoint that isn't a queue: an address, a URL or a function's ARN. */
-export function useSubscribe(instance: string, arn: string) {
+export function useSubscribe(where: RegionParams, arn: string) {
   return useChange(
-    (subscription: NewSubscription) => sns.subscribe(instance, arn, subscription),
-    snsKeys.all(instance),
+    (subscription: NewSubscription) => sns.subscribe(where, arn, subscription),
+    snsKeys.all(where),
   )
 }
 
-export function useSetTopicAttribute(instance: string, arn: string) {
+export function useSetTopicAttribute(where: RegionParams, arn: string) {
   return useChange(
     ({ name, value }: { name: TopicSetting; value: string }) =>
-      sns.setTopicAttribute(instance, arn, name, value),
-    snsKeys.all(instance),
+      sns.setTopicAttribute(where, arn, name, value),
+    snsKeys.all(where),
   )
 }
 
@@ -126,7 +127,7 @@ export type SubscriptionEdit = {
  * is looked up from its URL. The release refuses an empty RedrivePolicy, so a
  * dead-letter queue can be changed but not removed here.
  */
-export function useEditSubscription(instance: string, subscriptionArn: string) {
+export function useEditSubscription(where: RegionParams, subscriptionArn: string) {
   return useChange(
     async ({ edit, current }: { edit: SubscriptionEdit; current: SubscriptionSettings }) => {
       const changes: { name: SubscriptionSetting; value: string }[] = []
@@ -141,23 +142,23 @@ export function useEditSubscription(instance: string, subscriptionArn: string) {
         changes.push({ name: "RawMessageDelivery", value: String(edit.rawMessageDelivery) })
       }
       if (edit.deadLetterQueueUrl) {
-        const { arn } = await sqs.details(instance, edit.deadLetterQueueUrl)
+        const { arn } = await sqs.details(where, edit.deadLetterQueueUrl)
         if (arn !== current.deadLetterArn) {
           changes.push({ name: "RedrivePolicy", value: subscriptionRedrivePolicy(arn) })
         }
       }
       for (const change of changes) {
-        await sns.setSubscriptionAttribute(instance, subscriptionArn, change.name, change.value)
+        await sns.setSubscriptionAttribute(where, subscriptionArn, change.name, change.value)
       }
     },
-    snsKeys.all(instance),
+    snsKeys.all(where),
   )
 }
 
-export function useSaveTopicTags(instance: string, arn: string) {
+export function useSaveTopicTags(where: RegionParams, arn: string) {
   return useChange(
-    ({ saved, next }: { saved: Pair[]; next: Pair[] }) => sns.saveTags(instance, arn, saved, next),
-    snsKeys.all(instance),
+    ({ saved, next }: { saved: Pair[]; next: Pair[] }) => sns.saveTags(where, arn, saved, next),
+    snsKeys.all(where),
   )
 }
 
@@ -165,7 +166,7 @@ export function useSaveTopicTags(instance: string, arn: string) {
  * Subscribes a queue, by its URL: looks up its ARN and, if allowSend, first
  * lets the topic send to it through the queue's policy.
  */
-export function useSubscribeQueue(instance: string, arn: string) {
+export function useSubscribeQueue(where: RegionParams, arn: string) {
   return useChange(
     async (queue: {
       url: string
@@ -174,11 +175,11 @@ export function useSubscribeQueue(instance: string, arn: string) {
       filterPolicy?: string
       filterPolicyScope?: string
     }) => {
-      const { arn: queueArn } = await sqs.details(instance, queue.url)
+      const { arn: queueArn } = await sqs.details(where, queue.url)
       if (queue.allowSend) {
-        await sns.allowTopicToSendToQueue(instance, arn, { url: queue.url, arn: queueArn })
+        await sns.allowTopicToSendToQueue(where, arn, { url: queue.url, arn: queueArn })
       }
-      return sns.subscribe(instance, arn, {
+      return sns.subscribe(where, arn, {
         protocol: "sqs",
         endpoint: queueArn,
         rawMessageDelivery: queue.rawMessageDelivery,
@@ -186,21 +187,21 @@ export function useSubscribeQueue(instance: string, arn: string) {
         filterPolicyScope: queue.filterPolicyScope,
       })
     },
-    snsKeys.all(instance),
+    snsKeys.all(where),
   )
 }
 
-export function useUnsubscribe(instance: string) {
+export function useUnsubscribe(where: RegionParams) {
   return useChange(
-    (subscriptionArn: string) => sns.unsubscribe(instance, subscriptionArn),
-    snsKeys.all(instance),
+    (subscriptionArn: string) => sns.unsubscribe(where, subscriptionArn),
+    snsKeys.all(where),
   )
 }
 
 /** Publishing reaches subscribed queues, so it refreshes their views too. */
-export function usePublish(instance: string, arn: string) {
+export function usePublish(where: RegionParams, arn: string) {
   return useChange(
-    (message: OutgoingMessage) => sns.publish(instance, arn, message),
-    sqsKeys.all(instance),
+    (message: OutgoingMessage) => sns.publish(where, arn, message),
+    sqsKeys.all(where),
   )
 }

@@ -1,7 +1,7 @@
 import { Trash2Icon } from "lucide-react"
 import { useId, useState } from "react"
-
 import { useScheduleKmsKeyDeletion } from "@/api/kms/queries"
+import type { RegionParams } from "@/api/types"
 import { ConfirmButton } from "@/components/confirm-button"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -15,18 +15,18 @@ const longestWindow = 30
  * default: locally the person wants keys gone). Like ConfirmDelete, it asks first and leaves agents out.
  */
 export function ScheduleDeletionButton({
-  instance,
+  where,
   keyId,
   label,
 }: {
-  instance: string
+  where: RegionParams
   keyId: string
   /** The key's name for people: its alias, or its ID. */
   label: string
 }) {
   const id = useId()
   const [days, setDays] = useState(String(shortestWindow))
-  const schedule = useScheduleKmsKeyDeletion(instance)
+  const schedule = useScheduleKmsKeyDeletion(where)
   const what = `key ${label}`
 
   async function confirm() {

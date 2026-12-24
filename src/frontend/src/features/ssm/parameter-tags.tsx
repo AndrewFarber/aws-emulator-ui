@@ -1,7 +1,7 @@
 import { useState } from "react"
-
 import type { ParameterTag } from "@/api/ssm/client"
 import { useParameterTags, useSaveParameterTags } from "@/api/ssm/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { pairsProblem } from "@/components/pairs"
 import { PairsEditor } from "@/components/pairs-editor"
@@ -15,21 +15,19 @@ import { errorMessage } from "@/lib/format"
  * A parameter's tags, edited in place apart from its value (SSM refuses tags
  * on a new version): saving removes the dropped keys and adds the rest.
  */
-export function ParameterTags({ instance, name }: { instance: string; name: string }) {
-  const tags = useParameterTags(instance, name)
+export function ParameterTags({ where, name }: { where: RegionParams; name: string }) {
+  const tags = useParameterTags(where, name)
   if (tags.isPending) return <Skeleton className="h-24" />
   if (tags.isError) {
     return <CallFailed error={tags.error}>Couldn't read the parameter's tags</CallFailed>
   }
   // Keyed by what was read, so the form starts over when the tags change.
-  return (
-    <TagsForm key={JSON.stringify(tags.data)} instance={instance} name={name} saved={tags.data} />
-  )
+  return <TagsForm key={JSON.stringify(tags.data)} where={where} name={name} saved={tags.data} />
 }
 
-function TagsForm(props: { instance: string; name: string; saved: ParameterTag[] }) {
+function TagsForm(props: { where: RegionParams; name: string; saved: ParameterTag[] }) {
   const [pairs, setPairs] = useState(props.saved)
-  const save = useSaveParameterTags(props.instance, props.name)
+  const save = useSaveParameterTags(props.where, props.name)
   const problem = pairsProblem(pairs)
   const changed = JSON.stringify(pairs) !== JSON.stringify(props.saved)
 

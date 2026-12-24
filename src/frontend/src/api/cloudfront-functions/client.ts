@@ -2,6 +2,7 @@
 // the shapes its console works with.
 
 import { changesOf } from "@/api/cloudfront-functions/kvs-data"
+import type { RegionParams } from "@/api/types"
 import { base64ToText, hasCode, sdkCall, textToBase64 } from "../client"
 import type { CloudFront, CloudFrontKeyValueStore } from "../sdk"
 import {
@@ -116,10 +117,10 @@ const kvsKeysPerPage = 50
 const kvsReadyTimeoutMs = 30_000
 
 /** Waits until a store is READY; fails when it fails or takes too long. */
-async function waitUntilReady(instance: string, name: string): Promise<void> {
+async function waitUntilReady(where: RegionParams, name: string): Promise<void> {
   const deadline = Date.now() + kvsReadyTimeoutMs
   while (Date.now() < deadline) {
-    const described = await describeKvsStore(instance, name)
+    const described = await describeKvsStore(where, name)
     if (described.store.Status === "READY") return
     if (described.store.Status !== "PROVISIONING") {
       throw new Error(
@@ -144,14 +145,14 @@ function cfFunctionAssociations(storeArns: string[]) {
 
 /** Every function summary in one stage, following the list's pages. */
 async function listCfFunctionStage(
-  instance: string,
+  where: RegionParams,
   stage: CfFunctionStage,
 ): Promise<CfFunctionSummaryJson[]> {
   const summaries: CfFunctionSummaryJson[] = []
   let marker: string | undefined
   do {
     const output = await sdkCall<CloudFront.ListFunctionsRequest, CloudFront.ListFunctionsResult>(
-      instance,
+      where,
       cfService,
       "ListFunctions",
       { Stage: stage, ...(marker ? { Marker: marker } : {}) },
@@ -164,14 +165,14 @@ async function listCfFunctionStage(
 
 /** DescribeFunction's output for one stage; it throws when the instance has no such stage. */
 async function describeCfFunction(
-  instance: string,
+  where: RegionParams,
   name: string,
   stage: CfFunctionStage,
 ): Promise<CfFunctionDescribeJson> {
   const output = await sdkCall<
     CloudFront.DescribeFunctionRequest,
     CloudFront.DescribeFunctionResult
-  >(instance, cfService, "DescribeFunction", { Name: name, Stage: stage })
+  >(where, cfService, "DescribeFunction", { Name: name, Stage: stage })
   if (!output.FunctionSummary) {
     throw new Error(`CloudFront returned no function summary for ${name}`)
   }
@@ -180,12 +181,12 @@ async function describeCfFunction(
 
 /** One stage of a function, or undefined when it has no such stage (LIVE before publishing). */
 async function describeCfFunctionStage(
-  instance: string,
+  where: RegionParams,
   name: string,
   stage: CfFunctionStage,
 ): Promise<CfFunctionDescribeJson | undefined> {
   try {
-    return await describeCfFunction(instance, name, stage)
+    return await describeCfFunction(where, name, stage)
   } catch (err) {
     if (stage === "LIVE" && hasCode(err, "NoSuchFunctionExists")) return undefined
     throw err
@@ -193,20 +194,20 @@ async function describeCfFunctionStage(
 }
 
 /** A function's current DEVELOPMENT version, which deleting and publishing name. */
-async function cfFunctionEtag(instance: string, name: string): Promise<string> {
+async function cfFunctionEtag(where: RegionParams, name: string): Promise<string> {
   const output = await sdkCall<
     CloudFront.DescribeFunctionRequest,
     CloudFront.DescribeFunctionResult
-  >(instance, cfService, "DescribeFunction", { Name: name, Stage: "DEVELOPMENT" })
+  >(where, cfService, "DescribeFunction", { Name: name, Stage: "DEVELOPMENT" })
   return output.ETag ?? ""
 }
 
 /** A store, by name, from the control plane, with the version deleting it must name. */
-async function describeKvsStore(instance: string, name: string) {
+async function describeKvsStore(where: RegionParams, name: string) {
   const output = await sdkCall<
     CloudFront.DescribeKeyValueStoreRequest,
     CloudFront.DescribeKeyValueStoreResult
-  >(instance, cfService, "DescribeKeyValueStore", { Name: name })
+  >(where, cfService, "DescribeKeyValueStore", { Name: name })
   if (!output.KeyValueStore) {
     throw new Error(`CloudFront returned no key value store for ${name}`)
   }
@@ -214,39 +215,39 @@ async function describeKvsStore(instance: string, name: string) {
 }
 
 /** A store's contents and version, from the data plane. */
-function describeKvsContents(instance: string, arn: string) {
+function describeKvsContents(where: RegionParams, arn: string) {
   return sdkCall<
     CloudFrontKeyValueStore.DescribeKeyValueStoreRequest,
     CloudFrontKeyValueStore.DescribeKeyValueStoreResponse
-  >(instance, kvsService, "DescribeKeyValueStore", { KvsARN: arn })
+  >(where, kvsService, "DescribeKeyValueStore", { KvsARN: arn })
 }
 
 /** A store's current data-plane version, which every write to its keys must name. */
-async function kvsEtag(instance: string, arn: string): Promise<string | undefined> {
-  const output = await describeKvsContents(instance, arn)
+async function kvsEtag(where: RegionParams, arn: string): Promise<string | undefined> {
+  const output = await describeKvsContents(where, arn)
   return output.ETag
 }
 
 export const cfFunctions = {
   /** Every function, with both of its stages merged into one row, sorted by name. */
-  list: async (instance: string): Promise<CfFunctionSummary[]> => {
-    const development = await listCfFunctionStage(instance, "DEVELOPMENT")
-    const live = await listCfFunctionStage(instance, "LIVE")
+  list: async (where: RegionParams): Promise<CfFunctionSummary[]> => {
+    const development = await listCfFunctionStage(where, "DEVELOPMENT")
+    const live = await listCfFunctionStage(where, "LIVE")
     return cfFunctionSummaries(development, live)
   },
 
   /** A function's configuration (from DEVELOPMENT) and both stages' versions. */
-  describe: async (instance: string, name: string): Promise<CfFunctionDetails> => {
-    const development = await describeCfFunctionStage(instance, name, "DEVELOPMENT")
+  describe: async (where: RegionParams, name: string): Promise<CfFunctionDetails> => {
+    const development = await describeCfFunctionStage(where, name, "DEVELOPMENT")
     if (!development) throw new Error(`No function ${name}`)
-    const live = await describeCfFunctionStage(instance, name, "LIVE")
+    const live = await describeCfFunctionStage(where, name, "LIVE")
     return cfFunctionDetails(development, live)
   },
 
   /** A stage's code as text (the engine returns it as base64). */
-  getCode: async (instance: string, name: string, stage: CfFunctionStage): Promise<string> => {
+  getCode: async (where: RegionParams, name: string, stage: CfFunctionStage): Promise<string> => {
     const output = await sdkCall<CloudFront.GetFunctionRequest, CloudFront.GetFunctionResult>(
-      instance,
+      where,
       cfService,
       "GetFunction",
       { Name: name, Stage: stage },
@@ -255,9 +256,9 @@ export const cfFunctions = {
   },
 
   /** Creates a function in the DEVELOPMENT stage. */
-  create: (instance: string, fn: CfFunctionNew) =>
+  create: (where: RegionParams, fn: CfFunctionNew) =>
     sdkCall<CloudFront.CreateFunctionRequest, CloudFront.CreateFunctionResult>(
-      instance,
+      where,
       cfService,
       "CreateFunction",
       {
@@ -278,12 +279,12 @@ export const cfFunctions = {
    * comment and runtime, at the DEVELOPMENT version fn was read at.
    */
   update: (
-    instance: string,
+    where: RegionParams,
     fn: CfFunctionDetails,
     change: { code: string; keyValueStoreArn?: string },
   ) =>
     sdkCall<CloudFront.UpdateFunctionRequest, CloudFront.UpdateFunctionResult>(
-      instance,
+      where,
       cfService,
       "UpdateFunction",
       {
@@ -301,18 +302,18 @@ export const cfFunctions = {
     ),
 
   /** Copies the DEVELOPMENT stage at version etag to LIVE. */
-  publish: (instance: string, name: string, etag: string) =>
+  publish: (where: RegionParams, name: string, etag: string) =>
     sdkCall<CloudFront.PublishFunctionRequest, CloudFront.PublishFunctionResult>(
-      instance,
+      where,
       cfService,
       "PublishFunction",
       { Name: name, IfMatch: etag },
     ),
 
   /** Deletes a function at its current version; AWS refuses while a distribution uses it. */
-  delete: async (instance: string, name: string) => {
-    const etag = await cfFunctionEtag(instance, name)
-    await sdkCall<CloudFront.DeleteFunctionRequest, object>(instance, cfService, "DeleteFunction", {
+  delete: async (where: RegionParams, name: string) => {
+    const etag = await cfFunctionEtag(where, name)
+    await sdkCall<CloudFront.DeleteFunctionRequest, object>(where, cfService, "DeleteFunction", {
       Name: name,
       IfMatch: etag,
     })
@@ -320,15 +321,15 @@ export const cfFunctions = {
 
   /** Runs a stage's code over a test event (JSON text) and returns what it produced. */
   test: async (
-    instance: string,
+    where: RegionParams,
     name: string,
     stage: CfFunctionStage,
     event: string,
   ): Promise<CfFunctionTestResult> => {
-    const described = await describeCfFunctionStage(instance, name, stage)
+    const described = await describeCfFunctionStage(where, name, stage)
     if (!described) throw new Error(`Function ${name} has no ${stage} stage; publish it first`)
     const output = await sdkCall<CloudFront.TestFunctionRequest, CloudFront.TestFunctionResult>(
-      instance,
+      where,
       cfService,
       "TestFunction",
       { Name: name, Stage: stage, IfMatch: described.ETag, EventObject: textToBase64(event) },
@@ -339,14 +340,14 @@ export const cfFunctions = {
 
 export const keyValueStores = {
   /** Every key value store, sorted by name. */
-  list: async (instance: string): Promise<KvsStore[]> => {
+  list: async (where: RegionParams): Promise<KvsStore[]> => {
     const stores: KvsStore[] = []
     let marker: string | undefined
     do {
       const output = await sdkCall<
         CloudFront.ListKeyValueStoresRequest,
         CloudFront.ListKeyValueStoresResult
-      >(instance, cfService, "ListKeyValueStores", { ...(marker ? { Marker: marker } : {}) })
+      >(where, cfService, "ListKeyValueStores", { ...(marker ? { Marker: marker } : {}) })
       for (const store of output.KeyValueStoreList?.Items ?? []) stores.push(toKvsStore(store))
       marker = output.KeyValueStoreList?.NextMarker ?? undefined
     } while (marker)
@@ -354,8 +355,8 @@ export const keyValueStores = {
   },
 
   /** One store, by name, from the control plane. */
-  describe: async (instance: string, name: string): Promise<KvsStore> => {
-    const described = await describeKvsStore(instance, name)
+  describe: async (where: RegionParams, name: string): Promise<KvsStore> => {
+    const described = await describeKvsStore(where, name)
     return toKvsStore(described.store)
   },
 
@@ -363,25 +364,25 @@ export const keyValueStores = {
    * Creates a store; it is PROVISIONING until it's READY. With first keys, waits
    * for READY, then puts them, since the release can't import from S3.
    */
-  create: async (instance: string, store: { name: string; comment: string; keys: KvsKey[] }) => {
+  create: async (where: RegionParams, store: { name: string; comment: string; keys: KvsKey[] }) => {
     const output = await sdkCall<
       CloudFront.CreateKeyValueStoreRequest,
       CloudFront.CreateKeyValueStoreResult
-    >(instance, cfService, "CreateKeyValueStore", {
+    >(where, cfService, "CreateKeyValueStore", {
       Name: store.name,
       ...(store.comment ? { Comment: store.comment } : {}),
     })
     if (store.keys.length === 0) return
     const arn = output.KeyValueStore?.ARN ?? ""
-    await waitUntilReady(instance, store.name)
-    await keyValueStores.updateKeys(instance, arn, store.keys, [])
+    await waitUntilReady(where, store.name)
+    await keyValueStores.updateKeys(where, arn, store.keys, [])
   },
 
   /** Changes a store's comment, at its current control-plane version. */
-  updateComment: async (instance: string, name: string, comment: string) => {
-    const described = await describeKvsStore(instance, name)
+  updateComment: async (where: RegionParams, name: string, comment: string) => {
+    const described = await describeKvsStore(where, name)
     await sdkCall<CloudFront.UpdateKeyValueStoreRequest, CloudFront.UpdateKeyValueStoreResult>(
-      instance,
+      where,
       cfService,
       "UpdateKeyValueStore",
       { Name: name, Comment: comment, IfMatch: described.etag },
@@ -389,10 +390,10 @@ export const keyValueStores = {
   },
 
   /** Deletes a store at its current control-plane version. */
-  delete: async (instance: string, name: string) => {
-    const described = await describeKvsStore(instance, name)
+  delete: async (where: RegionParams, name: string) => {
+    const described = await describeKvsStore(where, name)
     await sdkCall<CloudFront.DeleteKeyValueStoreRequest, object>(
-      instance,
+      where,
       cfService,
       "DeleteKeyValueStore",
       { Name: name, IfMatch: described.etag },
@@ -400,20 +401,20 @@ export const keyValueStores = {
   },
 
   /** How many keys a store holds and how big they are, from the data plane. */
-  contents: async (instance: string, arn: string): Promise<KvsContents> => {
-    const output = await describeKvsContents(instance, arn)
+  contents: async (where: RegionParams, arn: string): Promise<KvsContents> => {
+    const output = await describeKvsContents(where, arn)
     return kvsContents(output)
   },
 
   /** Every key in a store with its value, following the list's pages. */
-  listKeys: async (instance: string, arn: string): Promise<KvsKey[]> => {
+  listKeys: async (where: RegionParams, arn: string): Promise<KvsKey[]> => {
     const keys: KvsKey[] = []
     let token: string | undefined
     do {
       const output = await sdkCall<
         CloudFrontKeyValueStore.ListKeysRequest,
         CloudFrontKeyValueStore.ListKeysResponse
-      >(instance, kvsService, "ListKeys", {
+      >(where, kvsService, "ListKeys", {
         KvsARN: arn,
         // The most a page may hold; the release answers an empty page above it.
         MaxResults: kvsKeysPerPage,
@@ -426,10 +427,10 @@ export const keyValueStores = {
   },
 
   /** Adds a key or replaces its value, at the store's current version. */
-  putKey: async (instance: string, arn: string, entry: KvsKey) => {
-    const etag = await kvsEtag(instance, arn)
+  putKey: async (where: RegionParams, arn: string, entry: KvsKey) => {
+    const etag = await kvsEtag(where, arn)
     await sdkCall<CloudFrontKeyValueStore.PutKeyRequest, CloudFrontKeyValueStore.PutKeyResponse>(
-      instance,
+      where,
       kvsService,
       "PutKey",
       { KvsARN: arn, IfMatch: etag, Key: entry.key, Value: entry.value },
@@ -437,25 +438,25 @@ export const keyValueStores = {
   },
 
   /** Deletes a key, at the store's current version. */
-  deleteKey: async (instance: string, arn: string, key: string) => {
-    const etag = await kvsEtag(instance, arn)
+  deleteKey: async (where: RegionParams, arn: string, key: string) => {
+    const etag = await kvsEtag(where, arn)
     await sdkCall<
       CloudFrontKeyValueStore.DeleteKeyRequest,
       CloudFrontKeyValueStore.DeleteKeyResponse
-    >(instance, kvsService, "DeleteKey", { KvsARN: arn, IfMatch: etag, Key: key })
+    >(where, kvsService, "DeleteKey", { KvsARN: arn, IfMatch: etag, Key: key })
   },
 
   /**
    * Puts and deletes keys in changes of at most 50 (AWS's quota), each at the
    * store's current version. Each change is all or nothing; the whole isn't.
    */
-  updateKeys: async (instance: string, arn: string, puts: KvsKey[], deletes: string[]) => {
+  updateKeys: async (where: RegionParams, arn: string, puts: KvsKey[], deletes: string[]) => {
     for (const change of changesOf(puts, deletes)) {
-      const etag = await kvsEtag(instance, arn)
+      const etag = await kvsEtag(where, arn)
       await sdkCall<
         CloudFrontKeyValueStore.UpdateKeysRequest,
         CloudFrontKeyValueStore.UpdateKeysResponse
-      >(instance, kvsService, "UpdateKeys", {
+      >(where, kvsService, "UpdateKeys", {
         KvsARN: arn,
         IfMatch: etag,
         Puts: change.puts.map((entry) => ({ Key: entry.key, Value: entry.value })),

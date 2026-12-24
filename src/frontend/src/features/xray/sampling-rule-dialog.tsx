@@ -1,6 +1,6 @@
 import { PencilIcon, PlusIcon } from "lucide-react"
 import { useState } from "react"
-
+import type { RegionParams } from "@/api/types"
 import type { Pair, XRaySamplingRule } from "@/api/xray/client"
 import { useCreateSamplingRule, useUpdateSamplingRule, useXRayTags } from "@/api/xray/queries"
 import { CallFailed } from "@/components/call-failed"
@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 import { tagChanges, tagsProblem } from "./groups"
 import {
   isDefaultRule,
@@ -32,9 +33,9 @@ import {
 } from "./sampling"
 
 /** Creates a sampling rule; every matcher starts at "*", which matches anything. */
-export function CreateSamplingRuleDialog({ instance }: { instance: string }) {
+export function CreateSamplingRuleDialog({ where }: { where: RegionParams }) {
   const [open, setOpen] = useState(false)
-  const create = useCreateSamplingRule(instance)
+  const create = useCreateSamplingRule(where)
 
   function onOpenChange(next: boolean) {
     setOpen(next)
@@ -59,7 +60,7 @@ export function CreateSamplingRuleDialog({ instance }: { instance: string }) {
           <DialogTitle>Create sampling rule</DialogTitle>
           <DialogDescription>
             SDKs record the first requests each second up to the reservoir, then the rate of the
-            rest. In {instance} only; nothing reaches real AWS.
+            rest. In {whereText(where)} only; nothing reaches real AWS.
           </DialogDescription>
         </DialogHeader>
         <RuleFormFields
@@ -79,15 +80,15 @@ export function CreateSamplingRuleDialog({ instance }: { instance: string }) {
 
 /** Edits a sampling rule; the Default rule's reservoir and rate only. */
 export function EditSamplingRuleDialog({
-  instance,
+  where,
   rule,
 }: {
-  instance: string
+  where: RegionParams
   rule: XRaySamplingRule
 }) {
   const [open, setOpen] = useState(false)
-  const update = useUpdateSamplingRule(instance)
-  const tags = useXRayTags(instance, rule.arn, open)
+  const update = useUpdateSamplingRule(where)
+  const tags = useXRayTags(where, rule.arn, open)
   const isDefault = isDefaultRule(rule)
 
   function onOpenChange(next: boolean) {

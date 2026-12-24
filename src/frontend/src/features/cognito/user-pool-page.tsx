@@ -1,11 +1,11 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
 import { useState } from "react"
-
 import type { PasswordPolicy, UserPoolDetails } from "@/api/cognito/client"
 import { useUserPool } from "@/api/cognito/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
-import { useInstance, useInstanceChoice } from "@/components/instance-provider"
+import { useInstanceChoice, useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -18,7 +18,7 @@ import { UsersTab } from "./users-tab"
 
 /** One user pool: its details, users, groups and app clients, and a sign-in to try it. */
 export function UserPoolPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const { pool } = useParams({ from: "/cognito/$pool" })
   const navigate = useNavigate()
 
@@ -27,13 +27,13 @@ export function UserPoolPage() {
       <PageBreadcrumb
         crumbs={[{ label: "Cognito", onOpen: () => navigate({ to: "/cognito" }) }, { label: pool }]}
       />
-      <UserPoolView instance={instance} pool={pool} />
+      <UserPoolView where={where} pool={pool} />
     </section>
   )
 }
 
-function UserPoolView({ instance, pool }: { instance: string; pool: string }) {
-  const details = useUserPool(instance, pool)
+function UserPoolView({ where, pool }: { where: RegionParams; pool: string }) {
+  const details = useUserPool(where, pool)
   const [tab, setTab] = useState("users")
   const [signInAs, setSignInAs] = useState<string>()
 
@@ -58,7 +58,7 @@ function UserPoolView({ instance, pool }: { instance: string; pool: string }) {
         </TabsList>
         <TabsContent value="users" className="pt-3">
           <UsersTab
-            instance={instance}
+            where={where}
             pool={details.data}
             onSignInAs={(username) => {
               setSignInAs(username)
@@ -67,16 +67,16 @@ function UserPoolView({ instance, pool }: { instance: string; pool: string }) {
           />
         </TabsContent>
         <TabsContent value="groups" className="pt-3">
-          <GroupsTab instance={instance} pool={pool} />
+          <GroupsTab where={where} pool={pool} />
         </TabsContent>
         <TabsContent value="clients" className="pt-3">
-          <AppClientsTab instance={instance} pool={pool} />
+          <AppClientsTab where={where} pool={pool} />
         </TabsContent>
         <TabsContent value="sign-in" className="pt-3">
           {/* Keyed by the user chosen, so the form starts from them. */}
           <SignInTab
             key={signInAs ?? ""}
-            instance={instance}
+            where={where}
             pool={details.data}
             initialUsername={signInAs}
           />

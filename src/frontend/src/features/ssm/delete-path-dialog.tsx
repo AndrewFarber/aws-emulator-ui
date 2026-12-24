@@ -1,8 +1,8 @@
 import { Trash2Icon } from "lucide-react"
 import { useState } from "react"
-
 import type { DeleteOutcome } from "@/api/ssm/client"
 import { useDeleteParameters } from "@/api/ssm/queries"
+import type { RegionParams } from "@/api/types"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -25,12 +25,12 @@ import { parameterCount } from "./values"
  * under it; any SSM couldn't delete are listed.
  */
 export function DeletePathDialog({
-  instance,
+  where,
   path,
   names,
   onDeleted,
 }: {
-  instance: string
+  where: RegionParams
   path: string
   names: string[]
   onDeleted: (deleted: string[]) => void
@@ -38,7 +38,7 @@ export function DeletePathDialog({
   const [open, setOpen] = useState(false)
   const [typed, setTyped] = useState("")
   const [invalid, setInvalid] = useState<string[]>([])
-  const remove = useDeleteParameters(instance)
+  const remove = useDeleteParameters(where)
   const agentConfirm = `Permanently deletes ${parameterCount(names.length)} under ${path}`
 
   function onOpenChange(next: boolean) {

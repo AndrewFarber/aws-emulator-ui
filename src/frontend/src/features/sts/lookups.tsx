@@ -1,6 +1,6 @@
 import { useId, useState } from "react"
-
 import { useDecodeAuthorizationMessage, useGetAccessKeyInfo } from "@/api/sts/queries"
+import type { RegionParams } from "@/api/types"
 import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -8,8 +8,8 @@ import { Textarea } from "@/components/ui/textarea"
 import { CallError } from "./call-error"
 
 /** Looks up the account an access key ID belongs to, with GetAccessKeyInfo. */
-export function AccessKeyInfo({ instance }: { instance: string }) {
-  const lookUp = useGetAccessKeyInfo(instance)
+export function AccessKeyInfo({ where }: { where: RegionParams }) {
+  const lookUp = useGetAccessKeyInfo(where)
   const [accessKeyId, setAccessKeyId] = useState("")
   const id = useId()
 
@@ -63,8 +63,8 @@ function pretty(message: string): string {
 }
 
 /** Decodes an encoded authorization failure message, with DecodeAuthorizationMessage. */
-export function DecodeMessage({ instance }: { instance: string }) {
-  const decode = useDecodeAuthorizationMessage(instance)
+export function DecodeMessage({ where }: { where: RegionParams }) {
+  const decode = useDecodeAuthorizationMessage(where)
   const [message, setMessage] = useState("")
   const id = useId()
 

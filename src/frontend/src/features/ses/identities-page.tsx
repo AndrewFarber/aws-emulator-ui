@@ -1,10 +1,10 @@
 import { useNavigate } from "@tanstack/react-router"
 import { MailIcon } from "lucide-react"
-
 import { useDeleteSesIdentity, useSesIdentities } from "@/api/ses/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
@@ -22,7 +22,7 @@ import { identityTypeLabel, VerificationBadge, yesNo } from "./labels"
 
 /** Every email identity on the instance: the addresses and domains SES may send from. */
 export function IdentitiesPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const navigate = useNavigate()
   const openIdentity = (identity: string) =>
     navigate({ to: "/ses/identities/$identity", params: { identity } })
@@ -34,22 +34,22 @@ export function IdentitiesPage() {
         <h1 id="identities-title" className="font-heading text-lg font-medium">
           Email identities
         </h1>
-        <CreateIdentityDialog instance={instance} onCreated={openIdentity} />
+        <CreateIdentityDialog where={where} onCreated={openIdentity} />
       </div>
-      <IdentityTable instance={instance} onOpen={openIdentity} />
+      <IdentityTable where={where} onOpen={openIdentity} />
     </section>
   )
 }
 
 function IdentityTable({
-  instance,
+  where,
   onOpen,
 }: {
-  instance: string
+  where: RegionParams
   onOpen: (identity: string) => void
 }) {
-  const identities = useSesIdentities(instance)
-  const deleteIdentity = useDeleteSesIdentity(instance)
+  const identities = useSesIdentities(where)
+  const deleteIdentity = useDeleteSesIdentity(where)
 
   if (identities.isPending) {
     return <ListSkeleton />

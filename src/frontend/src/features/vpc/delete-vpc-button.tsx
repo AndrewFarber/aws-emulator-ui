@@ -1,5 +1,6 @@
 import { Trash2Icon } from "lucide-react"
 import { useState } from "react"
+import type { RegionParams } from "@/api/types"
 
 import type { VpcDeleteStep } from "@/api/vpc/client"
 import { useDeleteVpc } from "@/api/vpc/queries"
@@ -19,18 +20,18 @@ const cleanupLabel =
  * it, so the dialog offers to delete those first, showing each step.
  */
 export function DeleteVpcButton({
-  instance,
+  where,
   vpcId,
   onDeleted,
   size = "icon-sm",
 }: {
-  instance: string
+  where: RegionParams
   vpcId: string
   onDeleted?: () => void
   /** icon-sm in a table row; default beside a page's title. */
   size?: "icon-sm" | "default"
 }) {
-  const remove = useDeleteVpc(instance)
+  const remove = useDeleteVpc(where)
   const [cleanup, setCleanup] = useState(false)
   const [step, setStep] = useState<VpcDeleteStep | undefined>(undefined)
   const what = `VPC ${vpcId}`

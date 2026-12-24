@@ -1,11 +1,11 @@
 import { useNavigate, useSearch } from "@tanstack/react-router"
 import { FolderOpenIcon, KeyRoundIcon, SearchIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { ParameterSummary } from "@/api/ssm/client"
 import { useParameters } from "@/api/ssm/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { type Crumb, PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
@@ -23,7 +23,7 @@ import { ReadPathDialog } from "./read-path-dialog"
  * unset), its paths and parameters, and the parameter in ?name= beside them.
  */
 export function ParametersPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const search = useSearch({ from: "/ssm" })
   const path = normalizePath(search.path ?? "")
   const selected = search.name
@@ -59,13 +59,13 @@ export function ParametersPage() {
           Parameter Store
         </h1>
         <div className="flex flex-wrap gap-2">
-          <ReadPathDialog instance={instance} path={path} />
-          <PasteParametersDialog instance={instance} path={path} />
-          <CreateParameterDialog instance={instance} path={path} onCreated={select} />
+          <ReadPathDialog where={where} path={path} />
+          <PasteParametersDialog where={where} path={path} />
+          <CreateParameterDialog where={where} path={path} onCreated={select} />
         </div>
       </div>
       <Browser
-        instance={instance}
+        where={where}
         path={path}
         selected={selected}
         onOpenPath={openPath}
@@ -77,20 +77,20 @@ export function ParametersPage() {
 
 /** The open path's toolbar and list, or a search's matches, with the panel beside them. */
 function Browser({
-  instance,
+  where,
   path,
   selected,
   onOpenPath,
   onSelect,
 }: {
-  instance: string
+  where: RegionParams
   path: string
   selected: string | undefined
   onOpenPath: (path: string) => void
   onSelect: (name: string | undefined) => void
 }) {
   // Every parameter, read once; paths, levels and the search are worked out from their names.
-  const parameters = useParameters(instance, "")
+  const parameters = useParameters(where, "")
   const [query, setQuery] = useState("")
   const searching = query.trim() !== ""
 
@@ -145,7 +145,7 @@ function Browser({
     body = (
       <ParameterList
         key={searching ? `search:${query.trim()}` : path}
-        instance={instance}
+        where={where}
         path={searching ? rootPath : path}
         paths={searching ? [] : level.paths}
         parameters={summaries(searching ? matches : level.names)}
@@ -173,7 +173,7 @@ function Browser({
           onValueChange={(value) => setQuery(value)}
         />
         {path !== rootPath && under.length > 0 && (
-          <DeletePathDialog instance={instance} path={path} names={under} onDeleted={onDeleted} />
+          <DeletePathDialog where={where} path={path} names={under} onDeleted={onDeleted} />
         )}
       </div>
       <div
@@ -186,7 +186,7 @@ function Browser({
           // A new key per parameter, so a revealed value never carries over to the next one.
           <ParameterPanel
             key={selected}
-            instance={instance}
+            where={where}
             name={selected}
             summary={byName.get(selected)}
             onOpen={onSelect}

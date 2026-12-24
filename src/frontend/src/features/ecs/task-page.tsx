@@ -1,12 +1,12 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
 import { SquareIcon } from "lucide-react"
-
 import { type ContainerDefinition, logStream, stoppedBadly, type Task } from "@/api/ecs/map"
 import { useRevision, useStopTask, useTask, useTaskLogs } from "@/api/ecs/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { CopyButton } from "@/components/copy-button"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -24,7 +24,7 @@ import { TaskStatusBadge } from "./task-status"
 
 /** One task: why it stopped, its containers, and each container's logs. */
 export function TaskPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const { cluster, task } = useParams({ from: "/ecs/clusters/$cluster/tasks/$task" })
   const navigate = useNavigate()
   const openList = () => navigate({ to: "/ecs/clusters" })
@@ -40,15 +40,15 @@ export function TaskPage() {
           { label: `Task ${task.slice(0, 12)}…` },
         ]}
       />
-      <TaskView instance={instance} cluster={cluster} id={task} />
+      <TaskView where={where} cluster={cluster} id={task} />
     </section>
   )
 }
 
-function TaskView({ instance, cluster, id }: { instance: string; cluster: string; id: string }) {
-  const described = useTask(instance, cluster, id)
-  const definition = useRevision(instance, described.data?.revision)
-  const stop = useStopTask(instance, cluster)
+function TaskView({ where, cluster, id }: { where: RegionParams; cluster: string; id: string }) {
+  const described = useTask(where, cluster, id)
+  const definition = useRevision(where, described.data?.revision)
+  const stop = useStopTask(where, cluster)
   if (described.isPending) return <Skeleton className="h-32" />
   if (described.isError) {
     return <CallFailed error={described.error}>Couldn&apos;t open task {id}</CallFailed>
@@ -108,7 +108,7 @@ function TaskView({ instance, cluster, id }: { instance: string; cluster: string
       )}
       <Containers task={t} />
       {definition.data?.definition.containers.map((c) => (
-        <ContainerLogs key={c.name} instance={instance} task={t} container={c} />
+        <ContainerLogs key={c.name} where={where} task={t} container={c} />
       ))}
     </div>
   )
@@ -145,17 +145,17 @@ function Containers({ task }: { task: Task }) {
 
 /** A container's log events for this task, from its awslogs stream; read again while it runs. */
 function ContainerLogs({
-  instance,
+  where,
   task,
   container,
 }: {
-  instance: string
+  where: RegionParams
   task: Task
   container: ContainerDefinition
 }) {
   const stream = container.logs ? logStream(container.logs, container.name, task.id) : undefined
   const events = useTaskLogs(
-    instance,
+    where,
     container.logs?.group ?? "",
     stream,
     task.lastStatus !== "STOPPED",

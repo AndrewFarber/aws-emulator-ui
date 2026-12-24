@@ -1,279 +1,278 @@
 // IAM: TanStack Query hooks for its console, and their query keys.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import type { RegionParams } from "@/api/types"
 import { useChange } from "../queries"
 import { type IamPrincipal, iam } from "./client"
 
 /** IAM's query keys; other consoles refresh IAM's queries through all. */
 export const iamKeys = {
-  all: (instance: string) => ["iam", instance] as const,
-  account: (instance: string) => ["iam", instance, "account"] as const,
-  users: (instance: string) => ["iam", instance, "users"] as const,
-  user: (instance: string, user: string) => ["iam", instance, "user", user] as const,
-  accessKeys: (instance: string, user: string) => ["iam", instance, "accessKeys", user] as const,
-  groups: (instance: string, user: string) => ["iam", instance, "groups", user] as const,
-  roles: (instance: string) => ["iam", instance, "roles"] as const,
-  role: (instance: string, role: string) => ["iam", instance, "role", role] as const,
-  policies: (instance: string, includeAwsManaged: boolean) =>
-    ["iam", instance, "policies", includeAwsManaged] as const,
-  policy: (instance: string, name: string) => ["iam", instance, "policy", name] as const,
-  versions: (instance: string, arn: string) => ["iam", instance, "versions", arn] as const,
-  document: (instance: string, arn: string, version: string) =>
-    ["iam", instance, "document", arn, version] as const,
-  entities: (instance: string, arn: string) => ["iam", instance, "entities", arn] as const,
-  attached: (instance: string, principal: IamPrincipal) =>
-    ["iam", instance, "attached", principal.type, principal.name] as const,
-  inline: (instance: string, principal: IamPrincipal) =>
-    ["iam", instance, "inline", principal.type, principal.name] as const,
-  inlineDocument: (instance: string, principal: IamPrincipal, policy: string) =>
-    ["iam", instance, "inlineDocument", principal.type, principal.name, policy] as const,
-  effective: (instance: string, principal: IamPrincipal) =>
-    ["iam", instance, "effective", principal.type, principal.name] as const,
+  all: (where: RegionParams) => ["iam", where] as const,
+  account: (where: RegionParams) => ["iam", where, "account"] as const,
+  users: (where: RegionParams) => ["iam", where, "users"] as const,
+  user: (where: RegionParams, user: string) => ["iam", where, "user", user] as const,
+  accessKeys: (where: RegionParams, user: string) => ["iam", where, "accessKeys", user] as const,
+  groups: (where: RegionParams, user: string) => ["iam", where, "groups", user] as const,
+  roles: (where: RegionParams) => ["iam", where, "roles"] as const,
+  role: (where: RegionParams, role: string) => ["iam", where, "role", role] as const,
+  policies: (where: RegionParams, includeAwsManaged: boolean) =>
+    ["iam", where, "policies", includeAwsManaged] as const,
+  policy: (where: RegionParams, name: string) => ["iam", where, "policy", name] as const,
+  versions: (where: RegionParams, arn: string) => ["iam", where, "versions", arn] as const,
+  document: (where: RegionParams, arn: string, version: string) =>
+    ["iam", where, "document", arn, version] as const,
+  entities: (where: RegionParams, arn: string) => ["iam", where, "entities", arn] as const,
+  attached: (where: RegionParams, principal: IamPrincipal) =>
+    ["iam", where, "attached", principal.type, principal.name] as const,
+  inline: (where: RegionParams, principal: IamPrincipal) =>
+    ["iam", where, "inline", principal.type, principal.name] as const,
+  inlineDocument: (where: RegionParams, principal: IamPrincipal, policy: string) =>
+    ["iam", where, "inlineDocument", principal.type, principal.name, policy] as const,
+  effective: (where: RegionParams, principal: IamPrincipal) =>
+    ["iam", where, "effective", principal.type, principal.name] as const,
 }
 
 /** The account the instance runs as; it doesn't change while it runs. */
-export function useIamAccountId(instance: string) {
+export function useIamAccountId(where: RegionParams) {
   return useQuery({
-    queryKey: iamKeys.account(instance),
-    queryFn: () => iam.accountId(instance),
+    queryKey: iamKeys.account(where),
+    queryFn: () => iam.accountId(where),
     staleTime: Number.POSITIVE_INFINITY,
   })
 }
 
-export function useIamUsers(instance: string) {
-  return useQuery({ queryKey: iamKeys.users(instance), queryFn: () => iam.listUsers(instance) })
+export function useIamUsers(where: RegionParams) {
+  return useQuery({ queryKey: iamKeys.users(where), queryFn: () => iam.listUsers(where) })
 }
 
-export function useIamUser(instance: string, user: string) {
+export function useIamUser(where: RegionParams, user: string) {
   return useQuery({
-    queryKey: iamKeys.user(instance, user),
-    queryFn: () => iam.getUser(instance, user),
+    queryKey: iamKeys.user(where, user),
+    queryFn: () => iam.getUser(where, user),
   })
 }
 
-export function useAccessKeys(instance: string, user: string) {
+export function useAccessKeys(where: RegionParams, user: string) {
   return useQuery({
-    queryKey: iamKeys.accessKeys(instance, user),
-    queryFn: () => iam.listAccessKeys(instance, user),
+    queryKey: iamKeys.accessKeys(where, user),
+    queryFn: () => iam.listAccessKeys(where, user),
   })
 }
 
-export function useGroupsForUser(instance: string, user: string) {
+export function useGroupsForUser(where: RegionParams, user: string) {
   return useQuery({
-    queryKey: iamKeys.groups(instance, user),
-    queryFn: () => iam.listGroupsForUser(instance, user),
+    queryKey: iamKeys.groups(where, user),
+    queryFn: () => iam.listGroupsForUser(where, user),
   })
 }
 
 /** Every IAM role in the instance, by name. */
-export function useRoles(instance: string) {
-  return useQuery({ queryKey: iamKeys.roles(instance), queryFn: () => iam.listRoles(instance) })
+export function useRoles(where: RegionParams) {
+  return useQuery({ queryKey: iamKeys.roles(where), queryFn: () => iam.listRoles(where) })
 }
 
-export function useIamRole(instance: string, role: string) {
+export function useIamRole(where: RegionParams, role: string) {
   return useQuery({
-    queryKey: iamKeys.role(instance, role),
-    queryFn: () => iam.getRole(instance, role),
+    queryKey: iamKeys.role(where, role),
+    queryFn: () => iam.getRole(where, role),
   })
 }
 
 /** Managed policies: this account's, plus AWS's when asked. */
-export function useIamPolicies(instance: string, includeAwsManaged: boolean) {
+export function useIamPolicies(where: RegionParams, includeAwsManaged: boolean) {
   return useQuery({
-    queryKey: iamKeys.policies(instance, includeAwsManaged),
-    queryFn: () => iam.listPolicies(instance, includeAwsManaged),
+    queryKey: iamKeys.policies(where, includeAwsManaged),
+    queryFn: () => iam.listPolicies(where, includeAwsManaged),
   })
 }
 
 /** A managed policy by name. */
-export function useIamPolicy(instance: string, name: string) {
+export function useIamPolicy(where: RegionParams, name: string) {
   return useQuery({
-    queryKey: iamKeys.policy(instance, name),
-    queryFn: () => iam.findPolicy(instance, name),
+    queryKey: iamKeys.policy(where, name),
+    queryFn: () => iam.findPolicy(where, name),
   })
 }
 
-export function usePolicyVersions(instance: string, arn: string) {
+export function usePolicyVersions(where: RegionParams, arn: string) {
   return useQuery({
-    queryKey: iamKeys.versions(instance, arn),
-    queryFn: () => iam.listPolicyVersions(instance, arn),
+    queryKey: iamKeys.versions(where, arn),
+    queryFn: () => iam.listPolicyVersions(where, arn),
   })
 }
 
-export function usePolicyDocument(instance: string, arn: string, version: string) {
+export function usePolicyDocument(where: RegionParams, arn: string, version: string) {
   return useQuery({
-    queryKey: iamKeys.document(instance, arn, version),
-    queryFn: () => iam.getPolicyDocument(instance, arn, version),
+    queryKey: iamKeys.document(where, arn, version),
+    queryFn: () => iam.getPolicyDocument(where, arn, version),
   })
 }
 
-export function usePolicyEntities(instance: string, arn: string) {
+export function usePolicyEntities(where: RegionParams, arn: string) {
   return useQuery({
-    queryKey: iamKeys.entities(instance, arn),
-    queryFn: () => iam.listEntitiesForPolicy(instance, arn),
+    queryKey: iamKeys.entities(where, arn),
+    queryFn: () => iam.listEntitiesForPolicy(where, arn),
   })
 }
 
-export function useAttachedPolicies(instance: string, principal: IamPrincipal) {
+export function useAttachedPolicies(where: RegionParams, principal: IamPrincipal) {
   return useQuery({
-    queryKey: iamKeys.attached(instance, principal),
-    queryFn: () => iam.listAttachedPolicies(instance, principal),
+    queryKey: iamKeys.attached(where, principal),
+    queryFn: () => iam.listAttachedPolicies(where, principal),
   })
 }
 
 /** Every policy that applies to a user or role, with its document. */
-export function useEffectivePolicies(instance: string, principal: IamPrincipal) {
+export function useEffectivePolicies(where: RegionParams, principal: IamPrincipal) {
   return useQuery({
-    queryKey: iamKeys.effective(instance, principal),
-    queryFn: () => iam.effectivePolicies(instance, principal),
+    queryKey: iamKeys.effective(where, principal),
+    queryFn: () => iam.effectivePolicies(where, principal),
   })
 }
 
-export function useInlinePolicies(instance: string, principal: IamPrincipal) {
+export function useInlinePolicies(where: RegionParams, principal: IamPrincipal) {
   return useQuery({
-    queryKey: iamKeys.inline(instance, principal),
-    queryFn: () => iam.listInlinePolicies(instance, principal),
+    queryKey: iamKeys.inline(where, principal),
+    queryFn: () => iam.listInlinePolicies(where, principal),
   })
 }
 
-export function useInlinePolicyDocument(instance: string, principal: IamPrincipal, policy: string) {
+export function useInlinePolicyDocument(
+  where: RegionParams,
+  principal: IamPrincipal,
+  policy: string,
+) {
   return useQuery({
-    queryKey: iamKeys.inlineDocument(instance, principal, policy),
-    queryFn: () => iam.getInlinePolicy(instance, principal, policy),
+    queryKey: iamKeys.inlineDocument(where, principal, policy),
+    queryFn: () => iam.getInlinePolicy(where, principal, policy),
   })
 }
 
-export function useCreateIamUser(instance: string) {
+export function useCreateIamUser(where: RegionParams) {
   return useChange(
-    (user: { name: string; path?: string }) => iam.createUser(instance, user),
-    iamKeys.all(instance),
+    (user: { name: string; path?: string }) => iam.createUser(where, user),
+    iamKeys.all(where),
   )
 }
 
-export function useDeleteIamUser(instance: string) {
+export function useDeleteIamUser(where: RegionParams) {
   return useChange(
     ({ user, removeAccess }: { user: string; removeAccess: boolean }) =>
-      iam.deleteUser(instance, user, removeAccess),
-    iamKeys.all(instance),
+      iam.deleteUser(where, user, removeAccess),
+    iamKeys.all(where),
   )
 }
 
 /** Creates an access key; gcTime 0 drops its secret once the dialog lets go of it. */
-export function useCreateAccessKey(instance: string, user: string) {
+export function useCreateAccessKey(where: RegionParams, user: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: () => iam.createAccessKey(instance, user),
+    mutationFn: () => iam.createAccessKey(where, user),
     gcTime: 0,
-    onSettled: () => qc.invalidateQueries({ queryKey: iamKeys.accessKeys(instance, user) }),
+    onSettled: () => qc.invalidateQueries({ queryKey: iamKeys.accessKeys(where, user) }),
   })
 }
 
-export function useUpdateAccessKey(instance: string, user: string) {
+export function useUpdateAccessKey(where: RegionParams, user: string) {
   return useChange(
     ({ key, status }: { key: string; status: string }) =>
-      iam.updateAccessKey(instance, user, key, status),
-    iamKeys.all(instance),
+      iam.updateAccessKey(where, user, key, status),
+    iamKeys.all(where),
   )
 }
 
-export function useDeleteAccessKey(instance: string, user: string) {
-  return useChange((key: string) => iam.deleteAccessKey(instance, user, key), iamKeys.all(instance))
+export function useDeleteAccessKey(where: RegionParams, user: string) {
+  return useChange((key: string) => iam.deleteAccessKey(where, user, key), iamKeys.all(where))
 }
 
-export function useCreateRole(instance: string) {
+export function useCreateRole(where: RegionParams) {
   return useChange(
     (role: { name: string; description?: string; trustPolicy: string }) =>
-      iam.createRole(instance, role),
-    iamKeys.all(instance),
+      iam.createRole(where, role),
+    iamKeys.all(where),
   )
 }
 
-export function useUpdateTrustPolicy(instance: string, role: string) {
+export function useUpdateTrustPolicy(where: RegionParams, role: string) {
   return useChange(
-    (trustPolicy: string) => iam.updateTrustPolicy(instance, role, trustPolicy),
-    iamKeys.all(instance),
+    (trustPolicy: string) => iam.updateTrustPolicy(where, role, trustPolicy),
+    iamKeys.all(where),
   )
 }
 
-export function useDeleteRole(instance: string) {
+export function useDeleteRole(where: RegionParams) {
   return useChange(
     ({ role, removeAccess }: { role: string; removeAccess: boolean }) =>
-      iam.deleteRole(instance, role, removeAccess),
-    iamKeys.all(instance),
+      iam.deleteRole(where, role, removeAccess),
+    iamKeys.all(where),
   )
 }
 
-export function useCreateIamPolicy(instance: string) {
+export function useCreateIamPolicy(where: RegionParams) {
   return useChange(
     (policy: { name: string; description?: string; document: string }) =>
-      iam.createPolicy(instance, policy),
-    iamKeys.all(instance),
+      iam.createPolicy(where, policy),
+    iamKeys.all(where),
   )
 }
 
-export function useDeleteIamPolicy(instance: string) {
+export function useDeleteIamPolicy(where: RegionParams) {
   return useChange(
     ({ arn, removeAll }: { arn: string; removeAll: boolean }) =>
-      iam.deletePolicy(instance, arn, removeAll),
-    iamKeys.all(instance),
+      iam.deletePolicy(where, arn, removeAll),
+    iamKeys.all(where),
   )
 }
 
-export function useCreatePolicyVersion(instance: string, arn: string) {
+export function useCreatePolicyVersion(where: RegionParams, arn: string) {
   return useChange(
     ({ document, setAsDefault }: { document: string; setAsDefault: boolean }) =>
-      iam.createPolicyVersion(instance, arn, document, setAsDefault),
-    iamKeys.all(instance),
+      iam.createPolicyVersion(where, arn, document, setAsDefault),
+    iamKeys.all(where),
   )
 }
 
-export function useSetDefaultPolicyVersion(instance: string, arn: string) {
+export function useSetDefaultPolicyVersion(where: RegionParams, arn: string) {
   return useChange(
-    (version: string) => iam.setDefaultPolicyVersion(instance, arn, version),
-    iamKeys.all(instance),
+    (version: string) => iam.setDefaultPolicyVersion(where, arn, version),
+    iamKeys.all(where),
   )
 }
 
-export function useDeletePolicyVersion(instance: string, arn: string) {
+export function useDeletePolicyVersion(where: RegionParams, arn: string) {
   return useChange(
-    (version: string) => iam.deletePolicyVersion(instance, arn, version),
-    iamKeys.all(instance),
+    (version: string) => iam.deletePolicyVersion(where, arn, version),
+    iamKeys.all(where),
   )
 }
 
-export function useAttachPolicy(instance: string, principal: IamPrincipal) {
-  return useChange(
-    (arn: string) => iam.attachPolicy(instance, principal, arn),
-    iamKeys.all(instance),
-  )
+export function useAttachPolicy(where: RegionParams, principal: IamPrincipal) {
+  return useChange((arn: string) => iam.attachPolicy(where, principal, arn), iamKeys.all(where))
 }
 
-export function useDetachPolicy(instance: string, principal: IamPrincipal) {
-  return useChange(
-    (arn: string) => iam.detachPolicy(instance, principal, arn),
-    iamKeys.all(instance),
-  )
+export function useDetachPolicy(where: RegionParams, principal: IamPrincipal) {
+  return useChange((arn: string) => iam.detachPolicy(where, principal, arn), iamKeys.all(where))
 }
 
-export function usePutInlinePolicy(instance: string, principal: IamPrincipal) {
+export function usePutInlinePolicy(where: RegionParams, principal: IamPrincipal) {
   return useChange(
     ({ policy, document }: { policy: string; document: string }) =>
-      iam.putInlinePolicy(instance, principal, policy, document),
-    iamKeys.all(instance),
+      iam.putInlinePolicy(where, principal, policy, document),
+    iamKeys.all(where),
   )
 }
 
-export function useDeleteInlinePolicy(instance: string, principal: IamPrincipal) {
+export function useDeleteInlinePolicy(where: RegionParams, principal: IamPrincipal) {
   return useChange(
-    (policy: string) => iam.deleteInlinePolicy(instance, principal, policy),
-    iamKeys.all(instance),
+    (policy: string) => iam.deleteInlinePolicy(where, principal, policy),
+    iamKeys.all(where),
   )
 }
 
 /** Runs the policy simulator; it changes nothing, so nothing refreshes. */
-export function useSimulatePolicy(instance: string, principalArn: string) {
+export function useSimulatePolicy(where: RegionParams, principalArn: string) {
   return useMutation({
     mutationFn: ({ actions, resource }: { actions: string[]; resource: string }) =>
-      iam.simulate(instance, principalArn, actions, resource),
+      iam.simulate(where, principalArn, actions, resource),
   })
 }

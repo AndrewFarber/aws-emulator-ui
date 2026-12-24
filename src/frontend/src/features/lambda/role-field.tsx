@@ -2,6 +2,7 @@ import { PlusIcon } from "lucide-react"
 import { useRoles } from "@/api/iam/queries"
 import { lambdaBasicRoleName } from "@/api/lambda/client"
 import { useCreateLambdaBasicRole } from "@/api/lambda/queries"
+import type { RegionParams } from "@/api/types"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import {
@@ -23,16 +24,16 @@ const lambdaPrincipal = "lambda.amazonaws.com"
  * roles. When no role trusts Lambda, offers to create a basic one that does.
  */
 export function RoleField({
-  instance,
+  where,
   value,
   onChange,
 }: {
-  instance: string
+  where: RegionParams
   value: string
   onChange: (roleArn: string) => void
 }) {
-  const roles = useRoles(instance)
-  const createRole = useCreateLambdaBasicRole(instance)
+  const roles = useRoles(where)
+  const createRole = useCreateLambdaBasicRole(where)
 
   async function onCreateRole() {
     const arn = await createRole.mutateAsync().catch(() => undefined)

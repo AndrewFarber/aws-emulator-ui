@@ -1,10 +1,10 @@
 import { ArrowRightLeftIcon, RepeatIcon } from "lucide-react"
 import { useId, useState } from "react"
-
 import type { ReceivedMessage } from "@/api/sqs/client"
 import { fifoSuffix } from "@/api/sqs/map"
 import { useMoveMessage, useQueues, useSendMessage } from "@/api/sqs/queries"
 import type { OutgoingMessage } from "@/api/sqs/send"
+import type { RegionParams } from "@/api/types"
 import { ConfirmButton } from "@/components/confirm-button"
 import { Button } from "@/components/ui/button"
 import {
@@ -34,13 +34,13 @@ import { errorMessage } from "@/lib/format"
  * each send gets a new deduplication ID, so SQS doesn't drop it as a repeat.
  */
 export function ResendDialog({
-  instance,
+  where,
   queue,
   url,
   message,
   onMoved,
 }: {
-  instance: string
+  where: RegionParams
   queue: string
   url: string
   message: ReceivedMessage
@@ -50,9 +50,9 @@ export function ResendDialog({
   const [open, setOpen] = useState(false)
   const [destination, setDestination] = useState(url)
   const [group, setGroup] = useState(message.groupId ?? "")
-  const queues = useQueues(instance)
-  const send = useSendMessage(instance)
-  const move = useMoveMessage(instance, url)
+  const queues = useQueues(where)
+  const send = useSendMessage(where)
+  const move = useMoveMessage(where, url)
 
   const chosen = (queues.data ?? []).find((q) => q.url === destination)
   const destinationName = chosen?.name ?? queue

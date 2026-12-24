@@ -1,10 +1,11 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
 import { useState } from "react"
+import type { RegionParams } from "@/api/types"
 
 import type { TraceService } from "@/api/xray/client"
 import { useTrace, useTraceGraph } from "@/api/xray/queries"
 import { CallFailed } from "@/components/call-failed"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -23,7 +24,7 @@ import { Timeline } from "./timeline"
 
 /** One trace: its segments as a timeline, one segment's details, and its service map. */
 export function TracePage() {
-  const instance = useInstance()
+  const where = useWhere()
   const { trace } = useParams({ from: "/xray/traces/$trace" })
   const navigate = useNavigate()
 
@@ -38,14 +39,14 @@ export function TracePage() {
       <h1 id="trace-title" className="font-heading font-mono text-lg font-medium break-all">
         {trace}
       </h1>
-      <Segments instance={instance} trace={trace} />
-      <ServiceMap instance={instance} trace={trace} />
+      <Segments where={where} trace={trace} />
+      <ServiceMap where={where} trace={trace} />
     </section>
   )
 }
 
-function Segments({ instance, trace }: { instance: string; trace: string }) {
-  const found = useTrace(instance, trace)
+function Segments({ where, trace }: { where: RegionParams; trace: string }) {
+  const found = useTrace(where, trace)
   // The selected row's key; undefined selects the first row.
   const [selected, setSelected] = useState<string | undefined>(undefined)
 
@@ -76,8 +77,8 @@ function Segments({ instance, trace }: { instance: string; trace: string }) {
 }
 
 /** The services the trace passed through, from GetTraceGraph, with the calls between them. */
-function ServiceMap({ instance, trace }: { instance: string; trace: string }) {
-  const graph = useTraceGraph(instance, trace)
+function ServiceMap({ where, trace }: { where: RegionParams; trace: string }) {
+  const graph = useTraceGraph(where, trace)
 
   let body: React.ReactNode
   if (graph.isPending) {

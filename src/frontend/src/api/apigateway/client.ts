@@ -1,6 +1,7 @@
 // API Gateway: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console works with.
 
+import type { RegionParams } from "@/api/types"
 import { sdkCall } from "../client"
 import { lambda } from "../lambda/client"
 import type { ApiGatewayV2 } from "../sdk"
@@ -134,10 +135,10 @@ function routeTarget(integrationId: string | undefined): string | undefined {
 
 export const apiGateway = {
   /** Every API, sorted by name. */
-  listApis: async (instance: string): Promise<ApiGatewayApi[]> => {
+  listApis: async (where: RegionParams): Promise<ApiGatewayApi[]> => {
     const items = await listApiGatewayPages((token) =>
       sdkCall<ApiGatewayV2.GetApisRequest, ApiGatewayV2.GetApisResponse>(
-        instance,
+        where,
         "apigatewayv2",
         "GetApis",
         apiNextToken(token),
@@ -147,9 +148,9 @@ export const apiGateway = {
   },
 
   /** One API, by its ID. */
-  getApi: async (instance: string, apiId: string): Promise<ApiGatewayApi> => {
+  getApi: async (where: RegionParams, apiId: string): Promise<ApiGatewayApi> => {
     const output = await sdkCall<ApiGatewayV2.GetApiRequest, ApiGatewayV2.GetApiResponse>(
-      instance,
+      where,
       "apigatewayv2",
       "GetApi",
       { ApiId: apiId },
@@ -162,13 +163,13 @@ export const apiGateway = {
    * with every method and header allowed. With defaultStage, it also gets the
    * $default stage, which deploys each change on its own.
    */
-  createApi: async (instance: string, api: NewApiGatewayApi): Promise<string> => {
+  createApi: async (where: RegionParams, api: NewApiGatewayApi): Promise<string> => {
     const cors =
       api.allowOrigins.length > 0
         ? { AllowOrigins: api.allowOrigins, AllowMethods: ["*"], AllowHeaders: ["*"] }
         : undefined
     const output = await sdkCall<ApiGatewayV2.CreateApiRequest, ApiGatewayV2.CreateApiResponse>(
-      instance,
+      where,
       "apigatewayv2",
       "CreateApi",
       {
@@ -183,7 +184,7 @@ export const apiGateway = {
       throw new Error(`API Gateway returned no ID for the new API ${api.name}`)
     }
     if (api.defaultStage) {
-      await apiGateway.createStage(instance, apiId, {
+      await apiGateway.createStage(where, apiId, {
         name: apiDefaultStage,
         autoDeploy: true,
       })
@@ -192,16 +193,16 @@ export const apiGateway = {
   },
 
   /** Deletes an API with its routes, integrations, stages and deployments. */
-  deleteApi: (instance: string, apiId: string) =>
-    sdkCall<ApiGatewayV2.DeleteApiRequest, object>(instance, "apigatewayv2", "DeleteApi", {
+  deleteApi: (where: RegionParams, apiId: string) =>
+    sdkCall<ApiGatewayV2.DeleteApiRequest, object>(where, "apigatewayv2", "DeleteApi", {
       ApiId: apiId,
     }),
 
   /** Every route of an API, sorted by route key. */
-  listRoutes: async (instance: string, apiId: string): Promise<ApiRoute[]> => {
+  listRoutes: async (where: RegionParams, apiId: string): Promise<ApiRoute[]> => {
     const items = await listApiGatewayPages((token) =>
       sdkCall<ApiGatewayV2.GetRoutesRequest, ApiGatewayV2.GetRoutesResponse>(
-        instance,
+        where,
         "apigatewayv2",
         "GetRoutes",
         { ApiId: apiId, ...apiNextToken(token) },
@@ -211,9 +212,9 @@ export const apiGateway = {
   },
 
   /** Creates a route, sending its requests to an integration when one is given. */
-  createRoute: (instance: string, apiId: string, route: ApiRouteInput) =>
+  createRoute: (where: RegionParams, apiId: string, route: ApiRouteInput) =>
     sdkCall<ApiGatewayV2.CreateRouteRequest, ApiGatewayV2.CreateRouteResult>(
-      instance,
+      where,
       "apigatewayv2",
       "CreateRoute",
       {
@@ -224,9 +225,9 @@ export const apiGateway = {
     ),
 
   /** Changes a route's key and integration. */
-  updateRoute: (instance: string, apiId: string, routeId: string, route: ApiRouteInput) =>
+  updateRoute: (where: RegionParams, apiId: string, routeId: string, route: ApiRouteInput) =>
     sdkCall<ApiGatewayV2.UpdateRouteRequest, ApiGatewayV2.UpdateRouteResult>(
-      instance,
+      where,
       "apigatewayv2",
       "UpdateRoute",
       {
@@ -239,17 +240,17 @@ export const apiGateway = {
     ),
 
   /** Deletes a route. */
-  deleteRoute: (instance: string, apiId: string, routeId: string) =>
-    sdkCall<ApiGatewayV2.DeleteRouteRequest, object>(instance, "apigatewayv2", "DeleteRoute", {
+  deleteRoute: (where: RegionParams, apiId: string, routeId: string) =>
+    sdkCall<ApiGatewayV2.DeleteRouteRequest, object>(where, "apigatewayv2", "DeleteRoute", {
       ApiId: apiId,
       RouteId: routeId,
     }),
 
   /** Every integration of an API. */
-  listIntegrations: async (instance: string, apiId: string): Promise<ApiIntegration[]> => {
+  listIntegrations: async (where: RegionParams, apiId: string): Promise<ApiIntegration[]> => {
     const items = await listApiGatewayPages((token) =>
       sdkCall<ApiGatewayV2.GetIntegrationsRequest, ApiGatewayV2.GetIntegrationsResponse>(
-        instance,
+        where,
         "apigatewayv2",
         "GetIntegrations",
         { ApiId: apiId, ...apiNextToken(token) },
@@ -263,13 +264,13 @@ export const apiGateway = {
    * allowInvoke, the function's policy first lets API Gateway invoke it for
    * this API. An HTTP one forwards every method to the URL (format 1.0).
    */
-  createIntegration: async (instance: string, apiId: string, integration: NewApiIntegration) => {
+  createIntegration: async (where: RegionParams, apiId: string, integration: NewApiIntegration) => {
     if (integration.type === "lambda") {
       if (integration.allowInvoke) {
-        await lambda.allowApiInvoke(instance, integration.functionArn, apiId)
+        await lambda.allowApiInvoke(where, integration.functionArn, apiId)
       }
       return sdkCall<ApiGatewayV2.CreateIntegrationRequest, ApiGatewayV2.CreateIntegrationResult>(
-        instance,
+        where,
         "apigatewayv2",
         "CreateIntegration",
         {
@@ -281,7 +282,7 @@ export const apiGateway = {
       )
     }
     return sdkCall<ApiGatewayV2.CreateIntegrationRequest, ApiGatewayV2.CreateIntegrationResult>(
-      instance,
+      where,
       "apigatewayv2",
       "CreateIntegration",
       {
@@ -295,19 +296,19 @@ export const apiGateway = {
   },
 
   /** Deletes an integration; API Gateway refuses while a route uses it. */
-  deleteIntegration: (instance: string, apiId: string, integrationId: string) =>
+  deleteIntegration: (where: RegionParams, apiId: string, integrationId: string) =>
     sdkCall<ApiGatewayV2.DeleteIntegrationRequest, object>(
-      instance,
+      where,
       "apigatewayv2",
       "DeleteIntegration",
       { ApiId: apiId, IntegrationId: integrationId },
     ),
 
   /** Every stage of an API, sorted by name. */
-  listStages: async (instance: string, apiId: string): Promise<ApiStage[]> => {
+  listStages: async (where: RegionParams, apiId: string): Promise<ApiStage[]> => {
     const items = await listApiGatewayPages((token) =>
       sdkCall<ApiGatewayV2.GetStagesRequest, ApiGatewayV2.GetStagesResponse>(
-        instance,
+        where,
         "apigatewayv2",
         "GetStages",
         { ApiId: apiId, ...apiNextToken(token) },
@@ -317,26 +318,26 @@ export const apiGateway = {
   },
 
   /** Creates a stage; with autoDeploy, each change to the API is deployed to it on its own. */
-  createStage: (instance: string, apiId: string, stage: { name: string; autoDeploy: boolean }) =>
+  createStage: (where: RegionParams, apiId: string, stage: { name: string; autoDeploy: boolean }) =>
     sdkCall<ApiGatewayV2.CreateStageRequest, ApiGatewayV2.CreateStageResponse>(
-      instance,
+      where,
       "apigatewayv2",
       "CreateStage",
       { ApiId: apiId, StageName: stage.name, AutoDeploy: stage.autoDeploy },
     ),
 
   /** Deletes a stage; its invoke URL stops answering. */
-  deleteStage: (instance: string, apiId: string, stage: string) =>
-    sdkCall<ApiGatewayV2.DeleteStageRequest, object>(instance, "apigatewayv2", "DeleteStage", {
+  deleteStage: (where: RegionParams, apiId: string, stage: string) =>
+    sdkCall<ApiGatewayV2.DeleteStageRequest, object>(where, "apigatewayv2", "DeleteStage", {
       ApiId: apiId,
       StageName: stage,
     }),
 
   /** Every deployment of an API, newest first. */
-  listDeployments: async (instance: string, apiId: string): Promise<ApiDeployment[]> => {
+  listDeployments: async (where: RegionParams, apiId: string): Promise<ApiDeployment[]> => {
     const items = await listApiGatewayPages((token) =>
       sdkCall<ApiGatewayV2.GetDeploymentsRequest, ApiGatewayV2.GetDeploymentsResponse>(
-        instance,
+        where,
         "apigatewayv2",
         "GetDeployments",
         { ApiId: apiId, ...apiNextToken(token) },
@@ -346,9 +347,9 @@ export const apiGateway = {
   },
 
   /** Deploys the API's routes and integrations as they are now to a stage. */
-  deployStage: (instance: string, apiId: string, stage: string, description?: string) =>
+  deployStage: (where: RegionParams, apiId: string, stage: string, description?: string) =>
     sdkCall<ApiGatewayV2.CreateDeploymentRequest, ApiGatewayV2.CreateDeploymentResponse>(
-      instance,
+      where,
       "apigatewayv2",
       "CreateDeployment",
       {

@@ -1,6 +1,7 @@
 // CloudWatch: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console works with.
 
+import type { RegionParams } from "@/api/types"
 import { sdkCall } from "../client"
 import type { CloudWatch, Jsonified } from "../sdk"
 import {
@@ -109,12 +110,12 @@ function fromMetric(metric: Metric) {
 }
 
 /** Every alarm named in names (all alarms when undefined), metric and composite, sorted by name. */
-async function describeAlarms(instance: string, names?: string[]): Promise<Alarm[]> {
+async function describeAlarms(where: RegionParams, names?: string[]): Promise<Alarm[]> {
   const alarms: Alarm[] = []
   let token: string | undefined
   do {
     const output = await sdkCall<CloudWatch.DescribeAlarmsInput, CloudWatch.DescribeAlarmsOutput>(
-      instance,
+      where,
       "cloudwatch",
       "DescribeAlarms",
       {
@@ -132,11 +133,11 @@ async function describeAlarms(instance: string, names?: string[]): Promise<Alarm
 
 export const cloudWatch = {
   /** Every alarm, metric and composite, sorted by name. */
-  listAlarms: (instance: string): Promise<Alarm[]> => describeAlarms(instance),
+  listAlarms: (where: RegionParams): Promise<Alarm[]> => describeAlarms(where),
 
   /** One alarm, by name. */
-  getAlarm: async (instance: string, name: string): Promise<Alarm> => {
-    const alarms = await describeAlarms(instance, [name])
+  getAlarm: async (where: RegionParams, name: string): Promise<Alarm> => {
+    const alarms = await describeAlarms(where, [name])
     const alarm = alarms.find((a) => a.name === name)
     if (!alarm) {
       throw new Error(`Alarm ${name} doesn't exist`)
@@ -145,8 +146,8 @@ export const cloudWatch = {
   },
 
   /** Creates (or replaces) a metric alarm on one metric. */
-  putMetricAlarm: (instance: string, alarm: NewAlarm) =>
-    sdkCall<CloudWatch.PutMetricAlarmInput, object>(instance, "cloudwatch", "PutMetricAlarm", {
+  putMetricAlarm: (where: RegionParams, alarm: NewAlarm) =>
+    sdkCall<CloudWatch.PutMetricAlarmInput, object>(where, "cloudwatch", "PutMetricAlarm", {
       AlarmName: alarm.name,
       ...fromMetric(alarm.metric),
       Statistic: alarm.statistic as CloudWatch.Statistic,
@@ -158,37 +159,37 @@ export const cloudWatch = {
       AlarmActions: alarm.alarmActions,
     }),
 
-  deleteAlarm: (instance: string, name: string) =>
-    sdkCall<CloudWatch.DeleteAlarmsInput, object>(instance, "cloudwatch", "DeleteAlarms", {
+  deleteAlarm: (where: RegionParams, name: string) =>
+    sdkCall<CloudWatch.DeleteAlarmsInput, object>(where, "cloudwatch", "DeleteAlarms", {
       AlarmNames: [name],
     }),
 
   /** Sets an alarm's state until its next evaluation; its actions run as for a real change. */
-  setAlarmState: (instance: string, name: string, state: AlarmState, reason: string) =>
-    sdkCall<CloudWatch.SetAlarmStateInput, object>(instance, "cloudwatch", "SetAlarmState", {
+  setAlarmState: (where: RegionParams, name: string, state: AlarmState, reason: string) =>
+    sdkCall<CloudWatch.SetAlarmStateInput, object>(where, "cloudwatch", "SetAlarmState", {
       AlarmName: name,
       StateValue: state,
       StateReason: reason,
     }),
 
   /** Turns an alarm's actions on or off; it keeps changing state either way. */
-  setActionsEnabled: (instance: string, name: string, enabled: boolean) =>
+  setActionsEnabled: (where: RegionParams, name: string, enabled: boolean) =>
     sdkCall<CloudWatch.EnableAlarmActionsInput | CloudWatch.DisableAlarmActionsInput, object>(
-      instance,
+      where,
       "cloudwatch",
       enabled ? "EnableAlarmActions" : "DisableAlarmActions",
       { AlarmNames: [name] },
     ),
 
   /** An alarm's history, newest first. */
-  alarmHistory: async (instance: string, name: string): Promise<AlarmHistoryItem[]> => {
+  alarmHistory: async (where: RegionParams, name: string): Promise<AlarmHistoryItem[]> => {
     const items: AlarmHistoryItem[] = []
     let token: string | undefined
     do {
       const output = await sdkCall<
         CloudWatch.DescribeAlarmHistoryInput,
         CloudWatch.DescribeAlarmHistoryOutput
-      >(instance, "cloudwatch", "DescribeAlarmHistory", {
+      >(where, "cloudwatch", "DescribeAlarmHistory", {
         AlarmName: name,
         ScanBy: "TimestampDescending",
         ...(token ? { NextToken: token } : {}),
@@ -202,12 +203,12 @@ export const cloudWatch = {
   },
 
   /** Every metric in a namespace ("" for all), sorted by namespace, name and dimensions. */
-  listMetrics: async (instance: string, namespace: string): Promise<Metric[]> => {
+  listMetrics: async (where: RegionParams, namespace: string): Promise<Metric[]> => {
     const metrics: Metric[] = []
     let token: string | undefined
     do {
       const output = await sdkCall<CloudWatch.ListMetricsInput, CloudWatch.ListMetricsOutput>(
-        instance,
+        where,
         "cloudwatch",
         "ListMetrics",
         {
@@ -224,12 +225,12 @@ export const cloudWatch = {
   },
 
   /** A metric's datapoints over a time range, oldest first. */
-  getMetricData: async (instance: string, query: MetricDataQuery): Promise<Datapoint[]> => {
+  getMetricData: async (where: RegionParams, query: MetricDataQuery): Promise<Datapoint[]> => {
     const points: Datapoint[] = []
     let token: string | undefined
     do {
       const output = await sdkCall<CloudWatch.GetMetricDataInput, CloudWatch.GetMetricDataOutput>(
-        instance,
+        where,
         "cloudwatch",
         "GetMetricData",
         {
@@ -258,8 +259,8 @@ export const cloudWatch = {
   },
 
   /** Adds one datapoint to a metric, timestamped now; a new metric is created by it. */
-  putMetricData: (instance: string, datapoint: NewDatapoint) =>
-    sdkCall<CloudWatch.PutMetricDataInput, object>(instance, "cloudwatch", "PutMetricData", {
+  putMetricData: (where: RegionParams, datapoint: NewDatapoint) =>
+    sdkCall<CloudWatch.PutMetricDataInput, object>(where, "cloudwatch", "PutMetricData", {
       Namespace: datapoint.metric.namespace,
       MetricData: [
         {

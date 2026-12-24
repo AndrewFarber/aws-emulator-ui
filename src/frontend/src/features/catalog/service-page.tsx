@@ -1,11 +1,10 @@
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router"
 import { MousePointerClickIcon } from "lucide-react"
 import { useState } from "react"
-
 import { useServiceDescription } from "@/api/queries"
-import type { OperationDescription } from "@/api/types"
+import type { OperationDescription, RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
-import { useInstance, useInstanceChoice } from "@/components/instance-provider"
+import { useInstanceChoice, useWhere } from "@/components/instance-provider"
 import { consoleRoute, operationsRoute } from "@/components/nav-paths"
 import { type Crumb, PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
@@ -34,7 +33,7 @@ type CoverageFilter = "any" | "notImplemented"
 
 /** One service: its operations with their coverage, and a call to any of them. */
 export function ServicePage() {
-  const instance = useInstance()
+  const where = useWhere()
   const { service } = useParams({ from: operationsRoute })
   const { operation } = useSearch({ from: operationsRoute })
   const navigate = useNavigate()
@@ -57,13 +56,13 @@ export function ServicePage() {
       <h1 id="service-title" className="font-heading text-lg font-medium">
         {label}
       </h1>
-      <ServiceView instance={instance} service={service} />
+      <ServiceView where={where} service={service} />
     </section>
   )
 }
 
-function ServiceView({ instance, service }: { instance: string; service: string }) {
-  const description = useServiceDescription(instance, service)
+function ServiceView({ where, service }: { where: RegionParams; service: string }) {
+  const description = useServiceDescription(where.instance, service)
   const release = useInstanceChoice().current?.release
   const { operation: chosen } = useSearch({ from: operationsRoute })
   const navigate = useNavigate()
@@ -101,7 +100,7 @@ function ServiceView({ instance, service }: { instance: string; service: string 
           <OperationDetail
             // A new operation starts with a fresh form.
             key={selected.name}
-            instance={instance}
+            where={where}
             service={service}
             operation={selected}
           />
@@ -213,11 +212,11 @@ function OperationList({
 }
 
 function OperationDetail({
-  instance,
+  where,
   service,
   operation,
 }: {
-  instance: string
+  where: RegionParams
   service: string
   operation: OperationDescription
 }) {
@@ -235,7 +234,7 @@ function OperationDetail({
 
       <Separator />
       <h3 className="text-sm font-medium">Call</h3>
-      <CallPanel instance={instance} service={service} operation={operation} />
+      <CallPanel where={where} service={service} operation={operation} />
 
       {operation.docs && (
         <>

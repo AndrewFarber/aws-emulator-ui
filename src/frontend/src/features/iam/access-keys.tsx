@@ -1,6 +1,5 @@
 import { KeyRoundIcon, PowerIcon, PowerOffIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { NewAccessKey } from "@/api/iam/client"
 import {
   useAccessKeys,
@@ -8,6 +7,7 @@ import {
   useDeleteAccessKey,
   useUpdateAccessKey,
 } from "@/api/iam/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { CopyButton } from "@/components/copy-button"
@@ -38,9 +38,9 @@ import { exportLines, profileBlock, profileName } from "../sts/credentials"
 import { useInstanceEndpoint } from "../sts/credentials-view"
 
 /** A user's access keys: create one (its secret shown once), turn one on or off, delete one. */
-export function AccessKeys({ instance, user }: { instance: string; user: string }) {
-  const keys = useAccessKeys(instance, user)
-  const remove = useDeleteAccessKey(instance, user)
+export function AccessKeys({ where, user }: { where: RegionParams; user: string }) {
+  const keys = useAccessKeys(where, user)
+  const remove = useDeleteAccessKey(where, user)
 
   let body: React.ReactNode
   if (keys.isPending) {
@@ -74,7 +74,7 @@ export function AccessKeys({ instance, user }: { instance: string; user: string 
               </TableCell>
               <TableCell>
                 <div className="flex justify-end gap-1">
-                  <StatusButton instance={instance} user={user} keyId={k.id} status={k.status} />
+                  <StatusButton where={where} user={user} keyId={k.id} status={k.status} />
                   <ConfirmDelete
                     what={`access key ${k.id}`}
                     description="Anything signing with it stops working. This can't be undone."
@@ -95,7 +95,7 @@ export function AccessKeys({ instance, user }: { instance: string; user: string 
         <h2 id="access-keys-title" className="font-heading font-medium">
           Access keys
         </h2>
-        <CreateAccessKeyButton instance={instance} user={user} />
+        <CreateAccessKeyButton where={where} user={user} />
       </div>
       {body}
     </section>
@@ -104,17 +104,17 @@ export function AccessKeys({ instance, user }: { instance: string; user: string 
 
 /** Makes an active key inactive, or an inactive one active again. */
 function StatusButton({
-  instance,
+  where,
   user,
   keyId,
   status,
 }: {
-  instance: string
+  where: RegionParams
   user: string
   keyId: string
   status: string
 }) {
-  const update = useUpdateAccessKey(instance, user)
+  const update = useUpdateAccessKey(where, user)
   const active = status === "Active"
   const next = active ? "Inactive" : "Active"
 
@@ -148,8 +148,8 @@ function StatusButton({
  * Creates an access key and shows its secret in a dialog, once. The secret
  * lives only in this component's state and is dropped when the dialog closes.
  */
-function CreateAccessKeyButton({ instance, user }: { instance: string; user: string }) {
-  const create = useCreateAccessKey(instance, user)
+function CreateAccessKeyButton({ where, user }: { where: RegionParams; user: string }) {
+  const create = useCreateAccessKey(where, user)
   const instanceEndpoint = useInstanceEndpoint()
   const [created, setCreated] = useState<NewAccessKey | undefined>(undefined)
 

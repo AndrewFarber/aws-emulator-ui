@@ -9,13 +9,13 @@ import {
   Trash2Icon,
 } from "lucide-react"
 import { useState } from "react"
-
 import { type ObjectRef, s3 } from "@/api/s3/client"
 import { useDeleteKeys, useDeleteObject, useObjects, useVersions } from "@/api/s3/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { type Crumb, PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
@@ -42,11 +42,11 @@ import { baseName, prefixSteps } from "./paths"
 import { UploadDialog } from "./upload-dialog"
 
 export function ObjectsPage() {
-  const instance = useInstance()
-  return <ObjectsView instance={instance} />
+  const where = useWhere()
+  return <ObjectsView where={where} />
 }
 
-function ObjectsView({ instance }: { instance: string }) {
+function ObjectsView({ where }: { where: RegionParams }) {
   const { bucket } = useParams({ from: "/s3/$bucket" })
   const search = useSearch({ from: "/s3/$bucket" })
   const prefix = search.prefix ?? ""
@@ -97,19 +97,14 @@ function ObjectsView({ instance }: { instance: string }) {
             <SettingsIcon data-icon="inline-start" />
             Settings
           </Button>
-          <NewFolderDialog
-            instance={instance}
-            bucket={bucket}
-            prefix={prefix}
-            onCreated={openPrefix}
-          />
+          <NewFolderDialog where={where} bucket={bucket} prefix={prefix} onCreated={openPrefix} />
           <NewObjectDialog
-            instance={instance}
+            where={where}
             bucket={bucket}
             prefix={prefix}
             onCreated={(key) => openObject({ bucket, key })}
           />
-          <UploadDialog instance={instance} bucket={bucket} prefix={prefix} />
+          <UploadDialog where={where} bucket={bucket} prefix={prefix} />
         </div>
       </div>
 
@@ -134,7 +129,7 @@ function ObjectsView({ instance }: { instance: string }) {
       >
         {search.versions ? (
           <VersionList
-            instance={instance}
+            where={where}
             bucket={bucket}
             prefix={prefix}
             shown={shown}
@@ -145,7 +140,7 @@ function ObjectsView({ instance }: { instance: string }) {
           // Keyed by the prefix, so a selection never outlives its folder.
           <ObjectList
             key={prefix}
-            instance={instance}
+            where={where}
             bucket={bucket}
             prefix={prefix}
             shown={shown}
@@ -155,7 +150,7 @@ function ObjectsView({ instance }: { instance: string }) {
         )}
         {shown && (
           <ObjectPanel
-            instance={instance}
+            where={where}
             object={shown}
             onOpen={(object) => openObject(object)}
             onClose={() => openObject(undefined)}
@@ -194,7 +189,7 @@ function JumpToPrefix({ prefix, onJump }: { prefix: string; onJump: (prefix: str
 }
 
 type ListProps = {
-  instance: string
+  where: RegionParams
   bucket: string
   prefix: string
   shown?: ObjectRef
@@ -204,10 +199,10 @@ type ListProps = {
 }
 
 /** The folders and objects under the prefix, to open, pick and delete. */
-function ObjectList({ instance, bucket, prefix, shown, onOpenPrefix, onOpenObject }: ListProps) {
-  const objects = useObjects(instance, bucket, prefix)
-  const deleteObject = useDeleteObject(instance, bucket)
-  const deleteKeys = useDeleteKeys(instance, bucket)
+function ObjectList({ where, bucket, prefix, shown, onOpenPrefix, onOpenObject }: ListProps) {
+  const objects = useObjects(where, bucket, prefix)
+  const deleteObject = useDeleteObject(where, bucket)
+  const deleteKeys = useDeleteKeys(where, bucket)
   // Picked folders (keys ending in "/") and objects.
   const [picked, setPicked] = useState<Set<string>>(new Set())
 
@@ -229,7 +224,7 @@ function ObjectList({ instance, bucket, prefix, shown, onOpenPrefix, onOpenObjec
   async function deletePicked() {
     const chosen = [...picked]
     const folders = chosen.filter((key) => key.endsWith("/"))
-    const under = await Promise.all(folders.map((f) => s3.allKeys(instance, bucket, f)))
+    const under = await Promise.all(folders.map((f) => s3.allKeys(where, bucket, f)))
     const keys = [
       ...chosen.filter((key) => !key.endsWith("/")).map((key) => ({ key })),
       ...under.flat(),
@@ -360,7 +355,7 @@ function ObjectList({ instance, bucket, prefix, shown, onOpenPrefix, onOpenObjec
                     variant="ghost"
                     size="icon-sm"
                     aria-label={`Download ${o.key}`}
-                    onClick={() => download(instance, bucket, o.key)}
+                    onClick={() => download(where, bucket, o.key)}
                   >
                     <DownloadIcon />
                   </Button>
@@ -389,8 +384,8 @@ function ObjectList({ instance, bucket, prefix, shown, onOpenPrefix, onOpenObjec
 }
 
 /** Every version and delete marker under the prefix, by folder, newest first per key. */
-function VersionList({ instance, bucket, prefix, shown, onOpenPrefix, onOpenObject }: ListProps) {
-  const versions = useVersions(instance, bucket, prefix, true)
+function VersionList({ where, bucket, prefix, shown, onOpenPrefix, onOpenObject }: ListProps) {
+  const versions = useVersions(where, bucket, prefix, true)
   if (versions.isPending) return <Skeleton className="h-24" />
   if (versions.isError) {
     return <CallFailed error={versions.error}>Couldn't list the versions</CallFailed>
@@ -485,9 +480,9 @@ function VersionList({ instance, bucket, prefix, shown, onOpenPrefix, onOpenObje
 }
 
 /** Saves an object to a file the person picks in a save dialog. */
-async function download(instance: string, bucket: string, key: string) {
+async function download(where: RegionParams, bucket: string, key: string) {
   try {
-    const outcome = await s3.download(instance, bucket, key)
+    const outcome = await s3.download(where, bucket, key)
     if (!outcome.canceled) {
       toast.success(`Saved ${key}`, { description: outcome.path })
     }

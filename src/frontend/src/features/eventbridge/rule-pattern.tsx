@@ -1,8 +1,8 @@
 import { PencilIcon } from "lucide-react"
 import { useId, useState } from "react"
-
 import type { Rule } from "@/api/eventbridge/client"
 import { usePutRule, useTestEventPattern } from "@/api/eventbridge/queries"
+import type { RegionParams } from "@/api/types"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import {
@@ -18,11 +18,11 @@ import { errorMessage } from "@/lib/format"
 import { envelope, eventTemplates } from "./events"
 import { jsonObjectError } from "./json"
 
-/** A template's event as a rule sees it, to test patterns against. */
-function sampleEvent(template = eventTemplates[0].event): string {
+/** A template's event as a rule sees it in region, to test patterns against. */
+function sampleEvent(region: string, template = eventTemplates[0].event): string {
   const event = envelope(
     template,
-    { account: "000000000000", region: "us-east-1" },
+    { account: "000000000000", region },
     "11111111-2222-3333-4444-555555555555",
     new Date(),
   )
@@ -43,18 +43,18 @@ function formatted(text: string): string {
  * rule's state), with a test against a sample event (TestEventPattern).
  */
 export function RulePattern({
-  instance,
+  where,
   bus,
   rule,
 }: {
-  instance: string
+  where: RegionParams
   bus: string
   rule: Rule
 }) {
   const [editing, setEditing] = useState<string>()
-  const [event, setEvent] = useState(sampleEvent)
-  const put = usePutRule(instance, bus)
-  const test = useTestEventPattern(instance)
+  const [event, setEvent] = useState(() => sampleEvent(where.region))
+  const put = usePutRule(where, bus)
+  const test = useTestEventPattern(where)
   const eventId = useId()
   const patternId = useId()
 
@@ -137,7 +137,7 @@ export function RulePattern({
             onValueChange={(next) => {
               const template = eventTemplates.find((t) => t.name === next)
               if (!template) return
-              setEvent(sampleEvent(template.event))
+              setEvent(sampleEvent(where.region, template.event))
               test.reset()
             }}
           >

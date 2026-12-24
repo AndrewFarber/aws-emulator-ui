@@ -1,4 +1,5 @@
 import { useResourceTypeCoverage } from "@/api/cloudformation/queries"
+import type { RegionParams } from "@/api/types"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import {
   Table,
@@ -15,8 +16,8 @@ import { templateResourceTypes } from "./template"
  * The resource types a template declares, each with its coverage in the
  * instance's release (created or not), before the stack is created.
  */
-export function CoveragePreview({ instance, body }: { instance: string; body: string }) {
-  const coverage = useResourceTypeCoverage(instance)
+export function CoveragePreview({ where, body }: { where: RegionParams; body: string }) {
+  const coverage = useResourceTypeCoverage(where)
   const types = templateResourceTypes(body)
 
   if (types.length === 0) {

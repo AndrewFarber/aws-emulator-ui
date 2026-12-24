@@ -1,7 +1,7 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import { useCreateEventBus } from "@/api/eventbridge/queries"
+import type { RegionParams } from "@/api/types"
 import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
@@ -17,18 +17,19 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 
 /** Creates a custom event bus, then opens it. */
 export function CreateBusDialog({
-  instance,
+  where,
   onCreated,
 }: {
-  instance: string
+  where: RegionParams
   onCreated: (name: string) => void
 }) {
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
-  const create = useCreateEventBus(instance)
+  const create = useCreateEventBus(where)
 
   const dialog = useFormDialog({
     mutation: create,
@@ -55,7 +56,9 @@ export function CreateBusDialog({
         <form onSubmit={dialog.submit(save)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Create event bus</DialogTitle>
-            <DialogDescription>In {instance} only; nothing reaches real AWS.</DialogDescription>
+            <DialogDescription>
+              In {whereText(where)} only; nothing reaches real AWS.
+            </DialogDescription>
           </DialogHeader>
           <Field data-invalid={create.isError || undefined}>
             <FieldLabel htmlFor="bus-name">Name</FieldLabel>

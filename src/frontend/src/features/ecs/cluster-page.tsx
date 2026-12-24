@@ -1,10 +1,10 @@
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router"
 import { Trash2Icon } from "lucide-react"
-
 import { useCluster, useDeleteCluster } from "@/api/ecs/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -17,7 +17,7 @@ import { TasksTab } from "./tasks-tab"
 
 /** One cluster: its counts above tabs for its services and its tasks. */
 export function ClusterPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const { cluster } = useParams({ from: "/ecs/clusters/$cluster" })
   const tab = useSearch({ from: "/ecs/clusters/$cluster", select: (s) => s.tab ?? "services" })
   const navigate = useNavigate()
@@ -38,7 +38,7 @@ export function ClusterPage() {
         crumbs={[{ label: "ECS" }, { label: "Clusters", onOpen: openList }, { label: cluster }]}
       />
       <ClusterView
-        instance={instance}
+        where={where}
         name={cluster}
         tab={tab}
         onTab={show}
@@ -50,22 +50,22 @@ export function ClusterPage() {
 }
 
 function ClusterView({
-  instance,
+  where,
   name,
   tab,
   onTab,
   onOpenTask,
   onDeleted,
 }: {
-  instance: string
+  where: RegionParams
   name: string
   tab: ClusterTab
   onTab: (tab: ClusterTab) => void
   onOpenTask: (id: string) => void
   onDeleted: () => void
 }) {
-  const cluster = useCluster(instance, name)
-  const remove = useDeleteCluster(instance)
+  const cluster = useCluster(where, name)
+  const remove = useDeleteCluster(where)
   if (cluster.isPending) return <Skeleton className="h-24" />
   if (cluster.isError) {
     return <CallFailed error={cluster.error}>Couldn&apos;t open cluster {name}</CallFailed>
@@ -86,7 +86,7 @@ function ClusterView({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <RunTaskDialog instance={instance} cluster={name} onStarted={onOpenTask} />
+          <RunTaskDialog where={where} cluster={name} onStarted={onOpenTask} />
           <ConfirmButton
             trigger={<Button variant="destructive" />}
             title={`Delete cluster ${name}?`}
@@ -114,10 +114,10 @@ function ClusterView({
           ))}
         </TabsList>
         <TabsContent value="services" className="pt-3">
-          <ServicesTab instance={instance} cluster={name} />
+          <ServicesTab where={where} cluster={name} />
         </TabsContent>
         <TabsContent value="tasks" className="pt-3">
-          <TasksTab instance={instance} cluster={name} onOpen={onOpenTask} />
+          <TasksTab where={where} cluster={name} onOpen={onOpenTask} />
         </TabsContent>
       </Tabs>
     </div>

@@ -1,105 +1,103 @@
 // Elastic Load Balancing v2: TanStack Query hooks for its console, and their query keys.
 
 import { useQuery } from "@tanstack/react-query"
+import type { RegionParams } from "@/api/types"
 import { useChange } from "../queries"
 import { elb } from "./client"
 import type { Rule } from "./map"
 
 const elbKeys = {
-  all: (instance: string) => ["elb", instance] as const,
-  loadBalancers: (instance: string) => ["elb", instance, "load-balancers"] as const,
-  listeners: (instance: string, arn: string) => ["elb", instance, "listeners", arn] as const,
-  rules: (instance: string, arn: string) => ["elb", instance, "rules", arn] as const,
-  groups: (instance: string) => ["elb", instance, "groups"] as const,
-  health: (instance: string, arn: string) => ["elb", instance, "health", arn] as const,
+  all: (where: RegionParams) => ["elb", where] as const,
+  loadBalancers: (where: RegionParams) => ["elb", where, "load-balancers"] as const,
+  listeners: (where: RegionParams, arn: string) => ["elb", where, "listeners", arn] as const,
+  rules: (where: RegionParams, arn: string) => ["elb", where, "rules", arn] as const,
+  groups: (where: RegionParams) => ["elb", where, "groups"] as const,
+  health: (where: RegionParams, arn: string) => ["elb", where, "health", arn] as const,
 }
 
 /** How often target health is read again: health checks change it on their own. */
 const healthPollMs = 5_000
 
-export function useLoadBalancers(instance: string) {
+export function useLoadBalancers(where: RegionParams) {
   return useQuery({
-    queryKey: elbKeys.loadBalancers(instance),
-    queryFn: () => elb.loadBalancers(instance),
+    queryKey: elbKeys.loadBalancers(where),
+    queryFn: () => elb.loadBalancers(where),
     // A new load balancer is provisioning for a moment.
     refetchInterval: (q) => (q.state.data?.some((l) => l.state === "provisioning") ? 1_000 : false),
   })
 }
 
-export function useListeners(instance: string, lbArn: string | undefined) {
+export function useListeners(where: RegionParams, lbArn: string | undefined) {
   return useQuery({
-    queryKey: elbKeys.listeners(instance, lbArn ?? ""),
-    queryFn: () => elb.listeners(instance, lbArn ?? ""),
+    queryKey: elbKeys.listeners(where, lbArn ?? ""),
+    queryFn: () => elb.listeners(where, lbArn ?? ""),
     enabled: lbArn !== undefined,
   })
 }
 
-export function useRules(instance: string, listenerArn: string) {
+export function useRules(where: RegionParams, listenerArn: string) {
   return useQuery({
-    queryKey: elbKeys.rules(instance, listenerArn),
-    queryFn: () => elb.rules(instance, listenerArn),
+    queryKey: elbKeys.rules(where, listenerArn),
+    queryFn: () => elb.rules(where, listenerArn),
   })
 }
 
-export function useTargetGroups(instance: string) {
-  return useQuery({ queryKey: elbKeys.groups(instance), queryFn: () => elb.targetGroups(instance) })
+export function useTargetGroups(where: RegionParams) {
+  return useQuery({ queryKey: elbKeys.groups(where), queryFn: () => elb.targetGroups(where) })
 }
 
 /** A target group's targets and their health, read again every 5 s. */
-export function useTargetHealth(instance: string, groupArn: string) {
+export function useTargetHealth(where: RegionParams, groupArn: string) {
   return useQuery({
-    queryKey: elbKeys.health(instance, groupArn),
-    queryFn: () => elb.health(instance, groupArn),
+    queryKey: elbKeys.health(where, groupArn),
+    queryFn: () => elb.health(where, groupArn),
     refetchInterval: healthPollMs,
   })
 }
 
-export function useSwapPriorities(instance: string, listenerArn: string) {
+export function useSwapPriorities(where: RegionParams, listenerArn: string) {
   return useChange(
-    ({ a, b }: { a: Rule; b: Rule }) => elb.swapPriorities(instance, a, b),
-    elbKeys.rules(instance, listenerArn),
+    ({ a, b }: { a: Rule; b: Rule }) => elb.swapPriorities(where, a, b),
+    elbKeys.rules(where, listenerArn),
   )
 }
 
-export function useDeleteRule(instance: string, listenerArn: string) {
+export function useDeleteRule(where: RegionParams, listenerArn: string) {
+  return useChange((arn: string) => elb.deleteRule(where, arn), elbKeys.rules(where, listenerArn))
+}
+
+export function useRegisterTarget(where: RegionParams, groupArn: string) {
   return useChange(
-    (arn: string) => elb.deleteRule(instance, arn),
-    elbKeys.rules(instance, listenerArn),
+    ({ id, port }: { id: string; port?: number }) => elb.register(where, groupArn, id, port),
+    elbKeys.health(where, groupArn),
   )
 }
 
-export function useRegisterTarget(instance: string, groupArn: string) {
+export function useDeregisterTarget(where: RegionParams, groupArn: string) {
   return useChange(
-    ({ id, port }: { id: string; port?: number }) => elb.register(instance, groupArn, id, port),
-    elbKeys.health(instance, groupArn),
+    ({ id, port }: { id: string; port?: number }) => elb.deregister(where, groupArn, id, port),
+    elbKeys.health(where, groupArn),
   )
 }
 
-export function useDeregisterTarget(instance: string, groupArn: string) {
-  return useChange(
-    ({ id, port }: { id: string; port?: number }) => elb.deregister(instance, groupArn, id, port),
-    elbKeys.health(instance, groupArn),
-  )
-}
-
-export function useAttributes(instance: string, lbArn: string) {
+export function useAttributes(where: RegionParams, lbArn: string) {
   return useQuery({
-    queryKey: [...elbKeys.all(instance), "attributes", lbArn] as const,
-    queryFn: () => elb.attributes(instance, lbArn),
+    queryKey: [...elbKeys.all(where), "attributes", lbArn] as const,
+    queryFn: () => elb.attributes(where, lbArn),
   })
 }
 
-export function useTags(instance: string, arn: string) {
+export function useTags(where: RegionParams, arn: string) {
   return useQuery({
-    queryKey: [...elbKeys.all(instance), "tags", arn] as const,
-    queryFn: () => elb.tags(instance, arn),
+    queryKey: [...elbKeys.all(where), "tags", arn] as const,
+    queryFn: () => elb.tags(where, arn),
   })
 }
 
-export function useDeleteLoadBalancer(instance: string) {
-  return useChange((arn: string) => elb.deleteLoadBalancer(instance, arn), elbKeys.all(instance))
+export function useDeleteLoadBalancer(where: RegionParams) {
+  return useChange((arn: string) => elb.deleteLoadBalancer(where, arn), elbKeys.all(where))
 }
 
-export function useDeleteTargetGroup(instance: string) {
-  return useChange((arn: string) => elb.deleteTargetGroup(instance, arn), elbKeys.groups(instance))
+export function useDeleteTargetGroup(where: RegionParams) {
+  return useChange((arn: string) => elb.deleteTargetGroup(where, arn), elbKeys.groups(where))
 }

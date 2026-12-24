@@ -1,6 +1,7 @@
 // CloudFront Functions and KeyValueStore: TanStack Query hooks for its console, and their query keys.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import type { RegionParams } from "@/api/types"
 import { useChange } from "../queries"
 import {
   type CfFunctionDetails,
@@ -13,23 +14,23 @@ import {
 } from "./client"
 
 const cfFunctionKeys = {
-  all: (instance: string) => ["cloudfront", instance, "functions"] as const,
-  list: (instance: string) => ["cloudfront", instance, "functions", "list"] as const,
-  function: (instance: string, name: string) =>
-    ["cloudfront", instance, "functions", "function", name] as const,
-  code: (instance: string, name: string, stage: CfFunctionStage) =>
-    ["cloudfront", instance, "functions", "function", name, "code", stage] as const,
+  all: (where: RegionParams) => ["cloudfront", where, "functions"] as const,
+  list: (where: RegionParams) => ["cloudfront", where, "functions", "list"] as const,
+  function: (where: RegionParams, name: string) =>
+    ["cloudfront", where, "functions", "function", name] as const,
+  code: (where: RegionParams, name: string, stage: CfFunctionStage) =>
+    ["cloudfront", where, "functions", "function", name, "code", stage] as const,
 }
 
 const kvsKeys = {
-  all: (instance: string) => ["cloudfrontkeyvaluestore", instance] as const,
-  stores: (instance: string) => ["cloudfrontkeyvaluestore", instance, "stores"] as const,
-  store: (instance: string, name: string) =>
-    ["cloudfrontkeyvaluestore", instance, "store", name] as const,
-  contents: (instance: string, arn: string) =>
-    ["cloudfrontkeyvaluestore", instance, "contents", arn] as const,
-  keys: (instance: string, arn: string) =>
-    ["cloudfrontkeyvaluestore", instance, "keys", arn] as const,
+  all: (where: RegionParams) => ["cloudfrontkeyvaluestore", where] as const,
+  stores: (where: RegionParams) => ["cloudfrontkeyvaluestore", where, "stores"] as const,
+  store: (where: RegionParams, name: string) =>
+    ["cloudfrontkeyvaluestore", where, "store", name] as const,
+  contents: (where: RegionParams, arn: string) =>
+    ["cloudfrontkeyvaluestore", where, "contents", arn] as const,
+  keys: (where: RegionParams, arn: string) =>
+    ["cloudfrontkeyvaluestore", where, "keys", arn] as const,
 }
 
 /** How often to look again while a key value store is being provisioned. */
@@ -41,26 +42,26 @@ function kvsIsProvisioning(store: KvsStore): boolean {
 }
 
 /** Every CloudFront function on an instance, with both stages in one row. */
-export function useCfFunctions(instance: string) {
+export function useCfFunctions(where: RegionParams) {
   return useQuery({
-    queryKey: cfFunctionKeys.list(instance),
-    queryFn: () => cfFunctions.list(instance),
+    queryKey: cfFunctionKeys.list(where),
+    queryFn: () => cfFunctions.list(where),
   })
 }
 
 /** One function's configuration and both stages' versions. */
-export function useCfFunction(instance: string, name: string) {
+export function useCfFunction(where: RegionParams, name: string) {
   return useQuery({
-    queryKey: cfFunctionKeys.function(instance, name),
-    queryFn: () => cfFunctions.describe(instance, name),
+    queryKey: cfFunctionKeys.function(where, name),
+    queryFn: () => cfFunctions.describe(where, name),
   })
 }
 
 /** A stage's code as text. */
-export function useCfFunctionCode(instance: string, name: string, stage: CfFunctionStage) {
+export function useCfFunctionCode(where: RegionParams, name: string, stage: CfFunctionStage) {
   return useQuery({
-    queryKey: cfFunctionKeys.code(instance, name, stage),
-    queryFn: () => cfFunctions.getCode(instance, name, stage),
+    queryKey: cfFunctionKeys.code(where, name, stage),
+    queryFn: () => cfFunctions.getCode(where, name, stage),
   })
 }
 
@@ -68,25 +69,28 @@ export function useCfFunctionCode(instance: string, name: string, stage: CfFunct
  * Any change to a function refreshes every CloudFront Functions query of the
  * instance, and the distributions', whose function picker lists LIVE stages.
  */
-function useCfFunctionMutation<T, R>(instance: string, mutationFn: (variables: T) => Promise<R>) {
+function useCfFunctionMutation<T, R>(
+  where: RegionParams,
+  mutationFn: (variables: T) => Promise<R>,
+) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn,
     onSettled: () => {
-      void qc.invalidateQueries({ queryKey: cfFunctionKeys.all(instance) })
-      void qc.invalidateQueries({ queryKey: ["cloudfront", instance, "distributions"] })
+      void qc.invalidateQueries({ queryKey: cfFunctionKeys.all(where) })
+      void qc.invalidateQueries({ queryKey: ["cloudfront", where, "distributions"] })
     },
   })
 }
 
-export function useCreateCfFunction(instance: string) {
-  return useCfFunctionMutation(instance, (fn: CfFunctionNew) => cfFunctions.create(instance, fn))
+export function useCreateCfFunction(where: RegionParams) {
+  return useCfFunctionMutation(where, (fn: CfFunctionNew) => cfFunctions.create(where, fn))
 }
 
 /** Saves new code (and store association) to the DEVELOPMENT stage. */
-export function useUpdateCfFunction(instance: string) {
+export function useUpdateCfFunction(where: RegionParams) {
   return useCfFunctionMutation(
-    instance,
+    where,
     ({
       fn,
       code,
@@ -95,102 +99,96 @@ export function useUpdateCfFunction(instance: string) {
       fn: CfFunctionDetails
       code: string
       keyValueStoreArn?: string
-    }) => cfFunctions.update(instance, fn, { code, keyValueStoreArn }),
+    }) => cfFunctions.update(where, fn, { code, keyValueStoreArn }),
   )
 }
 
-export function usePublishCfFunction(instance: string) {
-  return useCfFunctionMutation(instance, ({ name, etag }: { name: string; etag: string }) =>
-    cfFunctions.publish(instance, name, etag),
+export function usePublishCfFunction(where: RegionParams) {
+  return useCfFunctionMutation(where, ({ name, etag }: { name: string; etag: string }) =>
+    cfFunctions.publish(where, name, etag),
   )
 }
 
-export function useDeleteCfFunction(instance: string) {
-  return useCfFunctionMutation(instance, (name: string) => cfFunctions.delete(instance, name))
+export function useDeleteCfFunction(where: RegionParams) {
+  return useCfFunctionMutation(where, (name: string) => cfFunctions.delete(where, name))
 }
 
 /** Runs a function over a test event; nothing to refresh, since a test changes nothing. */
-export function useTestCfFunction(instance: string, name: string) {
+export function useTestCfFunction(where: RegionParams, name: string) {
   return useMutation({
     mutationFn: ({ stage, event }: { stage: CfFunctionStage; event: string }) =>
-      cfFunctions.test(instance, name, stage, event),
+      cfFunctions.test(where, name, stage, event),
   })
 }
 
 /** Every key value store; polled while one is being provisioned. */
-export function useKeyValueStores(instance: string) {
+export function useKeyValueStores(where: RegionParams) {
   return useQuery({
-    queryKey: kvsKeys.stores(instance),
-    queryFn: () => keyValueStores.list(instance),
+    queryKey: kvsKeys.stores(where),
+    queryFn: () => keyValueStores.list(where),
     refetchInterval: (q) => (q.state.data?.some(kvsIsProvisioning) ? kvsProvisioningPollMs : false),
   })
 }
 
 /** One store, by name; polled while it's being provisioned. */
-export function useKeyValueStore(instance: string, name: string) {
+export function useKeyValueStore(where: RegionParams, name: string) {
   return useQuery({
-    queryKey: kvsKeys.store(instance, name),
-    queryFn: () => keyValueStores.describe(instance, name),
+    queryKey: kvsKeys.store(where, name),
+    queryFn: () => keyValueStores.describe(where, name),
     refetchInterval: (q) =>
       q.state.data && kvsIsProvisioning(q.state.data) ? kvsProvisioningPollMs : false,
   })
 }
 
 /** A store's item count and size, from the data plane; only once it's READY. */
-export function useKeyValueStoreContents(instance: string, arn: string, enabled: boolean) {
+export function useKeyValueStoreContents(where: RegionParams, arn: string, enabled: boolean) {
   return useQuery({
-    queryKey: kvsKeys.contents(instance, arn),
-    queryFn: () => keyValueStores.contents(instance, arn),
+    queryKey: kvsKeys.contents(where, arn),
+    queryFn: () => keyValueStores.contents(where, arn),
     enabled,
   })
 }
 
 /** Every key in a store with its value; only once it's READY. */
-export function useKvsKeys(instance: string, arn: string, enabled: boolean) {
+export function useKvsKeys(where: RegionParams, arn: string, enabled: boolean) {
   return useQuery({
-    queryKey: kvsKeys.keys(instance, arn),
-    queryFn: () => keyValueStores.listKeys(instance, arn),
+    queryKey: kvsKeys.keys(where, arn),
+    queryFn: () => keyValueStores.listKeys(where, arn),
     enabled,
   })
 }
 
-export function useCreateKeyValueStore(instance: string) {
+export function useCreateKeyValueStore(where: RegionParams) {
   return useChange(
     (store: { name: string; comment: string; keys: KvsKey[] }) =>
-      keyValueStores.create(instance, store),
-    kvsKeys.all(instance),
+      keyValueStores.create(where, store),
+    kvsKeys.all(where),
   )
 }
 
-export function useUpdateKvsComment(instance: string, name: string) {
+export function useUpdateKvsComment(where: RegionParams, name: string) {
   return useChange(
-    (comment: string) => keyValueStores.updateComment(instance, name, comment),
-    kvsKeys.all(instance),
+    (comment: string) => keyValueStores.updateComment(where, name, comment),
+    kvsKeys.all(where),
   )
 }
 
-export function useDeleteKeyValueStore(instance: string) {
-  return useChange((name: string) => keyValueStores.delete(instance, name), kvsKeys.all(instance))
+export function useDeleteKeyValueStore(where: RegionParams) {
+  return useChange((name: string) => keyValueStores.delete(where, name), kvsKeys.all(where))
 }
 
-export function usePutKvsKey(instance: string, arn: string) {
-  return useChange(
-    (entry: KvsKey) => keyValueStores.putKey(instance, arn, entry),
-    kvsKeys.all(instance),
-  )
+export function usePutKvsKey(where: RegionParams, arn: string) {
+  return useChange((entry: KvsKey) => keyValueStores.putKey(where, arn, entry), kvsKeys.all(where))
 }
 
-export function useDeleteKvsKey(instance: string, arn: string) {
-  return useChange(
-    (key: string) => keyValueStores.deleteKey(instance, arn, key),
-    kvsKeys.all(instance),
-  )
+export function useDeleteKvsKey(where: RegionParams, arn: string) {
+  return useChange((key: string) => keyValueStores.deleteKey(where, arn, key), kvsKeys.all(where))
 }
 
-export function useUpdateKvsKeys(instance: string, arn: string) {
+export function useUpdateKvsKeys(where: RegionParams, arn: string) {
   return useChange(
     ({ puts, deletes }: { puts: KvsKey[]; deletes: string[] }) =>
-      keyValueStores.updateKeys(instance, arn, puts, deletes),
-    kvsKeys.all(instance),
+      keyValueStores.updateKeys(where, arn, puts, deletes),
+    kvsKeys.all(where),
   )
 }

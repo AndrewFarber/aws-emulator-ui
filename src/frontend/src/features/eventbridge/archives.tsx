@@ -1,6 +1,5 @@
 import { ArchiveIcon, RotateCcwIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { EventBus } from "@/api/eventbridge/client"
 import {
   useArchives,
@@ -9,6 +8,7 @@ import {
   useReplay,
   useStartReplay,
 } from "@/api/eventbridge/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { useFormDialog } from "@/components/form-dialog"
@@ -46,12 +46,12 @@ const replayWindows = [
 ] as const
 
 /** A bus's archives: how many events each holds; create one; replay a window of it. */
-export function Archives({ instance, bus }: { instance: string; bus: EventBus }) {
-  const archives = useArchives(instance, bus.arn)
-  const remove = useDeleteArchive(instance)
-  const start = useStartReplay(instance)
+export function Archives({ where, bus }: { where: RegionParams; bus: EventBus }) {
+  const archives = useArchives(where, bus.arn)
+  const remove = useDeleteArchive(where)
+  const start = useStartReplay(where)
   const [replay, setReplay] = useState<string>()
-  const replayState = useReplay(instance, replay)
+  const replayState = useReplay(where, replay)
 
   async function onReplay(archive: string, ms: number) {
     const name = `${archive}-${Date.now()}`
@@ -77,7 +77,7 @@ export function Archives({ instance, bus }: { instance: string; bus: EventBus })
         <h2 id="archives-title" className="font-heading font-medium">
           Archives
         </h2>
-        <CreateArchiveDialog instance={instance} bus={bus} />
+        <CreateArchiveDialog where={where} bus={bus} />
       </div>
       {archives.isError && (
         <CallFailed error={archives.error}>Couldn&apos;t list archives</CallFailed>
@@ -147,10 +147,10 @@ export function Archives({ instance, bus }: { instance: string; bus: EventBus })
   )
 }
 
-function CreateArchiveDialog({ instance, bus }: { instance: string; bus: EventBus }) {
+function CreateArchiveDialog({ where, bus }: { where: RegionParams; bus: EventBus }) {
   const [name, setName] = useState("")
   const [pattern, setPattern] = useState("")
-  const create = useCreateArchive(instance, bus.arn)
+  const create = useCreateArchive(where, bus.arn)
   const problem = pattern.trim() ? jsonObjectError(pattern) : undefined
 
   const dialog = useFormDialog({

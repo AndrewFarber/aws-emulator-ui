@@ -1,10 +1,10 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
-
 import type { EcrRepository } from "@/api/ecr/client"
 import { useEcrRepository } from "@/api/ecr/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -20,7 +20,7 @@ import { RepositorySettings } from "./settings"
 
 /** One repository: its details, images, push commands, lifecycle policy and repository policy. */
 export function RepositoryPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const { repository } = useParams({ from: "/ecr/$repository" })
   const navigate = useNavigate()
   const openRepositories = () => navigate({ to: "/ecr" })
@@ -30,21 +30,21 @@ export function RepositoryPage() {
       <PageBreadcrumb
         crumbs={[{ label: "ECR", onOpen: openRepositories }, { label: repository }]}
       />
-      <RepositoryView instance={instance} repository={repository} onDeleted={openRepositories} />
+      <RepositoryView where={where} repository={repository} onDeleted={openRepositories} />
     </section>
   )
 }
 
 function RepositoryView({
-  instance,
+  where,
   repository,
   onDeleted,
 }: {
-  instance: string
+  where: RegionParams
   repository: string
   onDeleted: () => void
 }) {
-  const details = useEcrRepository(instance, repository)
+  const details = useEcrRepository(where, repository)
 
   if (details.isPending) {
     return <Skeleton className="h-32" />
@@ -65,7 +65,7 @@ function RepositoryView({
             <CopyButton text={details.data.uri} what="repository URI" />
           </div>
         </div>
-        <DeleteRepositoryButton instance={instance} repository={repository} onDeleted={onDeleted} />
+        <DeleteRepositoryButton where={where} repository={repository} onDeleted={onDeleted} />
       </div>
       <Details repository={details.data} />
       <Tabs defaultValue="images">
@@ -76,18 +76,18 @@ function RepositoryView({
           <TabsTrigger value="permissions">Permissions</TabsTrigger>
         </TabsList>
         <TabsContent value="images" className="flex flex-col gap-6 pt-3">
-          <Images instance={instance} repository={repository} uri={details.data.uri} />
+          <Images where={where} repository={repository} uri={details.data.uri} />
           <PushCommands repository={repository} />
         </TabsContent>
         <TabsContent value="settings" className="pt-3">
-          <RepositorySettings instance={instance} repository={details.data} />
+          <RepositorySettings where={where} repository={details.data} />
         </TabsContent>
         <TabsContent value="lifecycle" className="pt-3">
-          <LifecyclePolicy instance={instance} repository={repository} />
+          <LifecyclePolicy where={where} repository={repository} />
         </TabsContent>
         <TabsContent value="permissions" className="pt-3">
           <RepositoryPolicy
-            instance={instance}
+            where={where}
             repository={repository}
             account={arnAccount(details.data.arn)}
           />

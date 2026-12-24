@@ -1,7 +1,6 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
 import { PencilIcon, UnplugIcon, UsersIcon } from "lucide-react"
 import { useState } from "react"
-
 import { pendingConfirmation, type Subscription, type TopicDetails } from "@/api/sns/client"
 import {
   useSaveTopicTags,
@@ -12,10 +11,11 @@ import {
   useTopicTags,
   useUnsubscribe,
 } from "@/api/sns/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { CopyButton } from "@/components/copy-button"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { type Pair, pairsProblem } from "@/components/pairs"
@@ -60,7 +60,7 @@ import { EditSubscriptionDialog } from "./subscription-dialog"
 
 /** One topic: its settings, its subscriptions, subscribing and publishing, its tags. */
 export function TopicPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const { topic } = useParams({ from: "/sns/topics/$topic" })
   const navigate = useNavigate()
 
@@ -69,13 +69,13 @@ export function TopicPage() {
       <PageBreadcrumb
         crumbs={[{ label: "SNS", onOpen: () => navigate({ to: "/sns/topics" }) }, { label: topic }]}
       />
-      <TopicView instance={instance} topic={topic} />
+      <TopicView where={where} topic={topic} />
     </section>
   )
 }
 
-function TopicView({ instance, topic }: { instance: string; topic: string }) {
-  const details = useTopic(instance, topic)
+function TopicView({ where, topic }: { where: RegionParams; topic: string }) {
+  const details = useTopic(where, topic)
 
   if (details.isPending) {
     return <Skeleton className="h-32" />
@@ -97,20 +97,20 @@ function TopicView({ instance, topic }: { instance: string; topic: string }) {
           </div>
         </div>
         <div className="flex gap-2">
-          <PublishDialog instance={instance} topic={details.data} />
-          <SubscribeDialog instance={instance} topic={details.data} />
+          <PublishDialog where={where} topic={details.data} />
+          <SubscribeDialog where={where} topic={details.data} />
         </div>
       </div>
-      <Settings instance={instance} details={details.data} />
-      <Subscriptions instance={instance} arn={arn} />
-      <AccessPolicy instance={instance} details={details.data} />
-      <Tags instance={instance} arn={arn} />
+      <Settings where={where} details={details.data} />
+      <Subscriptions where={where} arn={arn} />
+      <AccessPolicy where={where} details={details.data} />
+      <Tags where={where} arn={arn} />
     </div>
   )
 }
 
 /** The topic's settings and counts; display name and tracing are editable. */
-function Settings({ instance, details }: { instance: string; details: TopicDetails }) {
+function Settings({ where, details }: { where: RegionParams; details: TopicDetails }) {
   const type = details.fifo
     ? `FIFO, ${details.contentBasedDeduplication ? "deduplicated by content" : "deduplicated by each message's ID"}`
     : "Standard"
@@ -121,11 +121,11 @@ function Settings({ instance, details }: { instance: string; details: TopicDetai
       value: (
         <span className="inline-flex items-center gap-1">
           {details.displayName || "—"}
-          <EditDisplayNameDialog instance={instance} details={details} />
+          <EditDisplayNameDialog where={where} details={details} />
         </span>
       ),
     },
-    { label: "Tracing", value: <TracingSelect instance={instance} details={details} /> },
+    { label: "Tracing", value: <TracingSelect where={where} details={details} /> },
     { label: "KMS key", value: details.kmsKeyId ?? "None: not encrypted" },
     { label: "Owner", value: details.owner || "—" },
     { label: "Subscriptions", value: `${details.confirmed} confirmed, ${details.pending} pending` },
@@ -155,10 +155,10 @@ function Settings({ instance, details }: { instance: string; details: TopicDetai
   )
 }
 
-function EditDisplayNameDialog({ instance, details }: { instance: string; details: TopicDetails }) {
+function EditDisplayNameDialog({ where, details }: { where: RegionParams; details: TopicDetails }) {
   const [open, setOpen] = useState(false)
   const [name, setName] = useState("")
-  const set = useSetTopicAttribute(instance, details.arn)
+  const set = useSetTopicAttribute(where, details.arn)
 
   function onOpenChange(next: boolean) {
     if (!next && set.isPending) return
@@ -216,8 +216,8 @@ function EditDisplayNameDialog({ instance, details }: { instance: string; detail
 }
 
 /** X-Ray tracing: PassThrough or Active, saved when picked. */
-function TracingSelect({ instance, details }: { instance: string; details: TopicDetails }) {
-  const set = useSetTopicAttribute(instance, details.arn)
+function TracingSelect({ where, details }: { where: RegionParams; details: TopicDetails }) {
+  const set = useSetTopicAttribute(where, details.arn)
   async function onChange(next: string | null) {
     if (!next || next === details.tracing) return
     try {
@@ -245,8 +245,8 @@ function TracingSelect({ instance, details }: { instance: string; details: Topic
   )
 }
 
-function Subscriptions({ instance, arn }: { instance: string; arn: string }) {
-  const subscriptions = useSubscriptions(instance, arn)
+function Subscriptions({ where, arn }: { where: RegionParams; arn: string }) {
+  const subscriptions = useSubscriptions(where, arn)
 
   let body: React.ReactNode
   if (subscriptions.isPending) {
@@ -286,11 +286,7 @@ function Subscriptions({ instance, arn }: { instance: string; arn: string }) {
         <TableBody>
           {/* A pending subscription's ARN isn't unique; its protocol and endpoint are. */}
           {subscriptions.data.map((s) => (
-            <SubscriptionRow
-              key={`${s.protocol} ${s.endpoint}`}
-              instance={instance}
-              subscription={s}
-            />
+            <SubscriptionRow key={`${s.protocol} ${s.endpoint}`} where={where} subscription={s} />
           ))}
         </TableBody>
       </Table>
@@ -309,14 +305,14 @@ function Subscriptions({ instance, arn }: { instance: string; arn: string }) {
 
 /** One subscription, with its settings read from GetSubscriptionAttributes. */
 function SubscriptionRow({
-  instance,
+  where,
   subscription,
 }: {
-  instance: string
+  where: RegionParams
   subscription: Subscription
 }) {
   const pending = subscription.arn === pendingConfirmation
-  const settings = useSubscriptionSettings(instance, subscription.arn, !pending)
+  const settings = useSubscriptionSettings(where, subscription.arn, !pending)
   const data = settings.data
   return (
     <TableRow>
@@ -358,12 +354,8 @@ function SubscriptionRow({
       <TableCell>
         {!pending && data && (
           <div className="flex justify-end">
-            <EditSubscriptionDialog
-              instance={instance}
-              subscription={subscription}
-              settings={data}
-            />
-            <UnsubscribeButton instance={instance} subscription={subscription} />
+            <EditSubscriptionDialog where={where} subscription={subscription} settings={data} />
+            <UnsubscribeButton where={where} subscription={subscription} />
           </div>
         )}
       </TableCell>
@@ -404,13 +396,13 @@ function Endpoint({ subscription }: { subscription: Subscription }) {
 }
 
 function UnsubscribeButton({
-  instance,
+  where,
   subscription,
 }: {
-  instance: string
+  where: RegionParams
   subscription: Subscription
 }) {
-  const unsubscribe = useUnsubscribe(instance)
+  const unsubscribe = useUnsubscribe(where)
   const what = `${subscription.protocol} subscription for ${subscription.endpoint}`
   return (
     <ConfirmButton
@@ -429,9 +421,9 @@ function UnsubscribeButton({
 }
 
 /** Who may publish and subscribe: the topic's Policy, edited as JSON. */
-function AccessPolicy({ instance, details }: { instance: string; details: TopicDetails }) {
+function AccessPolicy({ where, details }: { where: RegionParams; details: TopicDetails }) {
   const [editing, setEditing] = useState<string>()
-  const set = useSetTopicAttribute(instance, details.arn)
+  const set = useSetTopicAttribute(where, details.arn)
   let problem: string | undefined
   if (editing !== undefined) {
     try {
@@ -504,9 +496,9 @@ function AccessPolicy({ instance, details }: { instance: string; details: TopicD
   )
 }
 
-function Tags({ instance, arn }: { instance: string; arn: string }) {
-  const tags = useTopicTags(instance, arn)
-  const save = useSaveTopicTags(instance, arn)
+function Tags({ where, arn }: { where: RegionParams; arn: string }) {
+  const tags = useTopicTags(where, arn)
+  const save = useSaveTopicTags(where, arn)
   const [editing, setEditing] = useState<Pair[]>()
   const problem = editing && editing.length > 0 ? pairsProblem(editing) : undefined
 

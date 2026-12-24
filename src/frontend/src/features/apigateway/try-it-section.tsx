@@ -1,5 +1,4 @@
 import { useState } from "react"
-
 import {
   type ApiGatewayApi,
   apiCurlExample,
@@ -7,6 +6,7 @@ import {
   apiInvokeUrl,
 } from "@/api/apigateway/client"
 import { useApiRoutes, useApiStages } from "@/api/apigateway/queries"
+import type { RegionParams } from "@/api/types"
 import {
   Select,
   SelectContent,
@@ -19,9 +19,9 @@ import {
  * A curl command for each route at one stage, to run in a terminal. The app
  * itself sends nothing to the API: it reaches the instance only through calls.
  */
-export function TryItSection({ instance, api }: { instance: string; api: ApiGatewayApi }) {
-  const routes = useApiRoutes(instance, api.id)
-  const stages = useApiStages(instance, api.id)
+export function TryItSection({ where, api }: { where: RegionParams; api: ApiGatewayApi }) {
+  const routes = useApiRoutes(where, api.id)
+  const stages = useApiStages(where, api.id)
   const [picked, setPicked] = useState<string | undefined>(undefined)
 
   const stageNames = stages.data?.map((s) => s.name) ?? []

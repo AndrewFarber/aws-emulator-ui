@@ -1,5 +1,6 @@
 // Step Functions: its calls through the engine, with the AWS SDK's own types.
 
+import type { RegionParams } from "@/api/types"
 import type { Pair } from "@/components/pairs"
 import { sdkCall } from "../client"
 import type { ServiceRole } from "../iam/client"
@@ -40,8 +41,8 @@ export const executionRole: ServiceRole = {
 }
 
 /** One Step Functions call, its input and output typed by the SDK. */
-function sfn<Input, Output>(instance: string, operation: string, input: Jsonified<Input>) {
-  return sdkCall<Input, Output>(instance, "sfn", operation, input)
+function sfn<Input, Output>(where: RegionParams, operation: string, input: Jsonified<Input>) {
+  return sdkCall<Input, Output>(where, "sfn", operation, input)
 }
 
 /** What a new state machine takes here. */
@@ -53,12 +54,12 @@ export type NewStateMachine = {
 }
 
 export const stepFunctions = {
-  async listStateMachines(instance: string): Promise<StateMachineSummary[]> {
+  async listStateMachines(where: RegionParams): Promise<StateMachineSummary[]> {
     const machines: StateMachineSummary[] = []
     let nextToken: string | undefined
     do {
       const out = await sfn<SFN.ListStateMachinesInput, SFN.ListStateMachinesOutput>(
-        instance,
+        where,
         "ListStateMachines",
         nextToken ? { nextToken } : {},
       )
@@ -68,58 +69,58 @@ export const stepFunctions = {
     return machines.sort((a, b) => a.name.localeCompare(b.name))
   },
 
-  async describeStateMachine(instance: string, arn: string): Promise<StateMachine> {
+  async describeStateMachine(where: RegionParams, arn: string): Promise<StateMachine> {
     const out = await sfn<SFN.DescribeStateMachineInput, SFN.DescribeStateMachineOutput>(
-      instance,
+      where,
       "DescribeStateMachine",
       { stateMachineArn: arn },
     )
     return stateMachine(out)
   },
 
-  async createStateMachine(instance: string, m: NewStateMachine): Promise<string> {
+  async createStateMachine(where: RegionParams, m: NewStateMachine): Promise<string> {
     const out = await sfn<SFN.CreateStateMachineInput, SFN.CreateStateMachineOutput>(
-      instance,
+      where,
       "CreateStateMachine",
       { name: m.name, type: m.type, definition: m.definition, roleArn: m.roleArn },
     )
     return out.stateMachineArn ?? ""
   },
 
-  async updateDefinition(instance: string, arn: string, definition: string): Promise<void> {
+  async updateDefinition(where: RegionParams, arn: string, definition: string): Promise<void> {
     await sfn<SFN.UpdateStateMachineInput, SFN.UpdateStateMachineOutput>(
-      instance,
+      where,
       "UpdateStateMachine",
       { stateMachineArn: arn, definition },
     )
   },
 
-  async validate(instance: string, definition: string, type: string): Promise<Validation> {
+  async validate(where: RegionParams, definition: string, type: string): Promise<Validation> {
     const out = await sfn<
       SFN.ValidateStateMachineDefinitionInput,
       SFN.ValidateStateMachineDefinitionOutput
-    >(instance, "ValidateStateMachineDefinition", {
+    >(where, "ValidateStateMachineDefinition", {
       definition,
       type: type === "EXPRESS" ? "EXPRESS" : "STANDARD",
     })
     return validation(out)
   },
 
-  async deleteStateMachine(instance: string, arn: string): Promise<void> {
+  async deleteStateMachine(where: RegionParams, arn: string): Promise<void> {
     await sfn<SFN.DeleteStateMachineInput, SFN.DeleteStateMachineOutput>(
-      instance,
+      where,
       "DeleteStateMachine",
       { stateMachineArn: arn },
     )
   },
 
   /** A state machine's executions, newest first, every page up to 5,000 of them. */
-  async listExecutions(instance: string, arn: string): Promise<ExecutionSummary[]> {
+  async listExecutions(where: RegionParams, arn: string): Promise<ExecutionSummary[]> {
     const executions: ExecutionSummary[] = []
     let nextToken: string | undefined
     do {
       const out = await sfn<SFN.ListExecutionsInput, SFN.ListExecutionsOutput>(
-        instance,
+        where,
         "ListExecutions",
         { stateMachineArn: arn, maxResults: 1000, ...(nextToken && { nextToken }) },
       )
@@ -129,9 +130,9 @@ export const stepFunctions = {
     return executions
   },
 
-  async describeExecution(instance: string, arn: string): Promise<Execution> {
+  async describeExecution(where: RegionParams, arn: string): Promise<Execution> {
     const out = await sfn<SFN.DescribeExecutionInput, SFN.DescribeExecutionOutput>(
-      instance,
+      where,
       "DescribeExecution",
       { executionArn: arn },
     )
@@ -139,12 +140,12 @@ export const stepFunctions = {
   },
 
   /** An execution's events, oldest first, up to 5,000 of them. */
-  async history(instance: string, arn: string): Promise<HistoryEvent[]> {
+  async history(where: RegionParams, arn: string): Promise<HistoryEvent[]> {
     const events: HistoryEvent[] = []
     let nextToken: string | undefined
     do {
       const out = await sfn<SFN.GetExecutionHistoryInput, SFN.GetExecutionHistoryOutput>(
-        instance,
+        where,
         "GetExecutionHistory",
         { executionArn: arn, maxResults: 1000, ...(nextToken && { nextToken }) },
       )
@@ -156,13 +157,13 @@ export const stepFunctions = {
 
   /** Starts an execution; returns its ARN. */
   async startExecution(
-    instance: string,
+    where: RegionParams,
     arn: string,
     input: string,
     name: string | undefined,
   ): Promise<string> {
     const out = await sfn<SFN.StartExecutionInput, SFN.StartExecutionOutput>(
-      instance,
+      where,
       "StartExecution",
       { stateMachineArn: arn, input, ...(name && { name }) },
     )
@@ -170,52 +171,52 @@ export const stepFunctions = {
   },
 
   /** Runs an Express state machine and waits for its result. */
-  async startSyncExecution(instance: string, arn: string, input: string): Promise<SyncResult> {
+  async startSyncExecution(where: RegionParams, arn: string, input: string): Promise<SyncResult> {
     const out = await sfn<SFN.StartSyncExecutionInput, SFN.StartSyncExecutionOutput>(
-      instance,
+      where,
       "StartSyncExecution",
       { stateMachineArn: arn, input },
     )
     return syncResult(out)
   },
 
-  async stopExecution(instance: string, arn: string): Promise<void> {
-    await sfn<SFN.StopExecutionInput, SFN.StopExecutionOutput>(instance, "StopExecution", {
+  async stopExecution(where: RegionParams, arn: string): Promise<void> {
+    await sfn<SFN.StopExecutionInput, SFN.StopExecutionOutput>(where, "StopExecution", {
       executionArn: arn,
       error: "Stopped",
       cause: "Stopped from AWS Emulator UI",
     })
   },
 
-  async redriveExecution(instance: string, arn: string): Promise<void> {
-    await sfn<SFN.RedriveExecutionInput, SFN.RedriveExecutionOutput>(instance, "RedriveExecution", {
+  async redriveExecution(where: RegionParams, arn: string): Promise<void> {
+    await sfn<SFN.RedriveExecutionInput, SFN.RedriveExecutionOutput>(where, "RedriveExecution", {
       executionArn: arn,
     })
   },
 
-  async sendTaskSuccess(instance: string, token: string, output: string): Promise<void> {
-    await sfn<SFN.SendTaskSuccessInput, SFN.SendTaskSuccessOutput>(instance, "SendTaskSuccess", {
+  async sendTaskSuccess(where: RegionParams, token: string, output: string): Promise<void> {
+    await sfn<SFN.SendTaskSuccessInput, SFN.SendTaskSuccessOutput>(where, "SendTaskSuccess", {
       taskToken: token,
       output,
     })
   },
 
   async sendTaskFailure(
-    instance: string,
+    where: RegionParams,
     token: string,
     error: string,
     cause: string,
   ): Promise<void> {
-    await sfn<SFN.SendTaskFailureInput, SFN.SendTaskFailureOutput>(instance, "SendTaskFailure", {
+    await sfn<SFN.SendTaskFailureInput, SFN.SendTaskFailureOutput>(where, "SendTaskFailure", {
       taskToken: token,
       ...(error && { error }),
       ...(cause && { cause }),
     })
   },
 
-  async tags(instance: string, arn: string): Promise<Pair[]> {
+  async tags(where: RegionParams, arn: string): Promise<Pair[]> {
     const out = await sfn<SFN.ListTagsForResourceInput, SFN.ListTagsForResourceOutput>(
-      instance,
+      where,
       "ListTagsForResource",
       { resourceArn: arn },
     )
@@ -225,20 +226,20 @@ export const stepFunctions = {
   },
 
   /** Untags what's gone, then tags what's new or changed. */
-  async saveTags(instance: string, arn: string, saved: Pair[], next: Pair[]): Promise<void> {
+  async saveTags(where: RegionParams, arn: string, saved: Pair[], next: Pair[]): Promise<void> {
     const nextKeys = new Set(next.map((p) => p.key.trim()))
     const removed = saved.map((p) => p.key).filter((key) => !nextKeys.has(key))
     const set = next
       .filter((p) => !saved.some((s) => s.key === p.key.trim() && s.value === p.value))
       .map((p) => ({ key: p.key.trim(), value: p.value }))
     if (removed.length > 0) {
-      await sfn<SFN.UntagResourceInput, SFN.UntagResourceOutput>(instance, "UntagResource", {
+      await sfn<SFN.UntagResourceInput, SFN.UntagResourceOutput>(where, "UntagResource", {
         resourceArn: arn,
         tagKeys: removed,
       })
     }
     if (set.length > 0) {
-      await sfn<SFN.TagResourceInput, SFN.TagResourceOutput>(instance, "TagResource", {
+      await sfn<SFN.TagResourceInput, SFN.TagResourceOutput>(where, "TagResource", {
         resourceArn: arn,
         tags: set,
       })

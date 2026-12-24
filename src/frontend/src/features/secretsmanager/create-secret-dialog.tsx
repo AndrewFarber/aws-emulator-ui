@@ -1,7 +1,7 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import { useCreateSecret } from "@/api/secretsmanager/queries"
+import type { RegionParams } from "@/api/types"
 import { useFormDialog } from "@/components/form-dialog"
 import { pairsProblem, type Pair as TagPair } from "@/components/pairs"
 import { PairsEditor } from "@/components/pairs-editor"
@@ -19,6 +19,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 import { KmsKeyField } from "./kms-key-field"
 import { SecretValueField } from "./secret-value-field"
 import { draftProblem, draftValue, emptyDraft } from "./value-draft"
@@ -28,10 +29,10 @@ import { draftProblem, draftValue, emptyDraft } from "./value-draft"
  * pairs (a password generated into any of them), with its KMS key and tags.
  */
 export function CreateSecretDialog({
-  instance,
+  where,
   onCreated,
 }: {
-  instance: string
+  where: RegionParams
   onCreated: (name: string) => void
 }) {
   const [name, setName] = useState("")
@@ -39,7 +40,7 @@ export function CreateSecretDialog({
   const [draft, setDraft] = useState(emptyDraft)
   const [kmsKeyId, setKmsKeyId] = useState("")
   const [tags, setTags] = useState<TagPair[]>([])
-  const create = useCreateSecret(instance)
+  const create = useCreateSecret(where)
 
   const dialog = useFormDialog({
     mutation: create,
@@ -78,7 +79,9 @@ export function CreateSecretDialog({
         <form onSubmit={dialog.submit(save)} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Create secret</DialogTitle>
-            <DialogDescription>In {instance} only; nothing reaches real AWS.</DialogDescription>
+            <DialogDescription>
+              In {whereText(where)} only; nothing reaches real AWS.
+            </DialogDescription>
           </DialogHeader>
           <Field>
             <FieldLabel htmlFor="secret-name">Name</FieldLabel>
@@ -106,14 +109,9 @@ export function CreateSecretDialog({
           </Field>
           <Field>
             <FieldLabel htmlFor="secret-value">Value</FieldLabel>
-            <SecretValueField
-              instance={instance}
-              id="secret-value"
-              draft={draft}
-              onChange={setDraft}
-            />
+            <SecretValueField where={where} id="secret-value" draft={draft} onChange={setDraft} />
           </Field>
-          <KmsKeyField instance={instance} value={kmsKeyId} onChange={setKmsKeyId} />
+          <KmsKeyField where={where} value={kmsKeyId} onChange={setKmsKeyId} />
           <Field>
             <FieldLabel>Tags (optional)</FieldLabel>
             <PairsEditor pairs={tags} onChange={setTags} what="tag" />

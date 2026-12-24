@@ -1,5 +1,6 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
+import type { RegionParams } from "@/api/types"
 
 import type { Vpc } from "@/api/vpc/client"
 import { useAvailabilityZones, useCreateSubnet } from "@/api/vpc/queries"
@@ -31,12 +32,12 @@ function subnetCidrProblem(cidr: string, vpc: Vpc): string | undefined {
 }
 
 /** Creates a subnet in a VPC, with a block inside the VPC's and an availability zone. */
-export function CreateSubnetDialog({ instance, vpc }: { instance: string; vpc: Vpc }) {
+export function CreateSubnetDialog({ where, vpc }: { where: RegionParams; vpc: Vpc }) {
   const [cidr, setCidr] = useState("")
   const [zone, setZone] = useState(anyZone)
   const [name, setName] = useState("")
-  const zones = useAvailabilityZones(instance)
-  const create = useCreateSubnet(instance)
+  const zones = useAvailabilityZones(where)
+  const create = useCreateSubnet(where)
 
   const dialog = useFormDialog({
     mutation: create,

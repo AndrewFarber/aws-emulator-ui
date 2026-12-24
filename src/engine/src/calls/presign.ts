@@ -1,5 +1,5 @@
-// A presigned URL for one S3 object: a GET signed with SigV4 query parameters
-// and the instance's keys, so curl or a browser can fetch the object without
+// A presigned URL for one S3 object: a GET signed with SigV4 query parameters,
+// for the given region, and the instance's keys, so curl or a browser can fetch the object without
 // them until it expires. Signing happens here only; nothing is sent.
 
 import { Sha256 } from "@smithy/core/checksum"
@@ -8,6 +8,7 @@ import { SignatureV4 } from "@smithy/signature-v4"
 import { EngineError } from "../errors.ts"
 import type { Connection } from "../instances/run-folder.ts"
 import type { PresignParams, PresignResult } from "../protocol.ts"
+import { checkRegion } from "./regions.ts"
 
 /** SigV4's limit for a presigned URL: 7 days, in seconds. */
 const maxExpiry = 7 * 24 * 60 * 60
@@ -16,6 +17,7 @@ export async function presign(
   connection: Connection,
   params: PresignParams,
 ): Promise<PresignResult> {
+  const region = checkRegion(params.region)
   const { expiresIn } = params
   if (!Number.isInteger(expiresIn) || expiresIn < 1 || expiresIn > maxExpiry) {
     throw new EngineError(
@@ -29,7 +31,7 @@ export async function presign(
   const key = params.key.split("/").map(uriEscape).join("/")
   const signer = new SignatureV4({
     service: "s3",
-    region: connection.region,
+    region,
     credentials: {
       accessKeyId: connection.accessKeyId,
       secretAccessKey: connection.secretAccessKey,

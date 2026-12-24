@@ -1,12 +1,12 @@
 import { useNavigate } from "@tanstack/react-router"
 import { FootprintsIcon } from "lucide-react"
-
 import { useResourceTypeCoverage } from "@/api/cloudformation/queries"
 import type { Trail } from "@/api/cloudtrail/client"
 import { useDeleteTrail, useTrailStatus, useTrails } from "@/api/cloudtrail/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -28,7 +28,7 @@ import { LoggingButton } from "./logging-button"
 
 /** CloudTrail's trails: where each delivers its log files, and whether it's logging. */
 export function TrailsPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const navigate = useNavigate()
   const openTrail = (trail: string) =>
     navigate({ to: "/cloudtrail/trails/$trail", params: { trail } })
@@ -40,10 +40,10 @@ export function TrailsPage() {
         <h1 id="trails-title" className="font-heading text-lg font-medium">
           Trails
         </h1>
-        <CreateTrailDialog instance={instance} onCreated={openTrail} />
+        <CreateTrailDialog where={where} onCreated={openTrail} />
       </div>
-      <StackTrailNote instance={instance} />
-      <TrailTable instance={instance} onOpen={openTrail} />
+      <StackTrailNote where={where} />
+      <TrailTable where={where} onOpen={openTrail} />
     </section>
   )
 }
@@ -52,8 +52,8 @@ export function TrailsPage() {
  * A stack's AWS::CloudTrail::Trail deploys nothing on a release that doesn't
  * create it; the note says so, from the engine's coverage (ontology rule 5).
  */
-function StackTrailNote({ instance }: { instance: string }) {
-  const coverage = useResourceTypeCoverage(instance)
+function StackTrailNote({ where }: { where: RegionParams }) {
+  const coverage = useResourceTypeCoverage(where)
   const trailType = coverage.data?.find((t) => t.resourceType === "AWS::CloudTrail::Trail")
   if (!trailType || trailType.created) {
     return null
@@ -69,8 +69,8 @@ function StackTrailNote({ instance }: { instance: string }) {
   )
 }
 
-function TrailTable({ instance, onOpen }: { instance: string; onOpen: (name: string) => void }) {
-  const trails = useTrails(instance)
+function TrailTable({ where, onOpen }: { where: RegionParams; onOpen: (name: string) => void }) {
+  const trails = useTrails(where)
 
   if (trails.isPending) {
     return <ListSkeleton />
@@ -110,7 +110,7 @@ function TrailTable({ instance, onOpen }: { instance: string; onOpen: (name: str
       </TableHeader>
       <TableBody>
         {trails.data.map((trail) => (
-          <TrailRow key={trail.arn} instance={instance} trail={trail} onOpen={onOpen} />
+          <TrailRow key={trail.arn} where={where} trail={trail} onOpen={onOpen} />
         ))}
       </TableBody>
     </Table>
@@ -118,16 +118,16 @@ function TrailTable({ instance, onOpen }: { instance: string; onOpen: (name: str
 }
 
 function TrailRow({
-  instance,
+  where,
   trail,
   onOpen,
 }: {
-  instance: string
+  where: RegionParams
   trail: Trail
   onOpen: (name: string) => void
 }) {
-  const status = useTrailStatus(instance, trail.name)
-  const deleteTrail = useDeleteTrail(instance)
+  const status = useTrailStatus(where, trail.name)
+  const deleteTrail = useDeleteTrail(where)
 
   return (
     <TableRow>
@@ -169,7 +169,7 @@ function TrailRow({
       <TableCell>
         <div className="flex items-center justify-end gap-1">
           {status.data && (
-            <LoggingButton instance={instance} name={trail.name} logging={status.data.logging} />
+            <LoggingButton where={where} name={trail.name} logging={status.data.logging} />
           )}
           <ConfirmDelete
             what={`trail ${trail.name}`}

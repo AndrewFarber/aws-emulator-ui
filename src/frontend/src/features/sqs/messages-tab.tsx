@@ -1,8 +1,8 @@
 import { DownloadIcon, EyeIcon, InboxIcon, Trash2Icon, TriangleAlertIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { QueueState, ReceivedMessage } from "@/api/sqs/client"
 import { useDeleteMessage, useDeleteMessages, useReceiveMessages } from "@/api/sqs/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { ConfirmDelete } from "@/components/confirm-delete"
@@ -29,12 +29,12 @@ const maxWaitSeconds = 20
  * at most 10 messages, as one ReceiveMessage does.
  */
 export function MessagesTab({
-  instance,
+  where,
   queue,
   state,
   onOpenQueue,
 }: {
-  instance: string
+  where: RegionParams
   queue: string
   state: QueueState
   onOpenQueue: (name: string) => void
@@ -46,9 +46,9 @@ export function MessagesTab({
   const [reading, setReading] = useState<Reading>("shown")
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [open, setOpen] = useState<string | undefined>(undefined)
-  const receive = useReceiveMessages(instance, url)
-  const remove = useDeleteMessage(instance, url)
-  const removeMany = useDeleteMessages(instance, url)
+  const receive = useReceiveMessages(where, url)
+  const remove = useDeleteMessage(where, url)
+  const removeMany = useDeleteMessages(where, url)
 
   const read = async (how: Reading) => {
     try {
@@ -191,7 +191,7 @@ export function MessagesTab({
         />
         {shown && (
           <MessagePanel
-            instance={instance}
+            where={where}
             queue={queue}
             state={state}
             message={shown}

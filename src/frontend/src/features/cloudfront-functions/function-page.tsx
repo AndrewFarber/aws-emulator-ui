@@ -8,9 +8,10 @@ import {
   useKeyValueStores,
   usePublishCfFunction,
 } from "@/api/cloudfront-functions/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -31,7 +32,7 @@ import { TestFunction } from "./test-function"
 
 /** One CloudFront function: its stages, test it, edit its code, publish it, delete it. */
 export function CloudFrontFunctionPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const { name } = useParams({ from: "/cloudfront/functions/$name" })
   const navigate = useNavigate()
   const openList = () => navigate({ to: "/cloudfront/functions" })
@@ -45,21 +46,21 @@ export function CloudFrontFunctionPage() {
           { label: name },
         ]}
       />
-      <FunctionView instance={instance} name={name} onDeleted={openList} />
+      <FunctionView where={where} name={name} onDeleted={openList} />
     </section>
   )
 }
 
 function FunctionView({
-  instance,
+  where,
   name,
   onDeleted,
 }: {
-  instance: string
+  where: RegionParams
   name: string
   onDeleted: () => void
 }) {
-  const details = useCfFunction(instance, name)
+  const details = useCfFunction(where, name)
 
   if (details.isPending) {
     return <Skeleton className="h-32" />
@@ -84,22 +85,22 @@ function FunctionView({
           <p className="truncate font-mono text-xs text-muted-foreground">{fn.arn}</p>
         </div>
         <div className="flex gap-2">
-          <PublishButton instance={instance} fn={fn} />
-          <DeleteFunctionButton instance={instance} name={fn.name} onDeleted={onDeleted} />
+          <PublishButton where={where} fn={fn} />
+          <DeleteFunctionButton where={where} name={fn.name} onDeleted={onDeleted} />
         </div>
       </div>
-      <Details instance={instance} fn={fn} />
-      <UsedBy instance={instance} arn={fn.arn} />
+      <Details where={where} fn={fn} />
+      <UsedBy where={where} arn={fn.arn} />
       <Tabs defaultValue="test">
         <TabsList aria-label="Function views">
           <TabsTrigger value="test">Test</TabsTrigger>
           <TabsTrigger value="code">Code</TabsTrigger>
         </TabsList>
         <TabsContent value="test" className="pt-3">
-          <TestFunction instance={instance} fn={fn} />
+          <TestFunction where={where} fn={fn} />
         </TabsContent>
         <TabsContent value="code" className="pt-3">
-          <FunctionCode instance={instance} fn={fn} />
+          <FunctionCode where={where} fn={fn} />
         </TabsContent>
       </Tabs>
     </div>
@@ -107,7 +108,7 @@ function FunctionView({
 }
 
 /** The function's configuration, and both stages' versions. */
-function Details({ instance, fn }: { instance: string; fn: CfFunctionDetails }) {
+function Details({ where, fn }: { where: RegionParams; fn: CfFunctionDetails }) {
   const stages = [fn.development, fn.live].filter(
     (stage): stage is CfFunctionStageDetails => stage !== undefined,
   )
@@ -123,7 +124,7 @@ function Details({ instance, fn }: { instance: string; fn: CfFunctionDetails }) 
         <dd className="min-w-0 break-words">{fn.comment || "—"}</dd>
         <dt className="text-muted-foreground">Key value store</dt>
         <dd className="min-w-0">
-          <AssociatedStore instance={instance} arn={fn.keyValueStoreArns[0]} />
+          <AssociatedStore where={where} arn={fn.keyValueStoreArns[0]} />
         </dd>
       </dl>
       <Table>
@@ -160,8 +161,8 @@ function Details({ instance, fn }: { instance: string; fn: CfFunctionDetails }) 
 }
 
 /** The store a function reads, by name, opening its page; its ARN when it isn't listed. */
-function AssociatedStore({ instance, arn }: { instance: string; arn: string | undefined }) {
-  const stores = useKeyValueStores(instance)
+function AssociatedStore({ where, arn }: { where: RegionParams; arn: string | undefined }) {
+  const stores = useKeyValueStores(where)
   const navigate = useNavigate()
   if (!arn) return <span>None</span>
   const store = stores.data?.find((s) => s.arn === arn)
@@ -178,8 +179,8 @@ function AssociatedStore({ instance, arn }: { instance: string; arn: string | un
 }
 
 /** Copies the DEVELOPMENT stage, as shown, to LIVE. */
-function PublishButton({ instance, fn }: { instance: string; fn: CfFunctionDetails }) {
-  const publish = usePublishCfFunction(instance)
+function PublishButton({ where, fn }: { where: RegionParams; fn: CfFunctionDetails }) {
+  const publish = usePublishCfFunction(where)
 
   async function onPublish() {
     try {
@@ -201,15 +202,15 @@ function PublishButton({ instance, fn }: { instance: string; fn: CfFunctionDetai
 
 /** Deletes the function, then goes back to the list. */
 function DeleteFunctionButton({
-  instance,
+  where,
   name,
   onDeleted,
 }: {
-  instance: string
+  where: RegionParams
   name: string
   onDeleted: () => void
 }) {
-  const deleteFunction = useDeleteCfFunction(instance)
+  const deleteFunction = useDeleteCfFunction(where)
   const what = `function "${name}"`
   return (
     <ConfirmButton
@@ -232,9 +233,9 @@ function DeleteFunctionButton({
 }
 
 /** The distributions and behaviors that run this function's LIVE stage, each a link. */
-function UsedBy({ instance, arn }: { instance: string; arn: string }) {
+function UsedBy({ where, arn }: { where: RegionParams; arn: string }) {
   const navigate = useNavigate()
-  const using = useDistributionsUsingFunction(instance, arn)
+  const using = useDistributionsUsingFunction(where, arn)
   return (
     <section aria-labelledby="cf-used-by-title" className="flex flex-col gap-2 text-sm">
       <h2 id="cf-used-by-title" className="font-heading font-medium">

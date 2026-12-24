@@ -1,8 +1,8 @@
 import { SaveIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { CfFunctionDetails } from "@/api/cloudfront-functions/client"
 import { useCfFunctionCode, useUpdateCfFunction } from "@/api/cloudfront-functions/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
@@ -13,8 +13,8 @@ import { errorMessage } from "@/lib/format"
 import { StoreSelect } from "./store-select"
 
 /** The DEVELOPMENT stage's code, editable, with the store it reads. */
-export function FunctionCode({ instance, fn }: { instance: string; fn: CfFunctionDetails }) {
-  const code = useCfFunctionCode(instance, fn.name, "DEVELOPMENT")
+export function FunctionCode({ where, fn }: { where: RegionParams; fn: CfFunctionDetails }) {
+  const code = useCfFunctionCode(where, fn.name, "DEVELOPMENT")
 
   if (code.isPending) {
     return <Skeleton className="h-48" />
@@ -25,22 +25,22 @@ export function FunctionCode({ instance, fn }: { instance: string; fn: CfFunctio
   // Keyed by version and code, so a saved change (or one made elsewhere) starts a
   // fresh draft whichever of the two refetches lands first.
   const version = `${fn.development.etag}\n${code.data}`
-  return <CodeEditor key={version} instance={instance} fn={fn} savedCode={code.data} />
+  return <CodeEditor key={version} where={where} fn={fn} savedCode={code.data} />
 }
 
 function CodeEditor({
-  instance,
+  where,
   fn,
   savedCode,
 }: {
-  instance: string
+  where: RegionParams
   fn: CfFunctionDetails
   savedCode: string
 }) {
   const savedStore = fn.keyValueStoreArns[0]
   const [draft, setDraft] = useState(savedCode)
   const [storeArn, setStoreArn] = useState<string | undefined>(savedStore)
-  const update = useUpdateCfFunction(instance)
+  const update = useUpdateCfFunction(where)
   const changed = draft !== savedCode || storeArn !== savedStore
 
   async function submit(e: React.FormEvent) {
@@ -71,7 +71,7 @@ function CodeEditor({
         </FieldDescription>
       </Field>
       <StoreSelect
-        instance={instance}
+        where={where}
         value={storeArn}
         onChange={setStoreArn}
         disabled={fn.runtime !== "cloudfront-js-2.0"}

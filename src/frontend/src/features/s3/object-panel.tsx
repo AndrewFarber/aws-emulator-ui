@@ -1,7 +1,7 @@
 import { XIcon } from "lucide-react"
-
 import type { ObjectRef } from "@/api/s3/client"
 import { useDeleteVersion } from "@/api/s3/queries"
+import type { RegionParams } from "@/api/types"
 import { ConfirmButton } from "@/components/confirm-button"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -19,15 +19,15 @@ import { PresignDialog } from "./presign-dialog"
  * version; its actions act on the object as it is now.
  */
 export function ObjectPanel(props: {
-  instance: string
+  where: RegionParams
   object: ObjectRef
   /** Shows another object or version: after a move, or from the Versions tab. */
   onOpen: (object: ObjectRef) => void
   onClose: () => void
 }) {
-  const { instance, object } = props
+  const { where, object } = props
   const { bucket, key } = object
-  const remove = useDeleteVersion(instance, bucket)
+  const remove = useDeleteVersion(where, bucket)
   const name = key.split("/").pop() || key
 
   return (
@@ -57,11 +57,11 @@ export function ObjectPanel(props: {
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <PresignDialog instance={instance} object={object} />
+        <PresignDialog where={where} object={object} />
         {(["copy", "move", "rename"] as const).map((mode) => (
           <CopyObjectDialog
             key={mode}
-            instance={instance}
+            where={where}
             bucket={bucket}
             objectKey={key}
             mode={mode}
@@ -94,17 +94,17 @@ export function ObjectPanel(props: {
           <TabsTrigger value="versions">Versions</TabsTrigger>
         </TabsList>
         <TabsContent value="preview" className="pt-3">
-          <ObjectPreview instance={instance} object={object} />
+          <ObjectPreview where={where} object={object} />
         </TabsContent>
         <TabsContent value="details" className="pt-3">
-          <ObjectDetails instance={instance} object={object} />
+          <ObjectDetails where={where} object={object} />
         </TabsContent>
         <TabsContent value="tags" className="pt-3">
-          <ObjectTags instance={instance} object={object} />
+          <ObjectTags where={where} object={object} />
         </TabsContent>
         <TabsContent value="versions" className="pt-3">
           <ObjectVersions
-            instance={instance}
+            where={where}
             bucket={bucket}
             objectKey={key}
             shown={object.versionId}

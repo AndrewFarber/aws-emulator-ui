@@ -1,6 +1,7 @@
 // CloudFormation: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console works with.
 
+import type { RegionParams } from "@/api/types"
 import { invoke, sdkCall } from "../client"
 import type { CloudFormation, Jsonified } from "../sdk"
 import {
@@ -186,12 +187,12 @@ function parametersInput(parameters: StackParameter[]): CloudFormation.Parameter
 
 export const cloudFormation = {
   /** Every stack, deleted ones included (CloudFormation keeps them for 90 days), newest first. */
-  listStacks: async (instance: string): Promise<StackSummary[]> => {
+  listStacks: async (where: RegionParams): Promise<StackSummary[]> => {
     const stacks: StackSummary[] = []
     let token: string | undefined
     do {
       const output = await sdkCall<CloudFormation.ListStacksInput, CloudFormation.ListStacksOutput>(
-        instance,
+        where,
         cfnService,
         "ListStacks",
         { ...(token ? { NextToken: token } : {}) },
@@ -203,11 +204,11 @@ export const cloudFormation = {
   },
 
   /** One stack, by name, or by ID for a deleted one. */
-  describeStack: async (instance: string, stack: string): Promise<StackDetails> => {
+  describeStack: async (where: RegionParams, stack: string): Promise<StackDetails> => {
     const output = await sdkCall<
       CloudFormation.DescribeStacksInput,
       CloudFormation.DescribeStacksOutput
-    >(instance, cfnService, "DescribeStacks", { StackName: stack })
+    >(where, cfnService, "DescribeStacks", { StackName: stack })
     const found = output.Stacks?.[0]
     if (!found) {
       throw new Error(`Stack ${stack} does not exist`)
@@ -216,18 +217,18 @@ export const cloudFormation = {
   },
 
   /** What CloudFormation makes of a template: its parameters and the capabilities it needs. */
-  validateTemplate: async (instance: string, templateBody: string): Promise<CfnValidation> => {
+  validateTemplate: async (where: RegionParams, templateBody: string): Promise<CfnValidation> => {
     const output = await sdkCall<
       CloudFormation.ValidateTemplateInput,
       CloudFormation.ValidateTemplateOutput
-    >(instance, cfnService, "ValidateTemplate", { TemplateBody: templateBody })
+    >(where, cfnService, "ValidateTemplate", { TemplateBody: templateBody })
     return toValidation(output)
   },
 
   /** Starts creating a stack; it settles later (watch its status and events). */
-  createStack: (instance: string, stack: StackNew) =>
+  createStack: (where: RegionParams, stack: StackNew) =>
     sdkCall<CloudFormation.CreateStackInput, CloudFormation.CreateStackOutput>(
-      instance,
+      where,
       cfnService,
       "CreateStack",
       {
@@ -242,21 +243,21 @@ export const cloudFormation = {
    * Starts deleting a stack. Retained resources are only for a stack whose
    * delete failed: CloudFormation leaves them in place and deletes the rest.
    */
-  deleteStack: (instance: string, stack: string, retainResources: string[] = []) =>
-    sdkCall<CloudFormation.DeleteStackInput, object>(instance, cfnService, "DeleteStack", {
+  deleteStack: (where: RegionParams, stack: string, retainResources: string[] = []) =>
+    sdkCall<CloudFormation.DeleteStackInput, object>(where, cfnService, "DeleteStack", {
       StackName: stack,
       ...(retainResources.length > 0 ? { RetainResources: retainResources } : {}),
     }),
 
   /** Every event of a stack, newest first. */
-  listEvents: async (instance: string, stack: string): Promise<StackEvent[]> => {
+  listEvents: async (where: RegionParams, stack: string): Promise<StackEvent[]> => {
     const events: StackEvent[] = []
     let token: string | undefined
     do {
       const output = await sdkCall<
         CloudFormation.DescribeStackEventsInput,
         CloudFormation.DescribeStackEventsOutput
-      >(instance, cfnService, "DescribeStackEvents", {
+      >(where, cfnService, "DescribeStackEvents", {
         StackName: stack,
         ...(token ? { NextToken: token } : {}),
       })
@@ -267,14 +268,14 @@ export const cloudFormation = {
   },
 
   /** Every resource a stack manages. */
-  listResources: async (instance: string, stack: string): Promise<StackResource[]> => {
+  listResources: async (where: RegionParams, stack: string): Promise<StackResource[]> => {
     const resources: StackResource[] = []
     let token: string | undefined
     do {
       const output = await sdkCall<
         CloudFormation.ListStackResourcesInput,
         CloudFormation.ListStackResourcesOutput
-      >(instance, cfnService, "ListStackResources", {
+      >(where, cfnService, "ListStackResources", {
         StackName: stack,
         ...(token ? { NextToken: token } : {}),
       })
@@ -285,11 +286,11 @@ export const cloudFormation = {
   },
 
   /** A stack's template as sent, and as CloudFormation processed it when that stage exists. */
-  getTemplate: async (instance: string, stack: string): Promise<StackTemplate> => {
+  getTemplate: async (where: RegionParams, stack: string): Promise<StackTemplate> => {
     const original = await sdkCall<
       CloudFormation.GetTemplateInput,
       CloudFormation.GetTemplateOutput
-    >(instance, cfnService, "GetTemplate", { StackName: stack, TemplateStage: "Original" })
+    >(where, cfnService, "GetTemplate", { StackName: stack, TemplateStage: "Original" })
     const stages = original.StagesAvailable ?? []
     if (!stages.includes("Processed")) {
       return { original: original.TemplateBody ?? "" }
@@ -297,19 +298,19 @@ export const cloudFormation = {
     const processed = await sdkCall<
       CloudFormation.GetTemplateInput,
       CloudFormation.GetTemplateOutput
-    >(instance, cfnService, "GetTemplate", { StackName: stack, TemplateStage: "Processed" })
+    >(where, cfnService, "GetTemplate", { StackName: stack, TemplateStage: "Processed" })
     return { original: original.TemplateBody ?? "", processed: processed.TemplateBody ?? "" }
   },
 
   /** Every change set of a stack, newest first. */
-  listChangeSets: async (instance: string, stack: string): Promise<StackChangeSet[]> => {
+  listChangeSets: async (where: RegionParams, stack: string): Promise<StackChangeSet[]> => {
     const changeSets: StackChangeSet[] = []
     let token: string | undefined
     do {
       const output = await sdkCall<
         CloudFormation.ListChangeSetsInput,
         CloudFormation.ListChangeSetsOutput
-      >(instance, cfnService, "ListChangeSets", {
+      >(where, cfnService, "ListChangeSets", {
         StackName: stack,
         ...(token ? { NextToken: token } : {}),
       })
@@ -320,9 +321,9 @@ export const cloudFormation = {
   },
 
   /** Creates a change set that would update a stack to a new template. */
-  createChangeSet: (instance: string, changeSet: StackChangeSetNew) =>
+  createChangeSet: (where: RegionParams, changeSet: StackChangeSetNew) =>
     sdkCall<CloudFormation.CreateChangeSetInput, CloudFormation.CreateChangeSetOutput>(
-      instance,
+      where,
       cfnService,
       "CreateChangeSet",
       {
@@ -337,7 +338,7 @@ export const cloudFormation = {
 
   /** One change set, with every change it would make. */
   describeChangeSet: async (
-    instance: string,
+    where: RegionParams,
     stack: string,
     changeSet: string,
   ): Promise<StackChangeSetDetails> => {
@@ -348,7 +349,7 @@ export const cloudFormation = {
       const output = await sdkCall<
         CloudFormation.DescribeChangeSetInput,
         CloudFormation.DescribeChangeSetOutput
-      >(instance, cfnService, "DescribeChangeSet", {
+      >(where, cfnService, "DescribeChangeSet", {
         StackName: stack,
         ChangeSetName: changeSet,
         ...(token ? { NextToken: token } : {}),
@@ -367,29 +368,29 @@ export const cloudFormation = {
   },
 
   /** Applies a change set to its stack, which then updates. */
-  executeChangeSet: (instance: string, stack: string, changeSet: string) =>
+  executeChangeSet: (where: RegionParams, stack: string, changeSet: string) =>
     sdkCall<CloudFormation.ExecuteChangeSetInput, CloudFormation.ExecuteChangeSetOutput>(
-      instance,
+      where,
       cfnService,
       "ExecuteChangeSet",
       { StackName: stack, ChangeSetName: changeSet },
     ),
 
   /** Discards a change set without applying it. */
-  deleteChangeSet: (instance: string, stack: string, changeSet: string) =>
+  deleteChangeSet: (where: RegionParams, stack: string, changeSet: string) =>
     sdkCall<CloudFormation.DeleteChangeSetInput, CloudFormation.DeleteChangeSetOutput>(
-      instance,
+      where,
       cfnService,
       "DeleteChangeSet",
       { StackName: stack, ChangeSetName: changeSet },
     ),
 
   /** Starts a drift detection and returns its ID. */
-  detectDrift: async (instance: string, stack: string): Promise<string> => {
+  detectDrift: async (where: RegionParams, stack: string): Promise<string> => {
     const output = await sdkCall<
       CloudFormation.DetectStackDriftInput,
       CloudFormation.DetectStackDriftOutput
-    >(instance, cfnService, "DetectStackDrift", { StackName: stack })
+    >(where, cfnService, "DetectStackDrift", { StackName: stack })
     if (!output.StackDriftDetectionId) {
       throw new Error(`CloudFormation returned no drift detection ID for ${stack}`)
     }
@@ -397,25 +398,28 @@ export const cloudFormation = {
   },
 
   /** How a drift detection is going. */
-  driftDetection: async (instance: string, detectionId: string): Promise<StackDriftDetection> => {
+  driftDetection: async (
+    where: RegionParams,
+    detectionId: string,
+  ): Promise<StackDriftDetection> => {
     const output = await sdkCall<
       CloudFormation.DescribeStackDriftDetectionStatusInput,
       CloudFormation.DescribeStackDriftDetectionStatusOutput
-    >(instance, cfnService, "DescribeStackDriftDetectionStatus", {
+    >(where, cfnService, "DescribeStackDriftDetectionStatus", {
       StackDriftDetectionId: detectionId,
     })
     return toDriftDetection(output)
   },
 
   /** What the last drift detection found for each resource it checked. */
-  resourceDrifts: async (instance: string, stack: string): Promise<StackResourceDrift[]> => {
+  resourceDrifts: async (where: RegionParams, stack: string): Promise<StackResourceDrift[]> => {
     const drifts: StackResourceDrift[] = []
     let token: string | undefined
     do {
       const output = await sdkCall<
         CloudFormation.DescribeStackResourceDriftsInput,
         CloudFormation.DescribeStackResourceDriftsOutput
-      >(instance, cfnService, "DescribeStackResourceDrifts", {
+      >(where, cfnService, "DescribeStackResourceDrifts", {
         StackName: stack,
         ...(token ? { NextToken: token } : {}),
       })

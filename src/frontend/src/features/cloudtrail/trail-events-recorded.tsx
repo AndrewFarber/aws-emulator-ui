@@ -1,6 +1,5 @@
 import { PencilIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { TrailDetails } from "@/api/cloudtrail/client"
 import { useEventSelectors, useInsightTypes, usePutEventSelectors } from "@/api/cloudtrail/queries"
 import {
@@ -13,6 +12,7 @@ import {
   selectorFormOf,
   toEventSelectors,
 } from "@/api/cloudtrail/selectors"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { Button } from "@/components/ui/button"
 import {
@@ -44,14 +44,14 @@ const readWriteChoices: ReadWrite[] = ["All", "ReadOnly", "WriteOnly"]
 
 /** What the trail records: its event selectors, and its Insights (shown, not set here). */
 export function TrailEventsRecorded({
-  instance,
+  where,
   trail,
 }: {
-  instance: string
+  where: RegionParams
   trail: TrailDetails
 }) {
-  const selectors = useEventSelectors(instance, trail.name)
-  const insights = useInsightTypes(instance, trail.name)
+  const selectors = useEventSelectors(where, trail.name)
+  const insights = useInsightTypes(where, trail.name)
 
   let body: React.ReactNode
   if (selectors.isPending) {
@@ -76,7 +76,7 @@ export function TrailEventsRecorded({
           Events recorded
         </h2>
         {selectors.data && (
-          <EditSelectorsDialog instance={instance} trail={trail} recorded={selectors.data} />
+          <EditSelectorsDialog where={where} trail={trail} recorded={selectors.data} />
         )}
       </div>
       {body}
@@ -143,11 +143,11 @@ function SelectorSummary({ selector }: { selector: BasicSelector }) {
  * advanced selectors typed as JSON. Saving replaces every selector the trail has.
  */
 function EditSelectorsDialog({
-  instance,
+  where,
   trail,
   recorded,
 }: {
-  instance: string
+  where: RegionParams
   trail: TrailDetails
   recorded: RecordedEvents
 }) {
@@ -155,7 +155,7 @@ function EditSelectorsDialog({
   const [mode, setMode] = useState<"basic" | "advanced">(recorded.kind)
   const [form, setForm] = useState<SelectorForm>(selectorFormOf(recorded))
   const [advanced, setAdvanced] = useState(recorded.kind === "advanced" ? recorded.json : "")
-  const put = usePutEventSelectors(instance, trail.name)
+  const put = usePutEventSelectors(where, trail.name)
 
   function onOpenChange(next: boolean) {
     setOpen(next)

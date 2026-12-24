@@ -1,8 +1,8 @@
 import { ClipboardPasteIcon } from "lucide-react"
 import { useState } from "react"
-
 import { type ParameterType, parameterTypes } from "@/api/ssm/client"
 import { usePasteParameters } from "@/api/ssm/queries"
+import type { RegionParams } from "@/api/types"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -26,6 +26,7 @@ import {
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 import { typeDescriptions } from "./create-parameter-dialog"
 import { parameterCount, parsePasted, pasteFormat } from "./values"
 
@@ -38,12 +39,12 @@ const previewNames = 12
  * PutParameter each. A name that exists fails unless Overwrite is ticked,
  * which writes a new version of it.
  */
-export function PasteParametersDialog({ instance, path }: { instance: string; path: string }) {
+export function PasteParametersDialog({ where, path }: { where: RegionParams; path: string }) {
   const [open, setOpen] = useState(false)
   const [text, setText] = useState("")
   const [type, setType] = useState<ParameterType>("String")
   const [overwrite, setOverwrite] = useState(false)
-  const paste = usePasteParameters(instance)
+  const paste = usePasteParameters(where)
   const parsed = parsePasted(text, path)
   const count = parsed.parameters.length
 
@@ -85,8 +86,8 @@ export function PasteParametersDialog({ instance, path }: { instance: string; pa
           <DialogHeader>
             <DialogTitle>Paste parameters under {path}</DialogTitle>
             <DialogDescription>
-              One parameter per key or line, each named under {path}. In {instance} only; nothing
-              reaches real AWS.
+              One parameter per key or line, each named under {path}. In {whereText(where)} only;
+              nothing reaches real AWS.
             </DialogDescription>
           </DialogHeader>
           <Field>

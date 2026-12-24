@@ -4,6 +4,7 @@ import { useState } from "react"
 import { type AttributeRow, type AttributeType, attributeTypes } from "@/api/sns/attributes"
 import { pendingConfirmation, type Subscription, type TopicDetails } from "@/api/sns/client"
 import { usePublish, useSubscriptionSettings, useSubscriptions } from "@/api/sns/queries"
+import type { RegionParams } from "@/api/types"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -28,6 +29,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { arnName } from "@/lib/arn"
 import { errorMessage } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 import { filterOutcome, type PublishedAttribute } from "./filter-policy"
 import {
   attributeProblem,
@@ -51,7 +53,7 @@ type Published = {
  * the last message, so it can be sent again. A FIFO topic needs a message
  * group, and a deduplication ID unless it deduplicates by content.
  */
-export function PublishDialog({ instance, topic }: { instance: string; topic: TopicDetails }) {
+export function PublishDialog({ where, topic }: { where: RegionParams; topic: TopicDetails }) {
   const [open, setOpen] = useState(false)
   const [body, setBody] = useState("")
   const [perProtocol, setPerProtocol] = useState(false)
@@ -60,7 +62,7 @@ export function PublishDialog({ instance, topic }: { instance: string; topic: To
   const [group, setGroup] = useState("")
   const [deduplication, setDeduplication] = useState("")
   const [published, setPublished] = useState<Published>()
-  const publish = usePublish(instance, topic.arn)
+  const publish = usePublish(where, topic.arn)
 
   const needsDeduplication = topic.fifo && !topic.contentBasedDeduplication
 
@@ -124,7 +126,8 @@ export function PublishDialog({ instance, topic }: { instance: string; topic: To
           <DialogHeader>
             <DialogTitle>Publish a message</DialogTitle>
             <DialogDescription>
-              To every subscription of this topic, in {instance} only; nothing reaches real AWS.
+              To every subscription of this topic, in {whereText(where)} only; nothing reaches real
+              AWS.
             </DialogDescription>
           </DialogHeader>
           <Field data-invalid={bodyIssue ? true : undefined}>
@@ -261,7 +264,7 @@ export function PublishDialog({ instance, topic }: { instance: string; topic: To
             </Field>
           )}
           {publish.isError && <FieldError>{errorMessage(publish.error)}</FieldError>}
-          {published && <Delivery instance={instance} topic={topic} published={published} />}
+          {published && <Delivery where={where} topic={topic} published={published} />}
           <DialogFooter>
             <Button type="submit" disabled={!ready || publish.isPending}>
               {publish.isPending ? "Publishing…" : published ? "Publish again" : "Publish"}
@@ -275,15 +278,15 @@ export function PublishDialog({ instance, topic }: { instance: string; topic: To
 
 /** Where a published message went: one line per subscription. */
 function Delivery({
-  instance,
+  where,
   topic,
   published,
 }: {
-  instance: string
+  where: RegionParams
   topic: TopicDetails
   published: Published
 }) {
-  const subscriptions = useSubscriptions(instance, topic.arn)
+  const subscriptions = useSubscriptions(where, topic.arn)
   return (
     <section role="status" aria-label="Where it went" className="flex flex-col gap-2 text-sm">
       <p>
@@ -297,7 +300,7 @@ function Delivery({
           {subscriptions.data.map((s) => (
             <DeliveryLine
               key={`${s.protocol} ${s.endpoint}`}
-              instance={instance}
+              where={where}
               subscription={s}
               published={published}
             />
@@ -312,17 +315,17 @@ function Delivery({
 }
 
 function DeliveryLine({
-  instance,
+  where,
   subscription,
   published,
 }: {
-  instance: string
+  where: RegionParams
   subscription: Subscription
   published: Published
 }) {
   const navigate = useNavigate()
   const pending = subscription.arn === pendingConfirmation
-  const settings = useSubscriptionSettings(instance, subscription.arn, !pending)
+  const settings = useSubscriptionSettings(where, subscription.arn, !pending)
   const queue = subscription.protocol === "sqs" ? arnName(subscription.endpoint) : undefined
   const name = queue ?? subscription.endpoint
 

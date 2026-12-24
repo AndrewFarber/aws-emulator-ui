@@ -3,6 +3,7 @@ import { useState } from "react"
 import { useCreateTrail } from "@/api/cloudtrail/queries"
 import { useBuckets } from "@/api/s3/queries"
 import { useTopics } from "@/api/sns/queries"
+import type { RegionParams } from "@/api/types"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -26,6 +27,7 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 import { parseTags } from "./trail-form"
 
 /** The SNS picker's value for "no topic". */
@@ -37,10 +39,10 @@ const noTopic = "none"
  * console and the CDK's Trail do.
  */
 export function CreateTrailDialog({
-  instance,
+  where,
   onCreated,
 }: {
-  instance: string
+  where: RegionParams
   onCreated: (name: string) => void
 }) {
   const [open, setOpen] = useState(false)
@@ -52,9 +54,9 @@ export function CreateTrailDialog({
   const [topic, setTopic] = useState(noTopic)
   const [tagsText, setTagsText] = useState("")
   const [allowDelivery, setAllowDelivery] = useState(true)
-  const buckets = useBuckets(instance)
-  const topics = useTopics(instance)
-  const create = useCreateTrail(instance)
+  const buckets = useBuckets(where)
+  const topics = useTopics(where)
+  const create = useCreateTrail(where)
 
   function onOpenChange(next: boolean) {
     setOpen(next)
@@ -112,7 +114,9 @@ export function CreateTrailDialog({
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Create a trail</DialogTitle>
-            <DialogDescription>In {instance} only; nothing reaches real AWS.</DialogDescription>
+            <DialogDescription>
+              In {whereText(where)} only; nothing reaches real AWS.
+            </DialogDescription>
           </DialogHeader>
           <Field>
             <FieldLabel htmlFor="trail-name">Name</FieldLabel>
@@ -151,7 +155,7 @@ export function CreateTrailDialog({
             </Select>
             {buckets.isSuccess && bucketList.length === 0 && (
               <FieldDescription>
-                No buckets in {instance}; create one on the S3 page.
+                No buckets in {whereText(where)}; create one on the S3 page.
               </FieldDescription>
             )}
             {buckets.isError && <FieldError>{errorMessage(buckets.error)}</FieldError>}

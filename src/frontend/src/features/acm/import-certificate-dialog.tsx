@@ -1,7 +1,7 @@
 import { UploadIcon } from "lucide-react"
 import { useState } from "react"
-
 import { useImportAcmCertificate } from "@/api/acm/queries"
+import type { RegionParams } from "@/api/types"
 import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
@@ -17,6 +17,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 
 /**
  * Imports a certificate made elsewhere, with its private key and optional
@@ -24,18 +25,18 @@ import { errorMessage } from "@/lib/format"
  * keeping its ARN (to test a new expiry).
  */
 export function ImportCertificateDialog({
-  instance,
+  where,
   onImported,
   reimportArn,
 }: {
-  instance: string
+  where: RegionParams
   onImported: (id: string) => void
   reimportArn?: string
 }) {
   const [certificate, setCertificate] = useState("")
   const [privateKey, setPrivateKey] = useState("")
   const [chain, setChain] = useState("")
-  const importCertificate = useImportAcmCertificate(instance)
+  const importCertificate = useImportAcmCertificate(where)
 
   const dialog = useFormDialog({
     mutation: importCertificate,
@@ -73,7 +74,7 @@ export function ImportCertificateDialog({
               {reimportArn ? "Reimport the certificate" : "Import certificate"}
             </DialogTitle>
             <DialogDescription>
-              Paste each part as PEM text. In {instance} only; nothing reaches real AWS.
+              Paste each part as PEM text. In {whereText(where)} only; nothing reaches real AWS.
             </DialogDescription>
           </DialogHeader>
           <Field>

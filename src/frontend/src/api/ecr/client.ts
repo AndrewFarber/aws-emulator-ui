@@ -1,6 +1,7 @@
 // ECR: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console works with.
 
+import type { RegionParams } from "@/api/types"
 import type { Pair } from "@/components/pairs"
 import { bytesToBase64, EngineError, sdkCall } from "../client"
 import type { ECR, Jsonified } from "../sdk"
@@ -147,14 +148,14 @@ async function ecrTestImageBlobs(): Promise<{ config: EcrBlob; layer: EcrBlob }>
 
 export const ecr = {
   /** Every repository, following NextToken. */
-  listRepositories: async (instance: string): Promise<EcrRepository[]> => {
+  listRepositories: async (where: RegionParams): Promise<EcrRepository[]> => {
     const repositories: EcrRepository[] = []
     let token: string | undefined
     do {
       const output = await sdkCall<
         ECR.DescribeRepositoriesRequest,
         ECR.DescribeRepositoriesResponse
-      >(instance, ecrService, "DescribeRepositories", {
+      >(where, ecrService, "DescribeRepositories", {
         maxResults: 1000,
         ...(token ? { nextToken: token } : {}),
       })
@@ -165,9 +166,9 @@ export const ecr = {
   },
 
   /** One repository, by name. */
-  getRepository: async (instance: string, repository: string): Promise<EcrRepository> => {
+  getRepository: async (where: RegionParams, repository: string): Promise<EcrRepository> => {
     const output = await sdkCall<ECR.DescribeRepositoriesRequest, ECR.DescribeRepositoriesResponse>(
-      instance,
+      where,
       ecrService,
       "DescribeRepositories",
       { repositoryNames: [repository] },
@@ -180,11 +181,11 @@ export const ecr = {
   },
 
   /** Creates a repository. */
-  createRepository: (instance: string, repository: EcrNewRepository) => {
+  createRepository: (where: RegionParams, repository: EcrNewRepository) => {
     const kms = repository.encryptionType === "KMS"
     const kmsKey = repository.kmsKey.trim()
     return sdkCall<ECR.CreateRepositoryRequest, ECR.CreateRepositoryResponse>(
-      instance,
+      where,
       ecrService,
       "CreateRepository",
       {
@@ -201,12 +202,12 @@ export const ecr = {
 
   /** An image's manifest, by digest. */
   getManifest: async (
-    instance: string,
+    where: RegionParams,
     repository: string,
     digest: string,
   ): Promise<EcrManifest> => {
     const output = await sdkCall<ECR.BatchGetImageRequest, ECR.BatchGetImageResponse>(
-      instance,
+      where,
       ecrService,
       "BatchGetImage",
       { repositoryName: repository, imageIds: [{ imageDigest: digest }] },
@@ -220,9 +221,9 @@ export const ecr = {
   },
 
   /** Adds a tag to an image without Docker: its manifest put again under the tag. */
-  addTag: async (instance: string, repository: string, digest: string, tag: string) => {
-    const manifest = await ecr.getManifest(instance, repository, digest)
-    return sdkCall<ECR.PutImageRequest, ECR.PutImageResponse>(instance, ecrService, "PutImage", {
+  addTag: async (where: RegionParams, repository: string, digest: string, tag: string) => {
+    const manifest = await ecr.getManifest(where, repository, digest)
+    return sdkCall<ECR.PutImageRequest, ECR.PutImageResponse>(where, ecrService, "PutImage", {
       repositoryName: repository,
       imageManifest: manifest.text,
       ...(manifest.mediaType ? { imageManifestMediaType: manifest.mediaType } : {}),
@@ -231,9 +232,9 @@ export const ecr = {
   },
 
   /** Removes one tag; the image stays, untagged if it was its only tag. */
-  removeTag: async (instance: string, repository: string, tag: string) => {
+  removeTag: async (where: RegionParams, repository: string, tag: string) => {
     const output = await sdkCall<ECR.BatchDeleteImageRequest, ECR.BatchDeleteImageResponse>(
-      instance,
+      where,
       ecrService,
       "BatchDeleteImage",
       { repositoryName: repository, imageIds: [{ imageTag: tag }] },
@@ -245,10 +246,10 @@ export const ecr = {
   },
 
   /** Deletes several images, by digest, every tag on them; up to 100 a call. */
-  deleteImages: async (instance: string, repository: string, digests: string[]) => {
+  deleteImages: async (where: RegionParams, repository: string, digests: string[]) => {
     for (let start = 0; start < digests.length; start += 100) {
       const output = await sdkCall<ECR.BatchDeleteImageRequest, ECR.BatchDeleteImageResponse>(
-        instance,
+        where,
         ecrService,
         "BatchDeleteImage",
         {
@@ -265,13 +266,13 @@ export const ecr = {
 
   /** Changes whether tags may move, with exclusion filters for the "with exclusion" forms. */
   setTagMutability: (
-    instance: string,
+    where: RegionParams,
     repository: string,
     mutability: string,
     filters: { filterType: "WILDCARD"; filter: string }[],
   ) =>
     sdkCall<ECR.PutImageTagMutabilityRequest, ECR.PutImageTagMutabilityResponse>(
-      instance,
+      where,
       ecrService,
       "PutImageTagMutability",
       {
@@ -281,9 +282,9 @@ export const ecr = {
       },
     ),
 
-  setScanOnPush: (instance: string, repository: string, scanOnPush: boolean) =>
+  setScanOnPush: (where: RegionParams, repository: string, scanOnPush: boolean) =>
     sdkCall<ECR.PutImageScanningConfigurationRequest, ECR.PutImageScanningConfigurationResponse>(
-      instance,
+      where,
       ecrService,
       "PutImageScanningConfiguration",
       {
@@ -293,9 +294,9 @@ export const ecr = {
     ),
 
   /** A repository's tags, by its ARN. */
-  listTags: async (instance: string, arn: string): Promise<Pair[]> => {
+  listTags: async (where: RegionParams, arn: string): Promise<Pair[]> => {
     const output = await sdkCall<ECR.ListTagsForResourceRequest, ECR.ListTagsForResourceResponse>(
-      instance,
+      where,
       ecrService,
       "ListTagsForResource",
       { resourceArn: arn },
@@ -304,17 +305,17 @@ export const ecr = {
   },
 
   /** Replaces a repository's tags: removes the keys that went, then sets the rest. */
-  saveTags: async (instance: string, arn: string, saved: Pair[], next: Pair[]) => {
+  saveTags: async (where: RegionParams, arn: string, saved: Pair[], next: Pair[]) => {
     const kept = new Set(next.map((t) => t.key.trim()))
     const removed = saved.map((t) => t.key).filter((k) => !kept.has(k))
     if (removed.length > 0) {
-      await sdkCall<ECR.UntagResourceRequest, object>(instance, ecrService, "UntagResource", {
+      await sdkCall<ECR.UntagResourceRequest, object>(where, ecrService, "UntagResource", {
         resourceArn: arn,
         tagKeys: removed,
       })
     }
     if (next.length > 0) {
-      await sdkCall<ECR.TagResourceRequest, object>(instance, ecrService, "TagResource", {
+      await sdkCall<ECR.TagResourceRequest, object>(where, ecrService, "TagResource", {
         resourceArn: arn,
         tags: next.map((t) => ({ Key: t.key.trim(), Value: t.value })),
       })
@@ -322,21 +323,21 @@ export const ecr = {
   },
 
   /** Deletes a repository; with force, its images too (ECR refuses one with images otherwise). */
-  deleteRepository: (instance: string, repository: string, force: boolean) =>
+  deleteRepository: (where: RegionParams, repository: string, force: boolean) =>
     sdkCall<ECR.DeleteRepositoryRequest, ECR.DeleteRepositoryResponse>(
-      instance,
+      where,
       ecrService,
       "DeleteRepository",
       { repositoryName: repository, force: force },
     ),
 
   /** Every image in a repository, following NextToken. */
-  listImages: async (instance: string, repository: string): Promise<EcrImage[]> => {
+  listImages: async (where: RegionParams, repository: string): Promise<EcrImage[]> => {
     const images: EcrImage[] = []
     let token: string | undefined
     do {
       const output = await sdkCall<ECR.DescribeImagesRequest, ECR.DescribeImagesResponse>(
-        instance,
+        where,
         ecrService,
         "DescribeImages",
         {
@@ -355,9 +356,9 @@ export const ecr = {
    * Deletes one image, by digest, with every tag on it. BatchDeleteImage reports
    * a failure in its output rather than failing, so a failure is thrown here.
    */
-  deleteImage: async (instance: string, repository: string, digest: string) => {
+  deleteImage: async (where: RegionParams, repository: string, digest: string) => {
     const output = await sdkCall<ECR.BatchDeleteImageRequest, ECR.BatchDeleteImageResponse>(
-      instance,
+      where,
       ecrService,
       "BatchDeleteImage",
       { repositoryName: repository, imageIds: [{ imageDigest: digest }] },
@@ -374,13 +375,13 @@ export const ecr = {
    * InitiateLayerUpload, UploadLayerPart and CompleteLayerUpload, then PutImage
    * stores a manifest referencing them under the tag.
    */
-  pushTestImage: async (instance: string, repository: string, tag: string) => {
+  pushTestImage: async (where: RegionParams, repository: string, tag: string) => {
     const { config, layer } = await ecrTestImageBlobs()
     const blobs = [config, layer]
     const check = await sdkCall<
       ECR.BatchCheckLayerAvailabilityRequest,
       ECR.BatchCheckLayerAvailabilityResponse
-    >(instance, ecrService, "BatchCheckLayerAvailability", {
+    >(where, ecrService, "BatchCheckLayerAvailability", {
       repositoryName: repository,
       layerDigests: blobs.map((blob) => blob.digest),
     })
@@ -389,7 +390,7 @@ export const ecr = {
       .map((l) => l.layerDigest)
     for (const blob of blobs) {
       if (held.includes(blob.digest)) continue
-      await uploadEcrBlob(instance, repository, blob)
+      await uploadEcrBlob(where, repository, blob)
     }
     const manifest = {
       schemaVersion: 2,
@@ -397,7 +398,7 @@ export const ecr = {
       config: { mediaType: config.mediaType, digest: config.digest, size: config.bytes.length },
       layers: [{ mediaType: layer.mediaType, digest: layer.digest, size: layer.bytes.length }],
     }
-    return sdkCall<ECR.PutImageRequest, ECR.PutImageResponse>(instance, ecrService, "PutImage", {
+    return sdkCall<ECR.PutImageRequest, ECR.PutImageResponse>(where, ecrService, "PutImage", {
       repositoryName: repository,
       imageManifest: JSON.stringify(manifest),
       imageManifestMediaType: ociManifestType,
@@ -407,12 +408,12 @@ export const ecr = {
 
   /** A repository's lifecycle policy, or null when it has none. */
   getLifecyclePolicy: async (
-    instance: string,
+    where: RegionParams,
     repository: string,
   ): Promise<EcrLifecyclePolicy | null> => {
     try {
       const output = await sdkCall<ECR.GetLifecyclePolicyRequest, ECR.GetLifecyclePolicyResponse>(
-        instance,
+        where,
         ecrService,
         "GetLifecyclePolicy",
         { repositoryName: repository },
@@ -425,27 +426,27 @@ export const ecr = {
   },
 
   /** Creates or replaces a repository's lifecycle policy. */
-  putLifecyclePolicy: (instance: string, repository: string, text: string) =>
+  putLifecyclePolicy: (where: RegionParams, repository: string, text: string) =>
     sdkCall<ECR.PutLifecyclePolicyRequest, ECR.PutLifecyclePolicyResponse>(
-      instance,
+      where,
       ecrService,
       "PutLifecyclePolicy",
       { repositoryName: repository, lifecyclePolicyText: text },
     ),
 
   /** Removes a repository's lifecycle policy; its images stay. */
-  deleteLifecyclePolicy: (instance: string, repository: string) =>
+  deleteLifecyclePolicy: (where: RegionParams, repository: string) =>
     sdkCall<ECR.DeleteLifecyclePolicyRequest, ECR.DeleteLifecyclePolicyResponse>(
-      instance,
+      where,
       ecrService,
       "DeleteLifecyclePolicy",
       { repositoryName: repository },
     ),
 
   /** Starts a preview of what a lifecycle policy would expire now; it deletes nothing. */
-  startLifecyclePreview: (instance: string, repository: string, text: string) =>
+  startLifecyclePreview: (where: RegionParams, repository: string, text: string) =>
     sdkCall<ECR.StartLifecyclePolicyPreviewRequest, ECR.StartLifecyclePolicyPreviewResponse>(
-      instance,
+      where,
       ecrService,
       "StartLifecyclePolicyPreview",
       { repositoryName: repository, lifecyclePolicyText: text },
@@ -453,7 +454,7 @@ export const ecr = {
 
   /** The repository's latest lifecycle policy preview, or null when none was started. */
   getLifecyclePreview: async (
-    instance: string,
+    where: RegionParams,
     repository: string,
   ): Promise<EcrLifecyclePreview | null> => {
     const results: EcrPreviewResult[] = []
@@ -464,7 +465,7 @@ export const ecr = {
         output = await sdkCall<
           ECR.GetLifecyclePolicyPreviewRequest,
           ECR.GetLifecyclePolicyPreviewResponse
-        >(instance, ecrService, "GetLifecyclePolicyPreview", {
+        >(where, ecrService, "GetLifecyclePolicyPreview", {
           repositoryName: repository,
           ...(token ? { nextToken: token } : {}),
         })
@@ -479,10 +480,10 @@ export const ecr = {
   },
 
   /** A repository's policy document, or null when it has none. */
-  getRepositoryPolicy: async (instance: string, repository: string): Promise<string | null> => {
+  getRepositoryPolicy: async (where: RegionParams, repository: string): Promise<string | null> => {
     try {
       const output = await sdkCall<ECR.GetRepositoryPolicyRequest, ECR.GetRepositoryPolicyResponse>(
-        instance,
+        where,
         ecrService,
         "GetRepositoryPolicy",
         { repositoryName: repository },
@@ -495,18 +496,18 @@ export const ecr = {
   },
 
   /** Creates or replaces a repository's policy. */
-  setRepositoryPolicy: (instance: string, repository: string, text: string) =>
+  setRepositoryPolicy: (where: RegionParams, repository: string, text: string) =>
     sdkCall<ECR.SetRepositoryPolicyRequest, ECR.SetRepositoryPolicyResponse>(
-      instance,
+      where,
       ecrService,
       "SetRepositoryPolicy",
       { repositoryName: repository, policyText: text },
     ),
 
   /** Removes a repository's policy. */
-  deleteRepositoryPolicy: (instance: string, repository: string) =>
+  deleteRepositoryPolicy: (where: RegionParams, repository: string) =>
     sdkCall<ECR.DeleteRepositoryPolicyRequest, ECR.DeleteRepositoryPolicyResponse>(
-      instance,
+      where,
       ecrService,
       "DeleteRepositoryPolicy",
       { repositoryName: repository },
@@ -514,9 +515,9 @@ export const ecr = {
 }
 
 /** Uploads one blob in a single part, as a layer upload; ECR checks its digest. */
-async function uploadEcrBlob(instance: string, repository: string, blob: EcrBlob) {
+async function uploadEcrBlob(where: RegionParams, repository: string, blob: EcrBlob) {
   const upload = await sdkCall<ECR.InitiateLayerUploadRequest, ECR.InitiateLayerUploadResponse>(
-    instance,
+    where,
     ecrService,
     "InitiateLayerUpload",
     { repositoryName: repository },
@@ -526,7 +527,7 @@ async function uploadEcrBlob(instance: string, repository: string, blob: EcrBlob
     throw new Error(`ECR started no layer upload in repository ${repository}`)
   }
   await sdkCall<ECR.UploadLayerPartRequest, ECR.UploadLayerPartResponse>(
-    instance,
+    where,
     ecrService,
     "UploadLayerPart",
     {
@@ -538,7 +539,7 @@ async function uploadEcrBlob(instance: string, repository: string, blob: EcrBlob
     },
   )
   await sdkCall<ECR.CompleteLayerUploadRequest, ECR.CompleteLayerUploadResponse>(
-    instance,
+    where,
     ecrService,
     "CompleteLayerUpload",
     { repositoryName: repository, uploadId: uploadId, layerDigests: [blob.digest] },

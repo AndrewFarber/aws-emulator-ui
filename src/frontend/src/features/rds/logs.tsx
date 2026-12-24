@@ -1,6 +1,6 @@
 import { useState } from "react"
-
 import { useDbLogFile, useDbLogFiles } from "@/api/rds/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
 import { Button } from "@/components/ui/button"
@@ -10,12 +10,12 @@ import { Switch } from "@/components/ui/switch"
 import { formatDate, sizeLabel } from "@/lib/format"
 
 /** A DB instance's log files: pick one to read its end, and follow it as it grows. */
-export function Logs({ instance, identifier }: { instance: string; identifier: string }) {
-  const files = useDbLogFiles(instance, identifier)
+export function Logs({ where, identifier }: { where: RegionParams; identifier: string }) {
+  const files = useDbLogFiles(where, identifier)
   const [chosen, setChosen] = useState<string>()
   const [follow, setFollow] = useState(false)
   const name = chosen ?? files.data?.[0]?.name
-  const text = useDbLogFile(instance, identifier, name, follow)
+  const text = useDbLogFile(where, identifier, name, follow)
 
   if (files.isPending) return <Skeleton className="h-16" />
   if (files.isError) {

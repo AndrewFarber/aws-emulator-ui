@@ -1,5 +1,4 @@
 import { useId, useState } from "react"
-
 import type { AssumableRole } from "@/api/sts/client"
 import {
   useAssumableRoles,
@@ -7,6 +6,7 @@ import {
   useCallerIdentity,
   useRecordSession,
 } from "@/api/sts/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { type Pair, pairsProblem } from "@/components/pairs"
 import { PairsEditor } from "@/components/pairs-editor"
@@ -77,9 +77,9 @@ type Session = {
  * optionally an external ID, a source identity, session tags and session
  * policies. Shows the session's ARN and credentials.
  */
-export function AssumeRole({ instance, initialRole }: { instance: string; initialRole?: string }) {
-  const roles = useAssumableRoles(instance)
-  const identity = useCallerIdentity(instance)
+export function AssumeRole({ where, initialRole }: { where: RegionParams; initialRole?: string }) {
+  const roles = useAssumableRoles(where)
+  const identity = useCallerIdentity(where)
 
   if (roles.isPending || identity.isPending) {
     return <Skeleton className="h-32" />
@@ -99,20 +99,20 @@ export function AssumeRole({ instance, initialRole }: { instance: string; initia
     ...role,
     trust: trustOf(role.trustPolicy, identity.data.account, identity.data.arn),
   }))
-  return <AssumeRoleForm instance={instance} roles={pickable} initialRole={initialRole} />
+  return <AssumeRoleForm where={where} roles={pickable} initialRole={initialRole} />
 }
 
 function AssumeRoleForm({
-  instance,
+  where,
   roles,
   initialRole,
 }: {
-  instance: string
+  where: RegionParams
   roles: PickableRole[]
   initialRole?: string
 }) {
-  const assume = useAssumeRole(instance)
-  const recordSession = useRecordSession(instance)
+  const assume = useAssumeRole(where)
+  const recordSession = useRecordSession(where)
   const [roleArn, setRoleArn] = useState(
     roles.some((role) => role.arn === initialRole) ? (initialRole ?? "") : "",
   )

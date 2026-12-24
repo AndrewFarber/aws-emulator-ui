@@ -1,9 +1,9 @@
 import { useNavigate } from "@tanstack/react-router"
 import { GlobeIcon } from "lucide-react"
-
 import { useDistributions } from "@/api/cloudfront/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
@@ -22,7 +22,7 @@ import { DistributionEnabledBadge, DistributionStatusBadge } from "./labels"
 
 /** CloudFront: the distributions, with create and delete. */
 export function DistributionsPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const navigate = useNavigate()
   const openDistribution = (distribution: string) =>
     navigate({ to: "/cloudfront/distributions/$distribution", params: { distribution } })
@@ -34,21 +34,21 @@ export function DistributionsPage() {
         <h1 id="distributions-title" className="font-heading text-lg font-medium">
           Distributions
         </h1>
-        <CreateDistributionDialog instance={instance} onCreated={openDistribution} />
+        <CreateDistributionDialog where={where} onCreated={openDistribution} />
       </div>
-      <DistributionTable instance={instance} onOpen={openDistribution} />
+      <DistributionTable where={where} onOpen={openDistribution} />
     </section>
   )
 }
 
 function DistributionTable({
-  instance,
+  where,
   onOpen,
 }: {
-  instance: string
+  where: RegionParams
   onOpen: (distribution: string) => void
 }) {
-  const distributions = useDistributions(instance)
+  const distributions = useDistributions(where)
 
   if (distributions.isPending) {
     return <ListSkeleton />
@@ -108,7 +108,7 @@ function DistributionTable({
             </TableCell>
             <TableCell className="text-muted-foreground">{d.comment || "—"}</TableCell>
             <TableCell>
-              <DeleteDistributionButton instance={instance} id={d.id} enabled={d.enabled} />
+              <DeleteDistributionButton where={where} id={d.id} enabled={d.enabled} />
             </TableCell>
           </TableRow>
         ))}

@@ -1,9 +1,9 @@
 import { UndoIcon } from "lucide-react"
 import { useId, useState } from "react"
-
 import type { Queue, QueueState } from "@/api/sqs/client"
 import { fifoSuffix } from "@/api/sqs/map"
 import { useQueues, useStartRedrive } from "@/api/sqs/queries"
+import type { RegionParams } from "@/api/types"
 import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
@@ -38,12 +38,12 @@ const maxVelocity = 500
  * confirmation, and agents leave it to a person.
  */
 export function RedriveDialog({
-  instance,
+  where,
   queue,
   state,
   sources,
 }: {
-  instance: string
+  where: RegionParams
   queue: string
   state: QueueState
   sources: Queue[]
@@ -53,8 +53,8 @@ export function RedriveDialog({
   const [destination, setDestination] = useState("")
   const [limited, setLimited] = useState(false)
   const [velocity, setVelocity] = useState("100")
-  const queues = useQueues(instance)
-  const start = useStartRedrive(instance)
+  const queues = useQueues(where)
+  const start = useStartRedrive(where)
 
   const candidates = (queues.data ?? []).filter(
     (q) => q.name !== queue && q.name.endsWith(fifoSuffix) === state.fifo,

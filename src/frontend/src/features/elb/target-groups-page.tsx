@@ -1,5 +1,4 @@
 import { useState } from "react"
-
 import { reasonLabel, type TargetGroup } from "@/api/elb/map"
 import {
   useDeleteTargetGroup,
@@ -8,10 +7,11 @@ import {
   useTargetGroups,
   useTargetHealth,
 } from "@/api/elb/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -30,21 +30,21 @@ import { errorMessage } from "@/lib/format"
 
 /** Every target group with its targets, their health and why, read again every 5 s. */
 export function TargetGroupsPage() {
-  const instance = useInstance()
+  const where = useWhere()
   return (
     <section className="flex flex-col gap-4" aria-labelledby="groups-title">
       <PageBreadcrumb crumbs={[{ label: "ELB" }, { label: "Target groups" }]} />
       <h1 id="groups-title" className="font-heading text-lg font-medium">
         Target groups
       </h1>
-      <GroupList instance={instance} />
+      <GroupList where={where} />
     </section>
   )
 }
 
-function GroupList({ instance }: { instance: string }) {
-  const groups = useTargetGroups(instance)
-  const remove = useDeleteTargetGroup(instance)
+function GroupList({ where }: { where: RegionParams }) {
+  const groups = useTargetGroups(where)
+  const remove = useDeleteTargetGroup(where)
   if (groups.isPending) return <Skeleton className="h-24" />
   if (groups.isError) {
     return <CallFailed error={groups.error}>Couldn&apos;t list target groups</CallFailed>
@@ -72,17 +72,17 @@ function GroupList({ instance }: { instance: string }) {
               onConfirm={() => remove.mutateAsync(g.arn)}
             />
           </div>
-          <Targets instance={instance} group={g} />
+          <Targets where={where} group={g} />
         </section>
       ))}
     </div>
   )
 }
 
-function Targets({ instance, group }: { instance: string; group: TargetGroup }) {
-  const health = useTargetHealth(instance, group.arn)
-  const register = useRegisterTarget(instance, group.arn)
-  const deregister = useDeregisterTarget(instance, group.arn)
+function Targets({ where, group }: { where: RegionParams; group: TargetGroup }) {
+  const health = useTargetHealth(where, group.arn)
+  const register = useRegisterTarget(where, group.arn)
+  const deregister = useDeregisterTarget(where, group.arn)
   const [id, setId] = useState("")
   const [port, setPort] = useState("")
   const lambda = group.targetType === "lambda"

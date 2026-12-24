@@ -1,24 +1,25 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import { useCreateLogGroup } from "@/api/cloudwatchlogs/queries"
+import type { RegionParams } from "@/api/types"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { toast } from "@/components/ui/toast"
+import { whereText } from "@/lib/region-choice"
 import { RetentionSelect } from "./retention-select"
 
 /** Creates a log group, with an optional retention period. */
 export function CreateLogGroupDialog({
-  instance,
+  where,
   onCreated,
 }: {
-  instance: string
+  where: RegionParams
   onCreated: (name: string) => void
 }) {
   const [name, setName] = useState("")
   const [retention, setRetention] = useState<number | undefined>(undefined)
-  const create = useCreateLogGroup(instance)
+  const create = useCreateLogGroup(where)
 
   const dialog = useFormDialog({
     mutation: create,
@@ -45,7 +46,7 @@ export function CreateLogGroupDialog({
         </>
       }
       title="Create log group"
-      description={<>In {instance} only; nothing reaches real AWS.</>}
+      description={<>In {whereText(where)} only; nothing reaches real AWS.</>}
       mutation={create}
       onSubmit={save}
       submitLabel="Create"

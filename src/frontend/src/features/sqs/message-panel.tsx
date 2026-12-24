@@ -1,8 +1,8 @@
 import { EyeIcon, XIcon } from "lucide-react"
-
 import type { QueueState, ReceivedMessage } from "@/api/sqs/client"
 import { jsonBody } from "@/api/sqs/map"
 import { useDeleteMessage, useMakeVisible } from "@/api/sqs/queries"
+import type { RegionParams } from "@/api/types"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { CopyButton } from "@/components/copy-button"
 import { Button } from "@/components/ui/button"
@@ -26,7 +26,7 @@ export function messageTime(iso: string): string {
  * (after a consumer's receive), send it again or move it, delete it.
  */
 export function MessagePanel({
-  instance,
+  where,
   queue,
   state,
   message,
@@ -35,7 +35,7 @@ export function MessagePanel({
   onGone,
   onOpenQueue,
 }: {
-  instance: string
+  where: RegionParams
   queue: string
   state: QueueState
   message: ReceivedMessage
@@ -45,8 +45,8 @@ export function MessagePanel({
   onGone: () => void
   onOpenQueue: (name: string) => void
 }) {
-  const remove = useDeleteMessage(instance, state.url)
-  const makeVisible = useMakeVisible(instance, state.url)
+  const remove = useDeleteMessage(where, state.url)
+  const makeVisible = useMakeVisible(where, state.url)
   const json = jsonBody(message.body)
 
   async function onMakeVisible() {
@@ -174,7 +174,7 @@ export function MessagePanel({
           </Button>
         )}
         <ResendDialog
-          instance={instance}
+          where={where}
           queue={queue}
           url={state.url}
           message={message}

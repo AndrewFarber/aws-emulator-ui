@@ -1,10 +1,10 @@
 import { useNavigate } from "@tanstack/react-router"
 import { SquareFunctionIcon } from "lucide-react"
-
 import { useDeleteFunction, useFunctions } from "@/api/lambda/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
@@ -23,7 +23,7 @@ import { FunctionStateBadge, runtimeLabel } from "./labels"
 
 /** Every Lambda function on the instance; create one, open one, or delete one. */
 export function FunctionsPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const navigate = useNavigate()
   const openFunction = (fn: string) => navigate({ to: "/lambda/$fn", params: { fn } })
 
@@ -34,16 +34,16 @@ export function FunctionsPage() {
         <h1 id="functions-title" className="font-heading text-lg font-medium">
           Lambda functions
         </h1>
-        <CreateFunctionDialog instance={instance} onCreated={openFunction} />
+        <CreateFunctionDialog where={where} onCreated={openFunction} />
       </div>
-      <FunctionTable instance={instance} onOpen={openFunction} />
+      <FunctionTable where={where} onOpen={openFunction} />
     </section>
   )
 }
 
-function FunctionTable({ instance, onOpen }: { instance: string; onOpen: (fn: string) => void }) {
-  const functions = useFunctions(instance)
-  const deleteFunction = useDeleteFunction(instance)
+function FunctionTable({ where, onOpen }: { where: RegionParams; onOpen: (fn: string) => void }) {
+  const functions = useFunctions(where)
+  const deleteFunction = useDeleteFunction(where)
 
   if (functions.isPending) {
     return <ListSkeleton />

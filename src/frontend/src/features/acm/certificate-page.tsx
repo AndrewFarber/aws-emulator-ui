@@ -1,6 +1,5 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
 import { RefreshCwIcon, Trash2Icon, UploadIcon } from "lucide-react"
-
 import type { AcmCertificateDetails } from "@/api/acm/client"
 import {
   useAcmCertificate,
@@ -11,10 +10,11 @@ import {
 } from "@/api/acm/queries"
 import { EngineError } from "@/api/client"
 import { useHostedZones } from "@/api/route53/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { CopyButton } from "@/components/copy-button"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -38,7 +38,7 @@ import { StatusBadge, typeLabel, yesNo } from "./labels"
 
 /** One certificate: its details, DNS validation, PEM text and tags. */
 export function CertificatePage() {
-  const instance = useInstance()
+  const where = useWhere()
   const { certificate } = useParams({ from: "/acm/$certificate" })
   const navigate = useNavigate()
   const openCertificates = () => navigate({ to: "/acm" })
@@ -48,22 +48,22 @@ export function CertificatePage() {
       <PageBreadcrumb
         crumbs={[{ label: "ACM", onOpen: openCertificates }, { label: certificate }]}
       />
-      <CertificateView instance={instance} id={certificate} onDeleted={openCertificates} />
+      <CertificateView where={where} id={certificate} onDeleted={openCertificates} />
     </section>
   )
 }
 
 function CertificateView({
-  instance,
+  where,
   id,
   onDeleted,
 }: {
-  instance: string
+  where: RegionParams
   id: string
   onDeleted: () => void
 }) {
-  const details = useAcmCertificate(instance, id)
-  const deleteCertificate = useDeleteAcmCertificate(instance)
+  const details = useAcmCertificate(where, id)
+  const deleteCertificate = useDeleteAcmCertificate(where)
 
   if (details.isPending) {
     return <Skeleton className="h-32" />
@@ -90,17 +90,13 @@ function CertificateView({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {c.exportable && c.status === "ISSUED" && (
-            <ExportCertificateDialog instance={instance} certificate={c} />
+            <ExportCertificateDialog where={where} certificate={c} />
           )}
           {c.type === "IMPORTED" && (
-            <ImportCertificateDialog
-              instance={instance}
-              reimportArn={c.arn}
-              onImported={() => {}}
-            />
+            <ImportCertificateDialog where={where} reimportArn={c.arn} onImported={() => {}} />
           )}
           {/* AWS renews public and imported certificates only on its own, or not at all. */}
-          {c.type === "PRIVATE" && <RenewButton instance={instance} certificate={c} />}
+          {c.type === "PRIVATE" && <RenewButton where={where} certificate={c} />}
           <ConfirmButton
             trigger={<Button variant="outline" />}
             title={`Delete the certificate for ${c.domain}?`}
@@ -126,24 +122,24 @@ function CertificateView({
           </AlertDescription>
         </Alert>
       )}
-      <ValidationNote instance={instance} certificate={c} />
+      <ValidationNote where={where} certificate={c} />
       <Details certificate={c} />
       <ValidationRecords certificate={c} />
-      {c.status === "ISSUED" && <CertificatePem instance={instance} certificate={c} />}
-      <CertificateTags instance={instance} id={c.id} arn={c.arn} />
+      {c.status === "ISSUED" && <CertificatePem where={where} certificate={c} />}
+      <CertificateTags where={where} id={c.id} arn={c.arn} />
     </div>
   )
 }
 
 /** Renews a private certificate, which only its owner can ask for. */
 function RenewButton({
-  instance,
+  where,
   certificate,
 }: {
-  instance: string
+  where: RegionParams
   certificate: AcmCertificateDetails
 }) {
-  const renew = useRenewAcmCertificate(instance, certificate.id)
+  const renew = useRenewAcmCertificate(where, certificate.id)
 
   async function renewNow() {
     try {
@@ -172,14 +168,14 @@ function dnsRecords(certificate: AcmCertificateDetails) {
 
 /** What the emulator needs before it issues the certificate. */
 function ValidationNote({
-  instance,
+  where,
   certificate,
 }: {
-  instance: string
+  where: RegionParams
   certificate: AcmCertificateDetails
 }) {
-  const publish = usePublishAcmValidationRecords(instance)
-  const zones = useHostedZones(instance)
+  const publish = usePublishAcmValidationRecords(where)
+  const zones = useHostedZones(where)
   const missing = zones.data
     ? zonesToCreate(
         dnsRecords(certificate).flatMap((v) =>
@@ -391,13 +387,13 @@ function ValidationRecords({ certificate }: { certificate: AcmCertificateDetails
 
 /** The issued certificate and its chain, as PEM text. */
 function CertificatePem({
-  instance,
+  where,
   certificate,
 }: {
-  instance: string
+  where: RegionParams
   certificate: AcmCertificateDetails
 }) {
-  const pem = useAcmCertificatePem(instance, certificate.id, certificate.arn)
+  const pem = useAcmCertificatePem(where, certificate.id, certificate.arn)
 
   return (
     <section aria-labelledby="pem-title" className="flex flex-col gap-3">

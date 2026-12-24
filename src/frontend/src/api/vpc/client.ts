@@ -1,6 +1,7 @@
 // VPC: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console works with.
 
+import type { RegionParams } from "@/api/types"
 import { sdkCall } from "../client"
 import type { EC2, Jsonified } from "../sdk"
 import {
@@ -166,12 +167,12 @@ async function describeAll<Item>(
 
 /** Reads one boolean attribute of a VPC: enableDnsHostnames or enableDnsSupport. */
 async function vpcAttribute(
-  instance: string,
+  where: RegionParams,
   vpcId: string,
   attribute: "enableDnsHostnames" | "enableDnsSupport",
 ): Promise<boolean> {
   const output = await sdkCall<EC2.DescribeVpcAttributeRequest, EC2.DescribeVpcAttributeResult>(
-    instance,
+    where,
     ec2Service,
     "DescribeVpcAttribute",
     { VpcId: vpcId, Attribute: attribute },
@@ -181,11 +182,11 @@ async function vpcAttribute(
 }
 
 /** A VPC in the UI's shape, with the DNS attributes DescribeVpcs leaves out. */
-async function readVpc(instance: string, v: Jsonified<EC2.Vpc>): Promise<Vpc> {
+async function readVpc(where: RegionParams, v: Jsonified<EC2.Vpc>): Promise<Vpc> {
   const vpcId = v.VpcId ?? ""
   const [dnsHostnames, dnsSupport] = await Promise.all([
-    vpcAttribute(instance, vpcId, "enableDnsHostnames"),
-    vpcAttribute(instance, vpcId, "enableDnsSupport"),
+    vpcAttribute(where, vpcId, "enableDnsHostnames"),
+    vpcAttribute(where, vpcId, "enableDnsSupport"),
   ])
   return toVpc(v, { dnsHostnames, dnsSupport })
 }
@@ -207,24 +208,24 @@ function toIpPermission(rule: VpcNewRule): Jsonified<EC2.IpPermission> {
 
 export const vpc = {
   /** Every VPC, sorted by name then ID. */
-  listVpcs: async (instance: string): Promise<Vpc[]> => {
+  listVpcs: async (where: RegionParams): Promise<Vpc[]> => {
     const items = await describeAll(async (next) => {
       const page = await sdkCall<EC2.DescribeVpcsRequest, EC2.DescribeVpcsResult>(
-        instance,
+        where,
         ec2Service,
         "DescribeVpcs",
         { ...next },
       )
       return { items: page.Vpcs, nextToken: page.NextToken }
     })
-    const vpcs = await Promise.all(items.map((v) => readVpc(instance, v)))
+    const vpcs = await Promise.all(items.map((v) => readVpc(where, v)))
     return vpcs.sort((a, b) => (a.name || a.id).localeCompare(b.name || b.id))
   },
 
   /** One VPC, by ID. */
-  getVpc: async (instance: string, vpcId: string): Promise<Vpc> => {
+  getVpc: async (where: RegionParams, vpcId: string): Promise<Vpc> => {
     const output = await sdkCall<EC2.DescribeVpcsRequest, EC2.DescribeVpcsResult>(
-      instance,
+      where,
       ec2Service,
       "DescribeVpcs",
       { VpcIds: [vpcId] },
@@ -233,16 +234,16 @@ export const vpc = {
     if (!found) {
       throw new Error(`VPC ${vpcId} doesn't exist.`)
     }
-    return readVpc(instance, found)
+    return readVpc(where, found)
   },
 
   /** Creates a VPC, optionally named and with DNS hostnames on, and returns its ID. */
   createVpc: async (
-    instance: string,
+    where: RegionParams,
     input: { cidr: string; name: string; dnsHostnames: boolean },
   ): Promise<string> => {
     const output = await sdkCall<EC2.CreateVpcRequest, EC2.CreateVpcResult>(
-      instance,
+      where,
       ec2Service,
       "CreateVpc",
       { CidrBlock: input.cidr, ...nameTagSpecifications("vpc", input.name) },
@@ -252,27 +253,27 @@ export const vpc = {
       throw new Error(`EC2 returned no VPC for ${input.cidr}`)
     }
     if (input.dnsHostnames) {
-      await vpc.setDnsHostnames(instance, vpcId, true)
+      await vpc.setDnsHostnames(where, vpcId, true)
     }
     return vpcId
   },
 
   /** Turns a VPC's DNS hostnames on or off. */
-  setDnsHostnames: (instance: string, vpcId: string, enabled: boolean) =>
-    sdkCall<EC2.ModifyVpcAttributeRequest, object>(instance, ec2Service, "ModifyVpcAttribute", {
+  setDnsHostnames: (where: RegionParams, vpcId: string, enabled: boolean) =>
+    sdkCall<EC2.ModifyVpcAttributeRequest, object>(where, ec2Service, "ModifyVpcAttribute", {
       VpcId: vpcId,
       EnableDnsHostnames: { Value: enabled },
     }),
 
   /** Sets any EC2 resource's Name tag, or removes it when name is empty. */
-  setName: (instance: string, resourceId: string, name: string) => {
+  setName: (where: RegionParams, resourceId: string, name: string) => {
     if (!name) {
-      return sdkCall<EC2.DeleteTagsRequest, object>(instance, ec2Service, "DeleteTags", {
+      return sdkCall<EC2.DeleteTagsRequest, object>(where, ec2Service, "DeleteTags", {
         Resources: [resourceId],
         Tags: [{ Key: "Name" }],
       })
     }
-    return sdkCall<EC2.CreateTagsRequest, object>(instance, ec2Service, "CreateTags", {
+    return sdkCall<EC2.CreateTagsRequest, object>(where, ec2Service, "CreateTags", {
       Resources: [resourceId],
       Tags: [{ Key: "Name", Value: name }],
     })
@@ -284,7 +285,7 @@ export const vpc = {
    * default one; with cleanup, those are deleted first, reporting each step.
    */
   deleteVpc: async (
-    instance: string,
+    where: RegionParams,
     vpcId: string,
     cleanup: boolean,
     onStep: (step: VpcDeleteStep) => void,
@@ -292,33 +293,33 @@ export const vpc = {
     if (cleanup) {
       // Deleting a subnet also ends its route table associations.
       onStep("subnets")
-      for (const subnet of await vpc.listSubnets(instance, vpcId)) {
-        await vpc.deleteSubnet(instance, subnet.id)
+      for (const subnet of await vpc.listSubnets(where, vpcId)) {
+        await vpc.deleteSubnet(where, subnet.id)
       }
       onStep("routeTables")
-      for (const table of await vpc.listRouteTables(instance, vpcId)) {
+      for (const table of await vpc.listRouteTables(where, vpcId)) {
         if (table.main) continue
-        await vpc.deleteRouteTable(instance, table.id)
+        await vpc.deleteRouteTable(where, table.id)
       }
       onStep("internetGateways")
-      for (const gateway of await vpc.listInternetGateways(instance, vpcId)) {
-        await vpc.deleteInternetGateway(instance, gateway.id, vpcId)
+      for (const gateway of await vpc.listInternetGateways(where, vpcId)) {
+        await vpc.deleteInternetGateway(where, gateway.id, vpcId)
       }
       onStep("securityGroups")
-      await deleteSecurityGroupsOf(instance, vpcId)
+      await deleteSecurityGroupsOf(where, vpcId)
     }
     onStep("vpc")
-    await sdkCall<EC2.DeleteVpcRequest, object>(instance, ec2Service, "DeleteVpc", {
+    await sdkCall<EC2.DeleteVpcRequest, object>(where, ec2Service, "DeleteVpc", {
       VpcId: vpcId,
     })
   },
 
   /** A VPC's subnets, sorted by CIDR block. */
   /** A VPC's subnets, or with no VPC every subnet of the instance, by CIDR block. */
-  listSubnets: async (instance: string, vpcId?: string): Promise<VpcSubnet[]> => {
+  listSubnets: async (where: RegionParams, vpcId?: string): Promise<VpcSubnet[]> => {
     const items = await describeAll(async (next) => {
       const page = await sdkCall<EC2.DescribeSubnetsRequest, EC2.DescribeSubnetsResult>(
-        instance,
+        where,
         ec2Service,
         "DescribeSubnets",
         { ...(vpcId ? { Filters: [ec2Filter("vpc-id", vpcId)] } : {}), ...next },
@@ -330,11 +331,11 @@ export const vpc = {
 
   /** Creates a subnet in a VPC and returns its ID. An empty zone lets EC2 pick one. */
   createSubnet: async (
-    instance: string,
+    where: RegionParams,
     input: { vpcId: string; cidr: string; availabilityZone: string; name: string },
   ): Promise<string> => {
     const output = await sdkCall<EC2.CreateSubnetRequest, EC2.CreateSubnetResult>(
-      instance,
+      where,
       ec2Service,
       "CreateSubnet",
       {
@@ -352,25 +353,25 @@ export const vpc = {
   },
 
   /** Deletes a subnet. */
-  deleteSubnet: (instance: string, subnetId: string) =>
-    sdkCall<EC2.DeleteSubnetRequest, object>(instance, ec2Service, "DeleteSubnet", {
+  deleteSubnet: (where: RegionParams, subnetId: string) =>
+    sdkCall<EC2.DeleteSubnetRequest, object>(where, ec2Service, "DeleteSubnet", {
       SubnetId: subnetId,
     }),
 
   /** The names of the availability zones a subnet can be in. */
-  listAvailabilityZones: async (instance: string): Promise<string[]> => {
+  listAvailabilityZones: async (where: RegionParams): Promise<string[]> => {
     const output = await sdkCall<
       EC2.DescribeAvailabilityZonesRequest,
       EC2.DescribeAvailabilityZonesResult
-    >(instance, ec2Service, "DescribeAvailabilityZones", {})
+    >(where, ec2Service, "DescribeAvailabilityZones", {})
     return (output.AvailabilityZones ?? []).map((z) => z.ZoneName ?? "").sort()
   },
 
   /** A VPC's route tables, the main one first. */
-  listRouteTables: async (instance: string, vpcId: string): Promise<VpcRouteTable[]> => {
+  listRouteTables: async (where: RegionParams, vpcId: string): Promise<VpcRouteTable[]> => {
     const items = await describeAll(async (next) => {
       const page = await sdkCall<EC2.DescribeRouteTablesRequest, EC2.DescribeRouteTablesResult>(
-        instance,
+        where,
         ec2Service,
         "DescribeRouteTables",
         { Filters: [ec2Filter("vpc-id", vpcId)], ...next },
@@ -382,9 +383,9 @@ export const vpc = {
   },
 
   /** Creates a route table in a VPC and returns its ID. */
-  createRouteTable: async (instance: string, vpcId: string, name: string): Promise<string> => {
+  createRouteTable: async (where: RegionParams, vpcId: string, name: string): Promise<string> => {
     const output = await sdkCall<EC2.CreateRouteTableRequest, EC2.CreateRouteTableResult>(
-      instance,
+      where,
       ec2Service,
       "CreateRouteTable",
       { VpcId: vpcId, ...nameTagSpecifications("route-table", name) },
@@ -397,54 +398,57 @@ export const vpc = {
   },
 
   /** Deletes a route table; EC2 refuses the main one and one still associated with a subnet. */
-  deleteRouteTable: (instance: string, routeTableId: string) =>
-    sdkCall<EC2.DeleteRouteTableRequest, object>(instance, ec2Service, "DeleteRouteTable", {
+  deleteRouteTable: (where: RegionParams, routeTableId: string) =>
+    sdkCall<EC2.DeleteRouteTableRequest, object>(where, ec2Service, "DeleteRouteTable", {
       RouteTableId: routeTableId,
     }),
 
   /** Adds a route sending an IPv4 destination to an internet gateway. */
   createRoute: (
-    instance: string,
+    where: RegionParams,
     input: { routeTableId: string; destination: string; gatewayId: string },
   ) =>
-    sdkCall<EC2.CreateRouteRequest, EC2.CreateRouteResult>(instance, ec2Service, "CreateRoute", {
+    sdkCall<EC2.CreateRouteRequest, EC2.CreateRouteResult>(where, ec2Service, "CreateRoute", {
       RouteTableId: input.routeTableId,
       DestinationCidrBlock: input.destination,
       GatewayId: input.gatewayId,
     }),
 
   /** Deletes the route for an IPv4 destination. */
-  deleteRoute: (instance: string, routeTableId: string, destination: string) =>
-    sdkCall<EC2.DeleteRouteRequest, object>(instance, ec2Service, "DeleteRoute", {
+  deleteRoute: (where: RegionParams, routeTableId: string, destination: string) =>
+    sdkCall<EC2.DeleteRouteRequest, object>(where, ec2Service, "DeleteRoute", {
       RouteTableId: routeTableId,
       DestinationCidrBlock: destination,
     }),
 
   /** Associates a subnet with a route table, replacing the main table for that subnet. */
-  associateRouteTable: (instance: string, routeTableId: string, subnetId: string) =>
+  associateRouteTable: (where: RegionParams, routeTableId: string, subnetId: string) =>
     sdkCall<EC2.AssociateRouteTableRequest, EC2.AssociateRouteTableResult>(
-      instance,
+      where,
       ec2Service,
       "AssociateRouteTable",
       { RouteTableId: routeTableId, SubnetId: subnetId },
     ),
 
   /** Ends a subnet's association; the subnet goes back to the main route table. */
-  disassociateRouteTable: (instance: string, associationId: string) =>
+  disassociateRouteTable: (where: RegionParams, associationId: string) =>
     sdkCall<EC2.DisassociateRouteTableRequest, object>(
-      instance,
+      where,
       ec2Service,
       "DisassociateRouteTable",
       { AssociationId: associationId },
     ),
 
   /** The internet gateways attached to a VPC. */
-  listInternetGateways: async (instance: string, vpcId: string): Promise<VpcInternetGateway[]> => {
+  listInternetGateways: async (
+    where: RegionParams,
+    vpcId: string,
+  ): Promise<VpcInternetGateway[]> => {
     const items = await describeAll(async (next) => {
       const page = await sdkCall<
         EC2.DescribeInternetGatewaysRequest,
         EC2.DescribeInternetGatewaysResult
-      >(instance, ec2Service, "DescribeInternetGateways", {
+      >(where, ec2Service, "DescribeInternetGateways", {
         Filters: [ec2Filter("attachment.vpc-id", vpcId)],
         ...next,
       })
@@ -454,9 +458,9 @@ export const vpc = {
   },
 
   /** Creates an internet gateway and attaches it to a VPC; returns its ID. */
-  createInternetGateway: async (instance: string, vpcId: string, name: string) => {
+  createInternetGateway: async (where: RegionParams, vpcId: string, name: string) => {
     const output = await sdkCall<EC2.CreateInternetGatewayRequest, EC2.CreateInternetGatewayResult>(
-      instance,
+      where,
       ec2Service,
       "CreateInternetGateway",
       nameTagSpecifications("internet-gateway", name),
@@ -467,7 +471,7 @@ export const vpc = {
     }
     try {
       await sdkCall<EC2.AttachInternetGatewayRequest, object>(
-        instance,
+        where,
         ec2Service,
         "AttachInternetGateway",
         { InternetGatewayId: gatewayId, VpcId: vpcId },
@@ -475,7 +479,7 @@ export const vpc = {
     } catch (err) {
       // A gateway that couldn't be attached would only be left behind, so it goes too.
       await sdkCall<EC2.DeleteInternetGatewayRequest, object>(
-        instance,
+        where,
         ec2Service,
         "DeleteInternetGateway",
         { InternetGatewayId: gatewayId },
@@ -486,15 +490,15 @@ export const vpc = {
   },
 
   /** Detaches an internet gateway from a VPC, then deletes it. */
-  deleteInternetGateway: async (instance: string, gatewayId: string, vpcId: string) => {
+  deleteInternetGateway: async (where: RegionParams, gatewayId: string, vpcId: string) => {
     await sdkCall<EC2.DetachInternetGatewayRequest, object>(
-      instance,
+      where,
       ec2Service,
       "DetachInternetGateway",
       { InternetGatewayId: gatewayId, VpcId: vpcId },
     )
     await sdkCall<EC2.DeleteInternetGatewayRequest, object>(
-      instance,
+      where,
       ec2Service,
       "DeleteInternetGateway",
       { InternetGatewayId: gatewayId },
@@ -502,13 +506,13 @@ export const vpc = {
   },
 
   /** Every security group, or with vpcId only that VPC's; sorted by name. */
-  listSecurityGroups: async (instance: string, vpcId?: string): Promise<VpcSecurityGroup[]> => {
+  listSecurityGroups: async (where: RegionParams, vpcId?: string): Promise<VpcSecurityGroup[]> => {
     const filters = vpcId ? { Filters: [ec2Filter("vpc-id", vpcId)] } : {}
     const items = await describeAll(async (next) => {
       const page = await sdkCall<
         EC2.DescribeSecurityGroupsRequest,
         EC2.DescribeSecurityGroupsResult
-      >(instance, ec2Service, "DescribeSecurityGroups", { ...filters, ...next })
+      >(where, ec2Service, "DescribeSecurityGroups", { ...filters, ...next })
       return { items: page.SecurityGroups, nextToken: page.NextToken }
     })
     const groups = items.map(toVpcSecurityGroup)
@@ -516,11 +520,11 @@ export const vpc = {
   },
 
   /** One security group, by ID. */
-  getSecurityGroup: async (instance: string, groupId: string): Promise<VpcSecurityGroup> => {
+  getSecurityGroup: async (where: RegionParams, groupId: string): Promise<VpcSecurityGroup> => {
     const output = await sdkCall<
       EC2.DescribeSecurityGroupsRequest,
       EC2.DescribeSecurityGroupsResult
-    >(instance, ec2Service, "DescribeSecurityGroups", { GroupIds: [groupId] })
+    >(where, ec2Service, "DescribeSecurityGroups", { GroupIds: [groupId] })
     const found = output.SecurityGroups?.[0]
     if (!found) {
       throw new Error(`Security group ${groupId} doesn't exist.`)
@@ -530,11 +534,11 @@ export const vpc = {
 
   /** Creates a security group in a VPC and returns its ID. */
   createSecurityGroup: async (
-    instance: string,
+    where: RegionParams,
     input: { name: string; description: string; vpcId: string },
   ): Promise<string> => {
     const output = await sdkCall<EC2.CreateSecurityGroupRequest, EC2.CreateSecurityGroupResult>(
-      instance,
+      where,
       ec2Service,
       "CreateSecurityGroup",
       { GroupName: input.name, Description: input.description, VpcId: input.vpcId },
@@ -546,9 +550,9 @@ export const vpc = {
   },
 
   /** Deletes a security group; EC2 refuses the default one and one another group's rule names. */
-  deleteSecurityGroup: (instance: string, groupId: string) =>
+  deleteSecurityGroup: (where: RegionParams, groupId: string) =>
     sdkCall<EC2.DeleteSecurityGroupRequest, EC2.DeleteSecurityGroupResult>(
-      instance,
+      where,
       ec2Service,
       "DeleteSecurityGroup",
       { GroupId: groupId },
@@ -556,14 +560,14 @@ export const vpc = {
 
   /** A security group's rules, inbound and outbound. */
   listSecurityGroupRules: async (
-    instance: string,
+    where: RegionParams,
     groupId: string,
   ): Promise<VpcSecurityGroupRule[]> => {
     const items = await describeAll(async (next) => {
       const page = await sdkCall<
         EC2.DescribeSecurityGroupRulesRequest,
         EC2.DescribeSecurityGroupRulesResult
-      >(instance, ec2Service, "DescribeSecurityGroupRules", {
+      >(where, ec2Service, "DescribeSecurityGroupRules", {
         Filters: [ec2Filter("group-id", groupId)],
         ...next,
       })
@@ -573,24 +577,24 @@ export const vpc = {
   },
 
   /** Adds an inbound or outbound rule to a security group. */
-  authorizeRule: (instance: string, groupId: string, rule: VpcNewRule) => {
+  authorizeRule: (where: RegionParams, groupId: string, rule: VpcNewRule) => {
     const operation = rule.egress ? "AuthorizeSecurityGroupEgress" : "AuthorizeSecurityGroupIngress"
     return sdkCall<
       EC2.AuthorizeSecurityGroupEgressRequest | EC2.AuthorizeSecurityGroupIngressRequest,
       EC2.AuthorizeSecurityGroupEgressResult | EC2.AuthorizeSecurityGroupIngressResult
-    >(instance, ec2Service, operation, {
+    >(where, ec2Service, operation, {
       GroupId: groupId,
       IpPermissions: [toIpPermission(rule)],
     })
   },
 
   /** Removes one rule from a security group, by its rule ID. */
-  revokeRule: (instance: string, groupId: string, rule: { id: string; egress: boolean }) => {
+  revokeRule: (where: RegionParams, groupId: string, rule: { id: string; egress: boolean }) => {
     const operation = rule.egress ? "RevokeSecurityGroupEgress" : "RevokeSecurityGroupIngress"
     return sdkCall<
       EC2.RevokeSecurityGroupEgressRequest | EC2.RevokeSecurityGroupIngressRequest,
       EC2.RevokeSecurityGroupEgressResult | EC2.RevokeSecurityGroupIngressResult
-    >(instance, ec2Service, operation, {
+    >(where, ec2Service, operation, {
       GroupId: groupId,
       SecurityGroupRuleIds: [rule.id],
     })
@@ -601,19 +605,19 @@ export const vpc = {
  * Deletes a VPC's security groups other than the default one. EC2 won't
  * delete a group another group's rule names, so those rules go first.
  */
-async function deleteSecurityGroupsOf(instance: string, vpcId: string) {
-  const groups = await vpc.listSecurityGroups(instance, vpcId)
+async function deleteSecurityGroupsOf(where: RegionParams, vpcId: string) {
+  const groups = await vpc.listSecurityGroups(where, vpcId)
   const removable = groups.filter((g) => !g.isDefault)
   const removableIds = new Set(removable.map((g) => g.id))
   for (const group of groups) {
-    const rules = await vpc.listSecurityGroupRules(instance, group.id)
+    const rules = await vpc.listSecurityGroupRules(where, group.id)
     for (const rule of rules) {
       if (removableIds.has(rule.peer)) {
-        await vpc.revokeRule(instance, group.id, rule)
+        await vpc.revokeRule(where, group.id, rule)
       }
     }
   }
   for (const group of removable) {
-    await vpc.deleteSecurityGroup(instance, group.id)
+    await vpc.deleteSecurityGroup(where, group.id)
   }
 }

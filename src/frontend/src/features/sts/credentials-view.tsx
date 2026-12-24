@@ -41,14 +41,14 @@ export function forgetSecrets(credentials: HeldCredentials): HeldCredentials {
 /** The region the pasted lines use when the instance doesn't report one. */
 const defaultRegion = "us-east-1"
 
-/** Where pasted credentials should call: the chosen instance, with its CA. */
+/** Where pasted credentials should call: the chosen instance and region, with its CA. */
 export function useInstanceEndpoint(): InstanceEndpoint | undefined {
-  const { current } = useInstanceChoice()
+  const { current, region } = useInstanceChoice()
   if (!current?.endpoint) return undefined
   return {
     endpoint: current.endpoint,
     caBundle: current.runDir ? `${current.runDir}/ca.pem` : undefined,
-    region: current.region ?? defaultRegion,
+    region: region ?? defaultRegion,
   }
 }
 

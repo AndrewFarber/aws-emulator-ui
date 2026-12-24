@@ -153,7 +153,7 @@ function MemberField({
 }) {
   const shape = shapes.get(member.shape)
   const nested = isNested(shape)
-  const where = memberLocation(member)
+  const travels = memberLocation(member)
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -162,7 +162,7 @@ function MemberField({
         {member.required && <span className="text-xs text-destructive">required</span>}
         <span className="text-xs text-muted-foreground">
           {shape?.type}
-          {where && ` · ${where}`}
+          {travels && ` · ${travels}`}
         </span>
       </div>
       {member.docs && (

@@ -1,247 +1,238 @@
 // VPC: TanStack Query hooks for its console, and their query keys.
 
 import { useQuery } from "@tanstack/react-query"
+import type { RegionParams } from "@/api/types"
 import { useChange } from "../queries"
 import { type VpcDeleteStep, type VpcNewRule, vpc } from "./client"
 
 const vpcKeys = {
-  all: (instance: string) => ["vpc", instance] as const,
-  vpcs: (instance: string) => ["vpc", instance, "vpcs"] as const,
-  vpc: (instance: string, vpcId: string) => ["vpc", instance, "vpc", vpcId] as const,
-  subnets: (instance: string, vpcId: string) => ["vpc", instance, "vpc", vpcId, "subnets"] as const,
-  routeTables: (instance: string, vpcId: string) =>
-    ["vpc", instance, "vpc", vpcId, "routeTables"] as const,
-  internetGateways: (instance: string, vpcId: string) =>
-    ["vpc", instance, "vpc", vpcId, "internetGateways"] as const,
-  zones: (instance: string) => ["vpc", instance, "zones"] as const,
-  securityGroups: (instance: string, vpcId: string | undefined) =>
-    ["vpc", instance, "securityGroups", vpcId ?? "all"] as const,
-  securityGroup: (instance: string, groupId: string) =>
-    ["vpc", instance, "securityGroup", groupId] as const,
-  rules: (instance: string, groupId: string) =>
-    ["vpc", instance, "securityGroup", groupId, "rules"] as const,
+  all: (where: RegionParams) => ["vpc", where] as const,
+  vpcs: (where: RegionParams) => ["vpc", where, "vpcs"] as const,
+  vpc: (where: RegionParams, vpcId: string) => ["vpc", where, "vpc", vpcId] as const,
+  subnets: (where: RegionParams, vpcId: string) => ["vpc", where, "vpc", vpcId, "subnets"] as const,
+  routeTables: (where: RegionParams, vpcId: string) =>
+    ["vpc", where, "vpc", vpcId, "routeTables"] as const,
+  internetGateways: (where: RegionParams, vpcId: string) =>
+    ["vpc", where, "vpc", vpcId, "internetGateways"] as const,
+  zones: (where: RegionParams) => ["vpc", where, "zones"] as const,
+  securityGroups: (where: RegionParams, vpcId: string | undefined) =>
+    ["vpc", where, "securityGroups", vpcId ?? "all"] as const,
+  securityGroup: (where: RegionParams, groupId: string) =>
+    ["vpc", where, "securityGroup", groupId] as const,
+  rules: (where: RegionParams, groupId: string) =>
+    ["vpc", where, "securityGroup", groupId, "rules"] as const,
 }
 
 /** Every VPC on an instance, with its DNS settings. */
-export function useVpcs(instance: string) {
+export function useVpcs(where: RegionParams) {
   return useQuery({
-    queryKey: vpcKeys.vpcs(instance),
-    queryFn: () => vpc.listVpcs(instance),
+    queryKey: vpcKeys.vpcs(where),
+    queryFn: () => vpc.listVpcs(where),
   })
 }
 
 /** One VPC, by ID. */
-export function useVpc(instance: string, vpcId: string) {
+export function useVpc(where: RegionParams, vpcId: string) {
   return useQuery({
-    queryKey: vpcKeys.vpc(instance, vpcId),
-    queryFn: () => vpc.getVpc(instance, vpcId),
+    queryKey: vpcKeys.vpc(where, vpcId),
+    queryFn: () => vpc.getVpc(where, vpcId),
   })
 }
 
 /** A VPC's subnets. */
-export function useVpcSubnets(instance: string, vpcId: string) {
+export function useVpcSubnets(where: RegionParams, vpcId: string) {
   return useQuery({
-    queryKey: vpcKeys.subnets(instance, vpcId),
-    queryFn: () => vpc.listSubnets(instance, vpcId),
+    queryKey: vpcKeys.subnets(where, vpcId),
+    queryFn: () => vpc.listSubnets(where, vpcId),
   })
 }
 
 /** A VPC's route tables, the main one first. */
-export function useVpcRouteTables(instance: string, vpcId: string) {
+export function useVpcRouteTables(where: RegionParams, vpcId: string) {
   return useQuery({
-    queryKey: vpcKeys.routeTables(instance, vpcId),
-    queryFn: () => vpc.listRouteTables(instance, vpcId),
+    queryKey: vpcKeys.routeTables(where, vpcId),
+    queryFn: () => vpc.listRouteTables(where, vpcId),
   })
 }
 
 /** The internet gateways attached to a VPC. */
-export function useVpcInternetGateways(instance: string, vpcId: string) {
+export function useVpcInternetGateways(where: RegionParams, vpcId: string) {
   return useQuery({
-    queryKey: vpcKeys.internetGateways(instance, vpcId),
-    queryFn: () => vpc.listInternetGateways(instance, vpcId),
+    queryKey: vpcKeys.internetGateways(where, vpcId),
+    queryFn: () => vpc.listInternetGateways(where, vpcId),
   })
 }
 
 /** The availability zones a subnet can be in. */
-export function useAvailabilityZones(instance: string) {
+export function useAvailabilityZones(where: RegionParams) {
   return useQuery({
-    queryKey: vpcKeys.zones(instance),
-    queryFn: () => vpc.listAvailabilityZones(instance),
+    queryKey: vpcKeys.zones(where),
+    queryFn: () => vpc.listAvailabilityZones(where),
   })
 }
 
 /** Every security group, or with vpcId only that VPC's. */
-export function useSecurityGroups(instance: string, vpcId?: string) {
+export function useSecurityGroups(where: RegionParams, vpcId?: string) {
   return useQuery({
-    queryKey: vpcKeys.securityGroups(instance, vpcId),
-    queryFn: () => vpc.listSecurityGroups(instance, vpcId),
+    queryKey: vpcKeys.securityGroups(where, vpcId),
+    queryFn: () => vpc.listSecurityGroups(where, vpcId),
   })
 }
 
 /** One security group, by ID. */
-export function useSecurityGroup(instance: string, groupId: string) {
+export function useSecurityGroup(where: RegionParams, groupId: string) {
   return useQuery({
-    queryKey: vpcKeys.securityGroup(instance, groupId),
-    queryFn: () => vpc.getSecurityGroup(instance, groupId),
+    queryKey: vpcKeys.securityGroup(where, groupId),
+    queryFn: () => vpc.getSecurityGroup(where, groupId),
   })
 }
 
 /** A security group's inbound and outbound rules. */
-export function useSecurityGroupRules(instance: string, groupId: string) {
+export function useSecurityGroupRules(where: RegionParams, groupId: string) {
   return useQuery({
-    queryKey: vpcKeys.rules(instance, groupId),
-    queryFn: () => vpc.listSecurityGroupRules(instance, groupId),
+    queryKey: vpcKeys.rules(where, groupId),
+    queryFn: () => vpc.listSecurityGroupRules(where, groupId),
   })
 }
 
 /** Creates a VPC; resolves to its ID. */
-export function useCreateVpc(instance: string) {
+export function useCreateVpc(where: RegionParams) {
   return useChange(
-    (input: { cidr: string; name: string; dnsHostnames: boolean }) =>
-      vpc.createVpc(instance, input),
-    vpcKeys.all(instance),
+    (input: { cidr: string; name: string; dnsHostnames: boolean }) => vpc.createVpc(where, input),
+    vpcKeys.all(where),
   )
 }
 
 /** Turns a VPC's DNS hostnames on or off. */
-export function useSetVpcDnsHostnames(instance: string, vpcId: string) {
+export function useSetVpcDnsHostnames(where: RegionParams, vpcId: string) {
   return useChange(
-    (enabled: boolean) => vpc.setDnsHostnames(instance, vpcId, enabled),
-    vpcKeys.all(instance),
+    (enabled: boolean) => vpc.setDnsHostnames(where, vpcId, enabled),
+    vpcKeys.all(where),
   )
 }
 
 /** Sets or removes an EC2 resource's Name tag. */
-export function useSetEc2Name(instance: string) {
+export function useSetEc2Name(where: RegionParams) {
   return useChange(
     ({ resourceId, name }: { resourceId: string; name: string }) =>
-      vpc.setName(instance, resourceId, name),
-    vpcKeys.all(instance),
+      vpc.setName(where, resourceId, name),
+    vpcKeys.all(where),
   )
 }
 
 /** Deletes a VPC, and with cleanup its contents first, reporting each step. */
-export function useDeleteVpc(instance: string) {
+export function useDeleteVpc(where: RegionParams) {
   return useChange(
     (input: { vpcId: string; cleanup: boolean; onStep: (step: VpcDeleteStep) => void }) =>
-      vpc.deleteVpc(instance, input.vpcId, input.cleanup, input.onStep),
-    vpcKeys.all(instance),
+      vpc.deleteVpc(where, input.vpcId, input.cleanup, input.onStep),
+    vpcKeys.all(where),
   )
 }
 
 /** Creates a subnet; resolves to its ID. */
-export function useCreateSubnet(instance: string) {
+export function useCreateSubnet(where: RegionParams) {
   return useChange(
     (input: { vpcId: string; cidr: string; availabilityZone: string; name: string }) =>
-      vpc.createSubnet(instance, input),
-    vpcKeys.all(instance),
+      vpc.createSubnet(where, input),
+    vpcKeys.all(where),
   )
 }
 
 /** Deletes a subnet. */
-export function useDeleteSubnet(instance: string) {
-  return useChange(
-    (subnetId: string) => vpc.deleteSubnet(instance, subnetId),
-    vpcKeys.all(instance),
-  )
+export function useDeleteSubnet(where: RegionParams) {
+  return useChange((subnetId: string) => vpc.deleteSubnet(where, subnetId), vpcKeys.all(where))
 }
 
 /** Creates a route table in a VPC; resolves to its ID. */
-export function useCreateRouteTable(instance: string, vpcId: string) {
-  return useChange(
-    (name: string) => vpc.createRouteTable(instance, vpcId, name),
-    vpcKeys.all(instance),
-  )
+export function useCreateRouteTable(where: RegionParams, vpcId: string) {
+  return useChange((name: string) => vpc.createRouteTable(where, vpcId, name), vpcKeys.all(where))
 }
 
 /** Deletes a route table. */
-export function useDeleteRouteTable(instance: string) {
+export function useDeleteRouteTable(where: RegionParams) {
   return useChange(
-    (routeTableId: string) => vpc.deleteRouteTable(instance, routeTableId),
-    vpcKeys.all(instance),
+    (routeTableId: string) => vpc.deleteRouteTable(where, routeTableId),
+    vpcKeys.all(where),
   )
 }
 
 /** Adds a route to an internet gateway. */
-export function useCreateRoute(instance: string) {
+export function useCreateRoute(where: RegionParams) {
   return useChange(
     (input: { routeTableId: string; destination: string; gatewayId: string }) =>
-      vpc.createRoute(instance, input),
-    vpcKeys.all(instance),
+      vpc.createRoute(where, input),
+    vpcKeys.all(where),
   )
 }
 
 /** Deletes a route by its IPv4 destination. */
-export function useDeleteRoute(instance: string) {
+export function useDeleteRoute(where: RegionParams) {
   return useChange(
     ({ routeTableId, destination }: { routeTableId: string; destination: string }) =>
-      vpc.deleteRoute(instance, routeTableId, destination),
-    vpcKeys.all(instance),
+      vpc.deleteRoute(where, routeTableId, destination),
+    vpcKeys.all(where),
   )
 }
 
 /** Associates a subnet with a route table. */
-export function useAssociateRouteTable(instance: string) {
+export function useAssociateRouteTable(where: RegionParams) {
   return useChange(
     ({ routeTableId, subnetId }: { routeTableId: string; subnetId: string }) =>
-      vpc.associateRouteTable(instance, routeTableId, subnetId),
-    vpcKeys.all(instance),
+      vpc.associateRouteTable(where, routeTableId, subnetId),
+    vpcKeys.all(where),
   )
 }
 
 /** Ends a subnet's route table association. */
-export function useDisassociateRouteTable(instance: string) {
+export function useDisassociateRouteTable(where: RegionParams) {
   return useChange(
-    (associationId: string) => vpc.disassociateRouteTable(instance, associationId),
-    vpcKeys.all(instance),
+    (associationId: string) => vpc.disassociateRouteTable(where, associationId),
+    vpcKeys.all(where),
   )
 }
 
 /** Creates an internet gateway and attaches it to a VPC; resolves to its ID. */
-export function useCreateInternetGateway(instance: string, vpcId: string) {
+export function useCreateInternetGateway(where: RegionParams, vpcId: string) {
   return useChange(
-    (name: string) => vpc.createInternetGateway(instance, vpcId, name),
-    vpcKeys.all(instance),
+    (name: string) => vpc.createInternetGateway(where, vpcId, name),
+    vpcKeys.all(where),
   )
 }
 
 /** Detaches an internet gateway from a VPC and deletes it. */
-export function useDeleteInternetGateway(instance: string, vpcId: string) {
+export function useDeleteInternetGateway(where: RegionParams, vpcId: string) {
   return useChange(
-    (gatewayId: string) => vpc.deleteInternetGateway(instance, gatewayId, vpcId),
-    vpcKeys.all(instance),
+    (gatewayId: string) => vpc.deleteInternetGateway(where, gatewayId, vpcId),
+    vpcKeys.all(where),
   )
 }
 
 /** Creates a security group; resolves to its ID. */
-export function useCreateSecurityGroup(instance: string) {
+export function useCreateSecurityGroup(where: RegionParams) {
   return useChange(
     (input: { name: string; description: string; vpcId: string }) =>
-      vpc.createSecurityGroup(instance, input),
-    vpcKeys.all(instance),
+      vpc.createSecurityGroup(where, input),
+    vpcKeys.all(where),
   )
 }
 
 /** Deletes a security group. */
-export function useDeleteSecurityGroup(instance: string) {
-  return useChange(
-    (groupId: string) => vpc.deleteSecurityGroup(instance, groupId),
-    vpcKeys.all(instance),
-  )
+export function useDeleteSecurityGroup(where: RegionParams) {
+  return useChange((groupId: string) => vpc.deleteSecurityGroup(where, groupId), vpcKeys.all(where))
 }
 
 /** Adds an inbound or outbound rule to a security group. */
-export function useAuthorizeSecurityGroupRule(instance: string, groupId: string) {
+export function useAuthorizeSecurityGroupRule(where: RegionParams, groupId: string) {
   return useChange(
-    (rule: VpcNewRule) => vpc.authorizeRule(instance, groupId, rule),
-    vpcKeys.all(instance),
+    (rule: VpcNewRule) => vpc.authorizeRule(where, groupId, rule),
+    vpcKeys.all(where),
   )
 }
 
 /** Removes one rule from a security group. */
-export function useRevokeSecurityGroupRule(instance: string, groupId: string) {
+export function useRevokeSecurityGroupRule(where: RegionParams, groupId: string) {
   return useChange(
-    (rule: { id: string; egress: boolean }) => vpc.revokeRule(instance, groupId, rule),
-    vpcKeys.all(instance),
+    (rule: { id: string; egress: boolean }) => vpc.revokeRule(where, groupId, rule),
+    vpcKeys.all(where),
   )
 }

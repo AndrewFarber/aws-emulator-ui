@@ -1,11 +1,11 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
 import { PowerIcon, PowerOffIcon } from "lucide-react"
-
 import type { DistributionDetails } from "@/api/cloudfront/client"
 import { useDistribution, useSetDistributionEnabled } from "@/api/cloudfront/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -22,7 +22,7 @@ import { WebAclDialog } from "./web-acl-dialog"
 
 /** One distribution: its details, origins, cache behaviors and invalidations, and how to fetch from it. */
 export function DistributionPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const { distribution } = useParams({ from: "/cloudfront/distributions/$distribution" })
   const navigate = useNavigate()
   const openDistributions = () => navigate({ to: "/cloudfront/distributions" })
@@ -32,21 +32,21 @@ export function DistributionPage() {
       <PageBreadcrumb
         crumbs={[{ label: "CloudFront", onOpen: openDistributions }, { label: distribution }]}
       />
-      <DistributionView instance={instance} id={distribution} onDeleted={openDistributions} />
+      <DistributionView where={where} id={distribution} onDeleted={openDistributions} />
     </section>
   )
 }
 
 function DistributionView({
-  instance,
+  where,
   id,
   onDeleted,
 }: {
-  instance: string
+  where: RegionParams
   id: string
   onDeleted: () => void
 }) {
-  const details = useDistribution(instance, id)
+  const details = useDistribution(where, id)
 
   if (details.isPending) {
     return <Skeleton className="h-32" />
@@ -67,34 +67,34 @@ function DistributionView({
           <DistributionEnabledBadge enabled={distribution.enabled} />
         </div>
         <div className="flex items-center gap-2">
-          <EnableButton instance={instance} distribution={distribution} />
+          <EnableButton where={where} distribution={distribution} />
           <DeleteDistributionButton
-            instance={instance}
+            where={where}
             id={distribution.id}
             enabled={distribution.enabled}
             onDeleted={onDeleted}
           />
         </div>
       </div>
-      <Details instance={instance} distribution={distribution} />
+      <Details where={where} distribution={distribution} />
       <OriginsSection distribution={distribution} />
-      <BehaviorsSection instance={instance} distribution={distribution} />
+      <BehaviorsSection where={where} distribution={distribution} />
       <TryItSection distribution={distribution} />
-      <InvalidationsSection instance={instance} id={distribution.id} />
-      <ConfigJson instance={instance} id={distribution.id} />
+      <InvalidationsSection where={where} id={distribution.id} />
+      <ConfigJson where={where} id={distribution.id} />
     </div>
   )
 }
 
 /** Enables a disabled distribution, or disables an enabled one. */
 function EnableButton({
-  instance,
+  where,
   distribution,
 }: {
-  instance: string
+  where: RegionParams
   distribution: DistributionDetails
 }) {
-  const setEnabled = useSetDistributionEnabled(instance, distribution.id)
+  const setEnabled = useSetDistributionEnabled(where, distribution.id)
   const next = !distribution.enabled
   const label = next ? "Enable" : "Disable"
 
@@ -124,10 +124,10 @@ function EnableButton({
 }
 
 function Details({
-  instance,
+  where,
   distribution,
 }: {
-  instance: string
+  where: RegionParams
   distribution: DistributionDetails
 }) {
   const copyable = (text: string, what: string) => (
@@ -161,7 +161,7 @@ function Details({
         <dt className="text-muted-foreground">Web ACL</dt>
         <dd className="flex min-w-0 flex-wrap items-center gap-2">
           <span className="break-all">{distribution.webAclId || "None"}</span>
-          <WebAclDialog instance={instance} distribution={distribution} />
+          <WebAclDialog where={where} distribution={distribution} />
         </dd>
       </dl>
     </section>

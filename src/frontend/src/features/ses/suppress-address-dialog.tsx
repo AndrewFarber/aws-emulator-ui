@@ -1,8 +1,8 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import { type SesSuppressionReason, sesSuppressionReasons } from "@/api/ses/client"
 import { usePutSesSuppressedDestination } from "@/api/ses/queries"
+import type { RegionParams } from "@/api/types"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
@@ -15,6 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { toast } from "@/components/ui/toast"
+import { whereText } from "@/lib/region-choice"
 
 /** How the form names each suppression reason. */
 const reasonLabels: Record<SesSuppressionReason, string> = {
@@ -23,10 +24,10 @@ const reasonLabels: Record<SesSuppressionReason, string> = {
 }
 
 /** Adds an address to the account's suppression list, so SES won't send to it. */
-export function SuppressAddressDialog({ instance }: { instance: string }) {
+export function SuppressAddressDialog({ where }: { where: RegionParams }) {
   const [email, setEmail] = useState("")
   const [reason, setReason] = useState<SesSuppressionReason>("BOUNCE")
-  const put = usePutSesSuppressedDestination(instance)
+  const put = usePutSesSuppressedDestination(where)
 
   const dialog = useFormDialog({
     mutation: put,
@@ -53,7 +54,9 @@ export function SuppressAddressDialog({ instance }: { instance: string }) {
       triggerRender={<Button variant="outline" />}
       title="Suppress address"
       description={
-        <>SES drops email to a suppressed address instead of sending it. In {instance} only.</>
+        <>
+          SES drops email to a suppressed address instead of sending it. In {whereText(where)} only.
+        </>
       }
       mutation={put}
       onSubmit={save}

@@ -1,13 +1,14 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import { useCreateApiGatewayApi } from "@/api/apigateway/queries"
+import type { RegionParams } from "@/api/types"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
+import { whereText } from "@/lib/region-choice"
 
 /** The origins typed one per line, without blank lines. */
 function parseOrigins(text: string): string[] {
@@ -20,10 +21,10 @@ function parseOrigins(text: string): string[] {
  * APIs aren't offered: their routes and integrations work differently.
  */
 export function CreateApiDialog({
-  instance,
+  where,
   onCreated,
 }: {
-  instance: string
+  where: RegionParams
   onCreated: (api: string) => void
 }) {
   const [name, setName] = useState("")
@@ -31,7 +32,7 @@ export function CreateApiDialog({
   const [cors, setCors] = useState(false)
   const [origins, setOrigins] = useState("*")
   const [defaultStage, setDefaultStage] = useState(true)
-  const create = useCreateApiGatewayApi(instance)
+  const create = useCreateApiGatewayApi(where)
 
   const dialog = useFormDialog({
     mutation: create,
@@ -70,7 +71,10 @@ export function CreateApiDialog({
       }
       title="Create HTTP API"
       description={
-        <>In {instance} only; nothing reaches real AWS. Add integrations and routes on its page.</>
+        <>
+          In {whereText(where)} only; nothing reaches real AWS. Add integrations and routes on its
+          page.
+        </>
       }
       mutation={create}
       onSubmit={save}

@@ -507,6 +507,7 @@ describe("deploy worker failures", () => {
         worker,
         assembly: fixture,
         connection,
+        region: "us-east-1",
         account: "000000000000",
         onProgress: () => {},
       })
@@ -602,7 +603,11 @@ describe("deploy onto a real emulator", { skip: skipWithoutEmulator }, () => {
     )
 
     const before = snapshot(stripped)
-    const deployed = await engine.request("assembly.deploy", { instance, assembly: stripped })
+    const deployed = await engine.request("assembly.deploy", {
+      instance,
+      region: "us-east-1",
+      assembly: stripped,
+    })
     assert.ok(deployed.ok, JSON.stringify(deployed))
     assert.deepEqual(
       deployed.result.stacks.map((s) => s.name),
@@ -621,13 +626,18 @@ describe("deploy onto a real emulator", { skip: skipWithoutEmulator }, () => {
   test("deploying again needs the person to confirm the update", async () => {
     const stripped = join(tempDir(), "stripped")
     await engine.request("assembly.strip", { assembly: fixture, destination: stripped })
-    const refused = await engine.request("assembly.deploy", { instance, assembly: stripped })
+    const refused = await engine.request("assembly.deploy", {
+      instance,
+      region: "us-east-1",
+      assembly: stripped,
+    })
     assert.equal(refused.ok, false)
     if (!refused.ok) {
       assert.equal(refused.error.code, "UpdateNeedsConfirmation", refused.error.message)
     }
     const confirmed = await engine.request("assembly.deploy", {
       instance,
+      region: "us-east-1",
       assembly: stripped,
       confirmUpdate: true,
     })
@@ -645,6 +655,7 @@ describe("deploy onto a real emulator", { skip: skipWithoutEmulator }, () => {
     const external = engine.registry.all().find((i) => i.ownership === "external")
     const refused = await engine.request("assembly.deploy", {
       instance: external?.id ?? "",
+      region: "us-east-1",
       assembly: fixture,
     })
     assert.equal(refused.ok, false)

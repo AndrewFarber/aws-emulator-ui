@@ -1,11 +1,12 @@
 import type { LambdaFunctionDetails } from "@/api/lambda/client"
+import type { RegionParams } from "@/api/types"
 import { formatDate, formatFileSize } from "@/lib/format"
 import { EditConfigurationDialog } from "./edit-configuration-dialog"
 import { runtimeLabel } from "./labels"
 import { UpdateCodeDialog } from "./update-code-dialog"
 
 /** A function's settings and environment variables, with the dialogs that change them. */
-export function Configuration({ instance, fn }: { instance: string; fn: LambdaFunctionDetails }) {
+export function Configuration({ where, fn }: { where: RegionParams; fn: LambdaFunctionDetails }) {
   const rows = [
     { label: "ARN", value: fn.arn },
     { label: "Description", value: fn.description || "—" },
@@ -35,8 +36,8 @@ export function Configuration({ instance, fn }: { instance: string; fn: LambdaFu
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap gap-2">
-        <EditConfigurationDialog instance={instance} fn={fn} />
-        <UpdateCodeDialog instance={instance} fn={fn} />
+        <EditConfigurationDialog where={where} fn={fn} />
+        <UpdateCodeDialog where={where} fn={fn} />
       </div>
       <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
         {rows.map((row) => (

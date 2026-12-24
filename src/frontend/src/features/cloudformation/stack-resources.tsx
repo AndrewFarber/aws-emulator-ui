@@ -1,11 +1,11 @@
 import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
-
 import {
   useResourceTypeCoverage,
   useStackResources,
   useStackTemplate,
 } from "@/api/cloudformation/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
@@ -28,18 +28,18 @@ import { constructPaths, resourceMatches } from "./stack-data"
  * resource's own page when the app has one.
  */
 export function StackResources({
-  instance,
+  where,
   stack,
   status,
 }: {
-  instance: string
+  where: RegionParams
   stack: string
   status: string
 }) {
   const navigate = useNavigate()
-  const resources = useStackResources(instance, stack, status)
-  const coverage = useResourceTypeCoverage(instance)
-  const template = useStackTemplate(instance, stack)
+  const resources = useStackResources(where, stack, status)
+  const coverage = useResourceTypeCoverage(where)
+  const template = useStackTemplate(where, stack)
   const [filter, setFilter] = useState("")
   const paths = constructPaths(template.data?.original ?? "")
 

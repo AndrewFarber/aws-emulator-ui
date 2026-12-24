@@ -1,5 +1,6 @@
 import { byNewest } from "@/api/ecs/map"
 import { useStopTask, useTasks } from "@/api/ecs/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { Button } from "@/components/ui/button"
@@ -20,16 +21,16 @@ import { TaskStatusBadge } from "./task-status"
  * one shows why on its row, not behind a filter as AWS's console has it.
  */
 export function TasksTab({
-  instance,
+  where,
   cluster,
   onOpen,
 }: {
-  instance: string
+  where: RegionParams
   cluster: string
   onOpen: (id: string) => void
 }) {
-  const tasks = useTasks(instance, cluster)
-  const stop = useStopTask(instance, cluster)
+  const tasks = useTasks(where, cluster)
+  const stop = useStopTask(where, cluster)
   if (tasks.isPending) return <Skeleton className="h-24" />
   if (tasks.isError) {
     return <CallFailed error={tasks.error}>Couldn&apos;t list tasks</CallFailed>

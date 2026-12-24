@@ -1,8 +1,8 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import { type CfFunctionRuntime, cfFunctionRuntimes } from "@/api/cloudfront-functions/client"
 import { useCreateCfFunction } from "@/api/cloudfront-functions/queries"
+import type { RegionParams } from "@/api/types"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
+import { whereText } from "@/lib/region-choice"
 import { isStarterCode, starterCode } from "./starter-code"
 import { StoreSelect } from "./store-select"
 
@@ -26,10 +27,10 @@ const namePattern = /^[a-zA-Z0-9_-]{1,64}$/
 
 /** Creates a function in the DEVELOPMENT stage, optionally reading a key value store, then opens it. */
 export function CreateFunctionDialog({
-  instance,
+  where,
   onCreated,
 }: {
-  instance: string
+  where: RegionParams
   onCreated: (name: string) => void
 }) {
   const [name, setName] = useState("")
@@ -37,7 +38,7 @@ export function CreateFunctionDialog({
   const [runtime, setRuntime] = useState<CfFunctionRuntime>(defaultRuntime)
   const [storeArn, setStoreArn] = useState<string | undefined>()
   const [code, setCode] = useState(starterCode(defaultRuntime, false))
-  const create = useCreateCfFunction(instance)
+  const create = useCreateCfFunction(where)
 
   const dialog = useFormDialog({
     mutation: create,
@@ -92,8 +93,8 @@ export function CreateFunctionDialog({
       title="Create function"
       description={
         <>
-          A CloudFront function in the DEVELOPMENT stage. In {instance} only; nothing reaches real
-          AWS.
+          A CloudFront function in the DEVELOPMENT stage. In {whereText(where, "cloudfront")} only;
+          nothing reaches real AWS.
         </>
       }
       mutation={create}
@@ -147,7 +148,7 @@ export function CreateFunctionDialog({
         </Select>
       </Field>
       <StoreSelect
-        instance={instance}
+        where={where}
         value={storeArn}
         onChange={onStoreChange}
         disabled={runtime !== "cloudfront-js-2.0"}

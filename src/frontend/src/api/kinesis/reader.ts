@@ -3,6 +3,7 @@
 // read to its end, then its children from their start, as the KCL does.
 
 import { useCallback, useEffect, useRef, useState } from "react"
+import type { RegionParams } from "@/api/types"
 
 import { kinesis } from "./client"
 import { mergeRecords, type StartingPosition, type StreamRecord } from "./records"
@@ -33,7 +34,7 @@ export type StreamReading = {
 }
 
 /** Reads a stream as asked, again every 2 s while following; stops when unmounted. */
-export function useStreamReader(instance: string, stream: string, request: ReadRequest) {
+export function useStreamReader(where: RegionParams, stream: string, request: ReadRequest) {
   const [reading, setReading] = useState<StreamReading>({ records: [], ready: false, shards: 0 })
   // Each shard's next iterator; a closed shard read to its end leaves.
   const cursors = useRef(new Map<string, string>())
@@ -45,7 +46,7 @@ export function useStreamReader(instance: string, stream: string, request: ReadR
     try {
       const incoming: StreamRecord[] = []
       for (const [shardId, iterator] of [...cursors.current]) {
-        const read = await kinesis.getRecords(instance, shardId, iterator)
+        const read = await kinesis.getRecords(where, shardId, iterator)
         incoming.push(...read.records)
         if (read.next) {
           cursors.current.set(shardId, read.next)
@@ -54,7 +55,7 @@ export function useStreamReader(instance: string, stream: string, request: ReadR
         cursors.current.delete(shardId)
         for (const child of read.children) {
           if (cursors.current.has(child)) continue
-          const start = await kinesis.shardIterator(instance, stream, child, "TRIM_HORIZON")
+          const start = await kinesis.shardIterator(where, stream, child, "TRIM_HORIZON")
           cursors.current.set(child, start)
         }
       }
@@ -68,7 +69,7 @@ export function useStreamReader(instance: string, stream: string, request: ReadR
     } finally {
       busy.current = false
     }
-  }, [instance, stream])
+  }, [where, stream])
 
   // A new request starts over: fresh iterators for every shard that can still hold records.
   // biome-ignore lint/correctness/useExhaustiveDependencies: run is a request to read again
@@ -78,10 +79,10 @@ export function useStreamReader(instance: string, stream: string, request: ReadR
     setReading({ records: [], ready: false, shards: 0 })
     ;(async () => {
       try {
-        const shards = await kinesis.listShards(instance, stream)
+        const shards = await kinesis.listShards(where, stream)
         for (const shard of shards) {
           const iterator = await kinesis.shardIterator(
-            instance,
+            where,
             stream,
             shard.id,
             request.position,
@@ -98,7 +99,7 @@ export function useStreamReader(instance: string, stream: string, request: ReadR
     return () => {
       cancelled = true
     }
-  }, [instance, stream, request.position, request.timestamp, request.run, readOnce])
+  }, [where, stream, request.position, request.timestamp, request.run, readOnce])
 
   useEffect(() => {
     if (!request.follow) return

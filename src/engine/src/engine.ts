@@ -6,19 +6,20 @@ import { join } from "node:path"
 
 import { getTrustedRoot } from "@sigstore/tuf"
 
-import { activeServices, writeEvents } from "./calls/active.ts"
+import { activeServices, regionWriteEvents } from "./calls/active.ts"
 import { Caller } from "./calls/caller.ts"
 import { presign } from "./calls/presign.ts"
+import { checkRegion, regionFor, regions } from "./calls/regions.ts"
 import { download, putText, readObject, upload } from "./calls/transfers.ts"
 import { verifyAttestation } from "./catalog/attestation.ts"
 import { downloadedCatalogs } from "./catalog/catalog.ts"
 import { catalogPublisher, downloadCatalog } from "./catalog/download.ts"
 import { CatalogStore } from "./catalog/store.ts"
 import { checkAssembly, coverageLookup } from "./cdk/check.ts"
-import { assemblyStacks, runDeployment } from "./cdk/deploy.ts"
+import { assemblyStacks, checkStackRegions, runDeployment } from "./cdk/deploy.ts"
 import { stripAssembly } from "./cdk/strip.ts"
 import { EngineError, toErrorData } from "./errors.ts"
-import { Inbox, type InboxInstance } from "./inbox/inbox.ts"
+import { captureRegions, Inbox, type InboxInstance } from "./inbox/inbox.ts"
 import type { WatchdogCommand } from "./instances/process.ts"
 import { type Instance, Registry } from "./instances/registry.ts"
 import type {
@@ -32,6 +33,7 @@ import type {
   MethodName,
   Methods,
   Notifications,
+  RegionParams,
   Topic,
 } from "./protocol.ts"
 
@@ -144,7 +146,7 @@ export class Engine {
       "instances.start": async ({ port }) => {
         const instance = await this.registry.start(port)
         // Capture is always on for a managed instance (rule 15).
-        this.inbox.start(instance.id, this.inboxInstance(instance.id))
+        this.inbox.start(instance.id, await this.inboxInstance(instance.id))
         return this.status(instance)
       },
       "instances.stop": async ({ instance }) => {
@@ -170,22 +172,18 @@ export class Engine {
         this.store.shapes(this.catalogOf(instance), service, ids ?? []),
       "resourceTypes.list": async ({ instance }) =>
         this.store.resourceTypes(this.catalogOf(instance)),
-      "services.active": async ({ instance }) => this.activeServices(instance),
+      "services.active": async ({ instance, region }) => this.activeServices(instance, region),
       "catalogs.download": async ({ release }) => this.downloadCatalog(release),
       "s3.upload": async (params) => {
-        await upload(await this.caller.client(this.registry.get(params.instance), "s3"), params)
+        await upload(await this.s3Client(params), params)
         return {}
       },
       "s3.download": async (params) => ({
-        size: await download(
-          await this.caller.client(this.registry.get(params.instance), "s3"),
-          params,
-        ),
+        size: await download(await this.s3Client(params), params),
       }),
-      "s3.read": async (params) =>
-        readObject(await this.caller.client(this.registry.get(params.instance), "s3"), params),
+      "s3.read": async (params) => readObject(await this.s3Client(params), params),
       "s3.putText": async (params) => {
-        await putText(await this.caller.client(this.registry.get(params.instance), "s3"), params)
+        await putText(await this.s3Client(params), params)
         return {}
       },
       "s3.presign": async (params) =>
@@ -195,11 +193,11 @@ export class Engine {
       "assembly.deploy": async (params) => this.deploy(params),
       "inbox.list": async ({ instance }) => {
         // Capture an earlier run left on an external instance picks up where it was.
-        await this.inbox.resume(instance, this.inboxInstance(instance))
+        await this.inbox.resume(instance, await this.inboxInstance(instance))
         return this.inbox.list(instance, this.registry.get(instance).ownership)
       },
       "inbox.capture": async ({ instance, on }) =>
-        this.inbox.capture(instance, this.inboxInstance(instance), on),
+        this.inbox.capture(instance, await this.inboxInstance(instance), on),
       "inbox.clear": async ({ instance }) => {
         this.inbox.clear(instance)
         return {}
@@ -207,12 +205,23 @@ export class Engine {
     }
   }
 
-  /** What the inbox needs to capture on an instance: calls to it, and its release's model. */
-  private inboxInstance(id: string): InboxInstance {
+  /**
+   * What the inbox needs to capture on an instance: calls to it, and its
+   * release's model. Capture follows each user pool's region (rule 15), so
+   * it looks in every region the app offers, and the run folder's; a global
+   * service's calls (IAM's) go to its home region (rule 16).
+   */
+  private async inboxInstance(id: string): Promise<InboxInstance> {
+    const instance = this.registry.get(id)
+    // An instance that doesn't answer yet has its run folder's region read on its next start.
+    const connection = await instance.connection().catch(() => undefined)
     return {
-      ownership: this.registry.get(id).ownership,
-      call: async (service, operation, input) => {
-        const result = await this.caller.call({ instance: id, service, operation, input })
+      ownership: instance.ownership,
+      regions: captureRegions(regions, connection?.region),
+      callIn: (region) => async (service, operation, input) => {
+        const signedFor = regionFor(service, region)
+        const call = { instance: id, region: signedFor, service, operation, input }
+        const result = await this.caller.call(call)
         return result.output as Record<string, unknown>
       },
       updateMembers: async () => {
@@ -259,11 +268,21 @@ export class Engine {
     return { catalogs: this.store.releases() }
   }
 
-  /** The instance's active services, from its CloudTrail event history alone (rule 14). */
-  private async activeServices(instance: string): Promise<ActiveServiceList> {
+  /** S3's client for an instance, signing for the region given (rule 16). */
+  private s3Client(params: RegionParams) {
+    return this.caller.client(this.registry.get(params.instance), params.region, "s3")
+  }
+
+  /**
+   * The instance's active services in a region, from its CloudTrail event
+   * history alone (rule 14): the global services' from their home regions
+   * (rule 16).
+   */
+  private async activeServices(instance: string, region: string): Promise<ActiveServiceList> {
+    checkRegion(region)
     const catalog = this.catalogOf(instance)
     const sources = await this.store.sourcesOf(catalog)
-    const events = await writeEvents(this.caller, instance)
+    const events = await regionWriteEvents(this.caller, instance, region, sources)
     return { catalog, services: activeServices(events, sources) }
   }
 
@@ -288,17 +307,21 @@ export class Engine {
         `instance ${instance.id} is external: AWS Emulator UI deploys only onto instances it started`,
       )
     }
-    const existing = await this.existingStacks(params.instance, assemblyStacks(params.assembly))
+    const region = checkRegion(params.region)
+    checkStackRegions(params.assembly, region)
+    const names = assemblyStacks(params.assembly)
+    const existing = await this.existingStacks(params.instance, region, names)
     if (existing.length > 0 && !params.confirmUpdate) {
       throw new EngineError(
         "conflict",
-        `this would update stacks that already exist on ${instance.id}: ${existing.join(", ")}`,
+        `this would update stacks that already exist on ${instance.id} in ${region}: ${existing.join(", ")}`,
         "UpdateNeedsConfirmation",
       )
     }
     const { resources } = await this.check(params.instance, params.assembly)
     const identity = await this.caller.call({
       instance: params.instance,
+      region,
       service: "sts",
       operation: "GetCallerIdentity",
     })
@@ -306,6 +329,7 @@ export class Engine {
       worker: this.options.deployWorker,
       assembly: params.assembly,
       connection: await instance.connection(),
+      region,
       account: (identity.output as { Account: string }).Account,
       onProgress: (progress) =>
         this.notify("deployment.progress", { instance: instance.id, ...progress }),
@@ -317,13 +341,18 @@ export class Engine {
     }
   }
 
-  /** The stacks among names that exist on the instance. */
-  private async existingStacks(instance: string, names: string[]): Promise<string[]> {
+  /** The stacks among names that exist on the instance, in region. */
+  private async existingStacks(
+    instance: string,
+    region: string,
+    names: string[],
+  ): Promise<string[]> {
     const existing: string[] = []
     for (const name of names) {
       try {
         await this.caller.call({
           instance,
+          region,
           service: "cloudformation",
           operation: "DescribeStacks",
           input: { StackName: name },

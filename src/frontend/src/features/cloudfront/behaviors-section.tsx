@@ -1,5 +1,6 @@
 import type { DistributionCacheBehavior, DistributionDetails } from "@/api/cloudfront/client"
 import { useDistributionCachePolicies } from "@/api/cloudfront/queries"
+import type { RegionParams } from "@/api/types"
 import {
   Table,
   TableBody,
@@ -22,13 +23,13 @@ function functionsSummary(behavior: DistributionCacheBehavior): string {
  * here, except for the functions the default behavior runs.
  */
 export function BehaviorsSection({
-  instance,
+  where,
   distribution,
 }: {
-  instance: string
+  where: RegionParams
   distribution: DistributionDetails
 }) {
-  const policies = useDistributionCachePolicies(instance)
+  const policies = useDistributionCachePolicies(where)
 
   /** A cache policy's name, else its ID until the names load. */
   function policyName(id: string | undefined): string {
@@ -81,7 +82,7 @@ export function BehaviorsSection({
               <TableCell>
                 {behavior.pathPattern === undefined && (
                   <FunctionsDialog
-                    instance={instance}
+                    where={where}
                     distributionId={distribution.id}
                     current={behavior.functions}
                   />

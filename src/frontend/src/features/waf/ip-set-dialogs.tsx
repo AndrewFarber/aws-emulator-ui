@@ -1,7 +1,7 @@
 import { PencilIcon, PlusIcon } from "lucide-react"
 import { useState } from "react"
-
-import type { WafIpSet, WafIpVersion, WafScope } from "@/api/waf/client"
+import type { RegionParams } from "@/api/types"
+import { scopeWhere, type WafIpSet, type WafIpVersion, type WafScope } from "@/api/waf/client"
 import { useCreateWafIpSet, useSetWafIpSetAddresses } from "@/api/waf/queries"
 import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
+import { whereText } from "@/lib/region-choice"
 import { addressProblems, parseAddresses } from "./cidr"
 import { wafErrorMessage } from "./errors"
 import { wafNamePattern } from "./rules"
@@ -70,10 +71,10 @@ function AddressesField({
 
 /** Creates an IP set in a scope, with its addresses. */
 export function CreateIpSetDialog({
-  instance,
+  where,
   scope: initialScope,
 }: {
-  instance: string
+  where: RegionParams
   /** The scope the list shows, which a new IP set starts in. */
   scope: WafScope
 }) {
@@ -82,7 +83,7 @@ export function CreateIpSetDialog({
   const [scope, setScope] = useState<WafScope>(initialScope)
   const [version, setVersion] = useState<WafIpVersion>("IPV4")
   const [addresses, setAddresses] = useState("")
-  const create = useCreateWafIpSet(instance)
+  const create = useCreateWafIpSet(where)
 
   const dialog = useFormDialog({
     mutation: create,
@@ -121,8 +122,8 @@ export function CreateIpSetDialog({
           <DialogHeader>
             <DialogTitle>Create IP set</DialogTitle>
             <DialogDescription>
-              A list of addresses a web ACL rule can match. In {instance} only; nothing reaches real
-              AWS.
+              A list of addresses a web ACL rule can match. In {whereText(scopeWhere(where, scope))}{" "}
+              only; nothing reaches real AWS.
             </DialogDescription>
           </DialogHeader>
           <Field>
@@ -186,9 +187,9 @@ export function CreateIpSetDialog({
 }
 
 /** Replaces an IP set's addresses; the save reads the IP set afresh for its lock token. */
-export function EditIpSetDialog({ instance, ipSet }: { instance: string; ipSet: WafIpSet }) {
+export function EditIpSetDialog({ where, ipSet }: { where: RegionParams; ipSet: WafIpSet }) {
   const [addresses, setAddresses] = useState("")
-  const save = useSetWafIpSetAddresses(instance)
+  const save = useSetWafIpSetAddresses(where)
 
   // Each opening starts from the addresses as listed, which an earlier save may have changed.
   const dialog = useFormDialog({

@@ -1,6 +1,7 @@
 // RDS: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console works with.
 
+import type { RegionParams } from "@/api/types"
 import { sdkCall } from "../client"
 import type { Jsonified, RDS } from "../sdk"
 import { toDbEvent, toDbInstance, toDbSnapshot } from "./map"
@@ -116,14 +117,14 @@ export type DbEvent = {
 
 /** The DB instances of one DescribeDBInstances request, following Marker. */
 async function describeDbInstances(
-  instance: string,
+  where: RegionParams,
   input: Jsonified<RDS.DescribeDBInstancesMessage>,
 ): Promise<DbInstance[]> {
   const databases: DbInstance[] = []
   let marker: string | undefined
   do {
     const output = await sdkCall<RDS.DescribeDBInstancesMessage, RDS.DBInstanceMessage>(
-      instance,
+      where,
       rdsService,
       "DescribeDBInstances",
       { ...input, ...(marker ? { Marker: marker } : {}) },
@@ -160,11 +161,11 @@ function createDbInstanceInput(db: DbNewInstance): Jsonified<RDS.CreateDBInstanc
 
 export const rds = {
   /** Every DB instance, following Marker. */
-  listDbInstances: (instance: string): Promise<DbInstance[]> => describeDbInstances(instance, {}),
+  listDbInstances: (where: RegionParams): Promise<DbInstance[]> => describeDbInstances(where, {}),
 
   /** One DB instance, by identifier. */
-  getDbInstance: async (instance: string, identifier: string): Promise<DbInstance> => {
-    const [found] = await describeDbInstances(instance, { DBInstanceIdentifier: identifier })
+  getDbInstance: async (where: RegionParams, identifier: string): Promise<DbInstance> => {
+    const [found] = await describeDbInstances(where, { DBInstanceIdentifier: identifier })
     if (!found) {
       throw new Error(`No database named ${identifier}`)
     }
@@ -172,12 +173,12 @@ export const rds = {
   },
 
   /** An engine's versions, newest first. */
-  listEngineVersions: async (instance: string, engine: RdsEngine): Promise<string[]> => {
+  listEngineVersions: async (where: RegionParams, engine: RdsEngine): Promise<string[]> => {
     const versions: string[] = []
     let marker: string | undefined
     do {
       const output = await sdkCall<RDS.DescribeDBEngineVersionsMessage, RDS.DBEngineVersionMessage>(
-        instance,
+        where,
         rdsService,
         "DescribeDBEngineVersions",
         { Engine: engine, ...(marker ? { Marker: marker } : {}) },
@@ -189,18 +190,18 @@ export const rds = {
   },
 
   /** Creates a DB instance. RDS answers at once; the DB instance is "creating" until ready. */
-  createDbInstance: (instance: string, db: DbNewInstance) =>
+  createDbInstance: (where: RegionParams, db: DbNewInstance) =>
     sdkCall<RDS.CreateDBInstanceMessage, RDS.CreateDBInstanceResult>(
-      instance,
+      where,
       rdsService,
       "CreateDBInstance",
       createDbInstanceInput(db),
     ),
 
   /** Changes a DB instance's class, storage, backup retention and deletion protection. */
-  modifyDbInstance: (instance: string, identifier: string, change: DbModification) =>
+  modifyDbInstance: (where: RegionParams, identifier: string, change: DbModification) =>
     sdkCall<RDS.ModifyDBInstanceMessage, RDS.ModifyDBInstanceResult>(
-      instance,
+      where,
       rdsService,
       "ModifyDBInstance",
       {
@@ -214,26 +215,26 @@ export const rds = {
     ),
 
   /** Turns deletion protection off at once, so the DB instance can be deleted. */
-  turnOffDeletionProtection: (instance: string, identifier: string) =>
+  turnOffDeletionProtection: (where: RegionParams, identifier: string) =>
     sdkCall<RDS.ModifyDBInstanceMessage, RDS.ModifyDBInstanceResult>(
-      instance,
+      where,
       rdsService,
       "ModifyDBInstance",
       { DBInstanceIdentifier: identifier, DeletionProtection: false, ApplyImmediately: true },
     ),
 
   /** Deletes a DB instance, with or without a final snapshot. */
-  deleteDbInstance: (instance: string, identifier: string, deletion: DbDeletion) => {
+  deleteDbInstance: (where: RegionParams, identifier: string, deletion: DbDeletion) => {
     if (deletion.skipFinalSnapshot) {
       return sdkCall<RDS.DeleteDBInstanceMessage, RDS.DeleteDBInstanceResult>(
-        instance,
+        where,
         rdsService,
         "DeleteDBInstance",
         { DBInstanceIdentifier: identifier, SkipFinalSnapshot: true },
       )
     }
     return sdkCall<RDS.DeleteDBInstanceMessage, RDS.DeleteDBInstanceResult>(
-      instance,
+      where,
       rdsService,
       "DeleteDBInstance",
       {
@@ -245,39 +246,39 @@ export const rds = {
   },
 
   /** Stops a DB instance; RDS keeps its endpoint. */
-  stopDbInstance: (instance: string, identifier: string) =>
+  stopDbInstance: (where: RegionParams, identifier: string) =>
     sdkCall<RDS.StopDBInstanceMessage, RDS.StopDBInstanceResult>(
-      instance,
+      where,
       rdsService,
       "StopDBInstance",
       { DBInstanceIdentifier: identifier },
     ),
 
   /** Starts a stopped DB instance. */
-  startDbInstance: (instance: string, identifier: string) =>
+  startDbInstance: (where: RegionParams, identifier: string) =>
     sdkCall<RDS.StartDBInstanceMessage, RDS.StartDBInstanceResult>(
-      instance,
+      where,
       rdsService,
       "StartDBInstance",
       { DBInstanceIdentifier: identifier },
     ),
 
   /** Reboots a DB instance, ending its sessions. */
-  rebootDbInstance: (instance: string, identifier: string) =>
+  rebootDbInstance: (where: RegionParams, identifier: string) =>
     sdkCall<RDS.RebootDBInstanceMessage, RDS.RebootDBInstanceResult>(
-      instance,
+      where,
       rdsService,
       "RebootDBInstance",
       { DBInstanceIdentifier: identifier },
     ),
 
   /** Every snapshot of one DB instance, manual and automated, newest first. */
-  listSnapshots: async (instance: string, identifier: string): Promise<DbSnapshot[]> => {
+  listSnapshots: async (where: RegionParams, identifier: string): Promise<DbSnapshot[]> => {
     const snapshots: DbSnapshot[] = []
     let marker: string | undefined
     do {
       const output = await sdkCall<RDS.DescribeDBSnapshotsMessage, RDS.DBSnapshotMessage>(
-        instance,
+        where,
         rdsService,
         "DescribeDBSnapshots",
         { DBInstanceIdentifier: identifier, ...(marker ? { Marker: marker } : {}) },
@@ -289,27 +290,27 @@ export const rds = {
   },
 
   /** Takes a manual snapshot of a DB instance. */
-  createSnapshot: (instance: string, identifier: string, snapshot: string) =>
+  createSnapshot: (where: RegionParams, identifier: string, snapshot: string) =>
     sdkCall<RDS.CreateDBSnapshotMessage, RDS.CreateDBSnapshotResult>(
-      instance,
+      where,
       rdsService,
       "CreateDBSnapshot",
       { DBInstanceIdentifier: identifier, DBSnapshotIdentifier: snapshot },
     ),
 
   /** Deletes a manual snapshot. */
-  deleteSnapshot: (instance: string, snapshot: string) =>
+  deleteSnapshot: (where: RegionParams, snapshot: string) =>
     sdkCall<RDS.DeleteDBSnapshotMessage, RDS.DeleteDBSnapshotResult>(
-      instance,
+      where,
       rdsService,
       "DeleteDBSnapshot",
       { DBSnapshotIdentifier: snapshot },
     ),
 
   /** Restores a snapshot to a new DB instance with its own identifier. */
-  restoreSnapshot: (instance: string, snapshot: string, identifier: string) =>
+  restoreSnapshot: (where: RegionParams, snapshot: string, identifier: string) =>
     sdkCall<RDS.RestoreDBInstanceFromDBSnapshotMessage, RDS.RestoreDBInstanceFromDBSnapshotResult>(
-      instance,
+      where,
       rdsService,
       "RestoreDBInstanceFromDBSnapshot",
       {
@@ -319,12 +320,12 @@ export const rds = {
     ),
 
   /** A DB instance's log files, the last written first. */
-  listLogFiles: async (instance: string, identifier: string): Promise<DbLogFile[]> => {
+  listLogFiles: async (where: RegionParams, identifier: string): Promise<DbLogFile[]> => {
     const files: DbLogFile[] = []
     let marker: string | undefined
     do {
       const output = await sdkCall<RDS.DescribeDBLogFilesMessage, RDS.DescribeDBLogFilesResponse>(
-        instance,
+        where,
         rdsService,
         "DescribeDBLogFiles",
         { DBInstanceIdentifier: identifier, ...(marker ? { Marker: marker } : {}) },
@@ -338,7 +339,7 @@ export const rds = {
   },
 
   /** A log file's text, every portion of it (DownloadDBLogFilePortion, following its markers). */
-  readLogFile: async (instance: string, identifier: string, name: string): Promise<string> => {
+  readLogFile: async (where: RegionParams, identifier: string, name: string): Promise<string> => {
     let text = ""
     let marker: string | undefined
     let pending = true
@@ -346,7 +347,7 @@ export const rds = {
       const output = await sdkCall<
         RDS.DownloadDBLogFilePortionMessage,
         RDS.DownloadDBLogFilePortionDetails
-      >(instance, rdsService, "DownloadDBLogFilePortion", {
+      >(where, rdsService, "DownloadDBLogFilePortion", {
         DBInstanceIdentifier: identifier,
         LogFileName: name,
         ...(marker ? { Marker: marker } : {}),
@@ -359,12 +360,12 @@ export const rds = {
   },
 
   /** The events of one DB instance over the last day, newest first. */
-  listEvents: async (instance: string, identifier: string): Promise<DbEvent[]> => {
+  listEvents: async (where: RegionParams, identifier: string): Promise<DbEvent[]> => {
     const events: DbEvent[] = []
     let marker: string | undefined
     do {
       const output = await sdkCall<RDS.DescribeEventsMessage, RDS.EventsMessage>(
-        instance,
+        where,
         rdsService,
         "DescribeEvents",
         {

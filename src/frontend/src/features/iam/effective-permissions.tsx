@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router"
-
 import type { IamPrincipal } from "@/api/iam/client"
 import { useEffectivePolicies } from "@/api/iam/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -22,13 +22,13 @@ import { effectiveStatements, sourceLabel } from "../../api/iam/permissions"
  * these, as the probe saw: a user with no policy is refused.
  */
 export function EffectivePermissions({
-  instance,
+  where,
   principal,
 }: {
-  instance: string
+  where: RegionParams
   principal: IamPrincipal
 }) {
-  const policies = useEffectivePolicies(instance, principal)
+  const policies = useEffectivePolicies(where, principal)
 
   let body: React.ReactNode
   if (policies.isPending) {

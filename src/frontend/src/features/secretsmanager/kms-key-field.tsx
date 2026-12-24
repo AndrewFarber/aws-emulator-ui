@@ -1,4 +1,5 @@
 import { useKmsKeys } from "@/api/kms/queries"
+import type { RegionParams } from "@/api/types"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import {
   Select,
@@ -19,15 +20,15 @@ const defaultKey = "default"
  * value that isn't one of them (a key ID or alias the secret has) stays a choice.
  */
 export function KmsKeyField({
-  instance,
+  where,
   value,
   onChange,
 }: {
-  instance: string
+  where: RegionParams
   value: string
   onChange: (kmsKeyId: string) => void
 }) {
-  const keys = useKmsKeys(instance)
+  const keys = useKmsKeys(where)
 
   if (keys.isPending) {
     return <Skeleton className="h-8" />

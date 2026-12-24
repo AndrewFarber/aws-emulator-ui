@@ -4,6 +4,7 @@ import { useFunctions } from "@/api/lambda/queries"
 import { snsProtocols, type TopicDetails } from "@/api/sns/client"
 import { useSubscribe, useSubscribeQueue } from "@/api/sns/queries"
 import { useQueues } from "@/api/sqs/queries"
+import type { RegionParams } from "@/api/types"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -27,6 +28,7 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 import { filterPolicyProblem, filterScopes } from "../../api/sns/subscription-settings"
 
 /** What each protocol's endpoint looks like, as a hint in the endpoint field. */
@@ -49,7 +51,7 @@ const rawProtocols = ["sqs", "http", "https", "firehose"]
  * queue or a Lambda function is picked from the instance; any other protocol
  * takes its endpoint as text.
  */
-export function SubscribeDialog({ instance, topic }: { instance: string; topic: TopicDetails }) {
+export function SubscribeDialog({ where, topic }: { where: RegionParams; topic: TopicDetails }) {
   const [open, setOpen] = useState(false)
   const [protocol, setProtocol] = useState("sqs")
   const [queueUrl, setQueueUrl] = useState("")
@@ -58,8 +60,8 @@ export function SubscribeDialog({ instance, topic }: { instance: string; topic: 
   const [endpoint, setEndpoint] = useState("")
   const [filterPolicy, setFilterPolicy] = useState("")
   const [filterScope, setFilterScope] = useState("MessageAttributes")
-  const subscribe = useSubscribe(instance, topic.arn)
-  const subscribeQueue = useSubscribeQueue(instance, topic.arn)
+  const subscribe = useSubscribe(where, topic.arn)
+  const subscribeQueue = useSubscribeQueue(where, topic.arn)
   const pending = subscribe.isPending || subscribeQueue.isPending
   const error = subscribe.error ?? subscribeQueue.error
 
@@ -121,7 +123,9 @@ export function SubscribeDialog({ instance, topic }: { instance: string; topic: 
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Subscribe to this topic</DialogTitle>
-            <DialogDescription>In {instance} only; nothing reaches real AWS.</DialogDescription>
+            <DialogDescription>
+              In {whereText(where)} only; nothing reaches real AWS.
+            </DialogDescription>
           </DialogHeader>
           <Field>
             <FieldLabel>Protocol</FieldLabel>
@@ -140,7 +144,7 @@ export function SubscribeDialog({ instance, topic }: { instance: string; topic: 
           </Field>
           {isQueue ? (
             <QueueFields
-              instance={instance}
+              where={where}
               fifo={topic.fifo}
               queueUrl={queueUrl}
               onQueueUrl={setQueueUrl}
@@ -150,7 +154,7 @@ export function SubscribeDialog({ instance, topic }: { instance: string; topic: 
               onRaw={setRaw}
             />
           ) : protocol === "lambda" ? (
-            <FunctionField instance={instance} arn={endpoint} onArn={setEndpoint} />
+            <FunctionField where={where} arn={endpoint} onArn={setEndpoint} />
           ) : (
             <Field>
               <FieldLabel htmlFor="subscription-endpoint">Endpoint</FieldLabel>
@@ -223,15 +227,15 @@ export function SubscribeDialog({ instance, topic }: { instance: string; topic: 
 
 /** Picks one of the instance's Lambda functions, by its ARN. */
 function FunctionField({
-  instance,
+  where,
   arn,
   onArn,
 }: {
-  instance: string
+  where: RegionParams
   arn: string
   onArn: (arn: string) => void
 }) {
-  const functions = useFunctions(instance)
+  const functions = useFunctions(where)
   const all = functions.data ?? []
   return (
     <Field>
@@ -254,7 +258,7 @@ function FunctionField({
       </Select>
       <FieldDescription>
         {functions.isSuccess && all.length === 0
-          ? `No functions in ${instance}; create one on the Lambda page.`
+          ? `No functions in ${whereText(where)}; create one on the Lambda page.`
           : "A Lambda subscription is confirmed at once."}
       </FieldDescription>
       {functions.isError && <FieldError>{errorMessage(functions.error)}</FieldError>}
@@ -264,7 +268,7 @@ function FunctionField({
 
 /** Picks a queue; a standard topic can't deliver to a FIFO queue, so those aren't offered. */
 function QueueFields(props: {
-  instance: string
+  where: RegionParams
   fifo: boolean
   queueUrl: string
   onQueueUrl: (url: string) => void
@@ -273,7 +277,7 @@ function QueueFields(props: {
   raw: boolean
   onRaw: (raw: boolean) => void
 }) {
-  const queues = useQueues(props.instance)
+  const queues = useQueues(props.where)
   const all = queues.data ?? []
   const usable = props.fifo ? all : all.filter((q) => !q.name.endsWith(".fifo"))
 
@@ -295,7 +299,7 @@ function QueueFields(props: {
         </Select>
         <FieldDescription>
           {queues.isSuccess && usable.length === 0
-            ? `No ${props.fifo ? "" : "standard "}queues in ${props.instance}; create one on the SQS page.`
+            ? `No ${props.fifo ? "" : "standard "}queues in ${whereText(props.where)}; create one on the SQS page.`
             : props.fifo
               ? "A FIFO queue keeps the topic's order; a standard queue doesn't."
               : "A standard topic can't deliver to FIFO queues, so they aren't listed."}

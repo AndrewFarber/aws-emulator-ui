@@ -1,7 +1,7 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import { useAcmTags, useAddAcmTag, useRemoveAcmTag } from "@/api/acm/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { Button } from "@/components/ui/button"
@@ -21,16 +21,16 @@ import { errorMessage } from "@/lib/format"
 
 /** A certificate's tags, with a form to add one and a button to remove each. */
 export function CertificateTags({
-  instance,
+  where,
   id,
   arn,
 }: {
-  instance: string
+  where: RegionParams
   id: string
   arn: string
 }) {
-  const tags = useAcmTags(instance, id, arn)
-  const removeTag = useRemoveAcmTag(instance, id, arn)
+  const tags = useAcmTags(where, id, arn)
+  const removeTag = useRemoveAcmTag(where, id, arn)
 
   return (
     <section aria-labelledby="tags-title" className="flex flex-col gap-3">
@@ -69,16 +69,16 @@ export function CertificateTags({
           </TableBody>
         </Table>
       )}
-      <AddTagForm instance={instance} id={id} arn={arn} />
+      <AddTagForm where={where} id={id} arn={arn} />
     </section>
   )
 }
 
 /** Adds a tag, or changes the value of the tag with the same key. */
-function AddTagForm({ instance, id, arn }: { instance: string; id: string; arn: string }) {
+function AddTagForm({ where, id, arn }: { where: RegionParams; id: string; arn: string }) {
   const [key, setKey] = useState("")
   const [value, setValue] = useState("")
-  const addTag = useAddAcmTag(instance, id, arn)
+  const addTag = useAddAcmTag(where, id, arn)
 
   const tagKey = key.trim()
 

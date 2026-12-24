@@ -1,6 +1,8 @@
-// Capture on one instance (ontology rule 15): a KMS key, an SQS queue, an IAM
-// role and a forwarder function, each named and tagged as AWS Emulator UI's,
-// and every user pool's custom sender triggers pointing at that function. Cognito
+// Capture in one region of an instance (ontology rule 15): a KMS key, an SQS
+// queue and a forwarder function there, and one IAM role for every region, each
+// named and tagged as AWS Emulator UI's, and every user pool in that region
+// with its custom sender triggers pointing at that region's function. Every
+// function here takes calls bound to one region (CallInstance). Cognito
 // hands the function each code it would have sent, encrypted under the key; the
 // function puts the trigger event on the queue as it is; the engine reads the
 // queue, decrypts each code (encryption-sdk.ts) and keeps it in the inbox.
@@ -19,7 +21,10 @@ import {
 import { decryptMessage, readEncryptedMessage } from "./encryption-sdk.ts"
 import { zipOneFile } from "./zip.ts"
 
-/** Sends one operation to the instance capture is on, with JSON input and output. */
+/**
+ * Sends one operation to the instance capture is on, in one region (a global
+ * service's in its home region), with JSON input and output.
+ */
 export type CallInstance = (
   service: ServiceID,
   operation: string,
@@ -27,8 +32,21 @@ export type CallInstance = (
 ) => Promise<Record<string, unknown>>
 
 const keyAlias = `alias/${captureName}`
-const functionName = captureForwarder
 const roleName = captureForwarder
+/**
+ * The name the forwarder had before capture followed each pool's region: one
+ * function, in the run folder's region. Still recognised and deleted.
+ */
+const singleRegionFunction = captureForwarder
+
+/**
+ * A region's forwarder's name. Each region's has its own: the emulator keeps
+ * one function namespace for every region (1.0.1325 refuses a second function
+ * of the same name in another region, unlike AWS).
+ */
+export function forwarderName(region: string): string {
+  return `${captureForwarder}-${region}`
+}
 const policyName = "send-to-inbox"
 /** The tag on everything capture creates, so the person can tell it from their own. */
 const tagKey = "aws-emulator-ui"
@@ -54,7 +72,7 @@ def handler(event, context):
     sqs.send_message(QueueUrl=os.environ["QUEUE_URL"], MessageBody=json.dumps(event))
 `
 
-/** What capture set up on an instance. */
+/** What capture set up in one region of an instance. */
 export interface CaptureSetup {
   keyArn: string
   queueUrl: string
@@ -76,18 +94,19 @@ export interface LambdaConfig {
 }
 
 /**
- * Whether the instance has a user pool. Capture sets nothing up until it does,
- * so an instance without one has no write call of capture's (ontology rule 14
- * counts writes as activity). ListUserPools only reads.
+ * Whether the region has a user pool. Capture sets nothing up in a region
+ * until it does, so an instance without one has no write call of capture's
+ * (ontology rule 14 counts writes as activity). ListUserPools only reads.
  */
 export async function hasUserPools(call: CallInstance): Promise<boolean> {
   const page = await call("cognitoidentityprovider", "ListUserPools", { MaxResults: 1 })
   return ((page.UserPools ?? []) as unknown[]).length > 0
 }
 
-/** Sets capture up on the instance, or finds what an earlier run set up there. */
+/** Sets capture up in the region (call's, named by region), or finds what an earlier run set up there. */
 export async function setUpCapture(
   call: CallInstance,
+  region: string,
   stopped: Stopped = () => false,
 ): Promise<CaptureSetup> {
   const keyArn = await captureKey(call)
@@ -97,7 +116,7 @@ export async function setUpCapture(
   checkRunning(stopped)
   const roleArn = await captureRole(call, queueArn)
   checkRunning(stopped)
-  const functionArn = await captureFunction(call, roleArn, queueUrl, stopped)
+  const functionArn = await captureFunction(call, forwarderName(region), roleArn, queueUrl, stopped)
   return { keyArn, queueUrl, functionArn }
 }
 
@@ -111,10 +130,18 @@ function checkRunning(stopped: Stopped): void {
   }
 }
 
-/** Whether capture's forwarder is on the instance: set up by this run of the app or an earlier one. */
-export async function forwarderExists(call: CallInstance): Promise<boolean> {
-  const found = await ignoreMissing(call("lambda", "GetFunction", { FunctionName: functionName }))
-  return found !== undefined
+/**
+ * Whether capture's forwarder is in the region: set up by this run of the app
+ * or an earlier one (under its single-region name too).
+ */
+export async function forwarderExists(call: CallInstance, region: string): Promise<boolean> {
+  for (const name of [forwarderName(region), singleRegionFunction]) {
+    const found = await ignoreMissing(call("lambda", "GetFunction", { FunctionName: name }))
+    if (found !== undefined) {
+      return true
+    }
+  }
+  return false
 }
 
 async function captureKey(call: CallInstance): Promise<string> {
@@ -178,20 +205,29 @@ async function captureRole(call: CallInstance, queueArn: string): Promise<string
     })
     roleArn = text(object(created.Role).Arn)
   }
-  // Written every time: putting the same policy again changes nothing.
+  // Written every time: putting the same policy again changes nothing. The one
+  // role serves every region's forwarder, so it may send to capture's queue in any.
   await call("iam", "PutRolePolicy", {
     RoleName: roleName,
     PolicyName: policyName,
     PolicyDocument: JSON.stringify({
       Version: "2012-10-17",
-      Statement: [{ Effect: "Allow", Action: "sqs:SendMessage", Resource: queueArn }],
+      Statement: [{ Effect: "Allow", Action: "sqs:SendMessage", Resource: inAnyRegion(queueArn) }],
     }),
   })
   return roleArn
 }
 
+/** An ARN with its region replaced by a wildcard: arn:aws:sqs:*:<account>:<queue>. */
+export function inAnyRegion(arn: string): string {
+  const parts = arn.split(":")
+  parts[3] = "*"
+  return parts.join(":")
+}
+
 async function captureFunction(
   call: CallInstance,
+  functionName: string,
   roleArn: string,
   queueUrl: string,
   stopped: Stopped,
@@ -270,9 +306,18 @@ async function waitUntilActive(
  */
 export type PoolTriggers = "captured" | "stale" | "theirs" | "none"
 
-/** Whether a function's ARN names capture's forwarder, whichever function by that name it was. */
+/**
+ * Whether a function's ARN names capture's forwarder, whichever function by
+ * that name it was: its region's (the region the ARN names), or the
+ * single-region name it had before. Exact names only, so a function of the
+ * person's that merely starts the same way stays theirs (rule 15).
+ */
 export function isCaptureFunction(arn: string | undefined): boolean {
-  return arn?.endsWith(`:function:${functionName}`) === true
+  const [, , , region, , , name] = arn?.split(":") ?? []
+  if (name === undefined) {
+    return false
+  }
+  return name === singleRegionFunction || name === forwarderName(region)
 }
 
 /**
@@ -332,12 +377,14 @@ export function poolUpdate(
 }
 
 /**
- * Points every user pool on the instance at capture's function, unless it has
- * a custom sender of its own, and says how each one stands. A pool that can't
- * be updated is listed with why; the others are captured all the same.
+ * Points every user pool in the region (call's, named by region) at the
+ * region's capture function, unless it has a custom sender of its own, and
+ * says how each one stands. A pool that can't be updated is listed with why;
+ * the others are captured all the same.
  */
 export async function capturePools(
   call: CallInstance,
+  region: string,
   setup: CaptureSetup,
   updateMembers: string[],
 ): Promise<PoolCapture[]> {
@@ -351,7 +398,7 @@ export async function capturePools(
     }
     const config = (pool.LambdaConfig ?? {}) as LambdaConfig
     const standing = poolTriggers(config, setup.keyArn)
-    const capture = { userPoolId: text(pool.Id), name: text(pool.Name) }
+    const capture = { region, userPoolId: text(pool.Id), name: text(pool.Name) }
     if (standing === "theirs") {
       pools.push({ ...capture, captured: false, reason: "it has its own custom sender trigger" })
       continue
@@ -373,9 +420,9 @@ export async function capturePools(
 }
 
 /**
- * Removes capture's custom senders from every pool that has them, under any
- * key. Each pool is released on its own; the ones that couldn't be are
- * returned, each with why.
+ * Removes capture's custom senders from every pool in the region that has
+ * them, under any key. Each pool is released on its own; the ones that
+ * couldn't be are returned, each with why.
  */
 export async function releasePools(call: CallInstance, updateMembers: string[]): Promise<string[]> {
   const failures: string[] = []
@@ -395,7 +442,7 @@ export async function releasePools(call: CallInstance, updateMembers: string[]):
   return failures
 }
 
-/** The ID of every user pool on the instance. */
+/** The ID of every user pool in the region. */
 async function listPoolIds(call: CallInstance): Promise<string[]> {
   const ids: string[] = []
   let token: string | undefined
@@ -424,16 +471,31 @@ async function describePool(
 }
 
 /**
- * Deletes what capture created on the instance, found by its names rather than
- * remembered, so it works after a failed setup or an app restart. A piece
- * that's gone already counts as deleted; the key is scheduled for deletion.
+ * Deletes what capture created in the region and its role, found by their
+ * names rather than remembered, so it works after a failed setup or an app
+ * restart. A piece that's gone already counts as deleted.
  */
-export async function tearDownCapture(call: CallInstance): Promise<void> {
-  await ignoreMissing(call("lambda", "DeleteFunction", { FunctionName: functionName }))
+export async function tearDownCapture(call: CallInstance, region: string): Promise<void> {
+  await tearDownRegion(call, region)
+  await tearDownRole(call)
+}
+
+/** Deletes capture's one IAM role, which every region's forwarder used. */
+export async function tearDownRole(call: CallInstance): Promise<void> {
   await ignoreMissing(
     call("iam", "DeleteRolePolicy", { RoleName: roleName, PolicyName: policyName }),
   )
   await ignoreMissing(call("iam", "DeleteRole", { RoleName: roleName }))
+}
+
+/**
+ * Deletes what capture created in the region: its forwarder, its queue, and
+ * its key (scheduled for deletion, the shortest wait KMS allows).
+ */
+export async function tearDownRegion(call: CallInstance, region: string): Promise<void> {
+  for (const name of [forwarderName(region), singleRegionFunction]) {
+    await ignoreMissing(call("lambda", "DeleteFunction", { FunctionName: name }))
+  }
   const queueUrl = await findQueue(call)
   if (queueUrl) {
     await ignoreMissing(call("sqs", "DeleteQueue", { QueueUrl: queueUrl }))
@@ -470,6 +532,7 @@ const decryptAttempts = 3
  */
 export async function receiveMessages(
   call: CallInstance,
+  region: string,
   setup: CaptureSetup,
 ): Promise<InboxMessage[]> {
   const received = await call("sqs", "ReceiveMessage", {
@@ -480,7 +543,7 @@ export async function receiveMessages(
   })
   const messages: InboxMessage[] = []
   for (const sqsMessage of (received.Messages ?? []) as Record<string, unknown>[]) {
-    const message = await toInboxMessage(call, sqsMessage)
+    const message = await toInboxMessage(call, region, sqsMessage)
     if (message === "retry") {
       continue
     }
@@ -501,6 +564,7 @@ export async function receiveMessages(
  */
 async function toInboxMessage(
   call: CallInstance,
+  region: string,
   sqsMessage: Record<string, unknown>,
 ): Promise<InboxMessage | "retry"> {
   const received = new Date().toISOString()
@@ -508,7 +572,8 @@ async function toInboxMessage(
   const event = parseEvent(text(sqsMessage.Body))
   if (!event) {
     const error = "the inbox queue held a message that isn't a Cognito trigger event"
-    return { id, received, userPoolId: "", userName: "", trigger: "", medium: "email", error }
+    const empty = { userPoolId: "", userName: "", trigger: "", medium: "email" as const }
+    return { id, received, region, ...empty, error }
   }
   const trigger = text(event.triggerSource)
   const request = object(event.request)
@@ -517,6 +582,7 @@ async function toInboxMessage(
   const message: InboxMessage = {
     id,
     received,
+    region,
     userPoolId: text(event.userPoolId),
     userName: text(event.userName),
     trigger,

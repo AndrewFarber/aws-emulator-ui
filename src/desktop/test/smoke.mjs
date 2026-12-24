@@ -900,6 +900,33 @@ await window
   .waitFor()
 await shot("8-sqs-queues")
 
+console.log("regions: a queue made in eu-west-1 is listed only there; IAM says it's global")
+async function chooseRegion(from, to) {
+  await window.getByRole("button", { name: `Region: ${from}`, exact: true }).click()
+  // The run folder's region says so after its name.
+  await window.getByRole("menuitemradio", { name: new RegExp(`^${to}( |$)`) }).click()
+  await window.getByRole("button", { name: `Region: ${to}`, exact: true }).waitFor()
+}
+const queuesTable = window.getByRole("table", { name: "Queues" })
+await chooseRegion("us-east-1", "eu-west-1")
+await window.getByText("No queues yet").waitFor()
+await window.getByRole("button", { name: "Create queue" }).first().click()
+await window.getByLabel("Queue name").fill("smoke-eu-queue")
+await window.getByRole("dialog").getByRole("button", { name: "Create", exact: true }).click()
+await window.getByRole("heading", { name: "smoke-eu-queue", exact: true }).waitFor()
+await sqsCrumb.click()
+await queuesTable.getByRole("row", { name: /^smoke-eu-queue/ }).waitFor()
+assert.equal(await queuesTable.getByRole("row", { name: /^smoke-queue/ }).count(), 0)
+await mainNav.getByRole("button", { name: "IAM", exact: true }).click()
+await window.getByText("IAM is global: calls go to us-east-1, not eu-west-1").waitFor()
+await shot("8-regions-global")
+await mainNav.getByRole("button", { name: "SQS", exact: true }).click()
+await queuesTable.getByRole("row", { name: /^smoke-eu-queue/ }).waitFor()
+await chooseRegion("eu-west-1", "us-east-1")
+await queuesTable.getByRole("row", { name: /^smoke-queue/ }).waitFor()
+assert.equal(await queuesTable.getByRole("row", { name: /^smoke-eu-queue/ }).count(), 0)
+await shot("8-regions-back")
+
 console.log("a service collapsed on its own page opens out again when its name is clicked")
 await mainNav.getByRole("button", { name: "Collapse SQS", exact: true }).click()
 await mainNav.getByRole("button", { name: "SQS", exact: true }).click()
@@ -2276,6 +2303,7 @@ console.log("Load balancers: one a stack would make; its rules, the route tester
 async function callService(service, operation, input) {
   const envelope = await window.evaluate((params) => window.awsEmulatorUi.invoke("call", params), {
     instance: port,
+    region: "us-east-1",
     service,
     operation,
     input,
@@ -2562,6 +2590,13 @@ await window
   .getByText(/^https:\/\/127\.0\.0\.1:\d+\/000000000000\/AwsEmulatorUiTestStack-Queue-/)
   .waitFor()
 await shot("42-deploy")
+await window.getByRole("main").getByRole("button", { name: "Deploy", exact: true }).click()
+await window.getByText("Confirm the update").waitFor()
+// A confirmation is for the region its stacks were checked in: another region asks again.
+await chooseRegion("us-east-1", "eu-west-1")
+await window.getByRole("main").getByRole("button", { name: "Deploy", exact: true }).waitFor()
+assert.equal(await window.getByRole("button", { name: "Update existing stacks" }).count(), 0)
+await chooseRegion("eu-west-1", "us-east-1")
 await window.getByRole("main").getByRole("button", { name: "Deploy", exact: true }).click()
 await window.getByText("Confirm the update").waitFor()
 await window.getByRole("button", { name: "Update existing stacks" }).click()

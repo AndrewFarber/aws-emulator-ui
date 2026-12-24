@@ -1,5 +1,6 @@
 import { RefreshCwIcon } from "lucide-react"
 import { useState } from "react"
+import type { RegionParams } from "@/api/types"
 
 import type { WafWebAcl } from "@/api/waf/client"
 import { useWafSampledRequests } from "@/api/waf/queries"
@@ -41,12 +42,12 @@ function sampleSources(acl: WafWebAcl): SampleSource[] {
 }
 
 /** The requests WAF sampled in the last three hours, for the web ACL or one of its rules. */
-export function SampledRequests({ instance, acl }: { instance: string; acl: WafWebAcl }) {
+export function SampledRequests({ where, acl }: { where: RegionParams; acl: WafWebAcl }) {
   const sources = sampleSources(acl)
   const [chosen, setChosen] = useState(sources[0].metricName)
   // A rule deleted since it was picked falls back to the web ACL's own samples.
   const metricName = sources.some((s) => s.metricName === chosen) ? chosen : sources[0].metricName
-  const samples = useWafSampledRequests(instance, acl, metricName)
+  const samples = useWafSampledRequests(where, acl, metricName)
 
   return (
     <section aria-labelledby="samples-title" className="flex flex-col gap-3">

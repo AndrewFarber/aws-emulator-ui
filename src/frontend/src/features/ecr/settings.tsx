@@ -1,6 +1,5 @@
 import { PencilIcon } from "lucide-react"
 import { useState } from "react"
-
 import { type EcrRepository, ecrTagMutabilities } from "@/api/ecr/client"
 import {
   useEcrTags,
@@ -8,6 +7,7 @@ import {
   useSetEcrScanOnPush,
   useSetEcrTagMutability,
 } from "@/api/ecr/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { type Pair, pairsProblem } from "@/components/pairs"
 import { PairsEditor } from "@/components/pairs-editor"
@@ -28,16 +28,16 @@ import { encryptionLabel, exclusionFilters, mutabilityLabel, takesExclusions } f
 
 /** A repository's settings: tag mutability (with exclusions), scan on push, encryption, tags. */
 export function RepositorySettings({
-  instance,
+  where,
   repository,
 }: {
-  instance: string
+  where: RegionParams
   repository: EcrRepository
 }) {
   return (
     <div className="flex flex-col gap-6">
-      <TagMutability instance={instance} repository={repository} />
-      <ScanOnPush instance={instance} repository={repository} />
+      <TagMutability where={where} repository={repository} />
+      <ScanOnPush where={where} repository={repository} />
       <section aria-labelledby="ecr-encryption-title" className="flex flex-col gap-1 text-sm">
         <h3 id="ecr-encryption-title" className="font-medium">
           Encryption
@@ -45,15 +45,15 @@ export function RepositorySettings({
         <p>{encryptionLabel(repository.encryptionType, repository.kmsKey)}</p>
         <p className="text-xs text-muted-foreground">Fixed once the repository exists.</p>
       </section>
-      <RepositoryTags instance={instance} arn={repository.arn} />
+      <RepositoryTags where={where} arn={repository.arn} />
     </div>
   )
 }
 
-function TagMutability({ instance, repository }: { instance: string; repository: EcrRepository }) {
+function TagMutability({ where, repository }: { where: RegionParams; repository: EcrRepository }) {
   const [mutability, setMutability] = useState(repository.tagMutability)
   const [filters, setFilters] = useState(repository.exclusionFilters.join("\n"))
-  const set = useSetEcrTagMutability(instance, repository.name)
+  const set = useSetEcrTagMutability(where, repository.name)
   const needsFilters = takesExclusions(mutability)
   const missing = needsFilters && exclusionFilters(filters).length === 0
   const changed =
@@ -124,8 +124,8 @@ function TagMutability({ instance, repository }: { instance: string; repository:
   )
 }
 
-function ScanOnPush({ instance, repository }: { instance: string; repository: EcrRepository }) {
-  const set = useSetEcrScanOnPush(instance, repository.name)
+function ScanOnPush({ where, repository }: { where: RegionParams; repository: EcrRepository }) {
+  const set = useSetEcrScanOnPush(where, repository.name)
   async function onChange(next: boolean) {
     try {
       await set.mutateAsync(next)
@@ -156,9 +156,9 @@ function ScanOnPush({ instance, repository }: { instance: string; repository: Ec
   )
 }
 
-function RepositoryTags({ instance, arn }: { instance: string; arn: string }) {
-  const tags = useEcrTags(instance, arn)
-  const save = useSaveEcrTags(instance, arn)
+function RepositoryTags({ where, arn }: { where: RegionParams; arn: string }) {
+  const tags = useEcrTags(where, arn)
+  const save = useSaveEcrTags(where, arn)
   const [editing, setEditing] = useState<Pair[]>()
   const problem = editing && editing.length > 0 ? pairsProblem(editing) : undefined
 

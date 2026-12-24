@@ -1,8 +1,8 @@
 import { WandSparklesIcon } from "lucide-react"
 import { useId, useState } from "react"
-
 import type { PasswordOptions } from "@/api/secretsmanager/client"
 import { useRandomPassword } from "@/api/secretsmanager/queries"
+import type { RegionParams } from "@/api/types"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -17,6 +17,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { errorMessage } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 import { passwordOptionsProblem } from "./password-options"
 
 /** The switches, by what each one turns on. */
@@ -46,11 +47,11 @@ const defaultSwitches: Record<SwitchKey, boolean> = {
  * to onGenerated, for one field or the whole value. what names where it goes.
  */
 export function GeneratePasswordButton({
-  instance,
+  where,
   what,
   onGenerated,
 }: {
-  instance: string
+  where: RegionParams
   what: string
   onGenerated: (password: string) => void
 }) {
@@ -60,7 +61,7 @@ export function GeneratePasswordButton({
   const [length, setLength] = useState("32")
   const [excludeCharacters, setExcludeCharacters] = useState("")
   const [on, setOn] = useState(defaultSwitches)
-  const generate = useRandomPassword(instance)
+  const generate = useRandomPassword(where)
 
   function onOpenChange(next: boolean) {
     setOpen(next)
@@ -116,8 +117,8 @@ export function GeneratePasswordButton({
           <DialogHeader>
             <DialogTitle>Generate password</DialogTitle>
             <DialogDescription>
-              Made by GetRandomPassword in {instance}; it goes into {what}, and nothing is stored
-              until you save.
+              Made by GetRandomPassword in {whereText(where)}; it goes into {what}, and nothing is
+              stored until you save.
             </DialogDescription>
           </DialogHeader>
           <Field>

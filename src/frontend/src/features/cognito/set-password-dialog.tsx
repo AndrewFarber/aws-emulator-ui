@@ -1,8 +1,8 @@
 import { KeyRoundIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { PoolUser } from "@/api/cognito/client"
 import { useSetUserPassword } from "@/api/cognito/queries"
+import type { RegionParams } from "@/api/types"
 import { useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import {
@@ -26,17 +26,17 @@ import { userLabel } from "./user-label"
  * CONFIRMED) or temporary (they must choose a new one at their next sign-in).
  */
 export function SetPasswordDialog({
-  instance,
+  where,
   pool,
   user,
 }: {
-  instance: string
+  where: RegionParams
   pool: string
   user: PoolUser
 }) {
   const [password, setPassword] = useState("")
   const [permanent, setPermanent] = useState(true)
-  const setUserPassword = useSetUserPassword(instance, pool)
+  const setUserPassword = useSetUserPassword(where, pool)
   const label = userLabel(user)
 
   const dialog = useFormDialog({

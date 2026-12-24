@@ -1,7 +1,7 @@
 import { ScanSearchIcon } from "lucide-react"
-
 import type { StackDetails } from "@/api/cloudformation/client"
 import { useDetectStackDrift, useStackResourceDrifts } from "@/api/cloudformation/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -32,17 +32,17 @@ function DriftBadge({ status }: { status: string }) {
  * then see each checked stack resource's differences.
  */
 export function StackDrift({
-  instance,
+  where,
   stack,
   settling,
 }: {
-  instance: string
+  where: RegionParams
   stack: StackDetails
   /** While the stack is changing, drift can't be detected. */
   settling: boolean
 }) {
-  const detect = useDetectStackDrift(instance, stack.name)
-  const drifts = useStackResourceDrifts(instance, stack.name)
+  const detect = useDetectStackDrift(where, stack.name)
+  const drifts = useStackResourceDrifts(where, stack.name)
 
   return (
     <div className="flex flex-col gap-4">

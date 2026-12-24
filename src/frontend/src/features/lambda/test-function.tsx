@@ -1,12 +1,11 @@
 import { useNavigate } from "@tanstack/react-router"
 import { PlayIcon, ScrollTextIcon } from "lucide-react"
 import { useId, useState } from "react"
-
 import { useLogGroups } from "@/api/cloudwatchlogs/queries"
 import { type LambdaFunction, lambdaIsSettling } from "@/api/lambda/client"
 import { useFunctionAliases, useFunctionVersions, useInvokeFunction } from "@/api/lambda/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
-import { useInstanceChoice } from "@/components/instance-provider"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -55,16 +54,15 @@ function prettyJson(text: string): string {
  * console: the status code, the error if it failed, the response payload and
  * the tail of the log the invocation wrote.
  */
-export function TestFunction({ instance, fn }: { instance: string; fn: LambdaFunction }) {
+export function TestFunction({ where, fn }: { where: RegionParams; fn: LambdaFunction }) {
   const eventId = useId()
   const [event, setEvent] = useState(defaultEvent)
   const [qualifier, setQualifier] = useState(latest)
   const [eventError, setEventError] = useState<string | undefined>()
-  const invoke = useInvokeFunction(instance, fn.name)
-  const logGroups = useLogGroups(instance, fn.logGroup)
-  const { current } = useInstanceChoice()
+  const invoke = useInvokeFunction(where, fn.name)
+  const logGroups = useLogGroups(where, fn.logGroup)
   // The function's ARN names its account: arn:aws:lambda:<region>:<account>:function:<name>.
-  const place = { region: current?.region ?? "us-east-1", account: arnAccount(fn.arn) }
+  const place = { region: where.region, account: arnAccount(fn.arn) }
   const report = invoke.data?.logTail ? readReport(invoke.data.logTail) : undefined
 
   async function submit(e: React.FormEvent) {
@@ -126,12 +124,7 @@ export function TestFunction({ instance, fn }: { instance: string; fn: LambdaFun
           ))}
         </div>
         <div className="flex flex-wrap items-end gap-3">
-          <QualifierSelect
-            instance={instance}
-            name={fn.name}
-            value={qualifier}
-            onChange={setQualifier}
-          />
+          <QualifierSelect where={where} name={fn.name} value={qualifier} onChange={setQualifier} />
           <Button type="submit" disabled={settling || invoke.isPending}>
             <PlayIcon data-icon="inline-start" />
             {invoke.isPending ? "Running…" : "Run test"}
@@ -208,18 +201,18 @@ export function TestFunction({ instance, fn }: { instance: string; fn: LambdaFun
 
 /** Picks what to invoke: $LATEST, a published version, or an alias. */
 function QualifierSelect({
-  instance,
+  where,
   name,
   value,
   onChange,
 }: {
-  instance: string
+  where: RegionParams
   name: string
   value: string
   onChange: (qualifier: string) => void
 }) {
-  const versions = useFunctionVersions(instance, name)
-  const aliases = useFunctionAliases(instance, name)
+  const versions = useFunctionVersions(where, name)
+  const aliases = useFunctionAliases(where, name)
   const published = (versions.data ?? []).filter((v) => v.version !== latest)
   const options = [
     { value: latest, label: latest },

@@ -1,5 +1,6 @@
 import { LinkIcon, PlusIcon } from "lucide-react"
 import { useState } from "react"
+import type { RegionParams } from "@/api/types"
 
 import type { VpcRouteTable } from "@/api/vpc/client"
 import {
@@ -37,9 +38,9 @@ import { cidrProblem } from "./cidr"
 const everywhere = "0.0.0.0/0"
 
 /** Creates a route table in a VPC, with an optional name. */
-export function CreateRouteTableDialog({ instance, vpcId }: { instance: string; vpcId: string }) {
+export function CreateRouteTableDialog({ where, vpcId }: { where: RegionParams; vpcId: string }) {
   const [name, setName] = useState("")
-  const create = useCreateRouteTable(instance, vpcId)
+  const create = useCreateRouteTable(where, vpcId)
 
   const dialog = useFormDialog({ mutation: create, onClose: () => setName("") })
 
@@ -83,18 +84,18 @@ export function CreateRouteTableDialog({ instance, vpcId }: { instance: string; 
 
 /** Adds a route that sends an IPv4 destination to one of the VPC's internet gateways. */
 export function AddRouteDialog({
-  instance,
+  where,
   vpcId,
   table,
 }: {
-  instance: string
+  where: RegionParams
   vpcId: string
   table: VpcRouteTable
 }) {
   const [destination, setDestination] = useState(everywhere)
   const [gatewayId, setGatewayId] = useState("")
-  const gateways = useVpcInternetGateways(instance, vpcId)
-  const create = useCreateRoute(instance)
+  const gateways = useVpcInternetGateways(where, vpcId)
+  const create = useCreateRoute(where)
 
   const dialog = useFormDialog({
     mutation: create,
@@ -195,17 +196,17 @@ export function AddRouteDialog({
 
 /** Associates one of the VPC's subnets with a route table. */
 export function AssociateSubnetDialog({
-  instance,
+  where,
   vpcId,
   table,
 }: {
-  instance: string
+  where: RegionParams
   vpcId: string
   table: VpcRouteTable
 }) {
   const [subnetId, setSubnetId] = useState("")
-  const subnets = useVpcSubnets(instance, vpcId)
-  const associate = useAssociateRouteTable(instance)
+  const subnets = useVpcSubnets(where, vpcId)
+  const associate = useAssociateRouteTable(where)
 
   const dialog = useFormDialog({ mutation: associate, onClose: () => setSubnetId("") })
 

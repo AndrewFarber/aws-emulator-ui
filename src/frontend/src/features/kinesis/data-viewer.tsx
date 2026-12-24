@@ -1,6 +1,5 @@
 import { PauseIcon, PlayIcon, RefreshCwIcon } from "lucide-react"
 import { useEffect, useState } from "react"
-
 import { type ReadRequest, useStreamReader, viewerLimit } from "@/api/kinesis/reader"
 import {
   type Decoded,
@@ -8,6 +7,7 @@ import {
   type StartingPosition,
   type StreamRecord,
 } from "@/api/kinesis/records"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
 import { Badge } from "@/components/ui/badge"
@@ -43,7 +43,7 @@ const positions: { value: StartingPosition; label: string }[] = [
  * position; Follow reads on every 2 s. Unlike AWS's viewer, which reads one
  * shard, nothing has to be picked. Data shows decoded: gzip, text, JSON.
  */
-export function DataViewer({ instance, stream }: { instance: string; stream: string }) {
+export function DataViewer({ where, stream }: { where: RegionParams; stream: string }) {
   const [position, setPosition] = useState<StartingPosition>("TRIM_HORIZON")
   const [time, setTime] = useState("")
   const [request, setRequest] = useState<ReadRequest>({
@@ -51,7 +51,7 @@ export function DataViewer({ instance, stream }: { instance: string; stream: str
     follow: false,
     run: 0,
   })
-  const reading = useStreamReader(instance, stream, request)
+  const reading = useStreamReader(where, stream, request)
   const [open, setOpen] = useState<string>()
   const opened = reading.records.find((r) => `${r.shardId}/${r.sequenceNumber}` === open)
 

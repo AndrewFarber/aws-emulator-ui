@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { keyProblem } from "@/api/s3/objects"
 import { useBuckets, useCopyObject } from "@/api/s3/queries"
+import type { RegionParams } from "@/api/types"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -35,19 +36,19 @@ const done: Record<CopyMode, string> = { copy: "Copied", move: "Moved", rename: 
  * and rename then delete the source, as S3 has no rename for these buckets.
  */
 export function CopyObjectDialog(props: {
-  instance: string
+  where: RegionParams
   bucket: string
   objectKey: string
   mode: CopyMode
   /** After a move or rename, the panel follows the object to its new key. */
   onDone: (to: { bucket: string; key: string }) => void
 }) {
-  const { instance, bucket, objectKey, mode } = props
+  const { where, bucket, objectKey, mode } = props
   const [open, setOpen] = useState(false)
   const [toBucket, setToBucket] = useState(bucket)
   const [toKey, setToKey] = useState(objectKey)
-  const buckets = useBuckets(instance)
-  const copy = useCopyObject(instance)
+  const buckets = useBuckets(where)
+  const copy = useCopyObject(where)
   const problem =
     keyProblem(toKey) ??
     (toBucket === bucket && toKey === objectKey ? "Choose another key or bucket." : undefined)

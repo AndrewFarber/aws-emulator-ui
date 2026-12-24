@@ -1,6 +1,7 @@
 // STS: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console works with.
 
+import type { RegionParams } from "@/api/types"
 import type { Pair } from "@/components/pairs"
 import { sdkCall } from "../client"
 import { readIamPages } from "../iam/client"
@@ -57,9 +58,9 @@ export type AssumeRoleRequest = {
 
 export const sts = {
   /** The account, ARN and user ID the instance's calls are signed as. */
-  getCallerIdentity: async (instance: string): Promise<CallerIdentity> => {
+  getCallerIdentity: async (where: RegionParams): Promise<CallerIdentity> => {
     const output = await sdkCall<STS.GetCallerIdentityRequest, STS.GetCallerIdentityResponse>(
-      instance,
+      where,
       "sts",
       "GetCallerIdentity",
       {},
@@ -68,9 +69,9 @@ export const sts = {
   },
 
   /** Every IAM role, by name, following the list's pages. */
-  listRoles: async (instance: string): Promise<AssumableRole[]> => {
+  listRoles: async (where: RegionParams): Promise<AssumableRole[]> => {
     const pages = await readIamPages<IAM.ListRolesRequest, IAM.ListRolesResponse>(
-      instance,
+      where,
       "ListRoles",
       { MaxItems: 100 },
     )
@@ -79,9 +80,9 @@ export const sts = {
   },
 
   /** Starts a role session and returns its temporary credentials. */
-  assumeRole: async (instance: string, request: AssumeRoleRequest): Promise<AssumedRole> => {
+  assumeRole: async (where: RegionParams, request: AssumeRoleRequest): Promise<AssumedRole> => {
     const output = await sdkCall<STS.AssumeRoleRequest, STS.AssumeRoleResponse>(
-      instance,
+      where,
       "sts",
       "AssumeRole",
       {
@@ -104,11 +105,11 @@ export const sts = {
 
   /** Temporary credentials for the caller itself. */
   getSessionToken: async (
-    instance: string,
+    where: RegionParams,
     durationSeconds: number,
   ): Promise<TemporaryCredentials> => {
     const output = await sdkCall<STS.GetSessionTokenRequest, STS.GetSessionTokenResponse>(
-      instance,
+      where,
       "sts",
       "GetSessionToken",
       { DurationSeconds: durationSeconds },
@@ -117,9 +118,9 @@ export const sts = {
   },
 
   /** The account an access key ID belongs to. */
-  getAccessKeyInfo: async (instance: string, accessKeyId: string): Promise<string> => {
+  getAccessKeyInfo: async (where: RegionParams, accessKeyId: string): Promise<string> => {
     const output = await sdkCall<STS.GetAccessKeyInfoRequest, STS.GetAccessKeyInfoResponse>(
-      instance,
+      where,
       "sts",
       "GetAccessKeyInfo",
       { AccessKeyId: accessKeyId },
@@ -128,11 +129,11 @@ export const sts = {
   },
 
   /** The decision document an encoded authorization failure message stands for. */
-  decodeAuthorizationMessage: async (instance: string, message: string): Promise<string> => {
+  decodeAuthorizationMessage: async (where: RegionParams, message: string): Promise<string> => {
     const output = await sdkCall<
       STS.DecodeAuthorizationMessageRequest,
       STS.DecodeAuthorizationMessageResponse
-    >(instance, "sts", "DecodeAuthorizationMessage", { EncodedMessage: message })
+    >(where, "sts", "DecodeAuthorizationMessage", { EncodedMessage: message })
     return output.DecodedMessage ?? ""
   },
 }

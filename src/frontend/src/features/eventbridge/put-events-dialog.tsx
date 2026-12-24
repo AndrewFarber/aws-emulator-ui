@@ -3,7 +3,7 @@ import { useState } from "react"
 import type { PutEventsEntry, Rule } from "@/api/eventbridge/client"
 import { usePutEvent, useRuleMatch, useRules, useRuleTargets } from "@/api/eventbridge/queries"
 import { useCallerIdentity } from "@/api/sts/queries"
-import { useInstanceChoice } from "@/components/instance-provider"
+import type { RegionParams } from "@/api/types"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -20,6 +20,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { arnName } from "@/lib/arn"
 import { errorMessage } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 import { type DraftEvent, envelope } from "./events"
 import { jsonObjectError } from "./json"
 
@@ -35,13 +36,13 @@ type Outcome = { failedCount: number; entries: PutEventsEntry[] }
  * Puts one event on a bus, then shows what PutEvents returned. Rules whose
  * pattern matches it send it to their targets.
  */
-export function PutEventsDialog({ instance, bus }: { instance: string; bus: string }) {
+export function PutEventsDialog({ where, bus }: { where: RegionParams; bus: string }) {
   const [open, setOpen] = useState(false)
   const [source, setSource] = useState(defaultSource)
   const [detailType, setDetailType] = useState(defaultDetailType)
   const [detail, setDetail] = useState(defaultDetail)
   const [outcome, setOutcome] = useState<Outcome | undefined>(undefined)
-  const putEvent = usePutEvent(instance, bus)
+  const putEvent = usePutEvent(where, bus)
 
   const detailError = jsonObjectError(detail)
 
@@ -89,7 +90,7 @@ export function PutEventsDialog({ instance, bus }: { instance: string; bus: stri
           <DialogHeader>
             <DialogTitle>Put an event</DialogTitle>
             <DialogDescription>
-              On bus {bus}, in {instance} only; nothing reaches real AWS.
+              On bus {bus}, in {whereText(where)} only; nothing reaches real AWS.
             </DialogDescription>
           </DialogHeader>
           <Field>
@@ -132,7 +133,7 @@ export function PutEventsDialog({ instance, bus }: { instance: string; bus: stri
           {outcome && <OutcomeView outcome={outcome} />}
           {outcome?.entries[0]?.eventId && sent && (
             <WhereItWent
-              instance={instance}
+              where={where}
               bus={bus}
               event={sent.draft}
               eventId={outcome.entries[0].eventId}
@@ -177,23 +178,22 @@ function OutcomeView({ outcome }: { outcome: Outcome }) {
 
 /** Each rule of the bus with whether its pattern matched the event put, asked of the instance. */
 function WhereItWent({
-  instance,
+  where,
   bus,
   event,
   eventId,
   at,
 }: {
-  instance: string
+  where: RegionParams
   bus: string
   event: DraftEvent
   eventId: string
   at: Date
 }) {
-  const rules = useRules(instance, bus)
-  const identity = useCallerIdentity(instance)
-  const { current } = useInstanceChoice()
+  const rules = useRules(where, bus)
+  const identity = useCallerIdentity(where)
   if (!rules.data || !identity.data) return null
-  const place = { account: identity.data.account, region: current?.region ?? "us-east-1" }
+  const place = { account: identity.data.account, region: where.region }
   const whole = JSON.stringify(envelope(event, place, eventId, at))
   const patterned = rules.data.filter((r) => r.eventPattern)
   return (
@@ -203,7 +203,7 @@ function WhereItWent({
       )}
       <ul className="flex flex-col gap-1">
         {patterned.map((rule) => (
-          <RuleMatch key={rule.name} instance={instance} bus={bus} rule={rule} event={whole} />
+          <RuleMatch key={rule.name} where={where} bus={bus} rule={rule} event={whole} />
         ))}
       </ul>
     </section>
@@ -211,18 +211,18 @@ function WhereItWent({
 }
 
 function RuleMatch({
-  instance,
+  where,
   bus,
   rule,
   event,
 }: {
-  instance: string
+  where: RegionParams
   bus: string
   rule: Rule
   event: string
 }) {
-  const match = useRuleMatch(instance, rule, event)
-  const targets = useRuleTargets(instance, bus, rule.name)
+  const match = useRuleMatch(where, rule, event)
+  const targets = useRuleTargets(where, bus, rule.name)
   let outcome: string
   if (match.isError) outcome = `can't tell: ${errorMessage(match.error)}`
   else if (match.data === undefined) outcome = "…"

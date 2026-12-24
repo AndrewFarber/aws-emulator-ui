@@ -1,6 +1,7 @@
 // EventBridge: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console works with.
 
+import type { RegionParams } from "@/api/types"
 import { sdkCall } from "../client"
 import type { PolicyStatement } from "../iam/policies"
 import type { EventBridge } from "../sdk"
@@ -66,14 +67,14 @@ function ruleTargetStatement(ruleArn: string, action: string, resource: string):
 }
 
 export const eventBridge = {
-  listEventBuses: async (instance: string): Promise<EventBus[]> => {
+  listEventBuses: async (where: RegionParams): Promise<EventBus[]> => {
     const buses: EventBus[] = []
     let token: string | undefined
     do {
       const output = await sdkCall<
         EventBridge.ListEventBusesRequest,
         EventBridge.ListEventBusesResponse
-      >(instance, "eventbridge", "ListEventBuses", { ...(token ? { NextToken: token } : {}) })
+      >(where, "eventbridge", "ListEventBuses", { ...(token ? { NextToken: token } : {}) })
       for (const b of output.EventBuses ?? []) {
         buses.push(toEventBus(b))
       }
@@ -82,9 +83,9 @@ export const eventBridge = {
     return buses.sort((a, b) => a.name.localeCompare(b.name))
   },
 
-  createEventBus: (instance: string, bus: { name: string; description: string }) =>
+  createEventBus: (where: RegionParams, bus: { name: string; description: string }) =>
     sdkCall<EventBridge.CreateEventBusRequest, EventBridge.CreateEventBusResponse>(
-      instance,
+      where,
       "eventbridge",
       "CreateEventBus",
       {
@@ -94,17 +95,17 @@ export const eventBridge = {
     ),
 
   /** Deletes a custom bus. The AWS Emulator refuses while the bus still has rules. */
-  deleteEventBus: (instance: string, name: string) =>
-    sdkCall<EventBridge.DeleteEventBusRequest, object>(instance, "eventbridge", "DeleteEventBus", {
+  deleteEventBus: (where: RegionParams, name: string) =>
+    sdkCall<EventBridge.DeleteEventBusRequest, object>(where, "eventbridge", "DeleteEventBus", {
       Name: name,
     }),
 
-  listRules: async (instance: string, bus: string): Promise<Rule[]> => {
+  listRules: async (where: RegionParams, bus: string): Promise<Rule[]> => {
     const rules: Rule[] = []
     let token: string | undefined
     do {
       const output = await sdkCall<EventBridge.ListRulesRequest, EventBridge.ListRulesResponse>(
-        instance,
+        where,
         "eventbridge",
         "ListRules",
         {
@@ -125,7 +126,7 @@ export const eventBridge = {
    * only, a schedule; enabled unless told otherwise.
    */
   putRule: (
-    instance: string,
+    where: RegionParams,
     bus: string,
     rule: {
       name: string
@@ -137,7 +138,7 @@ export const eventBridge = {
     },
   ) =>
     sdkCall<EventBridge.PutRuleRequest, EventBridge.PutRuleResponse>(
-      instance,
+      where,
       "eventbridge",
       "PutRule",
       {
@@ -150,31 +151,35 @@ export const eventBridge = {
       },
     ),
 
-  enableRule: (instance: string, bus: string, name: string) =>
-    sdkCall<EventBridge.EnableRuleRequest, object>(instance, "eventbridge", "EnableRule", {
+  enableRule: (where: RegionParams, bus: string, name: string) =>
+    sdkCall<EventBridge.EnableRuleRequest, object>(where, "eventbridge", "EnableRule", {
       Name: name,
       EventBusName: bus,
     }),
 
-  disableRule: (instance: string, bus: string, name: string) =>
-    sdkCall<EventBridge.DisableRuleRequest, object>(instance, "eventbridge", "DisableRule", {
+  disableRule: (where: RegionParams, bus: string, name: string) =>
+    sdkCall<EventBridge.DisableRuleRequest, object>(where, "eventbridge", "DisableRule", {
       Name: name,
       EventBusName: bus,
     }),
 
   /** Whether an event (the whole envelope, as JSON) matches a pattern, as EventBridge decides. */
-  testEventPattern: async (instance: string, pattern: string, event: string): Promise<boolean> => {
+  testEventPattern: async (
+    where: RegionParams,
+    pattern: string,
+    event: string,
+  ): Promise<boolean> => {
     const output = await sdkCall<
       EventBridge.TestEventPatternRequest,
       EventBridge.TestEventPatternResponse
-    >(instance, "eventbridge", "TestEventPattern", { EventPattern: pattern, Event: event })
+    >(where, "eventbridge", "TestEventPattern", { EventPattern: pattern, Event: event })
     return output.Result ?? false
   },
 
   /** The archives of a bus's events. */
-  listArchives: async (instance: string, busArn: string): Promise<Archive[]> => {
+  listArchives: async (where: RegionParams, busArn: string): Promise<Archive[]> => {
     const output = await sdkCall<EventBridge.ListArchivesRequest, EventBridge.ListArchivesResponse>(
-      instance,
+      where,
       "eventbridge",
       "ListArchives",
       { EventSourceArn: busArn },
@@ -183,9 +188,13 @@ export const eventBridge = {
   },
 
   /** Archives a bus's events, those a pattern matches or every one. */
-  createArchive: (instance: string, busArn: string, archive: { name: string; pattern?: string }) =>
+  createArchive: (
+    where: RegionParams,
+    busArn: string,
+    archive: { name: string; pattern?: string },
+  ) =>
     sdkCall<EventBridge.CreateArchiveRequest, EventBridge.CreateArchiveResponse>(
-      instance,
+      where,
       "eventbridge",
       "CreateArchive",
       {
@@ -195,18 +204,18 @@ export const eventBridge = {
       },
     ),
 
-  deleteArchive: (instance: string, name: string) =>
-    sdkCall<EventBridge.DeleteArchiveRequest, object>(instance, "eventbridge", "DeleteArchive", {
+  deleteArchive: (where: RegionParams, name: string) =>
+    sdkCall<EventBridge.DeleteArchiveRequest, object>(where, "eventbridge", "DeleteArchive", {
       ArchiveName: name,
     }),
 
   /** Sends an archive's events from a time window to the bus again. */
   startReplay: (
-    instance: string,
+    where: RegionParams,
     replay: { name: string; archiveArn: string; busArn: string; start: Date; end: Date },
   ) =>
     sdkCall<EventBridge.StartReplayRequest, EventBridge.StartReplayResponse>(
-      instance,
+      where,
       "eventbridge",
       "StartReplay",
       {
@@ -218,11 +227,11 @@ export const eventBridge = {
       },
     ),
 
-  describeReplay: async (instance: string, name: string): Promise<Replay> => {
+  describeReplay: async (where: RegionParams, name: string): Promise<Replay> => {
     const output = await sdkCall<
       EventBridge.DescribeReplayRequest,
       EventBridge.DescribeReplayResponse
-    >(instance, "eventbridge", "DescribeReplay", { ReplayName: name })
+    >(where, "eventbridge", "DescribeReplay", { ReplayName: name })
     return {
       name: output.ReplayName ?? name,
       state: output.State ?? "",
@@ -232,20 +241,20 @@ export const eventBridge = {
   },
 
   /** Deletes a rule; EventBridge refuses while it still has targets. */
-  deleteRule: (instance: string, bus: string, name: string) =>
-    sdkCall<EventBridge.DeleteRuleRequest, object>(instance, "eventbridge", "DeleteRule", {
+  deleteRule: (where: RegionParams, bus: string, name: string) =>
+    sdkCall<EventBridge.DeleteRuleRequest, object>(where, "eventbridge", "DeleteRule", {
       Name: name,
       EventBusName: bus,
     }),
 
-  listTargets: async (instance: string, bus: string, rule: string): Promise<RuleTarget[]> => {
+  listTargets: async (where: RegionParams, bus: string, rule: string): Promise<RuleTarget[]> => {
     const targets: RuleTarget[] = []
     let token: string | undefined
     do {
       const output = await sdkCall<
         EventBridge.ListTargetsByRuleRequest,
         EventBridge.ListTargetsByRuleResponse
-      >(instance, "eventbridge", "ListTargetsByRule", {
+      >(where, "eventbridge", "ListTargetsByRule", {
         Rule: rule,
         EventBusName: bus,
         ...(token ? { NextToken: token } : {}),
@@ -261,9 +270,9 @@ export const eventBridge = {
    * PutTargets reports a refused target in its output, not as an error, so
    * this throws it.
    */
-  putTarget: async (instance: string, bus: string, rule: string, target: RuleTarget) => {
+  putTarget: async (where: RegionParams, bus: string, rule: string, target: RuleTarget) => {
     const output = await sdkCall<EventBridge.PutTargetsRequest, EventBridge.PutTargetsResponse>(
-      instance,
+      where,
       "eventbridge",
       "PutTargets",
       {
@@ -279,11 +288,11 @@ export const eventBridge = {
   },
 
   /** Removes targets by ID; like PutTargets, it reports a refused one in its output. */
-  removeTargets: async (instance: string, bus: string, rule: string, ids: string[]) => {
+  removeTargets: async (where: RegionParams, bus: string, rule: string, ids: string[]) => {
     const output = await sdkCall<
       EventBridge.RemoveTargetsRequest,
       EventBridge.RemoveTargetsResponse
-    >(instance, "eventbridge", "RemoveTargets", {
+    >(where, "eventbridge", "RemoveTargets", {
       Rule: rule,
       EventBusName: bus,
       Ids: ids,
@@ -301,11 +310,11 @@ export const eventBridge = {
    * is added only once; the policy's other statements are kept.
    */
   allowRuleToSendToQueue: async (
-    instance: string,
+    where: RegionParams,
     ruleArn: string,
     queue: { url: string; arn: string },
   ) => {
-    await sqs.addPolicyStatements(instance, queue.url, [
+    await sqs.addPolicyStatements(where, queue.url, [
       ruleTargetStatement(ruleArn, "sqs:SendMessage", queue.arn),
     ])
   },
@@ -316,8 +325,8 @@ export const eventBridge = {
    * drops the rule's events for the topic. Added once per rule, like the
    * queue's statement.
    */
-  allowRuleToPublishToTopic: async (instance: string, ruleArn: string, topicArn: string) => {
-    await sns.addPolicyStatements(instance, topicArn, [
+  allowRuleToPublishToTopic: async (where: RegionParams, ruleArn: string, topicArn: string) => {
+    await sns.addPolicyStatements(where, topicArn, [
       ruleTargetStatement(ruleArn, "sns:Publish", topicArn),
     ])
   },
@@ -327,12 +336,12 @@ export const eventBridge = {
    * output (FailedEntryCount and the entry's error), not as an error.
    */
   putEvent: async (
-    instance: string,
+    where: RegionParams,
     bus: string,
     event: { source: string; detailType: string; detail: string },
   ): Promise<{ failedCount: number; entries: PutEventsEntry[] }> => {
     const output = await sdkCall<EventBridge.PutEventsRequest, EventBridge.PutEventsResponse>(
-      instance,
+      where,
       "eventbridge",
       "PutEvents",
       {

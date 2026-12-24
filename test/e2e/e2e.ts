@@ -23,6 +23,9 @@ if (!["strip", "emulator"].includes(mode) || !port || !synth || !work) {
   process.exit(2)
 }
 
+/** The region every call and the deployment go to: the sample is synthesized without one. */
+const region = "us-east-1"
+
 const engineDir = fileURLToPath(new URL("../../src/engine/", import.meta.url))
 const engine = new Engine(
   {
@@ -64,7 +67,7 @@ async function request<M extends MethodName>(
 
 /** One call through the engine; undefined with the error's code when it fails. */
 async function call(instance: string, service: string, operation: string, input?: unknown) {
-  const envelope = await engine.request("call", { instance, service, operation, input })
+  const envelope = await engine.request("call", { instance, region, service, operation, input })
   return envelope.ok
     ? (envelope.result.output as Record<string, unknown>)
     : { error: envelope.error.code }
@@ -102,7 +105,7 @@ try {
 
   console.log("== deploy")
   const startedAt = Date.now()
-  const deployed = await engine.request("assembly.deploy", { instance, assembly })
+  const deployed = await engine.request("assembly.deploy", { instance, region, assembly })
   console.log(`  (${Math.round((Date.now() - startedAt) / 1000)}s)`)
   check("deploy succeeds", true, deployed.ok)
   if (!deployed.ok) {

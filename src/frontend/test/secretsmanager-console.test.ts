@@ -112,14 +112,15 @@ test("a CloudFormation reference names the secret, and a field of its JSON value
 
 test("the CLI command reads the instance's run folder and quotes what it's given", () => {
   assert.equal(
-    getValueCommand("/home/me/.aws/emulator/9481", "app/dev/db"),
+    getValueCommand("/home/me/.aws/emulator/9481", "eu-west-1", "app/dev/db"),
     "AWS_CONFIG_FILE=/home/me/.aws/emulator/9481/config " +
       "AWS_SHARED_CREDENTIALS_FILE=/home/me/.aws/emulator/9481/emulator_credentials " +
+      "AWS_REGION=eu-west-1 " +
       "aws secretsmanager get-secret-value --secret-id app/dev/db " +
       "--query SecretString --output text",
   )
   assert.match(
-    getValueCommand("/home/my name/.aws/emulator/9481", "it's"),
+    getValueCommand("/home/my name/.aws/emulator/9481", "us-east-1", "it's"),
     /^AWS_CONFIG_FILE='\/home\/my name\/.*--secret-id 'it'\\''s' /,
   )
 })

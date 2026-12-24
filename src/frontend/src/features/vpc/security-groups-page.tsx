@@ -1,8 +1,9 @@
 import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
+import type { RegionParams } from "@/api/types"
 
 import { useVpcs } from "@/api/vpc/queries"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import {
   Select,
@@ -19,7 +20,7 @@ const allVpcs = "all"
 
 /** VPC: every security group, filtered by VPC, with create and delete. */
 export function SecurityGroupsPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const navigate = useNavigate()
   const [vpcFilter, setVpcFilter] = useState(allVpcs)
   const vpcId = vpcFilter === allVpcs ? undefined : vpcFilter
@@ -34,26 +35,26 @@ export function SecurityGroupsPage() {
           Security groups
         </h1>
         <div className="flex items-center gap-2">
-          <VpcFilter instance={instance} value={vpcFilter} onChange={setVpcFilter} />
-          <CreateSecurityGroupDialog instance={instance} vpcId={vpcId} onCreated={openGroup} />
+          <VpcFilter where={where} value={vpcFilter} onChange={setVpcFilter} />
+          <CreateSecurityGroupDialog where={where} vpcId={vpcId} onCreated={openGroup} />
         </div>
       </div>
-      <SecurityGroupTable instance={instance} vpcId={vpcId} />
+      <SecurityGroupTable where={where} vpcId={vpcId} />
     </section>
   )
 }
 
 /** Picks the VPC whose groups the list shows, or every VPC. */
 function VpcFilter({
-  instance,
+  where,
   value,
   onChange,
 }: {
-  instance: string
+  where: RegionParams
   value: string
   onChange: (value: string) => void
 }) {
-  const vpcs = useVpcs(instance)
+  const vpcs = useVpcs(where)
   const vpcItems = (vpcs.data ?? []).map((v) => ({ value: v.id, label: v.name || v.id }))
   // On the root, so the trigger shows the label before the list first opens.
   const items = [{ value: allVpcs, label: "All VPCs" }, ...vpcItems]

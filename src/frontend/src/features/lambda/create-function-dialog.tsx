@@ -1,13 +1,14 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { LambdaCode } from "@/api/lambda/client"
 import { useCreateFunction } from "@/api/lambda/queries"
+import type { RegionParams } from "@/api/types"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { toast } from "@/components/ui/toast"
+import { whereText } from "@/lib/region-choice"
 import { type EnvironmentRow, EnvironmentRows, environmentVariables } from "./environment-rows"
 import { ImageField } from "./image-field"
 import {
@@ -29,10 +30,10 @@ const defaultTimeout = "3"
 
 /** Creates a function from inline code or a container image, waits until it's ready, opens it. */
 export function CreateFunctionDialog({
-  instance,
+  where,
   onCreated,
 }: {
-  instance: string
+  where: RegionParams
   onCreated: (name: string) => void
 }) {
   const [name, setName] = useState("")
@@ -43,7 +44,7 @@ export function CreateFunctionDialog({
   const [memory, setMemory] = useState(defaultMemory)
   const [timeoutSeconds, setTimeoutSeconds] = useState(defaultTimeout)
   const [environment, setEnvironment] = useState<EnvironmentRow[]>([])
-  const create = useCreateFunction(instance)
+  const create = useCreateFunction(where)
 
   // Creating waits for the function to become active; keep the dialog until then.
   const dialog = useFormDialog({
@@ -95,7 +96,7 @@ export function CreateFunctionDialog({
         </>
       }
       title="Create function"
-      description={<>In {instance} only; nothing reaches real AWS.</>}
+      description={<>In {whereText(where)} only; nothing reaches real AWS.</>}
       mutation={create}
       onSubmit={save}
       submitLabel="Create"
@@ -127,10 +128,10 @@ export function CreateFunctionDialog({
           <InlineCodeFields code={code} onChange={setCode} />
         </TabsContent>
         <TabsContent value="image" className="pt-3">
-          <ImageField instance={instance} value={imageUri} onChange={setImageUri} />
+          <ImageField where={where} value={imageUri} onChange={setImageUri} />
         </TabsContent>
       </Tabs>
-      <RoleField instance={instance} value={role} onChange={setRole} />
+      <RoleField where={where} value={role} onChange={setRole} />
       <MemoryTimeoutFields
         memory={memory}
         timeout={timeoutSeconds}

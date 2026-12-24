@@ -64,7 +64,7 @@ export function pushCommands(t: PushTarget): string {
     `sudo cp ${shellQuote(`${t.runDir}/ca.pem`)} ${shellQuote(`${certs}/ca.crt`)}`,
     "",
     "# Log in, with the instance's own keys and endpoint",
-    `${runFolderEnv(t.runDir).join(" ")} \\`,
+    `${runFolderEnv(t.runDir, t.region).join(" ")} \\`,
     `  aws ecr get-login-password --region ${shellQuote(t.region)} \\`,
     `  | docker login --username AWS --password-stdin ${shellQuote(t.registry)}`,
     "",

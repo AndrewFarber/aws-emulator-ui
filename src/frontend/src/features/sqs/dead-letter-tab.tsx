@@ -1,7 +1,7 @@
 import { ArrowRightIcon } from "lucide-react"
-
 import type { MoveTask, Queue, QueueState } from "@/api/sqs/client"
 import { useCancelRedrive, useDeadLetterSources, useMoveTasks } from "@/api/sqs/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { Badge } from "@/components/ui/badge"
@@ -17,12 +17,12 @@ import { RedriveDialog } from "./redrive-dialog"
  * to another queue), and the latest redrive's progress, with Cancel.
  */
 export function DeadLetterTab({
-  instance,
+  where,
   queue,
   state,
   onOpenQueue,
 }: {
-  instance: string
+  where: RegionParams
   queue: string
   state: QueueState
   onOpenQueue: (name: string) => void
@@ -54,24 +54,24 @@ export function DeadLetterTab({
           </p>
         )}
       </section>
-      <Sources instance={instance} queue={queue} state={state} onOpenQueue={onOpenQueue} />
+      <Sources where={where} queue={queue} state={state} onOpenQueue={onOpenQueue} />
     </div>
   )
 }
 
 /** The queues that use this one as their dead-letter queue, and redriving to them. */
 function Sources({
-  instance,
+  where,
   queue,
   state,
   onOpenQueue,
 }: {
-  instance: string
+  where: RegionParams
   queue: string
   state: QueueState
   onOpenQueue: (name: string) => void
 }) {
-  const sources = useDeadLetterSources(instance, state.url)
+  const sources = useDeadLetterSources(where, state.url)
   const isDeadLetterQueue = (sources.data?.length ?? 0) > 0
 
   let body: React.ReactNode
@@ -92,9 +92,9 @@ function Sources({
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <SourceList sources={sources.data} onOpenQueue={onOpenQueue} />
-          <RedriveDialog instance={instance} queue={queue} state={state} sources={sources.data} />
+          <RedriveDialog where={where} queue={queue} state={state} sources={sources.data} />
         </div>
-        <LatestRedrive instance={instance} queue={queue} arn={state.arn} />
+        <LatestRedrive where={where} queue={queue} arn={state.arn} />
       </div>
     )
   }
@@ -135,9 +135,9 @@ function SourceList({
 }
 
 /** The newest redrive from this queue: its status and counts, polled while it runs. */
-function LatestRedrive({ instance, queue, arn }: { instance: string; queue: string; arn: string }) {
-  const tasks = useMoveTasks(instance, arn)
-  const cancel = useCancelRedrive(instance)
+function LatestRedrive({ where, queue, arn }: { where: RegionParams; queue: string; arn: string }) {
+  const tasks = useMoveTasks(where, arn)
+  const cancel = useCancelRedrive(where)
 
   if (tasks.isPending) return <Skeleton className="h-12" />
   if (tasks.isError) {

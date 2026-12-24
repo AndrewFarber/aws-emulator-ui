@@ -1,7 +1,6 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
 import { FileJsonIcon, KeyRoundIcon, PencilIcon, Trash2Icon } from "lucide-react"
 import { useId, useState } from "react"
-
 import type { CfFunctionSummary, KvsKey, KvsStore } from "@/api/cloudfront-functions/client"
 import {
   useCfFunctions,
@@ -12,11 +11,12 @@ import {
   useKvsKeys,
   useUpdateKvsComment,
 } from "@/api/cloudfront-functions/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { CopyButton } from "@/components/copy-button"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
 import {
@@ -53,7 +53,7 @@ import { StoreStatusBadge } from "./labels"
 
 /** One key value store: its details and its keys; add, edit and delete keys. */
 export function KeyValueStorePage() {
-  const instance = useInstance()
+  const where = useWhere()
   const { store } = useParams({ from: "/cloudfront/kvs/$store" })
   const navigate = useNavigate()
   const openList = () => navigate({ to: "/cloudfront/kvs" })
@@ -61,22 +61,22 @@ export function KeyValueStorePage() {
   return (
     <section className="flex flex-col gap-4" aria-labelledby="kvs-store-title">
       <PageBreadcrumb crumbs={[{ label: "KeyValueStore", onOpen: openList }, { label: store }]} />
-      <StoreView instance={instance} name={store} onDeleted={openList} />
+      <StoreView where={where} name={store} onDeleted={openList} />
     </section>
   )
 }
 
 function StoreView({
-  instance,
+  where,
   name,
   onDeleted,
 }: {
-  instance: string
+  where: RegionParams
   name: string
   onDeleted: () => void
 }) {
-  const details = useKeyValueStore(instance, name)
-  const functions = useCfFunctions(instance)
+  const details = useKeyValueStore(where, name)
+  const functions = useCfFunctions(where)
 
   if (details.isPending) {
     return <Skeleton className="h-32" />
@@ -104,19 +104,19 @@ function StoreView({
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <EditCommentDialog instance={instance} store={store} />
+          <EditCommentDialog where={where} store={store} />
           <DeleteStoreButton
-            instance={instance}
+            where={where}
             name={store.name}
             readers={readers}
             onDeleted={onDeleted}
           />
         </div>
       </div>
-      <Details instance={instance} store={store} ready={ready} />
+      <Details where={where} store={store} ready={ready} />
       <AssociatedFunctions readers={readers} loading={functions.isPending} />
       {ready ? (
-        <Keys instance={instance} arn={store.arn} />
+        <Keys where={where} arn={store.arn} />
       ) : (
         <p className="text-sm text-muted-foreground">
           The store is {store.status}; its keys can be read and written once it's READY.
@@ -128,15 +128,15 @@ function StoreView({
 
 /** The store's control-plane record, with its item count and size from the data plane. */
 function Details({
-  instance,
+  where,
   store,
   ready,
 }: {
-  instance: string
+  where: RegionParams
   store: KvsStore
   ready: boolean
 }) {
-  const contents = useKeyValueStoreContents(instance, store.arn, ready)
+  const contents = useKeyValueStoreContents(where, store.arn, ready)
   const itemCount = contents.data ? String(contents.data.itemCount) : "—"
   const totalSize = contents.data ? formatFileSize(contents.data.totalSizeInBytes) : "—"
   const created = contents.data?.created
@@ -244,9 +244,9 @@ function AssociatedFunctions({
 }
 
 /** Every key with its value: filter, copy, add, edit, delete, import and export. */
-function Keys({ instance, arn }: { instance: string; arn: string }) {
-  const keys = useKvsKeys(instance, arn, true)
-  const deleteKey = useDeleteKvsKey(instance, arn)
+function Keys({ where, arn }: { where: RegionParams; arn: string }) {
+  const keys = useKvsKeys(where, arn, true)
+  const deleteKey = useDeleteKvsKey(where, arn)
   const [filter, setFilter] = useState("")
   const filterId = useId()
   const all = keys.data ?? []
@@ -273,8 +273,8 @@ function Keys({ instance, arn }: { instance: string; arn: string }) {
             <FileJsonIcon data-icon="inline-start" />
             Export
           </Button>
-          <ImportKeysDialog instance={instance} arn={arn} current={all} />
-          <KeyDialog instance={instance} arn={arn} />
+          <ImportKeysDialog where={where} arn={arn} current={all} />
+          <KeyDialog where={where} arn={arn} />
         </div>
       </div>
       {keys.isPending && <Skeleton className="h-16" />}
@@ -324,7 +324,7 @@ function Keys({ instance, arn }: { instance: string; arn: string }) {
                 {shown.map((entry) => (
                   <KeyRow
                     key={entry.key}
-                    instance={instance}
+                    where={where}
                     arn={arn}
                     entry={entry}
                     onDelete={() => deleteKey.mutateAsync(entry.key)}
@@ -346,12 +346,12 @@ function Keys({ instance, arn }: { instance: string; arn: string }) {
 
 /** One key: its value (JSON formatted on request), copy buttons, edit and delete. */
 function KeyRow({
-  instance,
+  where,
   arn,
   entry,
   onDelete,
 }: {
-  instance: string
+  where: RegionParams
   arn: string
   entry: KvsKey
   onDelete: () => Promise<unknown>
@@ -374,7 +374,7 @@ function KeyRow({
         <div className="flex justify-end">
           <CopyButton text={entry.key} what={`key "${entry.key}"`} />
           <CopyButton text={entry.value} what={`value of "${entry.key}"`} />
-          <KeyDialog instance={instance} arn={arn} existing={entry} />
+          <KeyDialog where={where} arn={arn} existing={entry} />
           <ConfirmDelete what={`key "${entry.key}"`} onConfirm={onDelete} />
         </div>
       </TableCell>
@@ -383,11 +383,11 @@ function KeyRow({
 }
 
 /** Changes the store's comment (UpdateKeyValueStore). */
-function EditCommentDialog({ instance, store }: { instance: string; store: KvsStore }) {
+function EditCommentDialog({ where, store }: { where: RegionParams; store: KvsStore }) {
   const commentId = useId()
   const [open, setOpen] = useState(false)
   const [comment, setComment] = useState("")
-  const update = useUpdateKvsComment(instance, store.name)
+  const update = useUpdateKvsComment(where, store.name)
 
   function onOpenChange(next: boolean) {
     if (!next && update.isPending) return
@@ -442,17 +442,17 @@ function EditCommentDialog({ instance, store }: { instance: string; store: KvsSt
 
 /** Deletes the store, then goes back to the list; names the functions still reading it. */
 function DeleteStoreButton({
-  instance,
+  where,
   name,
   readers,
   onDeleted,
 }: {
-  instance: string
+  where: RegionParams
   name: string
   readers: CfFunctionSummary[]
   onDeleted: () => void
 }) {
-  const deleteStore = useDeleteKeyValueStore(instance)
+  const deleteStore = useDeleteKeyValueStore(where)
   const what = `key value store "${name}"`
   const inUse =
     readers.length > 0

@@ -1,6 +1,5 @@
 import { ChevronDownIcon, ChevronRightIcon, LogOutIcon, UserIcon } from "lucide-react"
 import { Fragment, useState } from "react"
-
 import type { PoolUser, UserPoolDetails } from "@/api/cognito/client"
 import {
   useConfirmPoolUser,
@@ -9,6 +8,7 @@ import {
   useSetUserEnabled,
   useSignOutPoolUser,
 } from "@/api/cognito/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { ListSkeleton } from "@/components/list-skeleton"
@@ -43,11 +43,11 @@ const userColumns = 6
 
 /** A pool's users: creating them, setting passwords, enabling, disabling and deleting. */
 export function UsersTab({
-  instance,
+  where,
   pool,
   onSignInAs,
 }: {
-  instance: string
+  where: RegionParams
   pool: UserPoolDetails
   /** Opens Sign in with this username filled in. */
   onSignInAs: (username: string) => void
@@ -60,7 +60,7 @@ export function UsersTab({
         <p className="text-sm text-muted-foreground">
           Users created here get no email: Cognito&apos;s invitation is suppressed.
         </p>
-        <CreateUserDialog instance={instance} pool={pool} />
+        <CreateUserDialog where={where} pool={pool} />
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Select
@@ -88,7 +88,7 @@ export function UsersTab({
         />
       </div>
       <UserTable
-        instance={instance}
+        where={where}
         pool={pool.id}
         filter={userFilter(attribute, text)}
         onSignInAs={onSignInAs}
@@ -98,19 +98,19 @@ export function UsersTab({
 }
 
 function UserTable({
-  instance,
+  where,
   pool,
   filter,
   onSignInAs,
 }: {
-  instance: string
+  where: RegionParams
   pool: string
   filter: string | undefined
   onSignInAs: (username: string) => void
 }) {
-  const users = usePoolUsers(instance, pool, filter)
-  const confirm = useConfirmPoolUser(instance, pool)
-  const signOut = useSignOutPoolUser(instance, pool)
+  const users = usePoolUsers(where, pool, filter)
+  const confirm = useConfirmPoolUser(where, pool)
+  const signOut = useSignOutPoolUser(where, pool)
 
   async function run(action: () => Promise<unknown>, done: string, failed: string) {
     try {
@@ -121,7 +121,7 @@ function UserTable({
     }
     toast.success(done)
   }
-  const deleteUser = useDeletePoolUser(instance, pool)
+  const deleteUser = useDeletePoolUser(where, pool)
   // The user whose attributes are shown.
   const [opened, setOpened] = useState<string | undefined>(undefined)
 
@@ -237,8 +237,8 @@ function UserTable({
                     >
                       <LogOutIcon />
                     </Button>
-                    <SetPasswordDialog instance={instance} pool={pool} user={user} />
-                    <EnableButton instance={instance} pool={pool} user={user} />
+                    <SetPasswordDialog where={where} pool={pool} user={user} />
+                    <EnableButton where={where} pool={pool} user={user} />
                     <ConfirmDelete
                       what={`user "${label}"`}
                       description="They can no longer sign in, and their tokens stop working."
@@ -264,15 +264,15 @@ function UserTable({
 
 /** Enables a disabled user, or disables an enabled one, so they can't sign in. */
 function EnableButton({
-  instance,
+  where,
   pool,
   user,
 }: {
-  instance: string
+  where: RegionParams
   pool: string
   user: PoolUser
 }) {
-  const setEnabled = useSetUserEnabled(instance, pool)
+  const setEnabled = useSetUserEnabled(where, pool)
   const action = user.enabled ? "Disable" : "Enable"
   const label = userLabel(user)
 

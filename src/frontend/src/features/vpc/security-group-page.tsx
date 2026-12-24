@@ -1,4 +1,5 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
+import type { RegionParams } from "@/api/types"
 
 import type { VpcSecurityGroup, VpcSecurityGroupRule } from "@/api/vpc/client"
 import {
@@ -9,7 +10,7 @@ import {
 } from "@/api/vpc/queries"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -27,7 +28,7 @@ import { RuleDialog } from "./rule-dialog"
 
 /** One security group: its details and its inbound and outbound rules. */
 export function SecurityGroupPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const { group } = useParams({ from: "/vpc/security-groups/$group" })
   const navigate = useNavigate()
 
@@ -39,14 +40,14 @@ export function SecurityGroupPage() {
           { label: group },
         ]}
       />
-      <GroupView instance={instance} groupId={group} />
+      <GroupView where={where} groupId={group} />
     </section>
   )
 }
 
-function GroupView({ instance, groupId }: { instance: string; groupId: string }) {
-  const details = useSecurityGroup(instance, groupId)
-  const remove = useDeleteSecurityGroup(instance)
+function GroupView({ where, groupId }: { where: RegionParams; groupId: string }) {
+  const details = useSecurityGroup(where, groupId)
+  const remove = useDeleteSecurityGroup(where)
   const navigate = useNavigate()
 
   if (details.isPending) {
@@ -77,7 +78,7 @@ function GroupView({ instance, groupId }: { instance: string; groupId: string })
         )}
       </div>
       <Details group={g} />
-      <RulesSection instance={instance} group={g} />
+      <RulesSection where={where} group={g} />
     </div>
   )
 }
@@ -113,8 +114,8 @@ function Details({ group }: { group: VpcSecurityGroup }) {
   )
 }
 
-function RulesSection({ instance, group }: { instance: string; group: VpcSecurityGroup }) {
-  const rules = useSecurityGroupRules(instance, group.id)
+function RulesSection({ where, group }: { where: RegionParams; group: VpcSecurityGroup }) {
+  const rules = useSecurityGroupRules(where, group.id)
 
   if (rules.isPending) {
     return <Skeleton className="h-24" />
@@ -126,24 +127,24 @@ function RulesSection({ instance, group }: { instance: string; group: VpcSecurit
   const outbound = rules.data.filter((r) => r.egress)
   return (
     <>
-      <RulesTable instance={instance} group={group} egress={false} rules={inbound} />
-      <RulesTable instance={instance} group={group} egress={true} rules={outbound} />
+      <RulesTable where={where} group={group} egress={false} rules={inbound} />
+      <RulesTable where={where} group={group} egress={true} rules={outbound} />
     </>
   )
 }
 
 function RulesTable({
-  instance,
+  where,
   group,
   egress,
   rules,
 }: {
-  instance: string
+  where: RegionParams
   group: VpcSecurityGroup
   egress: boolean
   rules: VpcSecurityGroupRule[]
 }) {
-  const revoke = useRevokeSecurityGroupRule(instance, group.id)
+  const revoke = useRevokeSecurityGroupRule(where, group.id)
   const title = egress ? "Outbound" : "Inbound"
   const titleId = egress ? "outbound-title" : "inbound-title"
 
@@ -153,7 +154,7 @@ function RulesTable({
         <h2 id={titleId} className="font-heading font-medium">
           {title} rules
         </h2>
-        <RuleDialog instance={instance} groupId={group.id} vpcId={group.vpcId} egress={egress} />
+        <RuleDialog where={where} groupId={group.id} vpcId={group.vpcId} egress={egress} />
       </div>
       {rules.length === 0 ? (
         <p className="text-sm text-muted-foreground">

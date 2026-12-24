@@ -9,7 +9,8 @@ import {
   useKmsGenerateRandom,
   useKmsKeys,
 } from "@/api/kms/queries"
-import { useInstance } from "@/components/instance-provider"
+import type { RegionParams } from "@/api/types"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { type Pair, pairsProblem, pairsRecord } from "@/components/pairs"
 import { PairsEditor } from "@/components/pairs-editor"
@@ -47,7 +48,7 @@ const errorHints: Record<string, string> = {
  * bytes. Each with an optional encryption context.
  */
 export function CryptoPage() {
-  const instance = useInstance()
+  const where = useWhere()
   return (
     <section className="flex flex-col gap-4" aria-labelledby="crypto-title">
       <PageBreadcrumb crumbs={[{ label: "KMS" }, { label: "Encrypt and decrypt" }]} />
@@ -66,16 +67,16 @@ export function CryptoPage() {
           <TabsTrigger value="random">Random</TabsTrigger>
         </TabsList>
         <TabsContent value="decrypt" className="pt-3">
-          <DecryptAny instance={instance} />
+          <DecryptAny where={where} />
         </TabsContent>
         <TabsContent value="encrypt" className="pt-3">
-          <EncryptWithKey instance={instance} />
+          <EncryptWithKey where={where} />
         </TabsContent>
         <TabsContent value="data-key" className="pt-3">
-          <DataKey instance={instance} />
+          <DataKey where={where} />
         </TabsContent>
         <TabsContent value="random" className="pt-3">
-          <Random instance={instance} />
+          <Random where={where} />
         </TabsContent>
       </Tabs>
     </section>
@@ -101,10 +102,10 @@ function contextOf(pairs: Pair[]): Record<string, string> | undefined {
   return pairs.length > 0 ? pairsRecord(pairs) : undefined
 }
 
-function DecryptAny({ instance }: { instance: string }) {
+function DecryptAny({ where }: { where: RegionParams }) {
   const [ciphertext, setCiphertext] = useState("")
   const [context, setContext] = useState<Pair[]>([])
-  const decrypt = useKmsDecryptAny(instance)
+  const decrypt = useKmsDecryptAny(where)
   const problem = ciphertext.trim() && !isBase64(ciphertext) ? "Not base64." : undefined
   const ready =
     ciphertext.trim() !== "" && !problem && !(context.length > 0 && pairsProblem(context))
@@ -177,8 +178,8 @@ function DecryptedView({ decrypted }: { decrypted: Decrypted }) {
 }
 
 /** The instance's keys that can encrypt, by alias or ID. */
-function useEncryptingKeys(instance: string) {
-  const keys = useKmsKeys(instance)
+function useEncryptingKeys(where: RegionParams) {
+  const keys = useKmsKeys(where)
   const usable = (keys.data ?? []).filter(
     (k) => k.usage === "ENCRYPT_DECRYPT" && k.state === "Enabled" && k.spec === "SYMMETRIC_DEFAULT",
   )
@@ -186,15 +187,15 @@ function useEncryptingKeys(instance: string) {
 }
 
 function KeySelect({
-  instance,
+  where,
   value,
   onChange,
 }: {
-  instance: string
+  where: RegionParams
   value: string
   onChange: (key: string) => void
 }) {
-  const { keys, usable } = useEncryptingKeys(instance)
+  const { keys, usable } = useEncryptingKeys(where)
   return (
     <Field className="max-w-md">
       <FieldLabel>Key</FieldLabel>
@@ -222,12 +223,12 @@ function KeySelect({
   )
 }
 
-function EncryptWithKey({ instance }: { instance: string }) {
+function EncryptWithKey({ where }: { where: RegionParams }) {
   const [key, setKey] = useState("")
   const [plaintext, setPlaintext] = useState("")
   const [asBase64, setAsBase64] = useState(false)
   const [context, setContext] = useState<Pair[]>([])
-  const encrypt = useKmsEncryptBase64(instance)
+  const encrypt = useKmsEncryptBase64(where)
   const problem = asBase64 && plaintext.trim() && !isBase64(plaintext) ? "Not base64." : undefined
   const ready =
     key !== "" && plaintext !== "" && !problem && !(context.length > 0 && pairsProblem(context))
@@ -243,7 +244,7 @@ function EncryptWithKey({ instance }: { instance: string }) {
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-3">
-      <KeySelect instance={instance} value={key} onChange={setKey} />
+      <KeySelect where={where} value={key} onChange={setKey} />
       <Field data-invalid={problem ? true : undefined}>
         <FieldLabel htmlFor="encrypt-plaintext">Plaintext</FieldLabel>
         <Textarea
@@ -274,11 +275,11 @@ function EncryptWithKey({ instance }: { instance: string }) {
   )
 }
 
-function DataKey({ instance }: { instance: string }) {
+function DataKey({ where }: { where: RegionParams }) {
   const [key, setKey] = useState("")
   const [context, setContext] = useState<Pair[]>([])
-  const generate = useKmsGenerateDataKey(instance)
-  const decrypt = useKmsDecryptAny(instance)
+  const generate = useKmsGenerateDataKey(where)
+  const decrypt = useKmsDecryptAny(where)
 
   function onSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -295,7 +296,7 @@ function DataKey({ instance }: { instance: string }) {
         A 256-bit key for envelope encryption: use the plaintext to encrypt data locally, keep only
         the encrypted copy, and ask KMS to decrypt that copy when needed.
       </p>
-      <KeySelect instance={instance} value={key} onChange={setKey} />
+      <KeySelect where={where} value={key} onChange={setKey} />
       <ContextField pairs={context} onChange={setContext} />
       <div>
         <Button type="submit" disabled={key === "" || generate.isPending}>
@@ -335,9 +336,9 @@ function DataKey({ instance }: { instance: string }) {
   )
 }
 
-function Random({ instance }: { instance: string }) {
+function Random({ where }: { where: RegionParams }) {
   const [bytes, setBytes] = useState("32")
-  const random = useKmsGenerateRandom(instance)
+  const random = useKmsGenerateRandom(where)
   const count = Number(bytes)
   const valid = Number.isInteger(count) && count >= 1 && count <= 1024
 

@@ -1,6 +1,6 @@
 import { ChevronDownIcon, SendIcon } from "lucide-react"
 import { useState } from "react"
-
+import type { RegionParams } from "@/api/types"
 import type { RejectedSegment } from "@/api/xray/client"
 import { usePutTraceDocuments, usePutTraceSegments } from "@/api/xray/queries"
 import { PairsEditor } from "@/components/pairs-editor"
@@ -27,6 +27,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 import {
   acceptedTraceIds,
   pastedDocuments,
@@ -40,10 +41,10 @@ import {
  * preset), or segment documents pasted as they are, listing any X-Ray rejects.
  */
 export function SendTraceDialog({
-  instance,
+  where,
   onOpen,
 }: {
-  instance: string
+  where: RegionParams
   /** Opens a trace that was sent. */
   onOpen: (trace: string) => void
 }) {
@@ -66,8 +67,8 @@ export function SendTraceDialog({
         <DialogHeader>
           <DialogTitle>Send a test trace</DialogTitle>
           <DialogDescription>
-            Segments ending now, sent with PutTraceSegments. In {instance} only; nothing reaches
-            real AWS.
+            Segments ending now, sent with PutTraceSegments. In {whereText(where)} only; nothing
+            reaches real AWS.
           </DialogDescription>
         </DialogHeader>
         <Tabs key={opening} defaultValue="build">
@@ -76,11 +77,11 @@ export function SendTraceDialog({
             <TabsTrigger value="paste">Paste documents</TabsTrigger>
           </TabsList>
           <TabsContent value="build" className="pt-3">
-            <BuildForm instance={instance} onSent={() => setOpen(false)} />
+            <BuildForm where={where} onSent={() => setOpen(false)} />
           </TabsContent>
           <TabsContent value="paste" className="pt-3">
             <PasteForm
-              instance={instance}
+              where={where}
               onOpen={(trace) => {
                 setOpen(false)
                 onOpen(trace)
@@ -161,9 +162,9 @@ function testTrace(fields: BuildFields): TestTrace {
 }
 
 /** Builds a test trace from a few fields and sends it. */
-function BuildForm({ instance, onSent }: { instance: string; onSent: () => void }) {
+function BuildForm({ where, onSent }: { where: RegionParams; onSent: () => void }) {
   const [fields, setFields] = useState<BuildFields>(emptyFields)
-  const put = usePutTraceSegments(instance)
+  const put = usePutTraceSegments(where)
   const set = (change: Partial<BuildFields>) => setFields({ ...fields, ...change })
 
   const durationMs = Number(fields.duration)
@@ -362,12 +363,12 @@ function BuildForm({ instance, onSent }: { instance: string; onSent: () => void 
 const documentExample = '{"name":"checkout","id":"…","trace_id":"1-…","start_time":…,"end_time":…}'
 
 /** Sends pasted segment documents as they are, then lists what X-Ray rejected and why. */
-function PasteForm({ instance, onOpen }: { instance: string; onOpen: (trace: string) => void }) {
+function PasteForm({ where, onOpen }: { where: RegionParams; onOpen: (trace: string) => void }) {
   const [text, setText] = useState("")
   const [result, setResult] = useState<
     { rejected: RejectedSegment[]; traces: string[] } | undefined
   >(undefined)
-  const put = usePutTraceDocuments(instance)
+  const put = usePutTraceDocuments(where)
   const parsed = pastedDocuments(text)
   const problem = text.trim() !== "" && "problem" in parsed ? parsed.problem : undefined
 

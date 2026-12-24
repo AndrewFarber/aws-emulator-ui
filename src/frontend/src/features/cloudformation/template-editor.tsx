@@ -1,7 +1,7 @@
 import { useState } from "react"
-
 import type { CfnValidation } from "@/api/cloudformation/client"
 import { useValidateTemplate } from "@/api/cloudformation/queries"
+import type { RegionParams } from "@/api/types"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Textarea } from "@/components/ui/textarea"
@@ -24,11 +24,11 @@ export type TemplateState = {
 }
 
 /** Keeps a template's body and its validation together: editing the body makes it stale. */
-export function useTemplateState(instance: string, initialBody: string): TemplateState {
+export function useTemplateState(where: RegionParams, initialBody: string): TemplateState {
   const [body, setBody] = useState(initialBody)
   // The body the last successful validation was for.
   const [validatedBody, setValidatedBody] = useState<string>()
-  const mutation = useValidateTemplate(instance)
+  const mutation = useValidateTemplate(where)
 
   async function validate() {
     const checked = body

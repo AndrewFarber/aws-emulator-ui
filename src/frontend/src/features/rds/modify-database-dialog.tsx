@@ -1,8 +1,8 @@
 import { PencilIcon } from "lucide-react"
 import { useState } from "react"
-
 import { type DbInstance, dbInstanceClasses } from "@/api/rds/client"
 import { useModifyDbInstance } from "@/api/rds/queries"
+import type { RegionParams } from "@/api/types"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
@@ -28,11 +28,11 @@ function isWholeBetween(text: string, low: number, high: number): boolean {
 
 /** Changes a DB instance's class, storage, backup retention and deletion protection. */
 export function ModifyDatabaseDialog({
-  instance,
+  where,
   db,
   disabled,
 }: {
-  instance: string
+  where: RegionParams
   db: DbInstance
   disabled: boolean
 }) {
@@ -41,7 +41,7 @@ export function ModifyDatabaseDialog({
   const [retention, setRetention] = useState(String(db.backupRetentionDays))
   const [deletionProtection, setDeletionProtection] = useState(db.deletionProtection)
   const [applyImmediately, setApplyImmediately] = useState(true)
-  const modify = useModifyDbInstance(instance, db.identifier)
+  const modify = useModifyDbInstance(where, db.identifier)
 
   // The class list, plus the DB instance's own class when it isn't one of them.
   const classes: string[] = [...dbInstanceClasses]

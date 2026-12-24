@@ -1,6 +1,7 @@
 // X-Ray: TanStack Query hooks for its console, and their query keys.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import type { RegionParams } from "@/api/types"
 import { useChange } from "../queries"
 import type { Jsonified, XRay } from "../sdk"
 import {
@@ -12,43 +13,43 @@ import {
 } from "./client"
 
 const xrayKeys = {
-  all: (instance: string) => ["xray", instance] as const,
-  traces: (instance: string, query: TraceQuery) => ["xray", instance, "traces", query] as const,
-  trace: (instance: string, id: string) => ["xray", instance, "trace", id] as const,
-  graph: (instance: string, id: string) => ["xray", instance, "graph", id] as const,
-  serviceGraph: (instance: string, query: Omit<TraceQuery, "filter">, group?: string) =>
-    ["xray", instance, "service-graph", query, group ?? ""] as const,
-  destination: (instance: string) => ["xray", instance, "destination"] as const,
-  groups: (instance: string) => ["xray", instance, "groups"] as const,
-  rules: (instance: string) => ["xray", instance, "sampling-rules"] as const,
-  statistics: (instance: string) => ["xray", instance, "sampling-statistics"] as const,
-  tags: (instance: string, arn: string) => ["xray", instance, "tags", arn] as const,
+  all: (where: RegionParams) => ["xray", where] as const,
+  traces: (where: RegionParams, query: TraceQuery) => ["xray", where, "traces", query] as const,
+  trace: (where: RegionParams, id: string) => ["xray", where, "trace", id] as const,
+  graph: (where: RegionParams, id: string) => ["xray", where, "graph", id] as const,
+  serviceGraph: (where: RegionParams, query: Omit<TraceQuery, "filter">, group?: string) =>
+    ["xray", where, "service-graph", query, group ?? ""] as const,
+  destination: (where: RegionParams) => ["xray", where, "destination"] as const,
+  groups: (where: RegionParams) => ["xray", where, "groups"] as const,
+  rules: (where: RegionParams) => ["xray", where, "sampling-rules"] as const,
+  statistics: (where: RegionParams) => ["xray", where, "sampling-statistics"] as const,
+  tags: (where: RegionParams, arn: string) => ["xray", where, "tags", arn] as const,
 }
 
 /**
  * The traces a query covers; polled, since traces keep arriving, unless
  * paused. The last list stays shown while the next loads.
  */
-export function useTraceSummaries(instance: string, query: TraceQuery, paused = false) {
+export function useTraceSummaries(where: RegionParams, query: TraceQuery, paused = false) {
   return useQuery({
-    queryKey: xrayKeys.traces(instance, query),
-    queryFn: () => xray.listTraceSummaries(instance, query),
+    queryKey: xrayKeys.traces(where, query),
+    queryFn: () => xray.listTraceSummaries(where, query),
     placeholderData: (previous) => previous,
     refetchInterval: paused ? false : 5_000,
   })
 }
 
-export function useTrace(instance: string, id: string) {
+export function useTrace(where: RegionParams, id: string) {
   return useQuery({
-    queryKey: xrayKeys.trace(instance, id),
-    queryFn: () => xray.getTrace(instance, id),
+    queryKey: xrayKeys.trace(where, id),
+    queryFn: () => xray.getTrace(where, id),
   })
 }
 
-export function useTraceGraph(instance: string, id: string) {
+export function useTraceGraph(where: RegionParams, id: string) {
   return useQuery({
-    queryKey: xrayKeys.graph(instance, id),
-    queryFn: () => xray.getTraceGraph(instance, id),
+    queryKey: xrayKeys.graph(where, id),
+    queryFn: () => xray.getTraceGraph(where, id),
   })
 }
 
@@ -57,14 +58,14 @@ export function useTraceGraph(instance: string, id: string) {
  * one); read only while enabled, then polled with the list unless paused.
  */
 export function useServiceGraph(
-  instance: string,
+  where: RegionParams,
   query: Omit<TraceQuery, "filter">,
   group: string | undefined,
   options: { enabled: boolean; paused: boolean },
 ) {
   return useQuery({
-    queryKey: xrayKeys.serviceGraph(instance, query, group),
-    queryFn: () => xray.getServiceGraph(instance, query, group),
+    queryKey: xrayKeys.serviceGraph(where, query, group),
+    queryFn: () => xray.getServiceGraph(where, query, group),
     placeholderData: (previous) => previous,
     enabled: options.enabled,
     refetchInterval: options.paused ? false : 5_000,
@@ -72,34 +73,34 @@ export function useServiceGraph(
 }
 
 /** Where segments go; polled while a change is still PENDING. */
-export function useTraceDestination(instance: string) {
+export function useTraceDestination(where: RegionParams) {
   return useQuery({
-    queryKey: xrayKeys.destination(instance),
-    queryFn: () => xray.getDestination(instance),
+    queryKey: xrayKeys.destination(where),
+    queryFn: () => xray.getDestination(where),
     refetchInterval: (q) => (q.state.data?.status === "PENDING" ? 2_000 : false),
   })
 }
 
-export function useUpdateTraceDestination(instance: string) {
+export function useUpdateTraceDestination(where: RegionParams) {
   return useChange(
-    (destination: TraceDestinationName) => xray.updateDestination(instance, destination),
-    xrayKeys.destination(instance),
+    (destination: TraceDestinationName) => xray.updateDestination(where, destination),
+    xrayKeys.destination(where),
   )
 }
 
 /** Sends segment documents; every X-Ray page of the instance refreshes after. */
-export function usePutTraceSegments(instance: string) {
+export function usePutTraceSegments(where: RegionParams) {
   return useChange(
-    (documents: string[]) => xray.putTraceSegments(instance, documents),
-    xrayKeys.all(instance),
+    (documents: string[]) => xray.putTraceSegments(where, documents),
+    xrayKeys.all(where),
   )
 }
 
 /** Sends segment documents and returns the rejected ones, without throwing for them. */
-export function usePutTraceDocuments(instance: string) {
+export function usePutTraceDocuments(where: RegionParams) {
   return useChange(
-    (documents: string[]) => xray.putTraceDocuments(instance, documents),
-    xrayKeys.all(instance),
+    (documents: string[]) => xray.putTraceDocuments(where, documents),
+    xrayKeys.all(where),
   )
 }
 
@@ -107,75 +108,75 @@ export function usePutTraceDocuments(instance: string) {
  * How many traces of the last rangeMs milliseconds a filter expression
  * matches: "Try it" before saving a group. Reads only; nothing to refresh.
  */
-export function useCountMatching(instance: string) {
+export function useCountMatching(where: RegionParams) {
   return useMutation({
     mutationFn: async ({ filter, rangeMs }: { filter: string; rangeMs: number }) => {
-      const traces = await xray.listTraceSummaries(instance, { filter, rangeMs })
+      const traces = await xray.listTraceSummaries(where, { filter, rangeMs })
       return traces.length
     },
   })
 }
 
-export function useXRayGroups(instance: string) {
+export function useXRayGroups(where: RegionParams) {
   return useQuery({
-    queryKey: xrayKeys.groups(instance),
-    queryFn: () => xray.listGroups(instance),
+    queryKey: xrayKeys.groups(where),
+    queryFn: () => xray.listGroups(where),
   })
 }
 
-export function useCreateXRayGroup(instance: string) {
+export function useCreateXRayGroup(where: RegionParams) {
   return useChange(
     (v: { name: string; input: GroupInput; tags: Pair[] }) =>
-      xray.createGroup(instance, v.name, v.input, v.tags),
-    xrayKeys.groups(instance),
+      xray.createGroup(where, v.name, v.input, v.tags),
+    xrayKeys.groups(where),
   )
 }
 
 /** Saves a group's filter expression and insights, then its changed tags. */
-export function useUpdateXRayGroup(instance: string) {
+export function useUpdateXRayGroup(where: RegionParams) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async (v: { arn: string; input: GroupInput; set: Pair[]; remove: string[] }) => {
-      await xray.updateGroup(instance, v.arn, v.input)
-      await xray.changeTags(instance, v.arn, v.set, v.remove)
+      await xray.updateGroup(where, v.arn, v.input)
+      await xray.changeTags(where, v.arn, v.set, v.remove)
     },
     onSettled: (_data, _error, v) => {
-      qc.invalidateQueries({ queryKey: xrayKeys.groups(instance) })
-      qc.invalidateQueries({ queryKey: xrayKeys.tags(instance, v.arn) })
+      qc.invalidateQueries({ queryKey: xrayKeys.groups(where) })
+      qc.invalidateQueries({ queryKey: xrayKeys.tags(where, v.arn) })
     },
   })
 }
 
-export function useDeleteXRayGroup(instance: string) {
-  return useChange((arn: string) => xray.deleteGroup(instance, arn), xrayKeys.groups(instance))
+export function useDeleteXRayGroup(where: RegionParams) {
+  return useChange((arn: string) => xray.deleteGroup(where, arn), xrayKeys.groups(where))
 }
 
-export function useSamplingRules(instance: string) {
+export function useSamplingRules(where: RegionParams) {
   return useQuery({
-    queryKey: xrayKeys.rules(instance),
-    queryFn: () => xray.listSamplingRules(instance),
+    queryKey: xrayKeys.rules(where),
+    queryFn: () => xray.listSamplingRules(where),
   })
 }
 
 /** What each rule matched and sampled; polled, since SDKs report every 10 seconds. */
-export function useSamplingStatistics(instance: string) {
+export function useSamplingStatistics(where: RegionParams) {
   return useQuery({
-    queryKey: xrayKeys.statistics(instance),
-    queryFn: () => xray.getSamplingStatistics(instance),
+    queryKey: xrayKeys.statistics(where),
+    queryFn: () => xray.getSamplingStatistics(where),
     refetchInterval: 10_000,
   })
 }
 
-export function useCreateSamplingRule(instance: string) {
+export function useCreateSamplingRule(where: RegionParams) {
   return useChange(
     (v: { rule: Jsonified<XRay.SamplingRule>; tags: Pair[] }) =>
-      xray.createSamplingRule(instance, v.rule, v.tags),
-    xrayKeys.rules(instance),
+      xray.createSamplingRule(where, v.rule, v.tags),
+    xrayKeys.rules(where),
   )
 }
 
 /** Saves a rule's fields, then its changed tags. */
-export function useUpdateSamplingRule(instance: string) {
+export function useUpdateSamplingRule(where: RegionParams) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async (v: {
@@ -184,28 +185,25 @@ export function useUpdateSamplingRule(instance: string) {
       set: Pair[]
       remove: string[]
     }) => {
-      await xray.updateSamplingRule(instance, v.update)
-      await xray.changeTags(instance, v.arn, v.set, v.remove)
+      await xray.updateSamplingRule(where, v.update)
+      await xray.changeTags(where, v.arn, v.set, v.remove)
     },
     onSettled: (_data, _error, v) => {
-      qc.invalidateQueries({ queryKey: xrayKeys.rules(instance) })
-      qc.invalidateQueries({ queryKey: xrayKeys.tags(instance, v.arn) })
+      qc.invalidateQueries({ queryKey: xrayKeys.rules(where) })
+      qc.invalidateQueries({ queryKey: xrayKeys.tags(where, v.arn) })
     },
   })
 }
 
-export function useDeleteSamplingRule(instance: string) {
-  return useChange(
-    (arn: string) => xray.deleteSamplingRule(instance, arn),
-    xrayKeys.rules(instance),
-  )
+export function useDeleteSamplingRule(where: RegionParams) {
+  return useChange((arn: string) => xray.deleteSamplingRule(where, arn), xrayKeys.rules(where))
 }
 
 /** A group's or a sampling rule's tags; read only while enabled (its dialog is open). */
-export function useXRayTags(instance: string, arn: string, enabled: boolean) {
+export function useXRayTags(where: RegionParams, arn: string, enabled: boolean) {
   return useQuery({
-    queryKey: xrayKeys.tags(instance, arn),
-    queryFn: () => xray.listTags(instance, arn),
+    queryKey: xrayKeys.tags(where, arn),
+    queryFn: () => xray.listTags(where, arn),
     enabled,
   })
 }

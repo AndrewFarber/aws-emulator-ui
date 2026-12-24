@@ -1,6 +1,5 @@
 import { EraserIcon } from "lucide-react"
 import { useState } from "react"
-
 import { billingLabel, keyNames, type Table } from "@/api/dynamodb/map"
 import {
   useDeleteMatching,
@@ -11,6 +10,7 @@ import {
   useUpdateStream,
   useUpdateTimeToLive,
 } from "@/api/dynamodb/queries"
+import type { RegionParams } from "@/api/types"
 import { ConfirmButton } from "@/components/confirm-button"
 import { CopyButton } from "@/components/copy-button"
 import { Button } from "@/components/ui/button"
@@ -27,19 +27,19 @@ import { itemsLabel } from "./item-grid"
  * expired items this release keeps), its stream, point-in-time recovery and
  * deletion protection; capacity shows as it is.
  */
-export function SettingsTab({ instance, table }: { instance: string; table: Table }) {
-  const deletionProtection = useUpdateDeletionProtection(instance, table.name)
+export function SettingsTab({ where, table }: { where: RegionParams; table: Table }) {
+  const deletionProtection = useUpdateDeletionProtection(where, table.name)
   return (
     <div className="flex flex-col gap-6">
-      <TimeToLiveSection instance={instance} table={table} />
-      <StreamSection instance={instance} table={table} />
+      <TimeToLiveSection where={where} table={table} />
+      <StreamSection where={where} table={table} />
       <ToggleSection
         title="Deletion protection"
         description="While it's on, DeleteTable is refused."
         checked={table.deletionProtection}
         mutation={deletionProtection}
       />
-      <PointInTimeRecoverySection instance={instance} table={table} />
+      <PointInTimeRecoverySection where={where} table={table} />
       <section aria-labelledby="capacity-title" className="flex flex-col gap-1">
         <h2 id="capacity-title" className="font-medium">
           Capacity
@@ -55,10 +55,10 @@ export function SettingsTab({ instance, table }: { instance: string; table: Tabl
   )
 }
 
-function TimeToLiveSection({ instance, table }: { instance: string; table: Table }) {
-  const ttl = useTimeToLive(instance, table.name)
-  const update = useUpdateTimeToLive(instance, table.name)
-  const sweep = useDeleteMatching(instance, table.name)
+function TimeToLiveSection({ where, table }: { where: RegionParams; table: Table }) {
+  const ttl = useTimeToLive(where, table.name)
+  const update = useUpdateTimeToLive(where, table.name)
+  const sweep = useDeleteMatching(where, table.name)
   const [attribute, setAttribute] = useState("ttl")
 
   if (ttl.isPending) return <Skeleton className="h-20" />
@@ -141,8 +141,8 @@ function TimeToLiveSection({ instance, table }: { instance: string; table: Table
   )
 }
 
-function StreamSection({ instance, table }: { instance: string; table: Table }) {
-  const update = useUpdateStream(instance, table.name)
+function StreamSection({ where, table }: { where: RegionParams; table: Table }) {
+  const update = useUpdateStream(where, table.name)
   return (
     <section aria-labelledby="stream-title" className="flex flex-col gap-2">
       <h2 id="stream-title" className="font-medium">
@@ -172,9 +172,9 @@ function StreamSection({ instance, table }: { instance: string; table: Table }) 
   )
 }
 
-function PointInTimeRecoverySection({ instance, table }: { instance: string; table: Table }) {
-  const pitr = usePointInTimeRecovery(instance, table.name)
-  const update = useUpdatePointInTimeRecovery(instance, table.name)
+function PointInTimeRecoverySection({ where, table }: { where: RegionParams; table: Table }) {
+  const pitr = usePointInTimeRecovery(where, table.name)
+  const update = useUpdatePointInTimeRecovery(where, table.name)
   if (pitr.isPending) return <Skeleton className="h-12" />
   return (
     <ToggleSection

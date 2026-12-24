@@ -1,15 +1,16 @@
 import type { Action, TargetGroup } from "@/api/elb/map"
 import { healthSummary } from "@/api/elb/map"
 import { useTargetHealth } from "@/api/elb/queries"
+import type { RegionParams } from "@/api/types"
 import { Badge } from "@/components/ui/badge"
 
 /** What a rule does, in words; a forward names its groups with their targets' health. */
 export function ActionLabel({
-  instance,
+  where,
   action,
   groups,
 }: {
-  instance: string
+  where: RegionParams
   action: Action
   groups: TargetGroup[]
 }) {
@@ -34,7 +35,7 @@ export function ActionLabel({
       {action.groups.map((g) => (
         <ForwardTarget
           key={g.arn}
-          instance={instance}
+          where={where}
           name={groups.find((tg) => tg.arn === g.arn)?.name ?? g.arn.split("/").at(-2) ?? g.arn}
           arn={g.arn}
           weight={action.groups.length > 1 ? g.weight : undefined}
@@ -45,17 +46,17 @@ export function ActionLabel({
 }
 
 function ForwardTarget({
-  instance,
+  where,
   name,
   arn,
   weight,
 }: {
-  instance: string
+  where: RegionParams
   name: string
   arn: string
   weight?: number
 }) {
-  const health = useTargetHealth(instance, arn)
+  const health = useTargetHealth(where, arn)
   const unhealthy = health.data?.some((t) => t.state === "unhealthy")
   return (
     <span className="flex items-center gap-1">

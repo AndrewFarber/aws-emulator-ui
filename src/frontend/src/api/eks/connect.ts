@@ -25,7 +25,7 @@ export function connectLines(t: ConnectTarget): string {
   // Left unquoted on purpose, so the shell expands ~; the port is digits only.
   const kubeconfig = `~/.kube/emulator-ui-${t.port}`
   const cli = t.runDir
-    ? runFolderEnv(t.runDir).map((assignment) => `export ${assignment}`)
+    ? runFolderEnv(t.runDir, t.region).map((assignment) => `export ${assignment}`)
     : [exportLine("AWS_ENDPOINT_URL", t.endpoint), exportLine("AWS_REGION", t.region)]
   return [
     ...cli,

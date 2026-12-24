@@ -1,4 +1,5 @@
 import { ChevronUpIcon } from "lucide-react"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -7,15 +8,15 @@ import { tailPollMs, useLogTail } from "./use-log-tail"
 
 /** One stream's events, newest at the bottom, read again every few seconds. */
 export function StreamEvents({
-  instance,
+  where,
   group,
   stream,
 }: {
-  instance: string
+  where: RegionParams
   group: string
   stream: string
 }) {
-  const tail = useLogTail(instance, group, stream)
+  const tail = useLogTail(where, group, stream)
   const lines = tail.events.map((e) => ({
     key: String(e.seq),
     timestamp: e.timestamp,

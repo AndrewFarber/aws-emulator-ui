@@ -1,10 +1,10 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import { useCreateGroup, useDeleteGroup, useGroups, useSchedules } from "@/api/scheduler/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
 import { FieldError } from "@/components/ui/field"
@@ -22,23 +22,23 @@ import { errorMessage } from "@/lib/format"
 
 /** Schedule groups with how many schedules each holds; deleting one deletes its schedules. */
 export function GroupsPage() {
-  const instance = useInstance()
+  const where = useWhere()
   return (
     <section className="flex flex-col gap-4" aria-labelledby="groups-title">
       <PageBreadcrumb crumbs={[{ label: "Scheduler" }, { label: "Schedule groups" }]} />
       <h1 id="groups-title" className="font-heading text-lg font-medium">
         Schedule groups
       </h1>
-      <GroupList instance={instance} />
+      <GroupList where={where} />
     </section>
   )
 }
 
-function GroupList({ instance }: { instance: string }) {
-  const groups = useGroups(instance)
-  const schedules = useSchedules(instance)
-  const create = useCreateGroup(instance)
-  const remove = useDeleteGroup(instance)
+function GroupList({ where }: { where: RegionParams }) {
+  const groups = useGroups(where)
+  const schedules = useSchedules(where)
+  const create = useCreateGroup(where)
+  const remove = useDeleteGroup(where)
   const [name, setName] = useState("")
   if (groups.isPending) return <Skeleton className="h-16" />
   if (groups.isError) {

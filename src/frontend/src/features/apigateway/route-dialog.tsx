@@ -1,6 +1,5 @@
 import { PencilIcon, PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import {
   type ApiIntegration,
   type ApiRoute,
@@ -9,6 +8,7 @@ import {
   apiRouteMethods,
 } from "@/api/apigateway/client"
 import { useCreateApiRoute, useUpdateApiRoute } from "@/api/apigateway/queries"
+import type { RegionParams } from "@/api/types"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/select"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 import { integrationLabel } from "./labels"
 
 /** The integration select's value for a route without one. */
@@ -58,7 +59,7 @@ function joinRouteKey(method: string, path: string): string {
 }
 
 type Props = {
-  instance: string
+  where: RegionParams
   apiId: string
   integrations: ApiIntegration[]
   /** The route to edit; leave it out to create one. */
@@ -73,11 +74,11 @@ export function RouteDialog(props: Props) {
   return <CreateRouteDialog {...props} />
 }
 
-function CreateRouteDialog({ instance, apiId, integrations }: Props) {
-  const create = useCreateApiRoute(instance, apiId)
+function CreateRouteDialog({ where, apiId, integrations }: Props) {
+  const create = useCreateApiRoute(where, apiId)
   return (
     <RouteForm
-      instance={instance}
+      where={where}
       integrations={integrations}
       mutation={create}
       trigger={
@@ -92,11 +93,11 @@ function CreateRouteDialog({ instance, apiId, integrations }: Props) {
   )
 }
 
-function EditRouteDialog({ instance, apiId, integrations, route }: Props & { route: ApiRoute }) {
-  const update = useUpdateApiRoute(instance, apiId, route.id)
+function EditRouteDialog({ where, apiId, integrations, route }: Props & { route: ApiRoute }) {
+  const update = useUpdateApiRoute(where, apiId, route.id)
   return (
     <RouteForm
-      instance={instance}
+      where={where}
       integrations={integrations}
       route={route}
       mutation={update}
@@ -123,7 +124,7 @@ type RouteMutation = {
 }
 
 function RouteForm({
-  instance,
+  where,
   integrations,
   route,
   mutation,
@@ -131,7 +132,7 @@ function RouteForm({
   title,
   done,
 }: {
-  instance: string
+  where: RegionParams
   integrations: ApiIntegration[]
   route?: ApiRoute
   mutation: RouteMutation
@@ -183,8 +184,8 @@ function RouteForm({
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
             <DialogDescription>
-              In {instance} only; nothing reaches real AWS. A stage that deploys on its own serves
-              the change at once; any other stage needs a deploy.
+              In {whereText(where)} only; nothing reaches real AWS. A stage that deploys on its own
+              serves the change at once; any other stage needs a deploy.
             </DialogDescription>
           </DialogHeader>
           <div className="flex items-end gap-2">

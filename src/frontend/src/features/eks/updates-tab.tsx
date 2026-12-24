@@ -1,5 +1,6 @@
 import type { Cluster } from "@/api/eks/map"
 import { useInsights, useNodegroups, useUpdates } from "@/api/eks/queries"
+import type { RegionParams } from "@/api/types"
 import { Badge } from "@/components/ui/badge"
 import { FieldError } from "@/components/ui/field"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -14,14 +15,14 @@ import {
 import { errorMessage, formatDate } from "@/lib/format"
 
 /** What EKS flags about the cluster, then every update to it and its node groups, newest first. */
-export function UpdatesTab({ instance, cluster }: { instance: string; cluster: Cluster }) {
-  const nodegroups = useNodegroups(instance, cluster.name)
+export function UpdatesTab({ where, cluster }: { where: RegionParams; cluster: Cluster }) {
+  const nodegroups = useNodegroups(where, cluster.name)
   const updates = useUpdates(
-    instance,
+    where,
     cluster.name,
     nodegroups.data?.map((n) => n.name),
   )
-  const insights = useInsights(instance, cluster.name)
+  const insights = useInsights(where, cluster.name)
   return (
     <div className="flex flex-col gap-6">
       <section aria-labelledby="insights-title" className="flex flex-col gap-2">

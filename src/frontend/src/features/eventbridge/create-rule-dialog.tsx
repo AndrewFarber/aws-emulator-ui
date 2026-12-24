@@ -1,8 +1,8 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import { defaultEventBus } from "@/api/eventbridge/client"
 import { usePutRule } from "@/api/eventbridge/queries"
+import type { RegionParams } from "@/api/types"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
+import { whereText } from "@/lib/region-choice"
 import { jsonObjectError } from "./json"
 
 /** What a new rule matches on, before anyone edits it. */
@@ -28,13 +29,13 @@ type Trigger = "pattern" | "schedule"
  * Creates an enabled rule on a bus. A rule matches events by a pattern; on
  * the default bus it can fire on a schedule instead.
  */
-export function CreateRuleDialog({ instance, bus }: { instance: string; bus: string }) {
+export function CreateRuleDialog({ where, bus }: { where: RegionParams; bus: string }) {
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
   const [trigger, setTrigger] = useState<Trigger>("pattern")
   const [pattern, setPattern] = useState(defaultPattern)
   const [schedule, setSchedule] = useState(defaultSchedule)
-  const putRule = usePutRule(instance, bus)
+  const putRule = usePutRule(where, bus)
 
   // Only the default bus takes a schedule.
   const canSchedule = bus === defaultEventBus
@@ -77,7 +78,7 @@ export function CreateRuleDialog({ instance, bus }: { instance: string; bus: str
       title="Create rule"
       description={
         <>
-          On bus {bus}, in {instance} only; nothing reaches real AWS.
+          On bus {bus}, in {whereText(where)} only; nothing reaches real AWS.
         </>
       }
       mutation={putRule}

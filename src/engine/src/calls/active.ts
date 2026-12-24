@@ -5,6 +5,7 @@
 import type { EventSources } from "../catalog/store.ts"
 import type { ActiveService, InstanceID, ServiceID } from "../protocol.ts"
 import type { Caller } from "./caller.ts"
+import { homeRegions } from "./regions.ts"
 
 /** One event of the history, as LookupEvents returns it (timestamps as ISO strings). */
 export interface HistoryEvent {
@@ -19,13 +20,14 @@ export interface HistoryEvent {
 const pageSize = 50
 
 /**
- * Every write event of the instance's history: LookupEvents with ReadOnly
- * false, every page. A page token the history already gave stops the reading,
- * so an instance that repeats one can't keep it going forever.
+ * Every write event of the instance's history in one region: LookupEvents with
+ * ReadOnly false, every page. A page token the history already gave stops the
+ * reading, so an instance that repeats one can't keep it going forever.
  */
 export async function writeEvents(
   caller: Pick<Caller, "call">,
   instance: InstanceID,
+  region: string,
 ): Promise<HistoryEvent[]> {
   const events: HistoryEvent[] = []
   const seenTokens = new Set<string>()
@@ -33,6 +35,7 @@ export async function writeEvents(
   do {
     const { output } = await caller.call({
       instance,
+      region,
       service: "cloudtrail",
       operation: "LookupEvents",
       input: {
@@ -77,6 +80,33 @@ export function servicesOf(event: HistoryEvent, sources: EventSources): ServiceI
   const withOperation = named.filter((s) => s.operations.has(event.EventName ?? ""))
   const chosen = withOperation.length > 0 ? withOperation : named
   return chosen.map((s) => s.service)
+}
+
+/**
+ * The write events of the instance in region: the region's own history for
+ * every service but the global ones, whose events CloudTrail records in their
+ * home region (rule 16), so theirs come from there, and only from there.
+ */
+export async function regionWriteEvents(
+  caller: Pick<Caller, "call">,
+  instance: InstanceID,
+  region: string,
+  sources: EventSources,
+): Promise<HistoryEvent[]> {
+  const isGlobal = (event: HistoryEvent) =>
+    servicesOf(event, sources).some((service) => homeRegions[service] !== undefined)
+  const ownEvents = await writeEvents(caller, instance, region)
+  const events = ownEvents.filter((event) => !isGlobal(event))
+  const homes = [...new Set(Object.values(homeRegions))].sort()
+  for (const home of homes) {
+    // In a home region, its own history has its global services' events already.
+    const homeEvents = home === region ? ownEvents : await writeEvents(caller, instance, home)
+    const global = homeEvents.filter((event) =>
+      servicesOf(event, sources).some((service) => homeRegions[service] === home),
+    )
+    events.push(...global)
+  }
+  return events
 }
 
 /** The active services among events, newest last call first. */

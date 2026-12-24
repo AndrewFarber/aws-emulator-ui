@@ -1,6 +1,6 @@
 import { CopyPlusIcon, PencilIcon, PlusIcon } from "lucide-react"
 import { type ReactElement, useState } from "react"
-
+import type { RegionParams } from "@/api/types"
 import type { GroupInput, Pair, XRayGroup } from "@/api/xray/client"
 import {
   useCountMatching,
@@ -27,6 +27,7 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 import { cloneName, groupNameProblem, isDefaultGroup, tagChanges, tagsProblem } from "./groups"
 
 /** How far back "Try it" looks for traces a filter expression matches. */
@@ -42,11 +43,11 @@ type GroupFields = {
 }
 
 /** Creates a group, empty or as a clone of another: "<name>-clone", with its fields and tags. */
-export function CreateGroupDialog({ instance, from }: { instance: string; from?: XRayGroup }) {
+export function CreateGroupDialog({ where, from }: { where: RegionParams; from?: XRayGroup }) {
   const [open, setOpen] = useState(false)
-  const create = useCreateXRayGroup(instance)
+  const create = useCreateXRayGroup(where)
   // A clone copies its group's tags too; read once its dialog opens.
-  const tags = useXRayTags(instance, from?.arn ?? "", open && from !== undefined)
+  const tags = useXRayTags(where, from?.arn ?? "", open && from !== undefined)
 
   function onOpenChange(next: boolean) {
     setOpen(next)
@@ -83,7 +84,7 @@ export function CreateGroupDialog({ instance, from }: { instance: string; from?:
       : { name: "", filterExpression: "", insights: false, notifications: false, tags: [] }
     body = (
       <GroupForm
-        instance={instance}
+        where={where}
         initial={initial}
         nameEditable
         filterEditable
@@ -112,7 +113,7 @@ export function CreateGroupDialog({ instance, from }: { instance: string; from?:
           <DialogTitle>{from ? `Clone group ${from.name}` : "Create group"}</DialogTitle>
           <DialogDescription>
             A name and a filter expression; X-Ray puts every later trace it matches in the group. In{" "}
-            {instance} only; nothing reaches real AWS.
+            {whereText(where)} only; nothing reaches real AWS.
           </DialogDescription>
         </DialogHeader>
         {body}
@@ -122,10 +123,10 @@ export function CreateGroupDialog({ instance, from }: { instance: string; from?:
 }
 
 /** Edits a group's filter expression, insights and tags; its name can't change. */
-export function EditGroupDialog({ instance, group }: { instance: string; group: XRayGroup }) {
+export function EditGroupDialog({ where, group }: { where: RegionParams; group: XRayGroup }) {
   const [open, setOpen] = useState(false)
-  const update = useUpdateXRayGroup(instance)
-  const tags = useXRayTags(instance, group.arn, open)
+  const update = useUpdateXRayGroup(where)
+  const tags = useXRayTags(where, group.arn, open)
   const isDefault = isDefaultGroup(group)
 
   function onOpenChange(next: boolean) {
@@ -148,7 +149,7 @@ export function EditGroupDialog({ instance, group }: { instance: string; group: 
   } else {
     body = (
       <GroupForm
-        instance={instance}
+        where={where}
         initial={{
           name: group.name,
           filterExpression: group.filterExpression,
@@ -202,7 +203,7 @@ function trimmed(tags: Pair[]): Pair[] {
 }
 
 function GroupForm(props: {
-  instance: string
+  where: RegionParams
   initial: GroupFields
   nameEditable: boolean
   filterEditable: boolean
@@ -258,7 +259,7 @@ function GroupForm(props: {
           onChange={(e) => set({ filterExpression: e.target.value })}
         />
         {props.filterEditable && (
-          <TryFilter instance={props.instance} expression={fields.filterExpression} />
+          <TryFilter where={props.where} expression={fields.filterExpression} />
         )}
       </Field>
       <div className="flex items-center gap-3 text-sm">
@@ -297,8 +298,8 @@ function GroupForm(props: {
  * Counts the traces of the last 15 minutes a filter expression matches, before
  * saving it; X-Ray's own error shows for one it can't read.
  */
-function TryFilter({ instance, expression }: { instance: string; expression: string }) {
-  const count = useCountMatching(instance)
+function TryFilter({ where, expression }: { where: RegionParams; expression: string }) {
+  const count = useCountMatching(where)
   // What the count was for, so editing the expression clears it.
   const [tried, setTried] = useState<string | undefined>(undefined)
   const current = tried === expression.trim()

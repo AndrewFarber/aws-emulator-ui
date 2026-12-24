@@ -6,6 +6,7 @@
 import type { Category } from "./catalog/categories.ts"
 import type { ErrorData } from "./errors.ts"
 
+export { homeRegions, regionFor, regions } from "./calls/regions.ts"
 export { type Category, categories } from "./catalog/categories.ts"
 
 // --- Instances -------------------------------------------------------------
@@ -46,7 +47,10 @@ export interface InstanceStatus {
   error?: string
   /** The instance's HTTPS endpoint: "https://127.0.0.1:9297". */
   endpoint?: string
-  /** The region its run folder names: "us-east-1". */
+  /**
+   * The region its run folder names: "us-east-1". The app calls the instance
+   * in it until the person chooses another (rule 16).
+   */
   region?: string
   /** Its run folder: ~/.aws/emulator/<port>. */
   runDir?: string
@@ -58,6 +62,11 @@ export interface PortParams {
 
 export interface InstanceParams {
   instance: InstanceID
+}
+
+/** One instance, in one of its regions (rule 16): "eu-west-1". */
+export interface RegionParams extends InstanceParams {
+  region: string
 }
 
 export interface LogLine {
@@ -262,6 +271,8 @@ export interface ActiveServiceList {
 
 export interface Call {
   instance: InstanceID
+  /** The region the call is signed for, and so goes to (rule 16). */
+  region: string
   service: ServiceID
   operation: string
   input?: unknown
@@ -275,6 +286,7 @@ export interface CallResult {
 
 export interface UploadParams {
   instance: InstanceID
+  region: string
   bucket: string
   key: string
   /** A file the person chose; only the main process sets it. */
@@ -284,6 +296,7 @@ export interface UploadParams {
 
 export interface DownloadParams {
   instance: InstanceID
+  region: string
   bucket: string
   key: string
   /** Where the person chose to save it; only the main process sets it. */
@@ -297,6 +310,7 @@ export interface DownloadResult {
 /** One object, or one version of it. */
 export interface ObjectParams {
   instance: InstanceID
+  region: string
   bucket: string
   key: string
   versionId?: string
@@ -320,6 +334,7 @@ export interface ObjectStart {
 
 export interface PutTextParams {
   instance: InstanceID
+  region: string
   bucket: string
   key: string
   /** The object's whole body, as UTF-8; at most 10 MiB. */
@@ -393,6 +408,8 @@ export interface StripReport {
 }
 
 export interface DeployParams extends AssemblyParams {
+  /** The region the stacks are bootstrapped and deployed in (rule 16). */
+  region: string
   /** The person confirmed updating stacks that already exist (rule 8). */
   confirmUpdate?: boolean
 }
@@ -437,6 +454,8 @@ export interface InboxMessage {
   id: string
   /** When the engine received it, as an ISO 8601 time. */
   received: string
+  /** The region of its user pool, whose setup it came through (rule 15). */
+  region: string
   userPoolId: string
   userName: string
   /** Cognito's triggerSource: "CustomEmailSender_SignUp", "CustomSMSSender_ForgotPassword", … */
@@ -459,6 +478,8 @@ export type CaptureState = "off" | "waiting" | "starting" | "on" | "failed"
 
 /** Whether one user pool's messages reach the inbox. */
 export interface PoolCapture {
+  /** The pool's region, whose setup captures it (rule 15). */
+  region: string
   userPoolId: string
   name: string
   captured: boolean
@@ -537,7 +558,7 @@ export interface Methods {
   "services.describe": { params: ServiceParams; result: ServiceDescription }
   "shapes.get": { params: ShapesParams; result: Shape[] }
   "resourceTypes.list": { params: InstanceParams; result: ResourceTypeList }
-  "services.active": { params: InstanceParams; result: ActiveServiceList }
+  "services.active": { params: RegionParams; result: ActiveServiceList }
   "catalogs.download": { params: CatalogDownloadParams; result: CatalogDownloadResult }
   "s3.upload": { params: UploadParams; result: Empty }
   "s3.download": { params: DownloadParams; result: DownloadResult }

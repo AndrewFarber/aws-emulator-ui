@@ -1,9 +1,9 @@
 import { ArrowDownIcon, ArrowUpIcon } from "lucide-react"
-
 import type { Listener, LoadBalancer, TargetGroup } from "@/api/elb/map"
 import { listenerUrl } from "@/api/elb/map"
 import { useDeleteRule, useRules, useSwapPriorities, useTargetGroups } from "@/api/elb/queries"
 import { conditionLabel, inPriorityOrder } from "@/api/elb/routing"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { CopyButton } from "@/components/copy-button"
@@ -22,15 +22,15 @@ import { ActionLabel } from "./action-label"
 
 /** Each listener with its rules in priority order: conditions in words, and what each does. */
 export function ListenersTab({
-  instance,
+  where,
   loadBalancer,
   listeners,
 }: {
-  instance: string
+  where: RegionParams
   loadBalancer: LoadBalancer
   listeners: Listener[]
 }) {
-  const groups = useTargetGroups(instance)
+  const groups = useTargetGroups(where)
   if (listeners.length === 0) {
     return <p className="text-sm text-muted-foreground">No listeners: it takes no requests.</p>
   }
@@ -39,7 +39,7 @@ export function ListenersTab({
       {listeners.map((l) => (
         <ListenerRules
           key={l.arn}
-          instance={instance}
+          where={where}
           loadBalancer={loadBalancer}
           listener={l}
           groups={groups.data ?? []}
@@ -50,19 +50,19 @@ export function ListenersTab({
 }
 
 function ListenerRules({
-  instance,
+  where,
   loadBalancer,
   listener,
   groups,
 }: {
-  instance: string
+  where: RegionParams
   loadBalancer: LoadBalancer
   listener: Listener
   groups: TargetGroup[]
 }) {
-  const rules = useRules(instance, listener.arn)
-  const swap = useSwapPriorities(instance, listener.arn)
-  const remove = useDeleteRule(instance, listener.arn)
+  const rules = useRules(where, listener.arn)
+  const swap = useSwapPriorities(where, listener.arn)
+  const remove = useDeleteRule(where, listener.arn)
   const url = listenerUrl(loadBalancer.dnsName, listener)
   const curl = `curl -i ${url}/`
   return (
@@ -110,7 +110,7 @@ function ListenerRules({
                       )}
                     </TableCell>
                     <TableCell className="text-sm">
-                      <ActionLabel instance={instance} action={r.action} groups={groups} />
+                      <ActionLabel where={where} action={r.action} groups={groups} />
                     </TableCell>
                     <TableCell>
                       {!r.isDefault && (

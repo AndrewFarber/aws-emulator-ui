@@ -1,8 +1,8 @@
 import { CopyPlusIcon, PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import { type ParameterSummary, type ParameterType, parameterTypes } from "@/api/ssm/client"
 import { useCreateParameter, useDecryptedValue } from "@/api/ssm/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { type Pair, pairsProblem } from "@/components/pairs"
 import { PairsEditor } from "@/components/pairs-editor"
@@ -29,6 +29,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 import { KmsKeySelect } from "./kms-key-select"
 import { rootPath } from "./paths"
 import { keyChoice, keyIdOf } from "./values"
@@ -51,12 +52,12 @@ export type DuplicateSource = { parameter: ParameterSummary; value?: string }
  * that already exists; the error shows here.
  */
 export function CreateParameterDialog({
-  instance,
+  where,
   path,
   source,
   onCreated,
 }: {
-  instance: string
+  where: RegionParams
   path?: string
   source?: DuplicateSource
   onCreated: (name: string) => void
@@ -80,7 +81,7 @@ export function CreateParameterDialog({
         {/* Mounted only while open, so every opening starts the form afresh. */}
         {open && source && (
           <DuplicateForm
-            instance={instance}
+            where={where}
             source={source}
             onDone={(name) => {
               setOpen(false)
@@ -90,7 +91,7 @@ export function CreateParameterDialog({
         )}
         {open && !source && (
           <CreateForm
-            instance={instance}
+            where={where}
             start={{
               name: path ?? rootPath,
               type: "String",
@@ -111,24 +112,24 @@ export function CreateParameterDialog({
 
 /** The form a duplicate starts with, once a SecureString's value is decrypted. */
 function DuplicateForm({
-  instance,
+  where,
   source,
   onDone,
 }: {
-  instance: string
+  where: RegionParams
   source: DuplicateSource
   onDone: (name: string) => void
 }) {
   const p = source.parameter
   const decrypt = source.value === undefined
-  const decrypted = useDecryptedValue(instance, p.name, decrypt)
+  const decrypted = useDecryptedValue(where, p.name, decrypt)
   if (decrypt && decrypted.isPending) return <Skeleton className="h-64" />
   if (decrypt && decrypted.isError) {
     return <CallFailed error={decrypted.error}>Couldn't decrypt {p.name} to copy it</CallFailed>
   }
   return (
     <CreateForm
-      instance={instance}
+      where={where}
       start={{
         name: `${p.name}-copy`,
         type: p.type,
@@ -153,12 +154,12 @@ type Start = {
 }
 
 function CreateForm({
-  instance,
+  where,
   start,
   duplicateOf,
   onDone,
 }: {
-  instance: string
+  where: RegionParams
   start: Start
   duplicateOf?: string
   onDone: (name: string) => void
@@ -170,7 +171,7 @@ function CreateForm({
   const [description, setDescription] = useState(start.description)
   const [allowedPattern, setAllowedPattern] = useState(start.allowedPattern ?? "")
   const [tags, setTags] = useState<Pair[]>([])
-  const create = useCreateParameter(instance)
+  const create = useCreateParameter(where)
   const tagsProblem = pairsProblem(tags)
 
   async function submit(e: React.FormEvent) {
@@ -197,7 +198,7 @@ function CreateForm({
     <form onSubmit={submit} className="grid gap-4">
       <DialogHeader>
         <DialogTitle>{duplicateOf ? `Duplicate ${duplicateOf}` : "Create parameter"}</DialogTitle>
-        <DialogDescription>In {instance} only; nothing reaches real AWS.</DialogDescription>
+        <DialogDescription>In {whereText(where)} only; nothing reaches real AWS.</DialogDescription>
       </DialogHeader>
       <Field>
         <FieldLabel htmlFor="parameter-name">Name</FieldLabel>
@@ -237,7 +238,7 @@ function CreateForm({
       {type === "SecureString" && (
         <Field>
           <FieldLabel>KMS key</FieldLabel>
-          <KmsKeySelect instance={instance} value={key} onChange={setKey} />
+          <KmsKeySelect where={where} value={key} onChange={setKey} />
           <FieldDescription>Create a key in the KMS console to pick it here.</FieldDescription>
         </Field>
       )}

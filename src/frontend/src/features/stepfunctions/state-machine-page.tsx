@@ -1,15 +1,15 @@
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router"
 import { Trash2Icon } from "lucide-react"
-
 import type { StateMachine } from "@/api/stepfunctions/map"
 import {
   useDeleteStateMachine,
   useStateMachine,
   useStateMachines,
 } from "@/api/stepfunctions/queries"
+import type { RegionParams } from "@/api/types"
 import { ConfirmButton } from "@/components/confirm-button"
 import { CopyButton } from "@/components/copy-button"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -25,7 +25,7 @@ import { TagsTab } from "./tags-tab"
 
 /** One state machine: its type and role above tabs for executions, definition and tags. */
 export function StateMachinePage() {
-  const instance = useInstance()
+  const where = useWhere()
   const { machine } = useParams({ from: "/stepfunctions/state-machines/$machine" })
   const tab = useSearch({
     from: "/stepfunctions/state-machines/$machine",
@@ -55,10 +55,10 @@ export function StateMachinePage() {
           { label: machine },
         ]}
       />
-      <Found instance={instance} name={machine}>
+      <Found where={where} name={machine}>
         {(m) => (
           <MachineView
-            instance={instance}
+            where={where}
             machine={m}
             tab={tab}
             onTab={show}
@@ -73,17 +73,17 @@ export function StateMachinePage() {
 
 /** A state machine by its name: its ARN from the list, then its description. */
 export function Found({
-  instance,
+  where,
   name,
   children,
 }: {
-  instance: string
+  where: RegionParams
   name: string
   children: (machine: StateMachine) => React.ReactNode
 }) {
-  const machines = useStateMachines(instance)
+  const machines = useStateMachines(where)
   const arn = machines.data?.find((m) => m.name === name)?.arn
-  const described = useStateMachine(instance, arn)
+  const described = useStateMachine(where, arn)
   if (machines.isPending || (arn && described.isPending)) return <Skeleton className="h-32" />
   const error = machines.error ?? described.error
   if (error || !arn || !described.data) {
@@ -100,21 +100,21 @@ export function Found({
 }
 
 function MachineView({
-  instance,
+  where,
   machine,
   tab,
   onTab,
   onOpenExecution,
   onDeleted,
 }: {
-  instance: string
+  where: RegionParams
   machine: StateMachine
   tab: MachineTab
   onTab: (tab: MachineTab) => void
   onOpenExecution: (name: string) => void
   onDeleted: () => void
 }) {
-  const remove = useDeleteStateMachine(instance)
+  const remove = useDeleteStateMachine(where)
   const express = machine.type === "EXPRESS"
   return (
     <div className="flex flex-col gap-4">
@@ -137,7 +137,7 @@ function MachineView({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <StartExecutionDialog instance={instance} machine={machine} onStarted={onOpenExecution} />
+          <StartExecutionDialog where={where} machine={machine} onStarted={onOpenExecution} />
           <ConfirmButton
             trigger={<Button variant="destructive" />}
             title={`Delete state machine ${machine.name}?`}
@@ -165,13 +165,13 @@ function MachineView({
           ))}
         </TabsList>
         <TabsContent value="executions" className="pt-3">
-          <ExecutionsTab instance={instance} machine={machine} onOpen={onOpenExecution} />
+          <ExecutionsTab where={where} machine={machine} onOpen={onOpenExecution} />
         </TabsContent>
         <TabsContent value="definition" className="pt-3">
-          <DefinitionTab instance={instance} machine={machine} />
+          <DefinitionTab where={where} machine={machine} />
         </TabsContent>
         <TabsContent value="tags" className="pt-3">
-          <TagsTab instance={instance} name={machine.name} arn={machine.arn} />
+          <TagsTab where={where} name={machine.name} arn={machine.arn} />
         </TabsContent>
       </Tabs>
     </div>

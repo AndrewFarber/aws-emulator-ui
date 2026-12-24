@@ -22,6 +22,7 @@ test("capture's own role is told apart from a person's, so pickers leave it out"
 const message = (trigger: string): InboxMessage => ({
   id: "1",
   received: "2026-12-23T10:00:00.000Z",
+  region: "us-east-1",
   userPoolId: "us-east-1_abc",
   userName: "alice",
   trigger,
@@ -47,8 +48,14 @@ test("capture's summary counts only the pools it captures", () => {
     state: "on",
     switchable: false,
     pools: [
-      { userPoolId: "a", name: "a", captured: true },
-      { userPoolId: "b", name: "b", captured: false, reason: "its own custom sender" },
+      { region: "us-east-1", userPoolId: "a", name: "a", captured: true },
+      {
+        region: "us-east-1",
+        userPoolId: "b",
+        name: "b",
+        captured: false,
+        reason: "its own custom sender",
+      },
     ],
   }
   assert.equal(captureSummary(capture), "Capturing every code Cognito sends from 1 user pool.")

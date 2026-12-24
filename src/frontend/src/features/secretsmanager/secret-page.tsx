@@ -1,13 +1,13 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
 import { EyeIcon, EyeOffIcon } from "lucide-react"
 import { useEffect, useState } from "react"
-
 import { rotationPending } from "@/api/secretsmanager/changes"
 import type { SecretDetails } from "@/api/secretsmanager/client"
 import { useRevealSecretValue, useSecret, useSecretVersions } from "@/api/secretsmanager/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
-import { useInstance, useInstanceChoice } from "@/components/instance-provider"
+import { useInstanceChoice, useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -31,12 +31,12 @@ import { ValueView } from "./value-view"
  * resource policy; restore and delete.
  */
 export function SecretPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const { secret } = useParams({ from: "/secretsmanager/$secret" })
 
   return (
     <section className="flex flex-col gap-4" aria-labelledby="secret-title">
-      <SecretView instance={instance} secret={secret} />
+      <SecretView where={where} secret={secret} />
     </section>
   )
 }
@@ -57,15 +57,15 @@ function SecretCrumbs({ label }: { label: string }) {
  * Watches a rotation: while a version has AWSPENDING (and isn't current),
  * the secret and its versions are polled, for a minute at most.
  */
-function useRotationWatch(instance: string, secret: string) {
+function useRotationWatch(where: RegionParams, secret: string) {
   const [pendingSince, setPendingSince] = useState<number>()
-  const versions = useSecretVersions(instance, secret)
+  const versions = useSecretVersions(where, secret)
   const pending = versions.data ? rotationPending(versions.data) : false
   // Measured at each read, so the wait ends even when nothing else changes.
   const { poll, timedOut } = rotationPolling(pendingSince, versions.dataUpdatedAt)
   // The same queries again, polling while a rotation runs.
-  useSecretVersions(instance, secret, poll)
-  useSecret(instance, secret, poll)
+  useSecretVersions(where, secret, poll)
+  useSecret(where, secret, poll)
 
   useEffect(() => {
     if (pending) setPendingSince((since) => since ?? Date.now())
@@ -75,11 +75,11 @@ function useRotationWatch(instance: string, secret: string) {
   return { versions, pending, timedOut }
 }
 
-function SecretView({ instance, secret }: { instance: string; secret: string }) {
+function SecretView({ where, secret }: { where: RegionParams; secret: string }) {
   const navigate = useNavigate()
-  const details = useSecret(instance, secret)
-  const reveal = useRevealSecretValue(instance, secret)
-  const watch = useRotationWatch(instance, secret)
+  const details = useSecret(where, secret)
+  const reveal = useRevealSecretValue(where, secret)
+  const watch = useRotationWatch(where, secret)
 
   if (details.isPending) {
     return (
@@ -120,15 +120,13 @@ function SecretView({ instance, secret }: { instance: string; secret: string }) 
             <p className="truncate font-mono text-xs text-muted-foreground">{details.data.arn}</p>
           </div>
           <DeleteSecretButton
-            instance={instance}
+            where={where}
             secrets={[{ name, scheduled }]}
             variant="label"
             onDeleted={onDeleted}
           />
         </div>
-        {scheduled && (
-          <ScheduledForDeletion instance={instance} secret={name} details={details.data} />
-        )}
+        {scheduled && <ScheduledForDeletion where={where} secret={name} details={details.data} />}
         {!scheduled && (
           <section aria-labelledby="value-title" className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -147,7 +145,7 @@ function SecretView({ instance, secret }: { instance: string; secret: string }) 
                     {reveal.isPending ? "Revealing…" : "Reveal value"}
                   </Button>
                 )}
-                <EditValueDialog instance={instance} secret={name} onSaved={() => reveal.reset()} />
+                <EditValueDialog where={where} secret={name} onSaved={() => reveal.reset()} />
               </div>
             </div>
             {reveal.data ? (
@@ -163,39 +161,39 @@ function SecretView({ instance, secret }: { instance: string; secret: string }) 
             )}
           </section>
         )}
-        <References name={name} arn={details.data.arn} />
-        <Details instance={instance} secret={name} details={details.data} scheduled={scheduled} />
+        <References where={where} name={name} arn={details.data.arn} />
+        <Details where={where} secret={name} details={details.data} scheduled={scheduled} />
         {scheduled ? (
           <TagList details={details.data} />
         ) : (
-          <SecretTags instance={instance} secret={name} tags={details.data.tags} />
+          <SecretTags where={where} secret={name} tags={details.data.tags} />
         )}
         <SecretVersions
-          instance={instance}
+          where={where}
           secret={name}
           versions={watch.versions}
           scheduled={scheduled}
         />
         <SecretRotationSection
-          instance={instance}
+          where={where}
           secret={name}
           rotation={details.data.rotation}
           pending={watch.pending}
           timedOut={watch.timedOut}
           scheduled={scheduled}
         />
-        <ResourcePolicySection instance={instance} secret={name} />
+        <ResourcePolicySection where={where} secret={name} />
       </div>
     </>
   )
 }
 
 function ScheduledForDeletion({
-  instance,
+  where,
   secret,
   details,
 }: {
-  instance: string
+  where: RegionParams
   secret: string
   details: SecretDetails
 }) {
@@ -208,7 +206,7 @@ function ScheduledForDeletion({
           deleted when its recovery window ends; until then its value can't be read or changed, and
           its name can't be used again.
         </span>
-        <RestoreSecretButton instance={instance} secret={secret} />
+        <RestoreSecretButton where={where} secret={secret} />
       </AlertDescription>
     </Alert>
   )
@@ -219,7 +217,7 @@ function ScheduledForDeletion({
  * name, its ARN, a CloudFormation reference to its value, and an AWS CLI
  * command that prints the value from the instance.
  */
-function References({ name, arn }: { name: string; arn: string }) {
+function References({ where, name, arn }: { where: RegionParams; name: string; arn: string }) {
   const { current } = useInstanceChoice()
   const rows = [
     { label: "Name", text: name, what: "name" },
@@ -229,7 +227,7 @@ function References({ name, arn }: { name: string; arn: string }) {
   if (current?.runDir) {
     rows.push({
       label: "AWS CLI",
-      text: getValueCommand(current.runDir, name),
+      text: getValueCommand(current.runDir, where.region, name),
       what: "get-secret-value command",
     })
   }
@@ -259,12 +257,12 @@ function References({ name, arn }: { name: string; arn: string }) {
 }
 
 function Details({
-  instance,
+  where,
   secret,
   details,
   scheduled,
 }: {
-  instance: string
+  where: RegionParams
   secret: string
   details: SecretDetails
   scheduled: boolean
@@ -287,7 +285,7 @@ function Details({
         <h2 id="details-title" className="font-heading font-medium">
           Details
         </h2>
-        {!scheduled && <EditDetailsDialog instance={instance} secret={secret} details={details} />}
+        {!scheduled && <EditDetailsDialog where={where} secret={secret} details={details} />}
       </div>
       <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
         {rows.map((row) => (

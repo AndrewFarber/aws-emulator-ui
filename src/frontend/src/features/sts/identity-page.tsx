@@ -1,8 +1,8 @@
 import { useSearch } from "@tanstack/react-router"
-
 import { useCallerIdentity } from "@/api/sts/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -13,7 +13,7 @@ import { StartedSessions } from "./started-sessions"
 
 /** STS: who the instance's calls are signed as, and temporary credentials to try. */
 export function IdentityPage() {
-  const instance = useInstance()
+  const where = useWhere()
   // A role to start with, when IAM's role page opened this one.
   const { role } = useSearch({ from: "/sts" })
 
@@ -23,15 +23,15 @@ export function IdentityPage() {
       <h1 id="identity-title" className="font-heading text-lg font-medium">
         Caller identity
       </h1>
-      <CallerIdentity instance={instance} />
-      <TryIt instance={instance} initialRole={role} />
-      <StartedSessions instance={instance} />
+      <CallerIdentity where={where} />
+      <TryIt where={where} initialRole={role} />
+      <StartedSessions where={where} />
     </section>
   )
 }
 
-function CallerIdentity({ instance }: { instance: string }) {
-  const identity = useCallerIdentity(instance)
+function CallerIdentity({ where }: { where: RegionParams }) {
+  const identity = useCallerIdentity(where)
 
   if (identity.isPending) {
     return <Skeleton className="h-20" />
@@ -59,7 +59,7 @@ function CallerIdentity({ instance }: { instance: string }) {
 }
 
 /** Temporary credentials, one tab each, then the rarer lookups. */
-function TryIt({ instance, initialRole }: { instance: string; initialRole?: string }) {
+function TryIt({ where, initialRole }: { where: RegionParams; initialRole?: string }) {
   return (
     <section aria-labelledby="try-title" className="flex flex-col gap-3 rounded-lg border p-4">
       <h2 id="try-title" className="font-heading font-medium">
@@ -72,14 +72,14 @@ function TryIt({ instance, initialRole }: { instance: string; initialRole?: stri
           <TabsTrigger value="lookups">Lookups</TabsTrigger>
         </TabsList>
         <TabsContent value="assume-role" className="pt-3">
-          <AssumeRole instance={instance} initialRole={initialRole} />
+          <AssumeRole where={where} initialRole={initialRole} />
         </TabsContent>
         <TabsContent value="session-token" className="pt-3">
-          <SessionToken instance={instance} />
+          <SessionToken where={where} />
         </TabsContent>
         <TabsContent value="lookups" className="flex flex-col gap-6 pt-3">
-          <AccessKeyInfo instance={instance} />
-          <DecodeMessage instance={instance} />
+          <AccessKeyInfo where={where} />
+          <DecodeMessage where={where} />
         </TabsContent>
       </Tabs>
       <p className="text-xs text-muted-foreground">

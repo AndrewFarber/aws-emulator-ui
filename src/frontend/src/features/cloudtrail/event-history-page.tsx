@@ -1,7 +1,6 @@
 import { useNavigate, useSearch } from "@tanstack/react-router"
 import { HistoryIcon, PauseIcon, PlayIcon, RadioIcon, SearchIcon, SquareIcon } from "lucide-react"
 import { useState } from "react"
-
 import type {
   CloudTrailEvent,
   CloudTrailLookup,
@@ -16,8 +15,9 @@ import {
   rangeProblem,
 } from "@/api/cloudtrail/events"
 import { useCloudTrailEvents, useFollowedEvents } from "@/api/cloudtrail/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
@@ -80,7 +80,7 @@ const accessChoices = [
 
 /** CloudTrail's event history: the calls the instance recorded, and the one in ?event=. */
 export function EventHistoryPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const selected = useSearch({ from: "/cloudtrail/events", select: (s) => s.event })
   const navigate = useNavigate()
   // Opens one event beside the list, or closes the panel with undefined.
@@ -93,7 +93,7 @@ export function EventHistoryPage() {
       <h1 id="event-history-title" className="font-heading text-lg font-medium">
         Event history
       </h1>
-      <EventHistory instance={instance} selected={selected} onSelect={select} />
+      <EventHistory where={where} selected={selected} onSelect={select} />
     </section>
   )
 }
@@ -104,7 +104,7 @@ type Selection = {
   onSelect: (event: string | undefined) => void
 }
 
-function EventHistory({ instance, selected, onSelect }: { instance: string } & Selection) {
+function EventHistory({ where, selected, onSelect }: { where: RegionParams } & Selection) {
   // The attribute offered first. With no value typed, the lookup finds every call, reads
   // included: a local person often looks for a GetObject.
   const [key, setKey] = useState<CloudTrailLookupKey>("EventName")
@@ -177,7 +177,7 @@ function EventHistory({ instance, selected, onSelect }: { instance: string } & S
     setPaused(false)
   }
 
-  const shared = { instance, filter, selected, onSelect, onLookUp: lookUpValue }
+  const shared = { where, filter, selected, onSelect, onLookUp: lookUpValue }
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
@@ -301,14 +301,14 @@ function EventHistory({ instance, selected, onSelect }: { instance: string } & S
 }
 
 type ListProps = Selection & {
-  instance: string
+  where: RegionParams
   filter: EventFilter
   onLookUp: (key: CloudTrailLookupKey, value: string) => void
 }
 
 /** The events a lookup found, a page at a time. */
 function LookedUpEvents({ lookup, ...props }: ListProps & { lookup: CloudTrailLookup }) {
-  const found = useCloudTrailEvents(props.instance, lookup)
+  const found = useCloudTrailEvents(props.where, lookup)
   const events = found.data?.pages.flatMap((page) => page.events) ?? []
   const refreshes = lookup.range.kind === "relative"
   const note = refreshes
@@ -348,7 +348,7 @@ function FollowedEvents({
   paused,
   ...props
 }: ListProps & { attribute: CloudTrailLookup["attribute"]; since: string; paused: boolean }) {
-  const followed = useFollowedEvents(props.instance, attribute, since, paused)
+  const followed = useFollowedEvents(props.where, attribute, since, paused)
   const start = formatEventTime(since)
   const note = paused
     ? `Following since ${start}, paused.`
@@ -369,7 +369,7 @@ function FollowedEvents({
 
 /** The events table, filtered, and the open event's panel beside it. */
 function EventsWithPanel({
-  instance,
+  where,
   filter,
   selected,
   onSelect,
@@ -459,7 +459,7 @@ function EventsWithPanel({
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       {list}
       <EventPanel
-        instance={instance}
+        where={where}
         id={selected}
         loaded={events.find((e) => e.id === selected)}
         onClose={() => onSelect(undefined)}

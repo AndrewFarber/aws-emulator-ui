@@ -1,7 +1,6 @@
 import { useNavigate } from "@tanstack/react-router"
 import { EraserIcon, InboxIcon, RefreshCwIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { Queue, QueueDetails, QueueSettings } from "@/api/sqs/client"
 import { fifoSuffix } from "@/api/sqs/map"
 import {
@@ -11,11 +10,12 @@ import {
   useQueues,
   useRefreshQueueAttributes,
 } from "@/api/sqs/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { CopyButton } from "@/components/copy-button"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
@@ -34,7 +34,7 @@ import { CreateQueueDialog } from "./create-queue-dialog"
 import { countsPollLimit, deadLetterSources, filterQueues, pollsCounts } from "./queue-list"
 
 export function QueuesPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const navigate = useNavigate()
   const openQueue = (queue: string) => navigate({ to: "/sqs/$queue", params: { queue } })
 
@@ -45,15 +45,15 @@ export function QueuesPage() {
         <h1 id="queues-title" className="font-heading text-lg font-medium">
           SQS queues
         </h1>
-        <CreateQueueDialog instance={instance} onCreated={openQueue} />
+        <CreateQueueDialog where={where} onCreated={openQueue} />
       </div>
-      <QueueTable instance={instance} onOpen={openQueue} />
+      <QueueTable where={where} onOpen={openQueue} />
     </section>
   )
 }
 
-function QueueTable({ instance, onOpen }: { instance: string; onOpen: (queue: string) => void }) {
-  const queues = useQueues(instance)
+function QueueTable({ where, onOpen }: { where: RegionParams; onOpen: (queue: string) => void }) {
+  const queues = useQueues(where)
   const [filter, setFilter] = useState("")
 
   if (queues.isPending) {
@@ -88,7 +88,7 @@ function QueueTable({ instance, onOpen }: { instance: string; onOpen: (queue: st
       {shown.length === 0 ? (
         <p className="text-sm text-muted-foreground">No queue&apos;s name contains “{filter}”.</p>
       ) : (
-        <CountedTable instance={instance} queues={shown} onOpen={onOpen} />
+        <CountedTable where={where} queues={shown} onOpen={onOpen} />
       )}
     </div>
   )
@@ -99,19 +99,19 @@ function QueueTable({ instance, onOpen }: { instance: string; onOpen: (queue: st
  * GetQueueAttributes each: polled for up to 50 queues, read on demand above.
  */
 function CountedTable({
-  instance,
+  where,
   queues,
   onOpen,
 }: {
-  instance: string
+  where: RegionParams
   queues: Queue[]
   onOpen: (queue: string) => void
 }) {
   const poll = pollsCounts(queues.length)
   const [loaded, setLoaded] = useState(false)
   const urls = queues.map((q) => q.url)
-  const attributes = useQueueAttributes(instance, urls, { poll, loaded })
-  const refresh = useRefreshQueueAttributes(instance)
+  const attributes = useQueueAttributes(where, urls, { poll, loaded })
+  const refresh = useRefreshQueueAttributes(where)
   const rows = queues.map((queue, i) => ({ ...queue, read: attributes[i] }))
   const sources = deadLetterSources(
     rows.map((row) => ({ name: row.name, settings: row.read?.data?.settings })),
@@ -152,7 +152,7 @@ function CountedTable({
           {rows.map((row) => (
             <QueueRow
               key={row.url}
-              instance={instance}
+              where={where}
               queue={row}
               details={row.read?.data?.details}
               settings={row.read?.data?.settings}
@@ -168,7 +168,7 @@ function CountedTable({
 }
 
 function QueueRow({
-  instance,
+  where,
   queue,
   details,
   settings,
@@ -176,7 +176,7 @@ function QueueRow({
   sources,
   onOpen,
 }: {
-  instance: string
+  where: RegionParams
   queue: Queue
   /** Undefined until read (or when counts aren't loaded). */
   details: QueueDetails | undefined
@@ -186,8 +186,8 @@ function QueueRow({
   sources: string[]
   onOpen: (queue: string) => void
 }) {
-  const deleteQueue = useDeleteQueue(instance)
-  const purge = usePurgeQueue(instance)
+  const deleteQueue = useDeleteQueue(where)
+  const purge = usePurgeQueue(where)
   const count = (value: number | undefined) => (failed ? "—" : (value ?? "…"))
 
   let deadLetter: React.ReactNode = settings ? "—" : ""

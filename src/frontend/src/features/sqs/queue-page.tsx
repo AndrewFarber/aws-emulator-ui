@@ -1,12 +1,12 @@
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router"
 import { EraserIcon, Trash2Icon } from "lucide-react"
-
 import type { QueueState } from "@/api/sqs/client"
 import { useDeleteQueue, usePurgeQueue, useQueue } from "@/api/sqs/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { CopyButton } from "@/components/copy-button"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -27,7 +27,7 @@ import { TagsTab } from "./tags-tab"
  * settings, dead-letter queue, consumers and producers, and tags.
  */
 export function QueuePage() {
-  const instance = useInstance()
+  const where = useWhere()
   const { queue } = useParams({ from: "/sqs/$queue" })
   const tab = useSearch({ from: "/sqs/$queue", select: (s) => s.tab ?? defaultQueueTab })
   const navigate = useNavigate()
@@ -46,7 +46,7 @@ export function QueuePage() {
     <section className="flex flex-col gap-4" aria-labelledby="queue-title">
       <PageBreadcrumb crumbs={[{ label: "SQS", onOpen: openList }, { label: queue }]} />
       <QueueView
-        instance={instance}
+        where={where}
         queue={queue}
         tab={tab}
         onTab={showTab}
@@ -58,21 +58,21 @@ export function QueuePage() {
 }
 
 function QueueView({
-  instance,
+  where,
   queue,
   tab,
   onTab,
   onOpenQueue,
   onDeleted,
 }: {
-  instance: string
+  where: RegionParams
   queue: string
   tab: QueueTab
   onTab: (tab: QueueTab) => void
   onOpenQueue: (name: string) => void
   onDeleted: () => void
 }) {
-  const details = useQueue(instance, queue)
+  const details = useQueue(where, queue)
 
   if (details.isPending) {
     return <Skeleton className="h-32" />
@@ -103,15 +103,15 @@ function QueueView({
         </div>
         <div className="flex flex-wrap gap-2">
           <SendMessageDialog
-            instance={instance}
+            where={where}
             queue={queue}
             url={url}
             fifo={state.fifo}
             contentBasedDeduplication={settings.contentBasedDeduplication}
           />
-          <PurgeButton instance={instance} queue={queue} url={url} />
-          <EditSettingsDialog instance={instance} queue={queue} url={url} settings={settings} />
-          <DeleteQueueButton instance={instance} queue={queue} url={url} onDeleted={onDeleted} />
+          <PurgeButton where={where} queue={queue} url={url} />
+          <EditSettingsDialog where={where} queue={queue} url={url} settings={settings} />
+          <DeleteQueueButton where={where} queue={queue} url={url} onDeleted={onDeleted} />
         </div>
       </div>
       <Counts state={state} />
@@ -124,24 +124,19 @@ function QueueView({
           ))}
         </TabsList>
         <TabsContent value="messages" className="pt-3">
-          <MessagesTab instance={instance} queue={queue} state={state} onOpenQueue={onOpenQueue} />
+          <MessagesTab where={where} queue={queue} state={state} onOpenQueue={onOpenQueue} />
         </TabsContent>
         <TabsContent value="settings" className="pt-3">
           <SettingsTab queue={queue} state={state} onOpenQueue={onOpenQueue} />
         </TabsContent>
         <TabsContent value="dead-letter" className="pt-3">
-          <DeadLetterTab
-            instance={instance}
-            queue={queue}
-            state={state}
-            onOpenQueue={onOpenQueue}
-          />
+          <DeadLetterTab where={where} queue={queue} state={state} onOpenQueue={onOpenQueue} />
         </TabsContent>
         <TabsContent value="consumers" className="pt-3">
-          <ConsumersTab instance={instance} arn={state.arn} />
+          <ConsumersTab where={where} arn={state.arn} />
         </TabsContent>
         <TabsContent value="tags" className="pt-3">
-          <TagsTab instance={instance} queue={queue} url={url} />
+          <TagsTab where={where} queue={queue} url={url} />
         </TabsContent>
       </Tabs>
     </div>
@@ -172,8 +167,8 @@ function Counts({ state }: { state: QueueState }) {
   )
 }
 
-function PurgeButton({ instance, queue, url }: { instance: string; queue: string; url: string }) {
-  const purge = usePurgeQueue(instance)
+function PurgeButton({ where, queue, url }: { where: RegionParams; queue: string; url: string }) {
+  const purge = usePurgeQueue(where)
   return (
     <ConfirmButton
       trigger={<Button variant="outline" />}
@@ -192,17 +187,17 @@ function PurgeButton({ instance, queue, url }: { instance: string; queue: string
 }
 
 function DeleteQueueButton({
-  instance,
+  where,
   queue,
   url,
   onDeleted,
 }: {
-  instance: string
+  where: RegionParams
   queue: string
   url: string
   onDeleted: () => void
 }) {
-  const remove = useDeleteQueue(instance)
+  const remove = useDeleteQueue(where)
   return (
     <ConfirmButton
       trigger={<Button variant="destructive" />}

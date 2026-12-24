@@ -1,6 +1,5 @@
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router"
 import { RotateCcwIcon, SquareIcon } from "lucide-react"
-
 import {
   durationLabel,
   executionSteps,
@@ -20,10 +19,11 @@ import {
   useRedriveExecution,
   useStopExecution,
 } from "@/api/stepfunctions/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { CopyButton } from "@/components/copy-button"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -45,7 +45,7 @@ const route = "/stepfunctions/state-machines/$machine/executions/$execution"
  * waiting on a callback, then tabs for its steps, input and output, and events.
  */
 export function ExecutionPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const { machine, execution } = useParams({ from: route })
   const tab = useSearch({ from: route, select: (s) => s.tab ?? "steps" })
   const navigate = useNavigate()
@@ -72,10 +72,10 @@ export function ExecutionPage() {
           { label: execution },
         ]}
       />
-      <Found instance={instance} name={machine}>
+      <Found where={where} name={machine}>
         {(m) => (
           <ExecutionView
-            instance={instance}
+            where={where}
             machine={m}
             name={execution}
             tab={tab}
@@ -89,14 +89,14 @@ export function ExecutionPage() {
 }
 
 function ExecutionView({
-  instance,
+  where,
   machine,
   name,
   tab,
   onTab,
   onOpenExecution,
 }: {
-  instance: string
+  where: RegionParams
   machine: StateMachine
   name: string
   tab: ExecutionTab
@@ -104,9 +104,9 @@ function ExecutionView({
   onOpenExecution: (name: string) => void
 }) {
   const arn = executionArn(machine.arn, name)
-  const described = useExecution(instance, arn)
+  const described = useExecution(where, arn)
   const running = described.data ? !executionEnded(described.data.status) : true
-  const history = useHistory(instance, arn, running)
+  const history = useHistory(where, arn, running)
 
   if (described.isPending) return <Skeleton className="h-32" />
   if (described.isError) {
@@ -118,7 +118,7 @@ function ExecutionView({
   return (
     <div className="flex flex-col gap-4">
       <Header
-        instance={instance}
+        where={where}
         machine={machine}
         execution={execution}
         onOpenExecution={onOpenExecution}
@@ -134,7 +134,7 @@ function ExecutionView({
         </Alert>
       )}
       {waiting.map((step) => (
-        <CallbackCard key={step.id} instance={instance} step={step} />
+        <CallbackCard key={step.id} where={where} step={step} />
       ))}
       <Tabs value={tab} onValueChange={(next) => isTab(executionTabs, next) && onTab(next)}>
         <TabsList aria-label="Execution tabs">
@@ -172,18 +172,18 @@ function ExecutionView({
 }
 
 function Header({
-  instance,
+  where,
   machine,
   execution,
   onOpenExecution,
 }: {
-  instance: string
+  where: RegionParams
   machine: StateMachine
   execution: Execution
   onOpenExecution: (name: string) => void
 }) {
-  const stop = useStopExecution(instance)
-  const redrive = useRedriveExecution(instance)
+  const stop = useStopExecution(where)
+  const redrive = useRedriveExecution(where)
   const ended = executionEnded(execution.status)
   const ms = millisBetween(
     execution.started,
@@ -210,7 +210,7 @@ function Header({
       </div>
       <div className="flex flex-wrap gap-2">
         <StartExecutionDialog
-          instance={instance}
+          where={where}
           machine={machine}
           initialInput={execution.input ?? "{}"}
           label="Start again"

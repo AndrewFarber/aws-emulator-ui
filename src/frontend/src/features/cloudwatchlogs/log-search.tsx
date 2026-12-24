@@ -1,7 +1,7 @@
 import { SearchIcon } from "lucide-react"
 import { useState } from "react"
-
 import { useLogSearch } from "@/api/cloudwatchlogs/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -28,14 +28,14 @@ const ranges = [
 type Range = (typeof ranges)[number]["value"]
 
 /** Searches every stream of a group with FilterLogEvents, a page at a time. */
-export function LogSearch({ instance, group }: { instance: string; group: string }) {
+export function LogSearch({ where, group }: { where: RegionParams; group: string }) {
   const [pattern, setPattern] = useState("")
   const [range, setRange] = useState<Range>("1h")
   // The search last submitted; nothing is searched before the first.
   const [search, setSearch] = useState<{ pattern: string; startTime?: number } | undefined>(
     undefined,
   )
-  const found = useLogSearch(instance, group, search)
+  const found = useLogSearch(where, group, search)
 
   function submit(e: React.FormEvent) {
     e.preventDefault()

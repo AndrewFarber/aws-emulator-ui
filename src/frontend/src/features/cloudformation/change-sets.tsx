@@ -1,6 +1,5 @@
 import { PlayIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { StackDetails } from "@/api/cloudformation/client"
 import {
   useDeleteChangeSet,
@@ -8,6 +7,7 @@ import {
   useStackChangeSet,
   useStackChangeSets,
 } from "@/api/cloudformation/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { ConfirmDelete } from "@/components/confirm-delete"
@@ -28,16 +28,16 @@ import { StackStatusBadge } from "./labels"
 
 /** A stack's change sets: create one for a new template, review its changes, execute or discard it. */
 export function ChangeSets({
-  instance,
+  where,
   stack,
   settling,
 }: {
-  instance: string
+  where: RegionParams
   stack: StackDetails
   /** While the stack is changing, no change set can be created or executed. */
   settling: boolean
 }) {
-  const changeSets = useStackChangeSets(instance, stack.name)
+  const changeSets = useStackChangeSets(where, stack.name)
   const [selected, setSelected] = useState<string>()
 
   return (
@@ -47,7 +47,7 @@ export function ChangeSets({
           A change set shows what a new template would change before anything does.
         </p>
         <CreateChangeSetDialog
-          instance={instance}
+          where={where}
           stack={stack}
           disabled={settling}
           onCreated={setSelected}
@@ -105,7 +105,7 @@ export function ChangeSets({
       )}
       {selected && (
         <ChangeSetDetail
-          instance={instance}
+          where={where}
           stack={stack.name}
           changeSet={selected}
           settling={settling}
@@ -118,22 +118,22 @@ export function ChangeSets({
 
 /** One change set's changes, with executing or discarding it. */
 function ChangeSetDetail({
-  instance,
+  where,
   stack,
   changeSet,
   settling,
   onDone,
 }: {
-  instance: string
+  where: RegionParams
   stack: string
   changeSet: string
   settling: boolean
   /** After it's executed or deleted, it's no longer the one shown. */
   onDone: () => void
 }) {
-  const details = useStackChangeSet(instance, stack, changeSet)
-  const execute = useExecuteChangeSet(instance, stack)
-  const discard = useDeleteChangeSet(instance, stack)
+  const details = useStackChangeSet(where, stack, changeSet)
+  const execute = useExecuteChangeSet(where, stack)
+  const discard = useDeleteChangeSet(where, stack)
 
   if (details.isPending) {
     return <Skeleton className="h-24" />

@@ -1,12 +1,13 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import { useCreateAppClient } from "@/api/cognito/queries"
+import type { RegionParams } from "@/api/types"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { toast } from "@/components/ui/toast"
+import { whereText } from "@/lib/region-choice"
 
 /** The auth flows a client can allow, and what each lets an app do. */
 const authFlowOptions = [
@@ -20,11 +21,11 @@ const authFlowOptions = [
 const defaultAuthFlows = ["ALLOW_USER_PASSWORD_AUTH", "ALLOW_REFRESH_TOKEN_AUTH"]
 
 /** Creates an app client: its name, whether it has a secret, and the flows it allows. */
-export function CreateAppClientDialog({ instance, pool }: { instance: string; pool: string }) {
+export function CreateAppClientDialog({ where, pool }: { where: RegionParams; pool: string }) {
   const [name, setName] = useState("")
   const [generateSecret, setGenerateSecret] = useState(false)
   const [authFlows, setAuthFlows] = useState(defaultAuthFlows)
-  const create = useCreateAppClient(instance, pool)
+  const create = useCreateAppClient(where, pool)
 
   const dialog = useFormDialog({
     mutation: create,
@@ -55,7 +56,7 @@ export function CreateAppClientDialog({ instance, pool }: { instance: string; po
         </>
       }
       title="Create app client"
-      description={<>In {instance} only; nothing reaches real AWS.</>}
+      description={<>In {whereText(where)} only; nothing reaches real AWS.</>}
       mutation={create}
       onSubmit={save}
       submitLabel="Create"

@@ -1,113 +1,114 @@
 // EKS: TanStack Query hooks for its console, and their query keys.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import type { RegionParams } from "@/api/types"
 import { useChange } from "../queries"
 import { eks } from "./client"
 import { changing } from "./map"
 
 const eksKeys = {
-  all: (instance: string) => ["eks", instance] as const,
-  clusters: (instance: string) => ["eks", instance, "clusters"] as const,
-  cluster: (instance: string, name: string) => ["eks", instance, "cluster", name] as const,
+  all: (where: RegionParams) => ["eks", where] as const,
+  clusters: (where: RegionParams) => ["eks", where, "clusters"] as const,
+  cluster: (where: RegionParams, name: string) => ["eks", where, "cluster", name] as const,
 }
 
 /** How often something on its way (creating, updating) is read again. */
 const changingPollMs = 2_000
 
-export function useClusters(instance: string) {
+export function useClusters(where: RegionParams) {
   return useQuery({
-    queryKey: eksKeys.clusters(instance),
-    queryFn: () => eks.clusters(instance),
+    queryKey: eksKeys.clusters(where),
+    queryFn: () => eks.clusters(where),
     refetchInterval: (q) =>
       q.state.data?.some((c) => changing(c.status)) ? changingPollMs : false,
   })
 }
 
-export function useCluster(instance: string, name: string) {
+export function useCluster(where: RegionParams, name: string) {
   return useQuery({
-    queryKey: [...eksKeys.cluster(instance, name), "summary"] as const,
-    queryFn: () => eks.cluster(instance, name),
+    queryKey: [...eksKeys.cluster(where, name), "summary"] as const,
+    queryFn: () => eks.cluster(where, name),
     refetchInterval: (q) =>
       q.state.data && changing(q.state.data.status) ? changingPollMs : false,
   })
 }
 
-export function useNodegroups(instance: string, name: string) {
+export function useNodegroups(where: RegionParams, name: string) {
   return useQuery({
-    queryKey: [...eksKeys.cluster(instance, name), "nodegroups"] as const,
-    queryFn: () => eks.nodegroups(instance, name),
+    queryKey: [...eksKeys.cluster(where, name), "nodegroups"] as const,
+    queryFn: () => eks.nodegroups(where, name),
     refetchInterval: (q) =>
       q.state.data?.some((n) => changing(n.status)) ? changingPollMs : false,
   })
 }
 
-export function useFargateProfiles(instance: string, name: string) {
+export function useFargateProfiles(where: RegionParams, name: string) {
   return useQuery({
-    queryKey: [...eksKeys.cluster(instance, name), "fargate"] as const,
-    queryFn: () => eks.fargateProfiles(instance, name),
+    queryKey: [...eksKeys.cluster(where, name), "fargate"] as const,
+    queryFn: () => eks.fargateProfiles(where, name),
   })
 }
 
 /** The cluster's and its node groups' updates, read again while one is in progress. */
-export function useUpdates(instance: string, name: string, nodegroups: string[] | undefined) {
+export function useUpdates(where: RegionParams, name: string, nodegroups: string[] | undefined) {
   return useQuery({
-    queryKey: [...eksKeys.cluster(instance, name), "updates", nodegroups] as const,
-    queryFn: () => eks.updates(instance, name, nodegroups ?? []),
+    queryKey: [...eksKeys.cluster(where, name), "updates", nodegroups] as const,
+    queryFn: () => eks.updates(where, name, nodegroups ?? []),
     enabled: nodegroups !== undefined,
     refetchInterval: (q) =>
       q.state.data?.some((u) => u.status === "InProgress") ? changingPollMs : false,
   })
 }
 
-export function useInsights(instance: string, name: string) {
+export function useInsights(where: RegionParams, name: string) {
   return useQuery({
-    queryKey: [...eksKeys.cluster(instance, name), "insights"] as const,
-    queryFn: () => eks.insights(instance, name),
+    queryKey: [...eksKeys.cluster(where, name), "insights"] as const,
+    queryFn: () => eks.insights(where, name),
   })
 }
 
-export function useAddons(instance: string, name: string) {
+export function useAddons(where: RegionParams, name: string) {
   return useQuery({
-    queryKey: [...eksKeys.cluster(instance, name), "addons"] as const,
-    queryFn: () => eks.addons(instance, name),
+    queryKey: [...eksKeys.cluster(where, name), "addons"] as const,
+    queryFn: () => eks.addons(where, name),
   })
 }
 
-export function useAddonVersions(instance: string, addon: string, kubernetesVersion: string) {
+export function useAddonVersions(where: RegionParams, addon: string, kubernetesVersion: string) {
   return useQuery({
-    queryKey: [...eksKeys.all(instance), "addon-versions", addon, kubernetesVersion] as const,
-    queryFn: () => eks.addonVersions(instance, addon, kubernetesVersion),
+    queryKey: [...eksKeys.all(where), "addon-versions", addon, kubernetesVersion] as const,
+    queryFn: () => eks.addonVersions(where, addon, kubernetesVersion),
     staleTime: Number.POSITIVE_INFINITY,
   })
 }
 
-export function useAccessEntries(instance: string, name: string) {
+export function useAccessEntries(where: RegionParams, name: string) {
   return useQuery({
-    queryKey: [...eksKeys.cluster(instance, name), "access"] as const,
-    queryFn: () => eks.accessEntries(instance, name),
+    queryKey: [...eksKeys.cluster(where, name), "access"] as const,
+    queryFn: () => eks.accessEntries(where, name),
   })
 }
 
 /** What a change to a cluster makes stale: everything about it, and the list. */
-function useClusterChanged(instance: string, name: string) {
+function useClusterChanged(where: RegionParams, name: string) {
   const qc = useQueryClient()
   return () =>
     Promise.all([
-      qc.invalidateQueries({ queryKey: eksKeys.cluster(instance, name) }),
-      qc.invalidateQueries({ queryKey: eksKeys.clusters(instance) }),
+      qc.invalidateQueries({ queryKey: eksKeys.cluster(where, name) }),
+      qc.invalidateQueries({ queryKey: eksKeys.clusters(where) }),
     ])
 }
 
-export function useUpgrade(instance: string, name: string) {
-  const changed = useClusterChanged(instance, name)
+export function useUpgrade(where: RegionParams, name: string) {
+  const changed = useClusterChanged(where, name)
   return useMutation({
-    mutationFn: (version: string) => eks.upgrade(instance, name, version),
+    mutationFn: (version: string) => eks.upgrade(where, name, version),
     onSettled: changed,
   })
 }
 
-export function useScale(instance: string, name: string) {
-  const changed = useClusterChanged(instance, name)
+export function useScale(where: RegionParams, name: string) {
+  const changed = useClusterChanged(where, name)
   return useMutation({
     mutationFn: ({
       nodegroup,
@@ -115,11 +116,11 @@ export function useScale(instance: string, name: string) {
     }: {
       nodegroup: string
       sizes: { min: number; desired: number; max: number }
-    }) => eks.scale(instance, name, nodegroup, sizes),
+    }) => eks.scale(where, name, nodegroup, sizes),
     onSettled: changed,
   })
 }
 
-export function useDeleteCluster(instance: string) {
-  return useChange((name: string) => eks.deleteCluster(instance, name), eksKeys.all(instance))
+export function useDeleteCluster(where: RegionParams) {
+  return useChange((name: string) => eks.deleteCluster(where, name), eksKeys.all(where))
 }

@@ -1,13 +1,13 @@
 import { useNavigate } from "@tanstack/react-router"
 import { FileUpIcon, NetworkIcon } from "lucide-react"
 import { useState } from "react"
-
 import { useDeleteRestApi, useImportRestApi, useRestApis } from "@/api/apigateway-rest/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { CopyButton } from "@/components/copy-button"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
@@ -26,7 +26,7 @@ import { formatDate } from "@/lib/format"
 import { starterOpenApi } from "./rest-api-tabs"
 
 export function RestApisPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const navigate = useNavigate()
   const open = (api: string) => navigate({ to: "/apigateway-rest/apis/$api", params: { api } })
   return (
@@ -36,16 +36,16 @@ export function RestApisPage() {
         <h1 id="rest-apis-title" className="font-heading text-lg font-medium">
           REST APIs
         </h1>
-        <ImportDialog instance={instance} onImported={open} />
+        <ImportDialog where={where} onImported={open} />
       </div>
-      <ApiList instance={instance} onOpen={open} />
+      <ApiList where={where} onOpen={open} />
     </section>
   )
 }
 
-function ApiList({ instance, onOpen }: { instance: string; onOpen: (id: string) => void }) {
-  const apis = useRestApis(instance)
-  const remove = useDeleteRestApi(instance)
+function ApiList({ where, onOpen }: { where: RegionParams; onOpen: (id: string) => void }) {
+  const apis = useRestApis(where)
+  const remove = useDeleteRestApi(where)
   if (apis.isPending) return <Skeleton className="h-16" />
   if (apis.isError) {
     return <CallFailed error={apis.error}>Couldn&apos;t list REST APIs</CallFailed>
@@ -110,14 +110,14 @@ function ApiList({ instance, onOpen }: { instance: string; onOpen: (id: string) 
 
 /** Creates an API from an OpenAPI 3 or Swagger 2 document, JSON or YAML. */
 function ImportDialog({
-  instance,
+  where,
   onImported,
 }: {
-  instance: string
+  where: RegionParams
   onImported: (id: string) => void
 }) {
   const [text, setText] = useState(starterOpenApi)
-  const imported = useImportRestApi(instance)
+  const imported = useImportRestApi(where)
 
   const dialog = useFormDialog({ mutation: imported, onClose: () => setText(starterOpenApi) })
 

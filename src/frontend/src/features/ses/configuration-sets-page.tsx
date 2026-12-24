@@ -1,7 +1,6 @@
 import { useNavigate } from "@tanstack/react-router"
 import { PlusIcon, SettingsIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { SesConfigurationSet, SesEventDestination } from "@/api/ses/client"
 import {
   useAddSesSnsDestination,
@@ -11,10 +10,11 @@ import {
   useSetSesConfigurationSetSending,
 } from "@/api/ses/queries"
 import { useTopics } from "@/api/sns/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -43,6 +43,7 @@ import { Switch } from "@/components/ui/switch"
 import { toast } from "@/components/ui/toast"
 import { arnName } from "@/lib/arn"
 import { errorMessage } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 
 /** The events a destination can publish, as SES names them. */
 const eventTypes = [
@@ -59,7 +60,7 @@ const setNamePattern = /^[\w-]{1,64}$/
 
 /** SES's configuration sets: whether each sends, and where its events go. */
 export function ConfigurationSetsPage() {
-  const instance = useInstance()
+  const where = useWhere()
   return (
     <section className="flex flex-col gap-4" aria-labelledby="ses-sets-title">
       <PageBreadcrumb crumbs={[{ label: "SES" }, { label: "Configuration sets" }]} />
@@ -67,20 +68,20 @@ export function ConfigurationSetsPage() {
         <h1 id="ses-sets-title" className="font-heading text-lg font-medium">
           Configuration sets
         </h1>
-        <CreateSetDialog instance={instance} />
+        <CreateSetDialog where={where} />
       </div>
       <p className="text-sm text-muted-foreground">
         A send names a set to apply its rules: pausing it makes SES refuse the send. Its event
         destinations publish what happened to each message; this instance didn&apos;t deliver them
         to an SNS topic when probed, so don&apos;t count on them here.
       </p>
-      <SetList instance={instance} />
+      <SetList where={where} />
     </section>
   )
 }
 
-function SetList({ instance }: { instance: string }) {
-  const sets = useSesConfigurationSets(instance)
+function SetList({ where }: { where: RegionParams }) {
+  const sets = useSesConfigurationSets(where)
   if (sets.isPending) return <Skeleton className="h-16" />
   if (sets.isError) {
     return <CallFailed error={sets.error}>Couldn&apos;t list configuration sets</CallFailed>
@@ -101,15 +102,15 @@ function SetList({ instance }: { instance: string }) {
   return (
     <ul aria-label="Configuration sets" className="flex flex-col gap-4">
       {sets.data.map((set) => (
-        <SetCard key={set.name} instance={instance} set={set} />
+        <SetCard key={set.name} where={where} set={set} />
       ))}
     </ul>
   )
 }
 
-function SetCard({ instance, set }: { instance: string; set: SesConfigurationSet }) {
-  const sending = useSetSesConfigurationSetSending(instance)
-  const remove = useDeleteSesConfigurationSet(instance)
+function SetCard({ where, set }: { where: RegionParams; set: SesConfigurationSet }) {
+  const sending = useSetSesConfigurationSetSending(where)
+  const remove = useDeleteSesConfigurationSet(where)
 
   async function onSending(enabled: boolean) {
     try {
@@ -154,7 +155,7 @@ function SetCard({ instance, set }: { instance: string; set: SesConfigurationSet
         </ul>
       )}
       <div>
-        <AddSnsDestinationDialog instance={instance} set={set.name} />
+        <AddSnsDestinationDialog where={where} set={set.name} />
       </div>
     </li>
   )
@@ -187,9 +188,9 @@ function Destination({ destination: d }: { destination: SesEventDestination }) {
   )
 }
 
-function CreateSetDialog({ instance }: { instance: string }) {
+function CreateSetDialog({ where }: { where: RegionParams }) {
   const [name, setName] = useState("")
-  const create = useCreateSesConfigurationSet(instance)
+  const create = useCreateSesConfigurationSet(where)
   const valid = setNamePattern.test(name)
 
   const dialog = useFormDialog({
@@ -213,7 +214,7 @@ function CreateSetDialog({ instance }: { instance: string }) {
         </>
       }
       title="Create configuration set"
-      description={<>In {instance} only; nothing reaches real AWS.</>}
+      description={<>In {whereText(where)} only; nothing reaches real AWS.</>}
       mutation={create}
       onSubmit={save}
       submitLabel="Create"
@@ -236,12 +237,12 @@ function CreateSetDialog({ instance }: { instance: string }) {
   )
 }
 
-function AddSnsDestinationDialog({ instance, set }: { instance: string; set: string }) {
+function AddSnsDestinationDialog({ where, set }: { where: RegionParams; set: string }) {
   const [name, setName] = useState("to-sns")
   const [topicArn, setTopicArn] = useState("")
   const [chosen, setChosen] = useState<string[]>(["SEND", "DELIVERY", "BOUNCE", "COMPLAINT"])
-  const topics = useTopics(instance)
-  const add = useAddSesSnsDestination(instance, set)
+  const topics = useTopics(where)
+  const add = useAddSesSnsDestination(where, set)
 
   const dialog = useFormDialog({ mutation: add, holdWhilePending: true })
 

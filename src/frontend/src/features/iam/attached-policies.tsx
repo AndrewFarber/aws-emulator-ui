@@ -1,7 +1,6 @@
 import { useNavigate } from "@tanstack/react-router"
 import { LinkIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { IamPrincipal } from "@/api/iam/client"
 import {
   useAttachedPolicies,
@@ -9,6 +8,7 @@ import {
   useDetachPolicy,
   useIamPolicies,
 } from "@/api/iam/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmButton } from "@/components/confirm-button"
 import { Badge } from "@/components/ui/badge"
@@ -41,14 +41,14 @@ const pickerLimit = 25
 
 /** The managed policies attached to a user or role; attach more, or detach one. */
 export function AttachedPolicies({
-  instance,
+  where,
   principal,
 }: {
-  instance: string
+  where: RegionParams
   principal: IamPrincipal
 }) {
-  const attached = useAttachedPolicies(instance, principal)
-  const detach = useDetachPolicy(instance, principal)
+  const attached = useAttachedPolicies(where, principal)
+  const detach = useDetachPolicy(where, principal)
   const navigate = useNavigate()
   const openPolicy = (policy: string) =>
     navigate({ to: "/iam/policies/$policy", params: { policy } })
@@ -116,7 +116,7 @@ export function AttachedPolicies({
         <h2 id="attached-title" className="font-heading font-medium">
           Managed policies
         </h2>
-        <AttachPolicyDialog instance={instance} principal={principal} attachedArns={attachedArns} />
+        <AttachPolicyDialog where={where} principal={principal} attachedArns={attachedArns} />
       </div>
       {body}
     </section>
@@ -125,19 +125,19 @@ export function AttachedPolicies({
 
 /** Picks a managed policy, this account's or AWS's, and attaches it. */
 function AttachPolicyDialog({
-  instance,
+  where,
   principal,
   attachedArns,
 }: {
-  instance: string
+  where: RegionParams
   principal: IamPrincipal
   attachedArns: string[]
 }) {
   const [open, setOpen] = useState(false)
   const [includeAwsManaged, setIncludeAwsManaged] = useState(false)
   const [search, setSearch] = useState("")
-  const policies = useIamPolicies(instance, includeAwsManaged)
-  const attach = useAttachPolicy(instance, principal)
+  const policies = useIamPolicies(where, includeAwsManaged)
+  const attach = useAttachPolicy(where, principal)
 
   function onOpenChange(next: boolean) {
     setOpen(next)

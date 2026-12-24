@@ -1,16 +1,17 @@
 import { connectLines } from "@/api/eks/connect"
 import type { Cluster } from "@/api/eks/map"
+import type { RegionParams } from "@/api/types"
 import { CopyButton } from "@/components/copy-button"
 import { useInstanceChoice } from "@/components/instance-provider"
 
 /** How to reach the cluster with kubectl, then its settings, each with a copy button. */
-export function OverviewTab({ instance, cluster }: { instance: string; cluster: Cluster }) {
+export function OverviewTab({ where, cluster }: { where: RegionParams; cluster: Cluster }) {
   const current = useInstanceChoice().current
   const lines = connectLines({
     cluster: cluster.name,
     region: cluster.region,
     endpoint: current?.endpoint ?? "",
-    port: instance,
+    port: where.instance,
     ...(current?.runDir && { runDir: current.runDir }),
   })
   const settings: { label: string; value?: string }[] = [

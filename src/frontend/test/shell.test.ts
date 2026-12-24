@@ -20,9 +20,11 @@ test("an export line quotes its value", () => {
   assert.equal(exportLine("PGPASSWORD", "a b"), "export PGPASSWORD='a b'")
 })
 
-test("the run folder's variables point the AWS CLI at the instance, quoted", () => {
-  assert.deepEqual(runFolderEnv("/home/my name/.aws/emulator/9297"), [
+test("the run folder's variables point the AWS CLI at the instance in the chosen region, quoted", () => {
+  assert.deepEqual(runFolderEnv("/home/my name/.aws/emulator/9297", "eu-west-1"), [
     "AWS_CONFIG_FILE='/home/my name/.aws/emulator/9297/config'",
     "AWS_SHARED_CREDENTIALS_FILE='/home/my name/.aws/emulator/9297/emulator_credentials'",
+    // The run folder's config names us-east-1; the chosen region wins over it.
+    "AWS_REGION=eu-west-1",
   ])
 })

@@ -1,11 +1,12 @@
 import { useNavigate } from "@tanstack/react-router"
 import { ShieldIcon } from "lucide-react"
 import { useState } from "react"
+import type { RegionParams } from "@/api/types"
 
 import type { WafScope } from "@/api/waf/client"
 import { useWafWebAcls } from "@/api/waf/queries"
 import { CallFailed } from "@/components/call-failed"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { ListSkeleton } from "@/components/list-skeleton"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Button } from "@/components/ui/button"
@@ -24,7 +25,7 @@ import { ScopeSelect, scopeLabel } from "./scope-select"
 
 /** WAF: the web ACLs in one scope, with create and delete. */
 export function WebAclsPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const navigate = useNavigate()
   const [scope, setScope] = useState<WafScope>("REGIONAL")
   const openAcl = (acl: string) => navigate({ to: "/waf/acls/$acl", params: { acl } })
@@ -38,24 +39,24 @@ export function WebAclsPage() {
         </h1>
         <div className="flex items-center gap-2">
           <ScopeSelect value={scope} onChange={setScope} />
-          <CreateWebAclDialog instance={instance} scope={scope} onCreated={openAcl} />
+          <CreateWebAclDialog where={where} scope={scope} onCreated={openAcl} />
         </div>
       </div>
-      <AclTable instance={instance} scope={scope} onOpen={openAcl} />
+      <AclTable where={where} scope={scope} onOpen={openAcl} />
     </section>
   )
 }
 
 function AclTable({
-  instance,
+  where,
   scope,
   onOpen,
 }: {
-  instance: string
+  where: RegionParams
   scope: WafScope
   onOpen: (id: string) => void
 }) {
-  const acls = useWafWebAcls(instance, scope)
+  const acls = useWafWebAcls(where, scope)
 
   if (acls.isPending) {
     return <ListSkeleton />
@@ -103,7 +104,7 @@ function AclTable({
             </TableCell>
             <TableCell className="text-right tabular-nums">{acl.capacity} WCUs</TableCell>
             <TableCell>
-              <DeleteWebAclButton instance={instance} acl={acl} />
+              <DeleteWebAclButton where={where} acl={acl} />
             </TableCell>
           </TableRow>
         ))}

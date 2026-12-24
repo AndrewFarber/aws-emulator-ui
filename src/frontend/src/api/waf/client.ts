@@ -1,6 +1,7 @@
 // WAF: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console works with.
 
+import type { RegionParams } from "@/api/types"
 import { moved, withAction } from "@/api/waf/rule-order"
 import { sdkCall } from "../client"
 import type { Jsonified, WAFV2 } from "../sdk"
@@ -13,6 +14,9 @@ import {
   wafSampledRequests,
   wafWithoutNulls,
 } from "./map"
+import { scopeWhere } from "./scope"
+
+export { cloudFrontScopeRegion, scopeWhere } from "./scope"
 
 /** AWS WAF (v2)'s service ID. */
 const wafService = "wafv2"
@@ -138,7 +142,7 @@ type WafWebAclJson = Jsonified<WAFV2.WebACL>
 
 /** Every page of a WAF list, following NextMarker until a page comes back empty. */
 async function wafListAll(
-  instance: string,
+  where: RegionParams,
   operation: "ListWebACLs" | "ListIPSets",
   scope: WafScope,
 ): Promise<WafSummaryJson[]> {
@@ -148,7 +152,10 @@ async function wafListAll(
     const output = await sdkCall<
       WAFV2.ListWebACLsRequest | WAFV2.ListIPSetsRequest,
       WAFV2.ListWebACLsResponse & WAFV2.ListIPSetsResponse
-    >(instance, wafService, operation, { Scope: scope, ...(marker ? { NextMarker: marker } : {}) })
+    >(scopeWhere(where, scope), wafService, operation, {
+      Scope: scope,
+      ...(marker ? { NextMarker: marker } : {}),
+    })
     const page = (operation === "ListWebACLs" ? output.WebACLs : output.IPSets) ?? []
     items.push(...page)
     // WAF hands back a marker even on the last page, so an empty page ends the list.
@@ -158,9 +165,12 @@ async function wafListAll(
 }
 
 /** One web ACL as WAF holds it now, with a fresh lock token. */
-async function wafGetWebAclJson(instance: string, ref: WafWebAclRef): Promise<WafGetWebAclOutput> {
+async function wafGetWebAclJson(
+  where: RegionParams,
+  ref: WafWebAclRef,
+): Promise<WafGetWebAclOutput> {
   const output = await sdkCall<WAFV2.GetWebACLRequest, WAFV2.GetWebACLResponse>(
-    instance,
+    scopeWhere(where, ref.scope),
     wafService,
     "GetWebACL",
     { Scope: ref.scope, Name: ref.name, Id: ref.id },
@@ -177,16 +187,16 @@ async function wafGetWebAclJson(instance: string, ref: WafWebAclRef): Promise<Wa
  * change gets the current rules and returns the new ones.
  */
 async function wafUpdateRules(
-  instance: string,
+  where: RegionParams,
   ref: WafWebAclRef,
   change: (rules: Record<string, unknown>[]) => Record<string, unknown>[],
 ) {
-  const current = await wafGetWebAclJson(instance, ref)
+  const current = await wafGetWebAclJson(where, ref)
   const acl = wafWithoutNulls(current.WebACL) as WafWebAclJson
   const rules = (acl.Rules ?? []) as Record<string, unknown>[]
   const kept = wafKeptMembers(acl)
   return sdkCall<WAFV2.UpdateWebACLRequest, WAFV2.UpdateWebACLResponse>(
-    instance,
+    scopeWhere(where, ref.scope),
     wafService,
     "UpdateWebACL",
     {
@@ -213,11 +223,11 @@ export function wafVisibility(metricName: string) {
 
 /** One IP set as WAF holds it now, with a fresh lock token. */
 async function wafGetIpSetJson(
-  instance: string,
+  where: RegionParams,
   ipSet: { scope: WafScope; name: string; id: string },
 ) {
   const output = await sdkCall<WAFV2.GetIPSetRequest, WAFV2.GetIPSetResponse>(
-    instance,
+    scopeWhere(where, ipSet.scope),
     wafService,
     "GetIPSet",
     { Scope: ipSet.scope, Name: ipSet.name, Id: ipSet.id },
@@ -230,13 +240,13 @@ async function wafGetIpSetJson(
 
 export const waf = {
   /** Every web ACL in a scope, with the capacity each one's rules use, sorted by name. */
-  listWebAcls: async (instance: string, scope: WafScope): Promise<WafWebAclSummary[]> => {
-    const summaries = await wafListAll(instance, "ListWebACLs", scope)
+  listWebAcls: async (where: RegionParams, scope: WafScope): Promise<WafWebAclSummary[]> => {
+    const summaries = await wafListAll(where, "ListWebACLs", scope)
     // The list leaves out capacity, so each web ACL is read too.
     const acls = await Promise.all(
       summaries.map(async (s) => {
         const ref = { scope, name: s.Name ?? "", id: s.Id ?? "" }
-        const output = await wafGetWebAclJson(instance, ref)
+        const output = await wafGetWebAclJson(where, ref)
         return toWafWebAcl(scope, output)
       }),
     )
@@ -244,22 +254,22 @@ export const waf = {
   },
 
   /** One web ACL by its ID, looked for in the Regional scope first, then CloudFront. */
-  getWebAcl: async (instance: string, id: string): Promise<WafWebAcl> => {
+  getWebAcl: async (where: RegionParams, id: string): Promise<WafWebAcl> => {
     for (const { value: scope } of wafScopes) {
-      const summaries = await wafListAll(instance, "ListWebACLs", scope)
+      const summaries = await wafListAll(where, "ListWebACLs", scope)
       const found = summaries.find((s) => s.Id === id)
       if (!found) continue
-      const output = await wafGetWebAclJson(instance, { scope, name: found.Name ?? "", id })
+      const output = await wafGetWebAclJson(where, { scope, name: found.Name ?? "", id })
       return toWafWebAcl(scope, output)
     }
-    throw new Error(`No web ACL with ID ${id} on ${instance}.`)
+    throw new Error(`No web ACL with ID ${id} on ${where.instance}.`)
   },
 
   /** Creates a web ACL with no rules and returns its ID. */
-  createWebAcl: async (instance: string, acl: WafNewWebAcl): Promise<string> => {
+  createWebAcl: async (where: RegionParams, acl: WafNewWebAcl): Promise<string> => {
     const defaultAction = acl.defaultAction === "Block" ? { Block: {} } : { Allow: {} }
     const output = await sdkCall<WAFV2.CreateWebACLRequest, WAFV2.CreateWebACLResponse>(
-      instance,
+      scopeWhere(where, acl.scope),
       wafService,
       "CreateWebACL",
       {
@@ -277,10 +287,10 @@ export const waf = {
   },
 
   /** Deletes a web ACL, with the lock token it has now. */
-  deleteWebAcl: async (instance: string, ref: WafWebAclRef) => {
-    const current = await wafGetWebAclJson(instance, ref)
+  deleteWebAcl: async (where: RegionParams, ref: WafWebAclRef) => {
+    const current = await wafGetWebAclJson(where, ref)
     await sdkCall<WAFV2.DeleteWebACLRequest, WAFV2.DeleteWebACLResponse>(
-      instance,
+      scopeWhere(where, ref.scope),
       wafService,
       "DeleteWebACL",
       { Scope: ref.scope, Name: ref.name, Id: ref.id, LockToken: current.LockToken },
@@ -292,39 +302,39 @@ export const waf = {
    * rule of that name. rule is a whole WAF Rule.
    */
   putRule: (
-    instance: string,
+    where: RegionParams,
     ref: WafWebAclRef,
     rule: Record<string, unknown>,
     replacing?: string,
   ) =>
-    wafUpdateRules(instance, ref, (rules) => {
+    wafUpdateRules(where, ref, (rules) => {
       const others = rules.filter((r) => r.Name !== replacing)
       return [...others, rule]
     }),
 
   /** Changes one rule's action (or a group rule's override), leaving the rest as it is. */
-  setRuleAction: (instance: string, ref: WafWebAclRef, name: string, action: string) =>
-    wafUpdateRules(instance, ref, (rules) =>
+  setRuleAction: (where: RegionParams, ref: WafWebAclRef, name: string, action: string) =>
+    wafUpdateRules(where, ref, (rules) =>
       rules.map((r) => (r.Name === name ? withAction(r, action) : r)),
     ),
 
   /** Moves a rule one place earlier (-1) or later (+1), renumbering every priority. */
-  moveRule: (instance: string, ref: WafWebAclRef, name: string, delta: -1 | 1) =>
-    wafUpdateRules(instance, ref, (rules) => moved(rules, name, delta)),
+  moveRule: (where: RegionParams, ref: WafWebAclRef, name: string, delta: -1 | 1) =>
+    wafUpdateRules(where, ref, (rules) => moved(rules, name, delta)),
 
   /** The whole web ACL as WAF returns it, formatted, without its lock token. */
-  webAclJson: async (instance: string, ref: WafWebAclRef): Promise<string> => {
-    const current = await wafGetWebAclJson(instance, ref)
+  webAclJson: async (where: RegionParams, ref: WafWebAclRef): Promise<string> => {
+    const current = await wafGetWebAclJson(where, ref)
     return JSON.stringify(wafWithoutNulls(current.WebACL), null, 2)
   },
 
   /** Removes the rule of that name from a web ACL. */
-  deleteRule: (instance: string, ref: WafWebAclRef, name: string) =>
-    wafUpdateRules(instance, ref, (rules) => rules.filter((r) => r.Name !== name)),
+  deleteRule: (where: RegionParams, ref: WafWebAclRef, name: string) =>
+    wafUpdateRules(where, ref, (rules) => rules.filter((r) => r.Name !== name)),
 
   /** The managed rule groups a web ACL in a scope can run. */
   listManagedRuleGroups: async (
-    instance: string,
+    where: RegionParams,
     scope: WafScope,
   ): Promise<WafManagedRuleGroup[]> => {
     const groups: WafManagedRuleGroup[] = []
@@ -333,7 +343,7 @@ export const waf = {
       const output = await sdkCall<
         WAFV2.ListAvailableManagedRuleGroupsRequest,
         WAFV2.ListAvailableManagedRuleGroupsResponse
-      >(instance, wafService, "ListAvailableManagedRuleGroups", {
+      >(scopeWhere(where, scope), wafService, "ListAvailableManagedRuleGroups", {
         Scope: scope,
         ...(marker ? { NextMarker: marker } : {}),
       })
@@ -345,13 +355,13 @@ export const waf = {
   },
 
   /** Every resource a web ACL is in front of, one ListResourcesForWebACL per resource type. */
-  listAssociations: async (instance: string, arn: string): Promise<WafAssociation[]> => {
+  listAssociations: async (where: RegionParams, arn: string): Promise<WafAssociation[]> => {
     const perType = await Promise.all(
       wafResourceTypes.map(async ({ value }) => {
         const output = await sdkCall<
           WAFV2.ListResourcesForWebACLRequest,
           WAFV2.ListResourcesForWebACLResponse
-        >(instance, wafService, "ListResourcesForWebACL", { WebACLArn: arn, ResourceType: value })
+        >(where, wafService, "ListResourcesForWebACL", { WebACLArn: arn, ResourceType: value })
         return (output.ResourceArns ?? []).map((resource) => ({
           resourceType: value,
           arn: resource,
@@ -362,18 +372,18 @@ export const waf = {
   },
 
   /** Puts a web ACL in front of a resource, by the resource's ARN. */
-  associate: (instance: string, aclArn: string, resourceArn: string) =>
+  associate: (where: RegionParams, aclArn: string, resourceArn: string) =>
     sdkCall<WAFV2.AssociateWebACLRequest, WAFV2.AssociateWebACLResponse>(
-      instance,
+      where,
       wafService,
       "AssociateWebACL",
       { WebACLArn: aclArn, ResourceArn: resourceArn },
     ),
 
   /** Takes whatever web ACL is in front of a resource away from it. */
-  disassociate: (instance: string, resourceArn: string) =>
+  disassociate: (where: RegionParams, resourceArn: string) =>
     sdkCall<WAFV2.DisassociateWebACLRequest, WAFV2.DisassociateWebACLResponse>(
-      instance,
+      where,
       wafService,
       "DisassociateWebACL",
       { ResourceArn: resourceArn },
@@ -384,7 +394,7 @@ export const waf = {
    * name over the last three hours, newest first.
    */
   sampledRequests: async (
-    instance: string,
+    where: RegionParams,
     acl: { scope: WafScope; arn: string },
     metricName: string,
   ): Promise<WafSampledRequest[]> => {
@@ -392,7 +402,7 @@ export const waf = {
     // A minute inside the window, since WAF refuses a start that is three hours old.
     const start = new Date(end.getTime() - wafSampleHours * 3600_000 + 60_000)
     const output = await sdkCall<WAFV2.GetSampledRequestsRequest, WAFV2.GetSampledRequestsResponse>(
-      instance,
+      scopeWhere(where, acl.scope),
       wafService,
       "GetSampledRequests",
       {
@@ -407,13 +417,13 @@ export const waf = {
   },
 
   /** Every IP set in a scope, with its addresses, sorted by name. */
-  listIpSets: async (instance: string, scope: WafScope): Promise<WafIpSet[]> => {
-    const summaries = await wafListAll(instance, "ListIPSets", scope)
+  listIpSets: async (where: RegionParams, scope: WafScope): Promise<WafIpSet[]> => {
+    const summaries = await wafListAll(where, "ListIPSets", scope)
     // The list leaves out the addresses, so each IP set is read too.
     const ipSets = await Promise.all(
       summaries.map(async (s): Promise<WafIpSet> => {
         const ref = { scope, name: s.Name ?? "", id: s.Id ?? "" }
-        const output = await wafGetIpSetJson(instance, ref)
+        const output = await wafGetIpSetJson(where, ref)
         return wafIpSet(scope, output.IPSet)
       }),
     )
@@ -421,9 +431,9 @@ export const waf = {
   },
 
   /** Creates an IP set and returns its ID. */
-  createIpSet: async (instance: string, ipSet: WafNewIpSet): Promise<string> => {
+  createIpSet: async (where: RegionParams, ipSet: WafNewIpSet): Promise<string> => {
     const output = await sdkCall<WAFV2.CreateIPSetRequest, WAFV2.CreateIPSetResponse>(
-      instance,
+      scopeWhere(where, ipSet.scope),
       wafService,
       "CreateIPSet",
       {
@@ -441,11 +451,11 @@ export const waf = {
   },
 
   /** Replaces an IP set's addresses, with the lock token it has now; its description stays. */
-  setIpSetAddresses: async (instance: string, ipSet: WafIpSet, addresses: string[]) => {
-    const current = await wafGetIpSetJson(instance, ipSet)
+  setIpSetAddresses: async (where: RegionParams, ipSet: WafIpSet, addresses: string[]) => {
+    const current = await wafGetIpSetJson(where, ipSet)
     const description = current.IPSet.Description
     await sdkCall<WAFV2.UpdateIPSetRequest, WAFV2.UpdateIPSetResponse>(
-      instance,
+      scopeWhere(where, ipSet.scope),
       wafService,
       "UpdateIPSet",
       {
@@ -460,10 +470,10 @@ export const waf = {
   },
 
   /** Deletes an IP set, with the lock token it has now. */
-  deleteIpSet: async (instance: string, ipSet: WafIpSet) => {
-    const current = await wafGetIpSetJson(instance, ipSet)
+  deleteIpSet: async (where: RegionParams, ipSet: WafIpSet) => {
+    const current = await wafGetIpSetJson(where, ipSet)
     await sdkCall<WAFV2.DeleteIPSetRequest, WAFV2.DeleteIPSetResponse>(
-      instance,
+      scopeWhere(where, ipSet.scope),
       wafService,
       "DeleteIPSet",
       { Scope: ipSet.scope, Name: ipSet.name, Id: ipSet.id, LockToken: current.LockToken },

@@ -1,17 +1,18 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import { useCreatePoolGroup } from "@/api/cognito/queries"
+import type { RegionParams } from "@/api/types"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { toast } from "@/components/ui/toast"
+import { whereText } from "@/lib/region-choice"
 
 /** Creates a group in a user pool. */
-export function CreateGroupDialog({ instance, pool }: { instance: string; pool: string }) {
+export function CreateGroupDialog({ where, pool }: { where: RegionParams; pool: string }) {
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
-  const create = useCreatePoolGroup(instance, pool)
+  const create = useCreatePoolGroup(where, pool)
 
   const dialog = useFormDialog({
     mutation: create,
@@ -36,7 +37,7 @@ export function CreateGroupDialog({ instance, pool }: { instance: string; pool: 
         </>
       }
       title="Create group"
-      description={<>In {instance} only; nothing reaches real AWS.</>}
+      description={<>In {whereText(where)} only; nothing reaches real AWS.</>}
       mutation={create}
       onSubmit={save}
       submitLabel="Create"

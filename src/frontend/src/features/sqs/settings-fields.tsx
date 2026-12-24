@@ -1,5 +1,4 @@
 import { useId } from "react"
-
 import { fifoSuffix } from "@/api/sqs/map"
 import { useQueues } from "@/api/sqs/queries"
 import {
@@ -9,6 +8,7 @@ import {
   type SettingsForm,
   type SettingsProblems,
 } from "@/api/sqs/settings"
+import type { RegionParams } from "@/api/types"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import {
@@ -32,7 +32,7 @@ const noDeadLetter = "-"
  * policies, the access and redrive allow policies as JSON.
  */
 export function SettingsFields({
-  instance,
+  where,
   queue,
   fifo,
   form,
@@ -41,7 +41,7 @@ export function SettingsFields({
   placeholders,
   policies,
 }: {
-  instance: string
+  where: RegionParams
   /** The queue being edited, which can't be its own dead-letter queue; none when creating. */
   queue?: string
   fifo: boolean
@@ -54,7 +54,7 @@ export function SettingsFields({
   policies: boolean
 }) {
   const id = useId()
-  const queues = useQueues(instance)
+  const queues = useQueues(where)
   const set = (change: Partial<SettingsForm>) => onChange({ ...form, ...change })
   const setNumber = (key: NumberSetting, value: string) => {
     const next = { ...form }

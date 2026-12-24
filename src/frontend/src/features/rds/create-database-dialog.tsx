@@ -1,6 +1,5 @@
 import { PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import {
   type DbMasterPassword,
   dbInstanceClasses,
@@ -8,6 +7,7 @@ import {
   rdsEngines,
 } from "@/api/rds/client"
 import { useCreateDbInstance, useDbEngineVersions } from "@/api/rds/queries"
+import type { RegionParams } from "@/api/types"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -21,6 +21,7 @@ import {
 import { Switch } from "@/components/ui/switch"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
+import { whereText } from "@/lib/region-choice"
 import { defaultMasterUsernames, engineNames } from "./labels"
 
 /** RDS's defaults for a new DB instance, as the form starts. */
@@ -41,7 +42,7 @@ function isStorage(text: string): boolean {
 }
 
 /** Creates a DB instance; the list then shows it "creating" until it's "available". */
-export function CreateDatabaseDialog({ instance }: { instance: string }) {
+export function CreateDatabaseDialog({ where }: { where: RegionParams }) {
   const [identifier, setIdentifier] = useState("")
   const [engine, setEngine] = useState<RdsEngine>(defaultEngine)
   const [chosenVersion, setChosenVersion] = useState("")
@@ -52,8 +53,8 @@ export function CreateDatabaseDialog({ instance }: { instance: string }) {
   const [password, setPassword] = useState("")
   const [databaseName, setDatabaseName] = useState("")
   const [publiclyAccessible, setPubliclyAccessible] = useState(false)
-  const versions = useDbEngineVersions(instance, engine)
-  const create = useCreateDbInstance(instance)
+  const versions = useDbEngineVersions(where, engine)
+  const create = useCreateDbInstance(where)
 
   // Until one is chosen, the newest version, which is the engine's default.
   const version = chosenVersion || versions.data?.[0] || ""
@@ -117,7 +118,7 @@ export function CreateDatabaseDialog({ instance }: { instance: string }) {
         </>
       }
       title="Create database"
-      description={<>In {instance} only; nothing reaches real AWS.</>}
+      description={<>In {whereText(where)} only; nothing reaches real AWS.</>}
       mutation={create}
       onSubmit={save}
       submitLabel="Create"

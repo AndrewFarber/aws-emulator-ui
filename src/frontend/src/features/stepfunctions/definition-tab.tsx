@@ -1,10 +1,10 @@
 import { PencilIcon } from "lucide-react"
 import { useState } from "react"
-
 import { outline } from "@/api/stepfunctions/definition"
 import { prettyJson } from "@/api/stepfunctions/history"
 import type { StateMachine } from "@/api/stepfunctions/map"
 import { useUpdateDefinition } from "@/api/stepfunctions/queries"
+import type { RegionParams } from "@/api/types"
 import { CopyButton } from "@/components/copy-button"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -23,13 +23,13 @@ import { errorMessage } from "@/lib/format"
 import { DefinitionEditor } from "./definition-editor"
 
 /** A state machine's states as an outline (where each goes next), and its JSON. */
-export function DefinitionTab({ instance, machine }: { instance: string; machine: StateMachine }) {
+export function DefinitionTab({ where, machine }: { where: RegionParams; machine: StateMachine }) {
   const states = outline(machine.definition)
   const json = prettyJson(machine.definition)
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap gap-2">
-        <EditDefinitionDialog instance={instance} machine={machine} />
+        <EditDefinitionDialog where={where} machine={machine} />
         <CopyButton text={json} what="the definition" />
       </div>
       {states && (
@@ -61,10 +61,10 @@ export function DefinitionTab({ instance, machine }: { instance: string; machine
   )
 }
 
-function EditDefinitionDialog({ instance, machine }: { instance: string; machine: StateMachine }) {
+function EditDefinitionDialog({ where, machine }: { where: RegionParams; machine: StateMachine }) {
   const [open, setOpen] = useState(false)
   const [definition, setDefinition] = useState(() => prettyJson(machine.definition))
-  const update = useUpdateDefinition(instance, machine.arn)
+  const update = useUpdateDefinition(where, machine.arn)
 
   function onOpenChange(next: boolean) {
     setOpen(next)
@@ -99,7 +99,7 @@ function EditDefinitionDialog({ instance, machine }: { instance: string; machine
             </DialogDescription>
           </DialogHeader>
           <DefinitionEditor
-            instance={instance}
+            where={where}
             type={machine.type}
             value={definition}
             onChange={setDefinition}

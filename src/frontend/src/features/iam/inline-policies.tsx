@@ -1,6 +1,5 @@
 import { PencilIcon, PlusIcon } from "lucide-react"
 import { useState } from "react"
-
 import type { IamPrincipal } from "@/api/iam/client"
 import {
   useDeleteInlinePolicy,
@@ -8,6 +7,7 @@ import {
   useInlinePolicyDocument,
   usePutInlinePolicy,
 } from "@/api/iam/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { ConfirmDelete } from "@/components/confirm-delete"
 import { FormDialog, useFormDialog } from "@/components/form-dialog"
@@ -39,14 +39,14 @@ import { PolicyDocumentField } from "./policy-document-field"
 
 /** A user's or role's inline policies: add, edit or delete one. */
 export function InlinePolicies({
-  instance,
+  where,
   principal,
 }: {
-  instance: string
+  where: RegionParams
   principal: IamPrincipal
 }) {
-  const names = useInlinePolicies(instance, principal)
-  const remove = useDeleteInlinePolicy(instance, principal)
+  const names = useInlinePolicies(where, principal)
+  const remove = useDeleteInlinePolicy(where, principal)
 
   let body: React.ReactNode
   if (names.isPending) {
@@ -72,7 +72,7 @@ export function InlinePolicies({
               <TableCell>{name}</TableCell>
               <TableCell>
                 <div className="flex justify-end gap-1">
-                  <EditInlinePolicyDialog instance={instance} principal={principal} policy={name} />
+                  <EditInlinePolicyDialog where={where} principal={principal} policy={name} />
                   <ConfirmDelete
                     what={`inline policy ${name}`}
                     description={`${principal.name} loses the permissions it grants. This can't be undone.`}
@@ -93,7 +93,7 @@ export function InlinePolicies({
         <h2 id="inline-title" className="font-heading font-medium">
           Inline policies
         </h2>
-        <AddInlinePolicyDialog instance={instance} principal={principal} />
+        <AddInlinePolicyDialog where={where} principal={principal} />
       </div>
       {body}
     </section>
@@ -102,15 +102,15 @@ export function InlinePolicies({
 
 /** Puts a new inline policy, starting from a starter document. */
 function AddInlinePolicyDialog({
-  instance,
+  where,
   principal,
 }: {
-  instance: string
+  where: RegionParams
   principal: IamPrincipal
 }) {
   const [name, setName] = useState("")
   const [document, setDocument] = useState(starterPolicy)
-  const put = usePutInlinePolicy(instance, principal)
+  const put = usePutInlinePolicy(where, principal)
 
   const dialog = useFormDialog({
     mutation: put,
@@ -175,11 +175,11 @@ function AddInlinePolicyDialog({
 
 /** Shows an inline policy's document and replaces it. */
 function EditInlinePolicyDialog({
-  instance,
+  where,
   principal,
   policy,
 }: {
-  instance: string
+  where: RegionParams
   principal: IamPrincipal
   policy: string
 }) {
@@ -197,7 +197,7 @@ function EditInlinePolicyDialog({
         {/* Mounted only while open, so the document loads fresh each time. */}
         {open && (
           <EditInlinePolicyForm
-            instance={instance}
+            where={where}
             principal={principal}
             policy={policy}
             onDone={() => setOpen(false)}
@@ -209,20 +209,20 @@ function EditInlinePolicyDialog({
 }
 
 function EditInlinePolicyForm({
-  instance,
+  where,
   principal,
   policy,
   onDone,
 }: {
-  instance: string
+  where: RegionParams
   principal: IamPrincipal
   policy: string
   onDone: () => void
 }) {
-  const current = useInlinePolicyDocument(instance, principal, policy)
+  const current = useInlinePolicyDocument(where, principal, policy)
   // Undefined until people edit, so the loaded document shows until then.
   const [draft, setDraft] = useState<string | undefined>(undefined)
-  const put = usePutInlinePolicy(instance, principal)
+  const put = usePutInlinePolicy(where, principal)
   const document = draft ?? current.data ?? ""
   const problem = policyDocumentProblem(document)
 

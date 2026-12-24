@@ -1,8 +1,8 @@
 import { Trash2Icon } from "lucide-react"
 import { useState } from "react"
-
 import type { DistributionDeleteStep } from "@/api/cloudfront/client"
 import { useDeleteDistribution } from "@/api/cloudfront/queries"
+import type { RegionParams } from "@/api/types"
 import { ConfirmButton } from "@/components/confirm-button"
 import { Button } from "@/components/ui/button"
 
@@ -19,17 +19,17 @@ const stepLabels: Record<DistributionDeleteStep, string> = {
  * waited for first; the dialog shows each step while it runs.
  */
 export function DeleteDistributionButton({
-  instance,
+  where,
   id,
   enabled,
   onDeleted,
 }: {
-  instance: string
+  where: RegionParams
   id: string
   enabled: boolean
   onDeleted?: () => void
 }) {
-  const remove = useDeleteDistribution(instance)
+  const remove = useDeleteDistribution(where)
   const [step, setStep] = useState<DistributionDeleteStep | undefined>(undefined)
   const what = `distribution ${id}`
 

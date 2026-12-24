@@ -1,6 +1,7 @@
 // CloudFront: its calls through the engine, with the AWS SDK's own types, and
 // the shapes its console works with.
 
+import type { RegionParams } from "@/api/types"
 import { sdkCall } from "../client"
 import { s3 } from "../s3/client"
 import type { CloudFront, Jsonified } from "../sdk"
@@ -143,9 +144,9 @@ function toDistributionItems<T>(items: T[]) {
 }
 
 /** A distribution, with its status and configuration. */
-async function getDistributionJson(instance: string, id: string): Promise<DistributionJson> {
+async function getDistributionJson(where: RegionParams, id: string): Promise<DistributionJson> {
   const output = await sdkCall<CloudFront.GetDistributionRequest, CloudFront.GetDistributionResult>(
-    instance,
+    where,
     cloudFrontService,
     "GetDistribution",
     { Id: id },
@@ -157,11 +158,11 @@ async function getDistributionJson(instance: string, id: string): Promise<Distri
 }
 
 /** A distribution's configuration and the ETag an update must name. */
-async function getDistributionConfig(instance: string, id: string) {
+async function getDistributionConfig(where: RegionParams, id: string) {
   const output = await sdkCall<
     CloudFront.GetDistributionConfigRequest,
     CloudFront.GetDistributionConfigResult
-  >(instance, cloudFrontService, "GetDistributionConfig", { Id: id })
+  >(where, cloudFrontService, "GetDistributionConfig", { Id: id })
   if (!output.DistributionConfig) {
     throw new Error(`CloudFront returned no configuration for distribution ${id}`)
   }
@@ -170,13 +171,13 @@ async function getDistributionConfig(instance: string, id: string) {
 
 /** Writes a distribution's whole configuration, at the version it was read at. */
 function updateDistribution(
-  instance: string,
+  where: RegionParams,
   id: string,
   etag: string | undefined,
   config: DistributionConfigJson,
 ) {
   return sdkCall<CloudFront.UpdateDistributionRequest, CloudFront.UpdateDistributionResult>(
-    instance,
+    where,
     cloudFrontService,
     "UpdateDistribution",
     { Id: id, IfMatch: etag, DistributionConfig: config },
@@ -185,19 +186,19 @@ function updateDistribution(
 
 /** Reads a distribution's configuration, changes it and writes it back. */
 async function changeDistributionConfig(
-  instance: string,
+  where: RegionParams,
   id: string,
   change: (config: DistributionConfigJson) => DistributionConfigJson,
 ) {
-  const current = await getDistributionConfig(instance, id)
-  await updateDistribution(instance, id, current.ETag, change(current.DistributionConfig))
+  const current = await getDistributionConfig(where, id)
+  await updateDistribution(where, id, current.ETag, change(current.DistributionConfig))
 }
 
 /** Waits until a distribution's last change has propagated, so it reports Deployed. */
-async function waitUntilDistributionDeployed(instance: string, id: string) {
+async function waitUntilDistributionDeployed(where: RegionParams, id: string) {
   const deadline = Date.now() + distributionDeployTimeoutMs
   while (Date.now() < deadline) {
-    const distribution = await getDistributionJson(instance, id)
+    const distribution = await getDistributionJson(where, id)
     if (distribution.Status === "Deployed") {
       return
     }
@@ -207,8 +208,8 @@ async function waitUntilDistributionDeployed(instance: string, id: string) {
 }
 
 /** The ID of a managed cache policy, by its name. */
-async function managedCachePolicyId(instance: string, name: string): Promise<string> {
-  const policies = await cloudFront.listCachePolicies(instance)
+async function managedCachePolicyId(where: RegionParams, name: string): Promise<string> {
+  const policies = await cloudFront.listCachePolicies(where)
   const policy = policies.find((p) => p.managed && p.name === name)
   if (!policy) {
     throw new Error(`The instance has no managed cache policy ${name}`)
@@ -217,8 +218,8 @@ async function managedCachePolicyId(instance: string, name: string): Promise<str
 }
 
 /** A bucket's regional domain name, which a distribution fetches its objects from. */
-async function bucketOriginDomain(instance: string, bucket: string): Promise<string> {
-  const region = await s3.bucketRegion(instance, bucket)
+async function bucketOriginDomain(where: RegionParams, bucket: string): Promise<string> {
+  const region = await s3.bucketRegion(where, bucket)
   return `${bucket}.s3.${region}.amazonaws.com`
 }
 
@@ -226,13 +227,13 @@ async function bucketOriginDomain(instance: string, bucket: string): Promise<str
  * The ID of the origin access control named after an origin's domain, created
  * when there's none yet. It makes the distribution sign its requests to the bucket.
  */
-async function originAccessControlFor(instance: string, originDomain: string): Promise<string> {
+async function originAccessControlFor(where: RegionParams, originDomain: string): Promise<string> {
   let marker: string | undefined
   do {
     const output = await sdkCall<
       CloudFront.ListOriginAccessControlsRequest,
       CloudFront.ListOriginAccessControlsResult
-    >(instance, cloudFrontService, "ListOriginAccessControls", marker ? { Marker: marker } : {})
+    >(where, cloudFrontService, "ListOriginAccessControls", marker ? { Marker: marker } : {})
     const list = output.OriginAccessControlList
     const match = distributionItems(list).find((c) => c.Name === originDomain)
     if (match?.Id) {
@@ -243,7 +244,7 @@ async function originAccessControlFor(instance: string, originDomain: string): P
   const created = await sdkCall<
     CloudFront.CreateOriginAccessControlRequest,
     CloudFront.CreateOriginAccessControlResult
-  >(instance, cloudFrontService, "CreateOriginAccessControl", {
+  >(where, cloudFrontService, "CreateOriginAccessControl", {
     OriginAccessControlConfig: {
       Name: originDomain,
       Description: "Lets CloudFront read the bucket (made by AWS Emulator UI)",
@@ -260,7 +261,7 @@ async function originAccessControlFor(instance: string, originDomain: string): P
 
 /** The origin a new distribution fetches from, as CreateDistribution takes it. */
 async function newDistributionOriginJson(
-  instance: string,
+  where: RegionParams,
   origin: NewDistributionOrigin,
 ): Promise<DistributionOriginJson & { Id: string }> {
   if (origin.type === "custom") {
@@ -271,11 +272,11 @@ async function newDistributionOriginJson(
       CustomOriginConfig: { HTTPPort: 80, HTTPSPort: 443, OriginProtocolPolicy: "https-only" },
     }
   }
-  const domainName = await bucketOriginDomain(instance, origin.bucket)
+  const domainName = await bucketOriginDomain(where, origin.bucket)
   return {
     Id: `s3-${origin.bucket}`,
     DomainName: domainName,
-    OriginAccessControlId: await originAccessControlFor(instance, domainName),
+    OriginAccessControlId: await originAccessControlFor(where, domainName),
     // Empty: the origin access control signs the requests, not a legacy identity.
     S3OriginConfig: { OriginAccessIdentity: "" },
   }
@@ -284,13 +285,11 @@ async function newDistributionOriginJson(
 export const cloudFront = {
   /** The distributions whose behaviors run a function, with which behaviors, read from each one. */
   distributionsUsing: async (
-    instance: string,
+    where: RegionParams,
     functionArn: string,
   ): Promise<{ id: string; behaviors: string[] }[]> => {
-    const summaries = await cloudFront.listDistributions(instance)
-    const details = await Promise.all(
-      summaries.map((d) => cloudFront.getDistribution(instance, d.id)),
-    )
+    const summaries = await cloudFront.listDistributions(where)
+    const details = await Promise.all(summaries.map((d) => cloudFront.getDistribution(where, d.id)))
     return details
       .map((d) => ({
         id: d.id,
@@ -301,20 +300,20 @@ export const cloudFront = {
       .filter((d) => d.behaviors.length > 0)
   },
   /** A distribution's whole configuration as CloudFront returns it, formatted. */
-  configJson: async (instance: string, id: string): Promise<string> => {
-    const { DistributionConfig } = await getDistributionConfig(instance, id)
+  configJson: async (where: RegionParams, id: string): Promise<string> => {
+    const { DistributionConfig } = await getDistributionConfig(where, id)
     return JSON.stringify(DistributionConfig, null, 2)
   },
 
   /** Every distribution, following NextMarker through the pages. */
-  listDistributions: async (instance: string): Promise<DistributionSummary[]> => {
+  listDistributions: async (where: RegionParams): Promise<DistributionSummary[]> => {
     const distributions: DistributionSummary[] = []
     let marker: string | undefined
     do {
       const output = await sdkCall<
         CloudFront.ListDistributionsRequest,
         CloudFront.ListDistributionsResult
-      >(instance, cloudFrontService, "ListDistributions", marker ? { Marker: marker } : {})
+      >(where, cloudFrontService, "ListDistributions", marker ? { Marker: marker } : {})
       const list = output.DistributionList
       for (const d of distributionItems(list)) {
         distributions.push(toDistributionSummary(d))
@@ -325,8 +324,8 @@ export const cloudFront = {
   },
 
   /** One distribution, with its origins and cache behaviors. */
-  getDistribution: async (instance: string, id: string): Promise<DistributionDetails> => {
-    const distribution = await getDistributionJson(instance, id)
+  getDistribution: async (where: RegionParams, id: string): Promise<DistributionDetails> => {
+    const distribution = await getDistributionJson(where, id)
     return toDistributionDetails(distribution)
   },
 
@@ -337,16 +336,16 @@ export const cloudFront = {
    * distribution's ARN, so it comes after the create.
    */
   createDistribution: async (
-    instance: string,
+    where: RegionParams,
     distribution: NewDistribution,
   ): Promise<CreatedDistribution> => {
-    const origin = await newDistributionOriginJson(instance, distribution.origin)
+    const origin = await newDistributionOriginJson(where, distribution.origin)
     const cachePolicyName = distributionCachePolicies[distribution.caching]
-    const cachePolicyId = await managedCachePolicyId(instance, cachePolicyName)
+    const cachePolicyId = await managedCachePolicyId(where, cachePolicyName)
     const output = await sdkCall<
       CloudFront.CreateDistributionRequest,
       CloudFront.CreateDistributionResult
-    >(instance, cloudFrontService, "CreateDistribution", {
+    >(where, cloudFrontService, "CreateDistribution", {
       DistributionConfig: {
         CallerReference: `emulator-ui-${crypto.randomUUID()}`,
         Comment: distribution.comment.trim(),
@@ -368,11 +367,7 @@ export const cloudFront = {
       return { id: created.Id }
     }
     try {
-      await cloudFront.allowDistributionRead(
-        instance,
-        distribution.origin.bucket,
-        created.ARN ?? "",
-      )
+      await cloudFront.allowDistributionRead(where, distribution.origin.bucket, created.ARN ?? "")
     } catch (err) {
       const policyError = err instanceof Error ? err.message : String(err)
       return { id: created.Id, policyError }
@@ -385,8 +380,8 @@ export const cloudFront = {
    * cloudfront.amazonaws.com may call s3:GetObject when AWS:SourceArn is the
    * distribution. Added only once; the policy's other statements are kept.
    */
-  allowDistributionRead: (instance: string, bucket: string, distributionArn: string) =>
-    s3.addBucketPolicyStatements(instance, bucket, [
+  allowDistributionRead: (where: RegionParams, bucket: string, distributionArn: string) =>
+    s3.addBucketPolicyStatements(where, bucket, [
       {
         Effect: "Allow",
         Principal: { Service: "cloudfront.amazonaws.com" },
@@ -397,16 +392,16 @@ export const cloudFront = {
     ]),
 
   /** Enables or disables a distribution; a disabled one serves nothing. */
-  setEnabled: (instance: string, id: string, enabled: boolean) =>
-    changeDistributionConfig(instance, id, (config) => ({ ...config, Enabled: enabled })),
+  setEnabled: (where: RegionParams, id: string, enabled: boolean) =>
+    changeDistributionConfig(where, id, (config) => ({ ...config, Enabled: enabled })),
 
   /** Replaces the functions the default cache behavior runs. */
   setDefaultBehaviorFunctions: (
-    instance: string,
+    where: RegionParams,
     id: string,
     functions: DistributionFunctionAssociation[],
   ) =>
-    changeDistributionConfig(instance, id, (config) => {
+    changeDistributionConfig(where, id, (config) => {
       if (!config.DefaultCacheBehavior) {
         throw new Error(`Distribution ${id} has no default cache behavior`)
       }
@@ -420,31 +415,31 @@ export const cloudFront = {
     }),
 
   /** Sets the web ACL that protects a distribution; empty removes it. */
-  setWebAcl: (instance: string, id: string, webAclId: string) =>
-    changeDistributionConfig(instance, id, (config) => ({ ...config, WebACLId: webAclId.trim() })),
+  setWebAcl: (where: RegionParams, id: string, webAclId: string) =>
+    changeDistributionConfig(where, id, (config) => ({ ...config, WebACLId: webAclId.trim() })),
 
   /**
    * Deletes a distribution. CloudFront deletes only a disabled, deployed one,
    * so an enabled one is disabled first, then waited for. onStep tells where it is.
    */
   deleteDistribution: async (
-    instance: string,
+    where: RegionParams,
     id: string,
     onStep: (step: DistributionDeleteStep) => void,
   ) => {
-    const current = await getDistributionConfig(instance, id)
+    const current = await getDistributionConfig(where, id)
     if (current.DistributionConfig.Enabled) {
       onStep("disabling")
       const disabled = { ...current.DistributionConfig, Enabled: false }
-      await updateDistribution(instance, id, current.ETag, disabled)
+      await updateDistribution(where, id, current.ETag, disabled)
     }
     onStep("deploying")
-    await waitUntilDistributionDeployed(instance, id)
+    await waitUntilDistributionDeployed(where, id)
     onStep("deleting")
     // The disable changed the ETag, so the delete names the latest one.
-    const latest = await getDistributionConfig(instance, id)
+    const latest = await getDistributionConfig(where, id)
     await sdkCall<CloudFront.DeleteDistributionRequest, object>(
-      instance,
+      where,
       cloudFrontService,
       "DeleteDistribution",
       { Id: id, IfMatch: latest.ETag },
@@ -452,14 +447,17 @@ export const cloudFront = {
   },
 
   /** A distribution's invalidations, newest first. */
-  listInvalidations: async (instance: string, id: string): Promise<DistributionInvalidation[]> => {
+  listInvalidations: async (
+    where: RegionParams,
+    id: string,
+  ): Promise<DistributionInvalidation[]> => {
     const invalidations: DistributionInvalidation[] = []
     let marker: string | undefined
     do {
       const output = await sdkCall<
         CloudFront.ListInvalidationsRequest,
         CloudFront.ListInvalidationsResult
-      >(instance, cloudFrontService, "ListInvalidations", {
+      >(where, cloudFrontService, "ListInvalidations", {
         DistributionId: id,
         ...(marker ? { Marker: marker } : {}),
       })
@@ -473,9 +471,9 @@ export const cloudFront = {
   },
 
   /** Removes the objects the paths match from the distribution's edge caches. */
-  createInvalidation: (instance: string, id: string, paths: string[]) =>
+  createInvalidation: (where: RegionParams, id: string, paths: string[]) =>
     sdkCall<CloudFront.CreateInvalidationRequest, CloudFront.CreateInvalidationResult>(
-      instance,
+      where,
       cloudFrontService,
       "CreateInvalidation",
       {
@@ -488,12 +486,12 @@ export const cloudFront = {
     ),
 
   /** Every CloudFront Function's LIVE stage, which is what a cache behavior can run. */
-  listLiveFunctions: async (instance: string): Promise<DistributionFunction[]> => {
+  listLiveFunctions: async (where: RegionParams): Promise<DistributionFunction[]> => {
     const functions: DistributionFunction[] = []
     let marker: string | undefined
     do {
       const output = await sdkCall<CloudFront.ListFunctionsRequest, CloudFront.ListFunctionsResult>(
-        instance,
+        where,
         cloudFrontService,
         "ListFunctions",
         { Stage: "LIVE", ...(marker ? { Marker: marker } : {}) },
@@ -508,14 +506,14 @@ export const cloudFront = {
   },
 
   /** Every cache policy, managed and custom. */
-  listCachePolicies: async (instance: string): Promise<DistributionCachePolicy[]> => {
+  listCachePolicies: async (where: RegionParams): Promise<DistributionCachePolicy[]> => {
     const policies: DistributionCachePolicy[] = []
     let marker: string | undefined
     do {
       const output = await sdkCall<
         CloudFront.ListCachePoliciesRequest,
         CloudFront.ListCachePoliciesResult
-      >(instance, cloudFrontService, "ListCachePolicies", marker ? { Marker: marker } : {})
+      >(where, cloudFrontService, "ListCachePolicies", marker ? { Marker: marker } : {})
       const list = output.CachePolicyList
       for (const p of distributionItems(list)) {
         policies.push(toDistributionCachePolicy(p))

@@ -1,7 +1,7 @@
 import { useState } from "react"
-
 import { useQueueTags, useSaveTags } from "@/api/sqs/queries"
 import { type Pair, tagPairs } from "@/api/sqs/settings"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { pairsProblem } from "@/components/pairs"
 import { PairsEditor } from "@/components/pairs-editor"
@@ -13,15 +13,15 @@ import { errorMessage } from "@/lib/format"
 
 /** A queue's tags, edited in place: saving tags what's new or changed and untags the rest. */
 export function TagsTab({
-  instance,
+  where,
   queue,
   url,
 }: {
-  instance: string
+  where: RegionParams
   queue: string
   url: string
 }) {
-  const tags = useQueueTags(instance, url)
+  const tags = useQueueTags(where, url)
   if (tags.isPending) return <Skeleton className="h-24" />
   if (tags.isError) {
     return <CallFailed error={tags.error}>Couldn&apos;t read the queue&apos;s tags</CallFailed>
@@ -29,19 +29,13 @@ export function TagsTab({
   const saved = tagPairs(tags.data)
   // Keyed by what was read, so the form starts over when the tags change.
   return (
-    <TagsForm
-      key={JSON.stringify(saved)}
-      instance={instance}
-      queue={queue}
-      url={url}
-      saved={saved}
-    />
+    <TagsForm key={JSON.stringify(saved)} where={where} queue={queue} url={url} saved={saved} />
   )
 }
 
-function TagsForm(props: { instance: string; queue: string; url: string; saved: Pair[] }) {
+function TagsForm(props: { where: RegionParams; queue: string; url: string; saved: Pair[] }) {
   const [pairs, setPairs] = useState(props.saved)
-  const save = useSaveTags(props.instance, props.url)
+  const save = useSaveTags(props.where, props.url)
   const problem = pairsProblem(pairs)
   const changed = JSON.stringify(pairs) !== JSON.stringify(props.saved)
 

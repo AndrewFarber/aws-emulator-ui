@@ -1,8 +1,8 @@
 import { useState } from "react"
-
 import { behind, scalingProblem } from "@/api/eks/connect"
 import type { Cluster, Nodegroup } from "@/api/eks/map"
 import { useFargateProfiles, useNodegroups, useScale } from "@/api/eks/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -13,9 +13,9 @@ import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
 
 /** The cluster's node groups, each scaled in place, and its Fargate profiles. */
-export function ComputeTab({ instance, cluster }: { instance: string; cluster: Cluster }) {
-  const nodegroups = useNodegroups(instance, cluster.name)
-  const profiles = useFargateProfiles(instance, cluster.name)
+export function ComputeTab({ where, cluster }: { where: RegionParams; cluster: Cluster }) {
+  const nodegroups = useNodegroups(where, cluster.name)
+  const profiles = useFargateProfiles(where, cluster.name)
   return (
     <div className="flex flex-col gap-6">
       <section aria-labelledby="nodegroups-title" className="flex flex-col gap-3">
@@ -28,7 +28,7 @@ export function ComputeTab({ instance, cluster }: { instance: string; cluster: C
         )}
         {nodegroups.data?.length === 0 && <p className="text-sm text-muted-foreground">None.</p>}
         {nodegroups.data?.map((n) => (
-          <NodegroupCard key={n.name} instance={instance} cluster={cluster} nodegroup={n} />
+          <NodegroupCard key={n.name} where={where} cluster={cluster} nodegroup={n} />
         ))}
       </section>
       <section aria-labelledby="fargate-title" className="flex flex-col gap-2">
@@ -45,18 +45,18 @@ export function ComputeTab({ instance, cluster }: { instance: string; cluster: C
 }
 
 function NodegroupCard({
-  instance,
+  where,
   cluster,
   nodegroup,
 }: {
-  instance: string
+  where: RegionParams
   cluster: Cluster
   nodegroup: Nodegroup
 }) {
   const [min, setMin] = useState(String(nodegroup.min))
   const [desired, setDesired] = useState(String(nodegroup.desired))
   const [max, setMax] = useState(String(nodegroup.max))
-  const scale = useScale(instance, cluster.name)
+  const scale = useScale(where, cluster.name)
   const sizes = { min: Number(min), desired: Number(desired), max: Number(max) }
   const problem = scalingProblem(sizes.min, sizes.desired, sizes.max)
   const changed =

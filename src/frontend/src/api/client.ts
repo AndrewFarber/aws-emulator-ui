@@ -5,7 +5,16 @@
 
 import type { Envelope } from "./bridge"
 import type { Jsonified } from "./sdk"
-import type { ErrorData, ErrorKind, InstanceStatus, LogsResult, MethodName, Methods } from "./types"
+import {
+  type ErrorData,
+  type ErrorKind,
+  type InstanceStatus,
+  type LogsResult,
+  type MethodName,
+  type Methods,
+  type RegionParams,
+  regionFor,
+} from "./types.ts"
 
 /** A failed engine call, with its error kind and the instance's code. */
 export class EngineError extends Error {
@@ -41,22 +50,32 @@ export async function invoke<M extends MethodName>(
  * model (member names, required members, what comes back).
  */
 export async function sdkCall<Input, Output>(
-  instance: string,
+  where: RegionParams,
   service: string,
   operation: string,
   input: Jsonified<Input>,
 ): Promise<Jsonified<Output>> {
-  return call<Jsonified<Output>>(instance, service, operation, input as object)
+  return call<Jsonified<Output>>(where, service, operation, input as object)
 }
 
-/** Calls any operation on an instance and returns its output. */
+/**
+ * Calls any operation on an instance and returns its output. It goes to the
+ * region given, or to the service's home region if it's a global one (rule 16).
+ */
 export async function call<T>(
-  instance: string,
+  where: RegionParams,
   service: string,
   operation: string,
   input?: object,
 ) {
-  const result = await invoke("call", { instance, service, operation, input })
+  const region = regionFor(service, where.region)
+  const result = await invoke("call", {
+    instance: where.instance,
+    region,
+    service,
+    operation,
+    input,
+  })
   return result.output as T
 }
 
@@ -79,13 +98,20 @@ export const engine = {
 /** What instances' releases cover, and calls to any operation. */
 export const services = {
   list: (instance: string) => invoke("services.list", { instance }),
-  active: (instance: string) => invoke("services.active", { instance }),
+  active: (where: RegionParams) => invoke("services.active", where),
   describe: (instance: string, service: string) =>
     invoke("services.describe", { instance, service }),
   shapes: (instance: string, service: string, ids: string[]) =>
     invoke("shapes.get", { instance, service, ids }),
-  call: (instance: string, service: string, operation: string, input: unknown) =>
-    invoke("call", { instance, service, operation, input }),
+  /** Any operation, untyped: the catalog's and the generic console's calls. */
+  call: (where: RegionParams, service: string, operation: string, input: unknown) =>
+    invoke("call", {
+      instance: where.instance,
+      region: regionFor(service, where.region),
+      service,
+      operation,
+      input,
+    }),
 }
 
 /** Text as base64 of its UTF-8 bytes, the way the engine takes a blob. */

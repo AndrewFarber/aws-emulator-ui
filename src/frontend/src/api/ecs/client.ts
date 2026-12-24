@@ -1,5 +1,6 @@
 // ECS: its calls through the engine, with the AWS SDK's own types.
 
+import type { RegionParams } from "@/api/types"
 import { sdkCall } from "../client"
 import type { ECS, Jsonified } from "../sdk"
 import { vpc } from "../vpc/client"
@@ -16,8 +17,8 @@ import {
 } from "./map"
 
 /** One ECS call, its input and output typed by the SDK. */
-function ecsCall<Input, Output>(instance: string, operation: string, input: Jsonified<Input>) {
-  return sdkCall<Input, Output>(instance, "ecs", operation, input)
+function ecsCall<Input, Output>(where: RegionParams, operation: string, input: Jsonified<Input>) {
+  return sdkCall<Input, Output>(where, "ecs", operation, input)
 }
 
 /** Splits a list into chunks: Describe calls take 10 services or 100 tasks at a time. */
@@ -46,12 +47,12 @@ export type Subnet = { id: string; cidr: string; zone: string }
 export type Revision = { definition: TaskDefinition; json: string }
 
 export const ecs = {
-  async listClusters(instance: string): Promise<Cluster[]> {
+  async listClusters(where: RegionParams): Promise<Cluster[]> {
     const arns: string[] = []
     let nextToken: string | undefined
     do {
       const out = await ecsCall<ECS.ListClustersRequest, ECS.ListClustersResponse>(
-        instance,
+        where,
         "ListClusters",
         nextToken ? { nextToken } : {},
       )
@@ -61,7 +62,7 @@ export const ecs = {
     const clusters: Cluster[] = []
     for (const batch of chunks(arns, 100)) {
       const out = await ecsCall<ECS.DescribeClustersRequest, ECS.DescribeClustersResponse>(
-        instance,
+        where,
         "DescribeClusters",
         { clusters: batch },
       )
@@ -70,9 +71,9 @@ export const ecs = {
     return clusters.sort((a, b) => a.name.localeCompare(b.name))
   },
 
-  async describeCluster(instance: string, name: string): Promise<Cluster> {
+  async describeCluster(where: RegionParams, name: string): Promise<Cluster> {
     const out = await ecsCall<ECS.DescribeClustersRequest, ECS.DescribeClustersResponse>(
-      instance,
+      where,
       "DescribeClusters",
       { clusters: [name] },
     )
@@ -81,24 +82,24 @@ export const ecs = {
     return cluster(found)
   },
 
-  async createCluster(instance: string, name: string): Promise<void> {
-    await ecsCall<ECS.CreateClusterRequest, ECS.CreateClusterResponse>(instance, "CreateCluster", {
+  async createCluster(where: RegionParams, name: string): Promise<void> {
+    await ecsCall<ECS.CreateClusterRequest, ECS.CreateClusterResponse>(where, "CreateCluster", {
       clusterName: name,
     })
   },
 
-  async deleteCluster(instance: string, name: string): Promise<void> {
-    await ecsCall<ECS.DeleteClusterRequest, ECS.DeleteClusterResponse>(instance, "DeleteCluster", {
+  async deleteCluster(where: RegionParams, name: string): Promise<void> {
+    await ecsCall<ECS.DeleteClusterRequest, ECS.DeleteClusterResponse>(where, "DeleteCluster", {
       cluster: name,
     })
   },
 
-  async services(instance: string, clusterName: string): Promise<Service[]> {
+  async services(where: RegionParams, clusterName: string): Promise<Service[]> {
     const arns: string[] = []
     let nextToken: string | undefined
     do {
       const out = await ecsCall<ECS.ListServicesRequest, ECS.ListServicesResponse>(
-        instance,
+        where,
         "ListServices",
         { cluster: clusterName, ...(nextToken && { nextToken }) },
       )
@@ -108,7 +109,7 @@ export const ecs = {
     const services: Service[] = []
     for (const batch of chunks(arns, 10)) {
       const out = await ecsCall<ECS.DescribeServicesRequest, ECS.DescribeServicesResponse>(
-        instance,
+        where,
         "DescribeServices",
         { cluster: clusterName, services: batch },
       )
@@ -119,12 +120,12 @@ export const ecs = {
 
   /** Sets a service's desired count, or starts a new deployment of its revision. */
   async updateService(
-    instance: string,
+    where: RegionParams,
     clusterName: string,
     name: string,
     change: { desired: number } | { forceNewDeployment: true },
   ): Promise<void> {
-    await ecsCall<ECS.UpdateServiceRequest, ECS.UpdateServiceResponse>(instance, "UpdateService", {
+    await ecsCall<ECS.UpdateServiceRequest, ECS.UpdateServiceResponse>(where, "UpdateService", {
       cluster: clusterName,
       service: name,
       ...("desired" in change ? { desiredCount: change.desired } : { forceNewDeployment: true }),
@@ -132,8 +133,8 @@ export const ecs = {
   },
 
   /** Deletes a service, stopping its tasks first (force). */
-  async deleteService(instance: string, clusterName: string, name: string): Promise<void> {
-    await ecsCall<ECS.DeleteServiceRequest, ECS.DeleteServiceResponse>(instance, "DeleteService", {
+  async deleteService(where: RegionParams, clusterName: string, name: string): Promise<void> {
+    await ecsCall<ECS.DeleteServiceRequest, ECS.DeleteServiceResponse>(where, "DeleteService", {
       cluster: clusterName,
       service: name,
       force: true,
@@ -141,32 +142,32 @@ export const ecs = {
   },
 
   /** A cluster's tasks, running and stopped (ECS keeps stopped ones about an hour). */
-  async tasks(instance: string, clusterName: string): Promise<Task[]> {
+  async tasks(where: RegionParams, clusterName: string): Promise<Task[]> {
     const arns: string[] = []
     for (const desiredStatus of ["RUNNING", "STOPPED"] as const) {
       let nextToken: string | undefined
       do {
-        const out = await ecsCall<ECS.ListTasksRequest, ECS.ListTasksResponse>(
-          instance,
-          "ListTasks",
-          { cluster: clusterName, desiredStatus, ...(nextToken && { nextToken }) },
-        )
+        const out = await ecsCall<ECS.ListTasksRequest, ECS.ListTasksResponse>(where, "ListTasks", {
+          cluster: clusterName,
+          desiredStatus,
+          ...(nextToken && { nextToken }),
+        })
         arns.push(...(out.taskArns ?? []))
         nextToken = out.nextToken
       } while (nextToken)
     }
-    return describeTasks(instance, clusterName, [...new Set(arns)])
+    return describeTasks(where, clusterName, [...new Set(arns)])
   },
 
-  async describeTask(instance: string, clusterName: string, id: string): Promise<Task> {
-    const [found] = await describeTasks(instance, clusterName, [id])
+  async describeTask(where: RegionParams, clusterName: string, id: string): Promise<Task> {
+    const [found] = await describeTasks(where, clusterName, [id])
     if (!found) throw new Error(`There's no task ${id} in ${clusterName}.`)
     return found
   },
 
   /** Runs tasks; returns their IDs, or throws with ECS's failures. */
-  async runTask(instance: string, run: TaskRun): Promise<string[]> {
-    const out = await ecsCall<ECS.RunTaskRequest, ECS.RunTaskResponse>(instance, "RunTask", {
+  async runTask(where: RegionParams, run: TaskRun): Promise<string[]> {
+    const out = await ecsCall<ECS.RunTaskRequest, ECS.RunTaskResponse>(where, "RunTask", {
       cluster: run.cluster,
       taskDefinition: run.taskDefinition,
       count: run.count,
@@ -191,22 +192,22 @@ export const ecs = {
     return (out.tasks ?? []).map((t) => task(t).id)
   },
 
-  async stopTask(instance: string, clusterName: string, id: string): Promise<void> {
-    await ecsCall<ECS.StopTaskRequest, ECS.StopTaskResponse>(instance, "StopTask", {
+  async stopTask(where: RegionParams, clusterName: string, id: string): Promise<void> {
+    await ecsCall<ECS.StopTaskRequest, ECS.StopTaskResponse>(where, "StopTask", {
       cluster: clusterName,
       task: id,
       reason: "Stopped from AWS Emulator UI",
     })
   },
 
-  async families(instance: string): Promise<string[]> {
+  async families(where: RegionParams): Promise<string[]> {
     const families: string[] = []
     let nextToken: string | undefined
     do {
       const out = await ecsCall<
         ECS.ListTaskDefinitionFamiliesRequest,
         ECS.ListTaskDefinitionFamiliesResponse
-      >(instance, "ListTaskDefinitionFamilies", { status: "ALL", ...(nextToken && { nextToken }) })
+      >(where, "ListTaskDefinitionFamilies", { status: "ALL", ...(nextToken && { nextToken }) })
       families.push(...(out.families ?? []))
       nextToken = out.nextToken
     } while (nextToken)
@@ -214,13 +215,13 @@ export const ecs = {
   },
 
   /** A family's revisions, newest first, active and deregistered. */
-  async revisions(instance: string, family: string): Promise<string[]> {
+  async revisions(where: RegionParams, family: string): Promise<string[]> {
     const arns: string[] = []
     for (const status of ["ACTIVE", "INACTIVE"] as const) {
       let nextToken: string | undefined
       do {
         const out = await ecsCall<ECS.ListTaskDefinitionsRequest, ECS.ListTaskDefinitionsResponse>(
-          instance,
+          where,
           "ListTaskDefinitions",
           { familyPrefix: family, status, sort: "DESC", ...(nextToken && { nextToken }) },
         )
@@ -234,51 +235,51 @@ export const ecs = {
     return own.sort((a, b) => revision(b) - revision(a))
   },
 
-  async revision(instance: string, arn: string): Promise<Revision> {
+  async revision(where: RegionParams, arn: string): Promise<Revision> {
     const out = await ecsCall<
       ECS.DescribeTaskDefinitionRequest,
       ECS.DescribeTaskDefinitionResponse
-    >(instance, "DescribeTaskDefinition", { taskDefinition: arn })
+    >(where, "DescribeTaskDefinition", { taskDefinition: arn })
     const d = out.taskDefinition ?? {}
     return { definition: taskDefinition(d), json: revisionJson(d) }
   },
 
   /** Registers the next revision; returns its ARN. */
   async register(
-    instance: string,
+    where: RegionParams,
     input: Jsonified<ECS.RegisterTaskDefinitionRequest>,
   ): Promise<string> {
     const out = await ecsCall<
       ECS.RegisterTaskDefinitionRequest,
       ECS.RegisterTaskDefinitionResponse
-    >(instance, "RegisterTaskDefinition", input)
+    >(where, "RegisterTaskDefinition", input)
     return out.taskDefinition?.taskDefinitionArn ?? ""
   },
 
-  async deregister(instance: string, arn: string): Promise<void> {
+  async deregister(where: RegionParams, arn: string): Promise<void> {
     await ecsCall<ECS.DeregisterTaskDefinitionRequest, ECS.DeregisterTaskDefinitionResponse>(
-      instance,
+      where,
       "DeregisterTaskDefinition",
       { taskDefinition: arn },
     )
   },
 
   /** The instance's subnets, for running awsvpc tasks. */
-  async subnets(instance: string): Promise<Subnet[]> {
-    const subnets = await vpc.listSubnets(instance)
+  async subnets(where: RegionParams): Promise<Subnet[]> {
+    const subnets = await vpc.listSubnets(where)
     return subnets.map((s) => ({ id: s.id, cidr: s.cidr, zone: s.availabilityZone }))
   },
 }
 
 async function describeTasks(
-  instance: string,
+  where: RegionParams,
   clusterName: string,
   ids: string[],
 ): Promise<Task[]> {
   const tasks: Task[] = []
   for (const batch of chunks(ids, 100)) {
     const out = await ecsCall<ECS.DescribeTasksRequest, ECS.DescribeTasksResponse>(
-      instance,
+      where,
       "DescribeTasks",
       { cluster: clusterName, tasks: batch },
     )

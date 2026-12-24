@@ -1,10 +1,11 @@
 import { Link, useNavigate, useParams } from "@tanstack/react-router"
+import type { RegionParams } from "@/api/types"
 
 import type { Vpc } from "@/api/vpc/client"
 import { useSetVpcDnsHostnames, useVpc } from "@/api/vpc/queries"
 import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
-import { useInstance } from "@/components/instance-provider"
+import { useWhere } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -23,7 +24,7 @@ import { SubnetsSection } from "./subnets-section"
 
 /** One VPC: its details, subnets, route tables, internet gateways and security groups. */
 export function VpcPage() {
-  const instance = useInstance()
+  const where = useWhere()
   const { vpc } = useParams({ from: "/vpc/vpcs/$vpc" })
   const navigate = useNavigate()
 
@@ -32,13 +33,13 @@ export function VpcPage() {
       <PageBreadcrumb
         crumbs={[{ label: "VPCs", onOpen: () => navigate({ to: "/vpc/vpcs" }) }, { label: vpc }]}
       />
-      <VpcView instance={instance} vpcId={vpc} />
+      <VpcView where={where} vpcId={vpc} />
     </section>
   )
 }
 
-function VpcView({ instance, vpcId }: { instance: string; vpcId: string }) {
-  const details = useVpc(instance, vpcId)
+function VpcView({ where, vpcId }: { where: RegionParams; vpcId: string }) {
+  const details = useVpc(where, vpcId)
   const navigate = useNavigate()
 
   if (details.isPending) {
@@ -55,13 +56,13 @@ function VpcView({ instance, vpcId }: { instance: string; vpcId: string }) {
           {v.name || v.id}
         </h1>
         <DeleteVpcButton
-          instance={instance}
+          where={where}
           vpcId={v.id}
           size="default"
           onDeleted={() => navigate({ to: "/vpc/vpcs" })}
         />
       </div>
-      <Details instance={instance} vpc={v} />
+      <Details where={where} vpc={v} />
       <Tabs defaultValue="map">
         <TabsList aria-label="VPC views">
           <TabsTrigger value="map">Map</TabsTrigger>
@@ -71,27 +72,27 @@ function VpcView({ instance, vpcId }: { instance: string; vpcId: string }) {
           <TabsTrigger value="security-groups">Security groups</TabsTrigger>
         </TabsList>
         <TabsContent value="map" className="pt-3">
-          <MapSection instance={instance} vpc={v} />
+          <MapSection where={where} vpc={v} />
         </TabsContent>
         <TabsContent value="subnets" className="pt-3">
-          <SubnetsSection instance={instance} vpc={v} />
+          <SubnetsSection where={where} vpc={v} />
         </TabsContent>
         <TabsContent value="route-tables" className="pt-3">
-          <RouteTablesSection instance={instance} vpc={v} />
+          <RouteTablesSection where={where} vpc={v} />
         </TabsContent>
         <TabsContent value="internet-gateways" className="pt-3">
-          <InternetGatewaysSection instance={instance} vpcId={v.id} />
+          <InternetGatewaysSection where={where} vpcId={v.id} />
         </TabsContent>
         <TabsContent value="security-groups" className="pt-3">
-          <SecurityGroupTable instance={instance} vpcId={v.id} />
+          <SecurityGroupTable where={where} vpcId={v.id} />
         </TabsContent>
       </Tabs>
     </div>
   )
 }
 
-function Details({ instance, vpc }: { instance: string; vpc: Vpc }) {
-  const setDnsHostnames = useSetVpcDnsHostnames(instance, vpc.id)
+function Details({ where, vpc }: { where: RegionParams; vpc: Vpc }) {
+  const setDnsHostnames = useSetVpcDnsHostnames(where, vpc.id)
 
   async function toggleDnsHostnames(enabled: boolean) {
     try {
@@ -130,7 +131,7 @@ function Details({ instance, vpc }: { instance: string; vpc: Vpc }) {
         <dt className="text-muted-foreground">Name</dt>
         <dd className="flex items-center gap-1">
           <span>{vpc.name || "—"}</span>
-          <NameDialog instance={instance} resourceId={vpc.id} name={vpc.name} />
+          <NameDialog where={where} resourceId={vpc.id} name={vpc.name} />
         </dd>
         <dt className="text-muted-foreground">IPv4 CIDR</dt>
         <dd className="font-mono text-xs">{vpc.cidrs.join(", ")}</dd>

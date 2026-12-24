@@ -3,6 +3,7 @@ import { useId, useState } from "react"
 import { type DistributionFunctionEvent, distributionFunctionEvents } from "@/api/cloudfront/client"
 import type { CfFunctionDetails, CfFunctionStage } from "@/api/cloudfront-functions/client"
 import { useTestCfFunction } from "@/api/cloudfront-functions/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -39,13 +40,13 @@ function jsonError(text: string): string | undefined {
  * does: the event the function returned, the share of its time budget it used,
  * what it logged, and the error it raised.
  */
-export function TestFunction({ instance, fn }: { instance: string; fn: CfFunctionDetails }) {
+export function TestFunction({ where, fn }: { where: RegionParams; fn: CfFunctionDetails }) {
   const [input, setInput] = useState<EventInput>("form")
   const [form, setForm] = useState<TestEventForm>(initialTestEventForm)
   const [json, setJson] = useState(buildTestEvent(initialTestEventForm))
   const [jsonProblem, setJsonProblem] = useState<string | undefined>()
   const [stage, setStage] = useState<CfFunctionStage>("DEVELOPMENT")
-  const test = useTestCfFunction(instance, fn.name)
+  const test = useTestCfFunction(where, fn.name)
 
   // Switching to JSON starts from the event the form describes.
   function onInputChange(next: EventInput) {

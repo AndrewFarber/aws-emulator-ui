@@ -1,8 +1,8 @@
 import { useState } from "react"
-
 import type { ObjectRef } from "@/api/s3/client"
 import { objectUrl, s3Uri } from "@/api/s3/objects"
 import { useCopyObject, useObjectDetails } from "@/api/s3/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { CopyButton } from "@/components/copy-button"
 import { useInstanceChoice } from "@/components/instance-provider"
@@ -16,8 +16,8 @@ import { toast } from "@/components/ui/toast"
 import { errorMessage, formatDate, formatFileSize } from "@/lib/format"
 
 /** An object's details (HeadObject), its addresses to copy, and its metadata to edit. */
-export function ObjectDetails({ instance, object }: { instance: string; object: ObjectRef }) {
-  const details = useObjectDetails(instance, object)
+export function ObjectDetails({ where, object }: { where: RegionParams; object: ObjectRef }) {
+  const details = useObjectDetails(where, object)
   const endpoint = useInstanceChoice().current?.endpoint
   const [editing, setEditing] = useState(false)
 
@@ -84,7 +84,7 @@ export function ObjectDetails({ instance, object }: { instance: string; object: 
         </div>
         {editing ? (
           <MetadataForm
-            instance={instance}
+            where={where}
             object={object}
             contentType={d.contentType ?? ""}
             pairs={metadata.map(([key, value]) => ({ key, value }))}
@@ -112,7 +112,7 @@ export function ObjectDetails({ instance, object }: { instance: string; object: 
  * itself with the new ones, as S3 changes metadata: a rewrite.
  */
 function MetadataForm(props: {
-  instance: string
+  where: RegionParams
   object: ObjectRef
   contentType: string
   pairs: Pair[]
@@ -120,7 +120,7 @@ function MetadataForm(props: {
 }) {
   const [contentType, setContentType] = useState(props.contentType)
   const [pairs, setPairs] = useState(props.pairs)
-  const copy = useCopyObject(props.instance)
+  const copy = useCopyObject(props.where)
   const problem = pairsProblem(pairs)
   const { bucket, key } = props.object
 

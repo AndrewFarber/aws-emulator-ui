@@ -1,6 +1,6 @@
 import { useNavigate } from "@tanstack/react-router"
-
 import { useConsumers, useTriggers } from "@/api/kinesis/queries"
+import type { RegionParams } from "@/api/types"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { FieldError } from "@/components/ui/field"
@@ -12,9 +12,9 @@ import { errorMessage } from "@/lib/format"
  * (the usual consumer, which the CDK's KinesisEventSource makes), and
  * enhanced fan-out consumers.
  */
-export function ConsumersTab({ instance, arn }: { instance: string; arn: string }) {
-  const triggers = useTriggers(instance, arn)
-  const consumers = useConsumers(instance, arn)
+export function ConsumersTab({ where, arn }: { where: RegionParams; arn: string }) {
+  const triggers = useTriggers(where, arn)
+  const consumers = useConsumers(where, arn)
   const navigate = useNavigate()
   return (
     <div className="flex flex-col gap-6">

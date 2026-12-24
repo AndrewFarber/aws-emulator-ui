@@ -1,7 +1,7 @@
 import { useState } from "react"
-
 import type { ObjectRef, Tag } from "@/api/s3/client"
 import { useObjectTags, usePutTags } from "@/api/s3/queries"
+import type { RegionParams } from "@/api/types"
 import { CallFailed } from "@/components/call-failed"
 import { pairsProblem } from "@/components/pairs"
 import { PairsEditor } from "@/components/pairs-editor"
@@ -12,26 +12,21 @@ import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
 
 /** An object's tags, edited in place: saving replaces the whole tag set. */
-export function ObjectTags({ instance, object }: { instance: string; object: ObjectRef }) {
-  const tags = useObjectTags(instance, object)
+export function ObjectTags({ where, object }: { where: RegionParams; object: ObjectRef }) {
+  const tags = useObjectTags(where, object)
   if (tags.isPending) return <Skeleton className="h-24" />
   if (tags.isError) {
     return <CallFailed error={tags.error}>Couldn't read the object's tags</CallFailed>
   }
   // Keyed by what was read, so the form starts over when the tags change.
   return (
-    <TagsForm
-      key={JSON.stringify(tags.data)}
-      instance={instance}
-      object={object}
-      saved={tags.data}
-    />
+    <TagsForm key={JSON.stringify(tags.data)} where={where} object={object} saved={tags.data} />
   )
 }
 
-function TagsForm(props: { instance: string; object: ObjectRef; saved: Tag[] }) {
+function TagsForm(props: { where: RegionParams; object: ObjectRef; saved: Tag[] }) {
   const [pairs, setPairs] = useState(props.saved)
-  const save = usePutTags(props.instance, props.object)
+  const save = usePutTags(props.where, props.object)
   const problem = pairsProblem(pairs)
   const changed = JSON.stringify(pairs) !== JSON.stringify(props.saved)
 
