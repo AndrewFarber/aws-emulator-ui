@@ -52,6 +52,7 @@ let
           ../src/frontend/test
           ../src/frontend/src
           ../src/engine/src/protocol.ts
+          ../src/engine/src/calls/regions.ts
           ../src/engine/src/catalog/categories.ts
           ../src/engine/src/errors.ts
           ../src/engine/src/sdk.ts
