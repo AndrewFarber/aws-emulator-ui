@@ -227,7 +227,8 @@ ontology first.
   check`), `package` (`nix build`, the engine's real-Docker test, which builds the container
   image, then the desktop smoke test against the Nix package with `SMOKE_CONTAINER=1`), `e2e`,
   `deb` (the `.deb`s, the amd64 one installed with `apt`, then the smoke test against it), and
-  `platforms` (on `macos-15` and `windows-latest`, without Nix: `package-desktop.sh`, the
+  `platforms` (on `macos-15` and `windows-latest`, without Nix: `package-desktop.sh
+  --app-only`, the runner's own architecture's app without its `.dmg` or installer, the
   engine's tests, whose shell-script fakes skip on Windows (`shellFakes`), then
   `scripts/launch-test.sh`; neither runner can run the emulator's Linux container);
   on failure each uploads its smoke screenshots or e2e logs. A pull request or push runs `check`,

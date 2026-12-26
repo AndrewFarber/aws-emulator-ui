@@ -51,6 +51,10 @@ const env = {
   // The PATH the app gets, when given: one without aws-emulator, say.
   ...(process.env.SMOKE_APP_PATH === undefined ? {} : { PATH: process.env.SMOKE_APP_PATH }),
 }
+// Windows finds the app's data folder through these, and Electron fails
+// ("Failed to get 'userData' path") when it doesn't exist.
+mkdirSync(env.APPDATA, { recursive: true })
+mkdirSync(env.LOCALAPPDATA, { recursive: true })
 
 /** A free TCP port on 127.0.0.1, for Chromium's remote debugging. */
 async function freePort() {

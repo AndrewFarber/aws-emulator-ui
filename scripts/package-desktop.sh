@@ -14,16 +14,26 @@
 # packaged apps stay in src/desktop/out/ for the launch test
 # (src/desktop/test/smoke-launch.mjs).
 #
-# build.yml runs it on every change to the app, publish-app.yml for each
-# release. Usage: package-desktop.sh <darwin|win32> <out>
+# With --app-only, it packages only this machine's architecture and makes no
+# .dmg or installer: the app in src/desktop/out/ alone, which is all the launch
+# test runs. build.yml runs it so on every change to the app; publish-app.yml
+# makes every package for each release.
+#
+# Usage: package-desktop.sh <darwin|win32> <out>
+#        package-desktop.sh --app-only <darwin|win32>
 set -euo pipefail
 
-if [ $# -ne 2 ]; then
-  echo "usage: package-desktop.sh <darwin|win32> <out>" >&2
+app_only=false
+if [ $# -eq 2 ] && [ "$1" = --app-only ]; then
+  app_only=true
+  platform="$2"
+elif [ $# -eq 2 ]; then
+  platform="$1"
+  out="$2"
+else
+  echo "usage: package-desktop.sh <darwin|win32> <out> | --app-only <darwin|win32>" >&2
   exit 2
 fi
-platform="$1"
-out="$2"
 case "$platform" in
   darwin | win32) ;;
   *)
@@ -33,12 +43,21 @@ case "$platform" in
 esac
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-mkdir -p "$out"
-out="$(cd "$out" && pwd)"
+if [ "$app_only" = false ]; then
+  mkdir -p "$out"
+  out="$(cd "$out" && pwd)"
+fi
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
 archs=(x64 arm64)
+if [ "$app_only" = true ]; then
+  # This machine's own, as the launch test (launch-test.sh) picks it.
+  case "$(uname -m)" in
+    arm64 | aarch64) archs=(arm64) ;;
+    *) archs=(x64) ;;
+  esac
+fi
 
 echo "package-desktop: the shipped catalog"
 node "$root/scripts/fetch-catalog.mjs"
@@ -77,7 +96,14 @@ if [ "$platform" = darwin ]; then
     ./node_modules/.bin/electron-forge package --platform darwin --arch "$arch"
     app="out/AWS Emulator UI-darwin-$arch/AWS Emulator UI.app"
     codesign --force --deep --sign - "$app"
-    "$root/scripts/make-dmg.sh" "$app" "$out/aws-emulator-ui_macos_$arch.dmg"
+    if [ "$app_only" = false ]; then
+      "$root/scripts/make-dmg.sh" "$app" "$out/aws-emulator-ui_macos_$arch.dmg"
+    fi
+  done
+elif [ "$app_only" = true ]; then
+  export EMU_UI_APP_ICON="$root/src/desktop/assets/app-icon.ico"
+  for arch in "${archs[@]}"; do
+    ./node_modules/.bin/electron-forge package --platform win32 --arch "$arch"
   done
 else
   export EMU_UI_APP_ICON="$root/src/desktop/assets/app-icon.ico"
@@ -94,4 +120,8 @@ else
 fi
 
 echo "package-desktop: made"
-ls -l "$out"
+if [ "$app_only" = true ]; then
+  ls -d out/*/
+else
+  ls -l "$out"
+fi

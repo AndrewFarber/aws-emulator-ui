@@ -187,7 +187,8 @@ jobs:
           retention-days: 14
 
   # The macOS and Windows packages, built without Nix (scripts/package-desktop.sh)
-  # on each platform's own runner: both architectures' packages, the engine's
+  # on each platform's own runner: the runner's own architecture's app alone
+  # (--app-only: no .dmg or installer; publish-app.yml makes those), the engine's
   # tests there (those needing the emulator or a shell-script fake skip), then
   # the launch test (test/smoke-launch.mjs) against the runner's own package.
   # Neither runner has an emulator, nor can run its Linux container, so no
@@ -218,10 +219,19 @@ jobs:
         with:
           node-version: "22"
       - name: Build the packages
-        run: scripts/package-desktop.sh "$PLATFORM" .aws-emulator-ui/packages
+        run: scripts/package-desktop.sh --app-only "$PLATFORM"
+      # --test-force-exit: on macOS, instances.test.ts passed every test but
+      # never exited (something it started outlived it), holding the job until
+      # its timeout. The next step names what was left.
       - name: Engine tests
         working-directory: src/engine
-        run: node --test --test-reporter=spec --test-concurrency=1 "test/**/*.test.ts"
+        timeout-minutes: 10
+        run: >-
+          node --test --test-reporter=spec --test-concurrency=1 --test-force-exit
+          "test/**/*.test.ts"
+      - name: Processes the engine's tests left
+        if: always() && runner.os == 'macOS'
+        run: pgrep -lf "node|emulator" || true
       - name: Launch test
         run: scripts/launch-test.sh "$PLATFORM"
       - name: Upload the launch screenshot and app output
