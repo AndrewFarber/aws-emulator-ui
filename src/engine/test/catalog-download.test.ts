@@ -26,7 +26,10 @@ import {
 } from "../src/catalog/download.ts"
 import { CatalogStore } from "../src/catalog/store.ts"
 import { EngineError } from "../src/errors.ts"
-import { tempDir } from "./fixtures/helpers.ts"
+import { notOnWindows, tempDir } from "./fixtures/helpers.ts"
+
+/** catalog-releases.sh runs only in publish-catalog.yml, on Linux. */
+const linuxScript = notOnWindows("catalog-releases.sh runs only on Linux")
 
 const sigstore = fileURLToPath(new URL("./testdata/sigstore/", import.meta.url))
 
@@ -379,7 +382,7 @@ describe("publishing", () => {
 
   const nix = "repos/AndrewFarber/aws-emulator-nix"
 
-  test("each release is planned once, and a draft isn't published", () => {
+  test("each release is planned once, and a draft isn't published", { skip: linuxScript }, () => {
     const planned = catalogReleases({
       // Newest first, as GitHub lists them.
       [`${nix}/commits?path=sources.json&per_page=100`]: [{ sha: "c" }, { sha: "b" }, { sha: "a" }],
@@ -395,7 +398,7 @@ describe("publishing", () => {
     assert.deepEqual(planned, [{ rev: "b", release: "1.0.2", tag: catalogTag("1.0.2") }])
   })
 
-  test("a release published once isn't planned again", () => {
+  test("a release published once isn't planned again", { skip: linuxScript }, () => {
     const planned = catalogReleases({
       [`${nix}/commits?path=sources.json&per_page=100`]: [{ sha: "a" }],
       [`${nix}/contents/sources.json?ref=a`]: sources("1.0.1"),

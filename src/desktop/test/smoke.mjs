@@ -1838,8 +1838,12 @@ await window
   .waitFor()
 await shot("28-lambda")
 await window.getByRole("tab", { name: "Logs" }).click()
+// In the Logs tab's log: the Test tab's log output starts with the same line,
+// and stays visible for a moment after the click. Each line here starts with
+// its time and stream, so the match isn't anchored.
 await window
-  .getByText(/^START RequestId:/)
+  .getByRole("log", { name: "Following /aws/lambda/smoke-fn" })
+  .getByText(/START RequestId:/)
   .first()
   .waitFor()
 

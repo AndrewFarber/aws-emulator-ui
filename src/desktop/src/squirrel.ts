@@ -22,12 +22,14 @@ export function squirrelEvent(argv: string[], execPath: string): SquirrelEvent |
   // Squirrel installs each version in %LocalAppData%\<app>\app-<version>\.
   const updateExe = win32.resolve(win32.dirname(execPath), "..", "Update.exe")
   const shortcut = basename(execPath.replaceAll("\\", "/"))
+  // Without a location, Squirrel adds a Desktop shortcut too (and again on each update).
+  const where = "--shortcut-locations=StartMenu"
   switch (flag) {
     case "--squirrel-install":
     case "--squirrel-updated":
-      return { updateExe, updateArgs: [`--createShortcut=${shortcut}`] }
+      return { updateExe, updateArgs: [`--createShortcut=${shortcut}`, where] }
     case "--squirrel-uninstall":
-      return { updateExe, updateArgs: [`--removeShortcut=${shortcut}`] }
+      return { updateExe, updateArgs: [`--removeShortcut=${shortcut}`, where] }
     case "--squirrel-obsolete":
       return { updateExe }
     default:

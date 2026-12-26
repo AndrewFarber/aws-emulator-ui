@@ -3,6 +3,7 @@
 // ended app left behind (ontology rule 17).
 
 import { execFile, spawn } from "node:child_process"
+import { createHash } from "node:crypto"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 
@@ -39,6 +40,8 @@ const commandTimeoutMs = 10_000
 export interface DockerInfo {
   /** Rootless Docker runs containers as the person's own user already. */
   rootless: boolean
+  /** The containers the daemon runs: "linux", or "windows" (Docker Desktop can switch). */
+  osType: string
 }
 
 /** The release the image is built from, and its packages' SHA-256 (container/release.json). */
@@ -84,8 +87,10 @@ export function dockerCommand(bin: string, args: string[], timeoutMs = commandTi
 /** The daemon's information; undefined when Docker isn't installed or its daemon doesn't answer. */
 export async function dockerInfo(bin: string): Promise<DockerInfo | undefined> {
   try {
-    const options = await dockerCommand(bin, ["info", "--format", "{{json .SecurityOptions}}"])
-    return { rootless: options.includes("name=rootless") }
+    const format = "{{.OSType}}\t{{json .SecurityOptions}}"
+    const output = await dockerCommand(bin, ["info", "--format", format])
+    const [osType, options = ""] = output.trim().split("\t")
+    return { rootless: options.includes("name=rootless"), osType }
   } catch {
     return undefined
   }
@@ -97,23 +102,40 @@ export function readContainerRelease(dir: string): ContainerRelease {
   return JSON.parse(text) as ContainerRelease
 }
 
-/** The image of a release: aws-emulator-ui/aws-emulator:1.0.1325. */
-export function imageOf(release: string): string {
-  return `${imageName}:${release}`
+/** The files the image is built from, in the image's folder. */
+const imageFiles = ["Dockerfile", "entrypoint.sh", "release.json"]
+
+/**
+ * The image built from the folder: aws-emulator-ui/aws-emulator:1.0.1325-<digest>,
+ * its release and the start of a SHA-256 over its files. A change to any of
+ * them (a fixed entrypoint, say) names a new image, which is built, rather
+ * than leaving people on the one they built before.
+ */
+export function imageOf(dir: string): string {
+  const { release } = readContainerRelease(dir)
+  const hash = createHash("sha256")
+  for (const name of imageFiles) {
+    hash.update(`${name}\0`)
+    hash.update(readFileSync(join(dir, name)))
+    hash.update("\0")
+  }
+  return `${imageName}:${release}-${hash.digest("hex").slice(0, 12)}`
 }
 
 /**
- * Builds the release's image unless Docker has it already; resolves with its
+ * Builds the folder's image (imageOf) unless Docker has it already; resolves with its
  * name. The build's output goes to log: it downloads the release's package
- * (about 300 MB), so the first start takes minutes.
+ * (about 300 MB), so the first start takes minutes. Aborting signal ends the
+ * build's docker client, which cancels the build.
  */
 export async function ensureImage(
   bin: string,
   dir: string,
   log: (text: string) => void,
+  signal?: AbortSignal,
 ): Promise<string> {
   const { release, sha256 } = readContainerRelease(dir)
-  const image = imageOf(release)
+  const image = imageOf(dir)
   const present = await dockerCommand(bin, ["image", "inspect", image]).then(
     () => true,
     () => false,
@@ -139,6 +161,7 @@ export async function ensureImage(
       stdio: ["ignore", "pipe", "pipe"],
       windowsHide: true,
       env: dockerEnv(bin),
+      signal,
     })
     build.stdout.setEncoding("utf8").on("data", log)
     build.stderr.setEncoding("utf8").on("data", log)
@@ -243,6 +266,42 @@ export async function freeListenerRange(
   throw new EngineError("conflict", "no free range of ports for the container's resource endpoints")
 }
 
+/**
+ * The listener ranges picked for containers that aren't started yet. Ranges
+ * are picked one at a time, and each stays reserved until released, so two
+ * containers starting at once never get the same one.
+ */
+export class ListenerRanges {
+  private readonly reserved = new Set<PortRange>()
+  /** The pick in progress; the next waits for it. */
+  private picking: Promise<unknown> = Promise.resolve()
+
+  /**
+   * A free range for the container on port, reserved until release: never
+   * holding port itself, a range taken() returns when the pick runs, or one
+   * reserved already.
+   */
+  reserve(
+    port: number,
+    taken: () => PortRange[],
+    inUse: (port: number) => Promise<boolean> = portInUse,
+  ): Promise<PortRange> {
+    const pick = this.picking.then(async () => {
+      const own = { from: port, to: port }
+      const range = await freeListenerRange([own, ...taken(), ...this.reserved], inUse)
+      this.reserved.add(range)
+      return range
+    })
+    this.picking = pick.catch(() => {})
+    return pick
+  }
+
+  /** Frees a reserved range: its container has started (and holds it), or failed to. */
+  release(range: PortRange): void {
+    this.reserved.delete(range)
+  }
+}
+
 /** Every port of a range. */
 function ports(range: PortRange): number[] {
   return Array.from({ length: range.to - range.from + 1 }, (_, index) => range.from + index)
@@ -276,6 +335,37 @@ export async function removeOrphans(
     orphans.push(name)
   }
   return orphans
+}
+
+/**
+ * Refuses a start when a container already has the port's name: one a
+ * running app owns, one whose app's pid a new process took (so removeOrphans
+ * kept it), or one the person made. `docker run` would fail on it, less clearly.
+ */
+export async function checkNameFree(bin: string, port: number): Promise<void> {
+  const name = containerName(port)
+  const format = `{{.Names}}\t{{.Label "${ownerLabel}"}}`
+  const listed = await dockerCommand(bin, [
+    "ps",
+    "--all",
+    "--filter",
+    `name=^${name}$`,
+    "--format",
+    format,
+  ])
+  const line = listed.split("\n").find((entry) => entry.split("\t")[0] === name)
+  if (!line) {
+    return
+  }
+  const owner = line.split("\t")[1]
+  const holder = owner
+    ? `the AWS Emulator UI with pid ${owner}`
+    : "something other than AWS Emulator UI"
+  throw new EngineError(
+    "conflict",
+    `Docker already has a container named ${name}, made by ${holder}; ` +
+      `if nothing uses it, \`docker rm --force ${name}\` removes it`,
+  )
 }
 
 /** Whether a process with the pid runs on this machine. */

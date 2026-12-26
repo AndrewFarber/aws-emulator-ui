@@ -70,9 +70,11 @@ ontology first.
     (an app opened from the macOS Finder gets no shell PATH), and runs it with its own folder
     first on PATH (Docker Desktop's credential helper sits beside it); `docker.ts` talks to
     Docker through its CLI (no SDK): the daemon's mode (rootful
-    Linux runs the container as the person), the image, a container's arguments (every port
+    Linux runs the container as the person; a daemon running Windows containers can't run
+    one), the image, a container's arguments (every port
     on 127.0.0.1, the same inside and out: its own and a range of ten for resource endpoints,
-    `EMULATOR_LISTENER_PORT_RANGE`), and removing containers an ended app left behind. The
+    `EMULATOR_LISTENER_PORT_RANGE`, picked one start at a time, `ListenerRanges`), and
+    removing containers an ended app left behind. The
     run folder's `ca.pem` is always read from the folder: a container's config names the
     path inside it
   - `container/`: the image a container instance runs, which the engine builds on first use

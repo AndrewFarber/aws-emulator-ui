@@ -34,4 +34,6 @@ ENV HOME=/home/emulator \
     EMULATOR_TELEMETRY=off
 
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
+# Executable whatever the build context kept: a Windows checkout keeps no modes.
+RUN chmod 755 /usr/local/bin/entrypoint.sh
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]

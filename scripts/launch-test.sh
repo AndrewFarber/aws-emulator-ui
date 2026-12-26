@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Runs the launch test (src/desktop/test/smoke-launch.mjs) against the package
 # package-desktop.sh left in src/desktop/out/ for this runner's architecture.
-# It expects the app to say what to install when Docker doesn't answer here,
-# since no aws-emulator exists for macOS or Windows. build.yml and
-# publish-app.yml run it after package-desktop.sh, in Git Bash on Windows.
+# It expects the app to say what to install when no Docker running Linux
+# containers answers here, since no aws-emulator exists for macOS or Windows.
+# build.yml and publish-app.yml run it after package-desktop.sh, in Git Bash
+# on Windows.
 # Usage: launch-test.sh <darwin|win32> [screenshots folder]
 set -euo pipefail
 
@@ -39,10 +40,12 @@ case "$platform" in
     ;;
 esac
 
-# Without a Docker that answers, nothing here can start an instance.
-expect_cannot_start=0
-if ! docker info >/dev/null 2>&1; then
-  expect_cannot_start=1
+# Without a Docker that answers and runs Linux containers (the engine's own
+# check), nothing here can start an instance. windows-latest's Docker answers,
+# but runs Windows containers.
+expect_cannot_start=1
+if [ "$(docker info --format '{{.OSType}}' 2>/dev/null || true)" = linux ]; then
+  expect_cannot_start=0
 fi
 
 ELECTRON_PATH="$executable" SMOKE_APP_DIR="$resources" \

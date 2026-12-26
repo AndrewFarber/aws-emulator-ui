@@ -6,7 +6,7 @@
 
 import assert from "node:assert/strict"
 import { execFileSync, spawn, spawnSync } from "node:child_process"
-import { readFileSync, statSync } from "node:fs"
+import { appendFileSync, cpSync, readFileSync, statSync } from "node:fs"
 import { join } from "node:path"
 import { createInterface } from "node:readline"
 import { describe, test } from "node:test"
@@ -21,6 +21,8 @@ import {
   containerRunDir,
   containerUser,
   freeListenerRange,
+  imageOf,
+  ListenerRanges,
   listenerPortCount,
   readContainerRelease,
   removeOrphans,
@@ -32,6 +34,7 @@ import {
   fakeDocker,
   freePort,
   imageDir,
+  notOnWindows,
   shellFakes,
   tempDir,
   waitUntil,
@@ -82,9 +85,32 @@ describe("image", () => {
     assert.match(dockerfile, /sha256sum -c -/, "the package is checked by its SHA-256")
   })
 
-  test("the entrypoint is executable", () => {
+  // Windows keeps no file modes; the Dockerfile makes the entrypoint executable
+  // in the image either way.
+  test("the entrypoint is executable", {
+    skip: notOnWindows("Windows keeps no file modes"),
+  }, () => {
     const mode = statSync(join(imageDir, "entrypoint.sh")).mode
     assert.ok(mode & 0o100, "the owner may run it")
+  })
+
+  test("the image's name is its release and its files: a change to one names a new image", () => {
+    const { release } = readContainerRelease(imageDir)
+    const name = imageOf(imageDir)
+    assert.match(
+      name,
+      new RegExp(`^aws-emulator-ui/aws-emulator:${release.replaceAll(".", "\\.")}-[0-9a-f]{12}$`),
+    )
+    const copy = join(tempDir(), "container")
+    cpSync(imageDir, copy, { recursive: true })
+    assert.equal(imageOf(copy), name, "the same files, the same image")
+    appendFileSync(join(copy, "entrypoint.sh"), "# changed\n")
+    assert.notEqual(imageOf(copy), name, "a changed entrypoint, a new image")
+  })
+
+  test("the image makes its entrypoint executable, whatever the build context kept", () => {
+    const dockerfile = readFileSync(join(imageDir, "Dockerfile"), "utf8")
+    assert.match(dockerfile, /^RUN chmod 755 \/usr\/local\/bin\/entrypoint\.sh$/m)
   })
 })
 
@@ -149,10 +175,10 @@ describe("container arguments", () => {
   })
 
   test("rootless Docker runs as the person already; rootful Docker on Linux runs as them", () => {
-    assert.equal(containerUser({ rootless: true }), undefined)
+    assert.equal(containerUser({ rootless: true, osType: "linux" }), undefined)
     const expected =
       process.platform === "linux" ? `${process.getuid?.()}:${process.getgid?.()}` : undefined
-    assert.equal(containerUser({ rootless: false }), expected)
+    assert.equal(containerUser({ rootless: false, osType: "linux" }), expected)
   })
 })
 
@@ -258,6 +284,32 @@ describe("listener ranges", () => {
   test("no free range is a conflict", async () => {
     await rejectsWithKind(() => freeListenerRange([], async () => true), "conflict")
   })
+
+  test("two containers starting at once get ranges of their own", async () => {
+    const ranges = new ListenerRanges()
+    // A slow probe, so the two picks would overlap if they ran at once.
+    const slow = () => new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 20))
+    const picked = await Promise.all([
+      ranges.reserve(4566, () => [], slow),
+      ranges.reserve(4567, () => [], slow),
+    ])
+    assert.deepEqual(picked, [
+      { from: 28000, to: 28009 },
+      { from: 28010, to: 28019 },
+    ])
+  })
+
+  test("a released range can be picked again", async () => {
+    const ranges = new ListenerRanges()
+    const first = await ranges.reserve(4566, () => [], none)
+    ranges.release(first)
+    assert.deepEqual(await ranges.reserve(4567, () => [], none), first)
+  })
+
+  test("a container's range never holds its own port", async () => {
+    const ranges = new ListenerRanges()
+    assert.deepEqual(await ranges.reserve(28003, () => [], none), { from: 28010, to: 28019 })
+  })
 })
 
 describe("leftover containers", { skip: shellFakes }, () => {
@@ -351,6 +403,71 @@ describe("registry, with a fake docker", { skip: shellFakes }, () => {
       .filter((args) => args[0] === "run")
       .map((args) => valuesOf(args, "--publish")[1])
     assert.equal(new Set(ranges).size, 2, ranges.join(", "))
+    await registry.shutdown()
+  })
+
+  test("a container's range never holds its own port", async () => {
+    const { registry, docker } = newRegistry({ imagePresent: true })
+    // The first range's port: free here, or the test can't say anything.
+    const port = 28003
+    await startContainer(registry, docker, port)
+    const range = valuesOf(runCommand(docker), "--publish")[1]
+    const [from, to] = range.replace("127.0.0.1:", "").split(":")[0].split("-").map(Number)
+    assert.ok(port < from || to < port, `${port} is in ${range}`)
+    await registry.shutdown()
+  })
+
+  test("a stop while the image builds cancels the build, and nothing runs", async () => {
+    const { registry, docker } = newRegistry({ buildMs: 5_000 })
+    const port = await freePort()
+    const starting = registry.start(port, "container")
+    await waitUntil(() => docker.commands().some((args) => args[0] === "build"))
+    const instance = await registry.stop(String(port))
+    await starting
+    assert.equal(instance.process?.status().state, "stopped")
+    assert.ok(!docker.commands().some((args) => args[0] === "run"), "docker run wasn't called")
+    // The build ended early, so it built no image.
+    assert.equal(docker.built(), false)
+  })
+
+  test("a leftover whose app's pid now runs something else blocks its port, and says how to remove it", async () => {
+    const { registry, docker } = newRegistry({ imagePresent: true })
+    const port = await freePort()
+    // This test's own pid stands in for a reused one: it runs, so the leftover stays.
+    docker.leftover(containerName(port), process.pid)
+    await assert.rejects(
+      () => registry.start(port, "container"),
+      (error: unknown) =>
+        error instanceof EngineError &&
+        error.kind === "conflict" &&
+        error.message.includes(`docker rm --force ${containerName(port)}`),
+    )
+    assert.ok(!docker.commands().some((args) => args[0] === "run"), "docker run wasn't called")
+  })
+
+  test("Docker running Windows containers can't run one", async () => {
+    const { registry } = newRegistry({ osType: "windows" })
+    assert.ok(!(await registry.runsAs()).includes("container"))
+    await assert.rejects(
+      () => registry.start(28100, "container"),
+      (error: unknown) =>
+        error instanceof EngineError &&
+        error.kind === "unavailable" &&
+        error.message.includes("Linux containers"),
+    )
+  })
+
+  test("removing leftovers while a start removes them too doesn't fail the start", async () => {
+    const { registry, docker } = newRegistry({ imagePresent: true, rmMs: 500 })
+    const port = await freePort()
+    docker.leftover(containerName(port), endedPid())
+    const [removed] = await Promise.all([
+      registry.removeOrphanContainers(),
+      startContainer(registry, docker, port),
+    ])
+    assert.deepEqual(removed, [containerName(port)])
+    const removals = docker.commands().filter((args) => args[0] === "rm")
+    assert.equal(removals.length, 1, "one removal, shared")
     await registry.shutdown()
   })
 

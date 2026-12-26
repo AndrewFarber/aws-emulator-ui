@@ -33,6 +33,10 @@ if (!standsInForContainer) {
   appendFileSync(join(state, "commands"), `${JSON.stringify(args)}\n`)
 }
 
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
 /** The value after a flag, like `--name x`. */
 function after(flag: string, from: string[] = args): string {
   return from[from.indexOf(flag) + 1]
@@ -46,13 +50,15 @@ if (args[0] === "info") {
     process.exit(1)
   }
   const rootless = process.env.FAKE_DOCKER_ROOTLESS === "true" ? ',"name=rootless"' : ""
-  console.log(`["name=seccomp,profile=builtin"${rootless}]`)
+  console.log(`${process.env.FAKE_DOCKER_OS_TYPE}\t["name=seccomp,profile=builtin"${rootless}]`)
 } else if (args[0] === "image" && args[1] === "inspect") {
   const built = existsSync(join(state, "built"))
   process.exit(process.env.FAKE_DOCKER_IMAGE === "present" || built ? 0 : 1)
 } else if (args[0] === "build") {
-  writeFileSync(join(state, "built"), after("--tag"))
   console.log("building")
+  // Ended early (as a stop ends it), it builds nothing.
+  await sleep(Number(process.env.FAKE_DOCKER_BUILD_MS))
+  writeFileSync(join(state, "built"), after("--tag"))
 } else if (args[0] === "ps") {
   for (const name of existsSync(containers) ? readdirSync(containers) : []) {
     const [, owner] = readFileSync(join(containers, name), "utf8").split("\t")
@@ -61,6 +67,15 @@ if (args[0] === "info") {
 } else if (args[0] === "rm") {
   const name = args[args.length - 1]
   const file = join(containers, name)
+  // Like Docker, a second removal of a container being removed fails.
+  const removing = join(state, `removing-${name}`)
+  if (existsSync(removing)) {
+    console.error(`Error response from daemon: removal of container ${name} is already in progress`)
+    process.exit(1)
+  }
+  writeFileSync(removing, "")
+  await sleep(Number(process.env.FAKE_DOCKER_RM_MS))
+  rmSync(removing)
   if (existsSync(file)) {
     const [, , pid] = readFileSync(file, "utf8").split("\t")
     rmSync(file)

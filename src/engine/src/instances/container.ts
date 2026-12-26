@@ -55,6 +55,8 @@ export class EmulatorContainer implements ManagedEmulator {
   private client?: ChildProcess
   /** Resolves when the current docker client has exited and its exit is recorded. */
   private exited?: Promise<void>
+  /** A start that hasn't run `docker run` yet (it may be building the image), and how to cancel it. */
+  private preparing?: { cancel: AbortController; done: Promise<void> }
 
   constructor(options: ContainerOptions) {
     this.options = options
@@ -82,23 +84,49 @@ export class EmulatorContainer implements ManagedEmulator {
     // Claim the start before the first await, so a second start is refused.
     const before = this.state
     this.state = { state: "starting" }
-    if (await portInUse(port)) {
-      this.state = before
-      throw new EngineError("conflict", `port ${port} is in use`)
-    }
+    const cancel = new AbortController()
+    let prepared = () => {}
+    const done = new Promise<void>((resolve) => {
+      prepared = resolve
+    })
+    this.preparing = { cancel, done }
     try {
+      if (await portInUse(port)) {
+        this.state = before
+        throw new EngineError("conflict", `port ${port} is in use`)
+      }
       // Made here, so Docker doesn't make it (as root, on rootful Docker).
       await mkdir(this.options.runDir, { recursive: true })
       const write = (text: string) => this.logs.write(text)
-      const image = await ensureImage(this.options.docker, this.options.imageDir, write)
+      const { docker, imageDir } = this.options
+      const image = await ensureImage(docker, imageDir, write, cancel.signal)
+      if (cancel.signal.aborted) {
+        this.stoppedBeforeLaunch()
+        return
+      }
       this.launch(image)
     } catch (error) {
-      const reason = error instanceof Error ? error.message : String(error)
-      this.state = { state: "exited", error: reason }
-      this.logs.write(`AWS Emulator UI: start failed: ${reason}\n`)
+      if (cancel.signal.aborted) {
+        this.stoppedBeforeLaunch()
+        return
+      }
+      if (this.state.state === "starting") {
+        const reason = error instanceof Error ? error.message : String(error)
+        this.state = { state: "exited", error: reason }
+        this.logs.write(`AWS Emulator UI: start failed: ${reason}\n`)
+      }
       throw error
+    } finally {
+      this.preparing = undefined
+      prepared()
     }
     void this.waitReady()
+  }
+
+  /** Records a start that a stop ended before `docker run`. */
+  private stoppedBeforeLaunch(): void {
+    this.state = { state: "stopped" }
+    this.logs.write("AWS Emulator UI: stopped before the container started\n")
   }
 
   /** Runs `docker run`; the container's output goes to the log. */
@@ -179,6 +207,15 @@ export class EmulatorContainer implements ManagedEmulator {
    * One that doesn't end in time is removed by force.
    */
   async stop(): Promise<void> {
+    const preparing = this.preparing
+    if (preparing) {
+      // Not running yet: cancel the start (and the image's build), and wait for it to end.
+      this.state = { state: "stopping" }
+      this.logs.write("AWS Emulator UI: stopping before the container starts\n")
+      preparing.cancel.abort()
+      await preparing.done
+      return
+    }
     const client = this.client
     if (!client || !this.active()) {
       throw new EngineError("conflict", `no emulator runs on port ${this.options.port}`)

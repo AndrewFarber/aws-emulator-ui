@@ -64,11 +64,11 @@ expect "docs only: check alone" pull_request false "$base" \
   "check=true package=false e2e=false deb=false platforms=false"
 
 commit_file src/frontend/src/app.tsx
-expect "the UI: check and package" pull_request false "$base" \
+expect "the UI: check, package and platforms" pull_request false "$base" \
   "check=true package=true e2e=false deb=false platforms=true"
 
 commit_file src/engine/src/engine.ts
-expect "the engine: check, package and e2e" push false "$base" \
+expect "the engine: check, package, e2e and platforms" push false "$base" \
   "check=true package=true e2e=true deb=false platforms=true"
 
 commit_file examples/python-cdk/app.py
@@ -76,11 +76,11 @@ expect "the example app: check and e2e" push false "$base" \
   "check=true package=false e2e=true deb=false platforms=false"
 
 commit_file src/desktop/forge.config.mjs
-expect "Forge's config: check, package and deb" pull_request false "$base" \
+expect "Forge's config: check, package, deb and platforms" pull_request false "$base" \
   "check=true package=true e2e=false deb=true platforms=true"
 
 commit_file src/desktop/src/main.ts
-expect "the main process: no deb" pull_request false "$base" \
+expect "the main process: check, package and platforms, no deb" pull_request false "$base" \
   "check=true package=true e2e=false deb=false platforms=true"
 
 commit_file scripts/package-desktop.sh

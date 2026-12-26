@@ -10,10 +10,12 @@ import type { InstanceID, InstanceStatus, Ownership, RunsAs } from "../protocol.
 import { findBinary, readVersion } from "./binary.ts"
 import { EmulatorContainer } from "./container.ts"
 import {
+  checkNameFree,
   containerUser,
   type DockerInfo,
   dockerInfo,
-  freeListenerRange,
+  ListenerRanges,
+  type PortRange,
   readContainerRelease,
   removeOrphans,
 } from "./docker.ts"
@@ -124,6 +126,10 @@ export interface RegistryOptions {
 export class Registry {
   private readonly options: RegistryOptions
   private readonly instances = new Map<InstanceID, Instance>()
+  /** The listener ranges picked for containers that aren't started yet. */
+  private readonly listenerRanges = new ListenerRanges()
+  /** The removal of leftover containers in progress, which every caller shares. */
+  private orphanRemoval?: Promise<string[]>
 
   constructor(options: RegistryOptions) {
     this.options = options
@@ -139,14 +145,38 @@ export class Registry {
     return this.options.docker ?? findDocker()
   }
 
-  /** The docker binary, when this registry has an image to run and Docker answers. */
+  /**
+   * The docker binary, when this registry has an image to run and Docker
+   * answers, running Linux containers (the image is Linux's).
+   */
   private async answeringDocker(): Promise<{ docker: string; info: DockerInfo } | undefined> {
     const docker = this.docker()
     if (!this.options.imageDir || !docker) {
       return undefined
     }
     const info = await dockerInfo(docker)
-    return info ? { docker, info } : undefined
+    return info?.osType === "linux" ? { docker, info } : undefined
+  }
+
+  /**
+   * Removes the containers an app labelled whose app no longer runs. A call
+   * while a removal runs shares it: two would race to remove the same container.
+   */
+  private removeOrphans(docker: string): Promise<string[]> {
+    if (!this.orphanRemoval) {
+      this.orphanRemoval = removeOrphans(docker).finally(() => {
+        this.orphanRemoval = undefined
+      })
+    }
+    return this.orphanRemoval
+  }
+
+  /** The listener ranges of the containers that run (or are starting, or stopping). */
+  private containerRanges(): PortRange[] {
+    return this.all()
+      .map((other) => other.process)
+      .filter((other) => other instanceof EmulatorContainer && other.active())
+      .map((other) => (other as EmulatorContainer).listener)
   }
 
   /**
@@ -173,7 +203,7 @@ export class Registry {
     if (!answering) {
       return []
     }
-    return removeOrphans(answering.docker)
+    return this.removeOrphans(answering.docker)
   }
 
   /**
@@ -215,29 +245,39 @@ export class Registry {
       emulator = new EmulatorProcess({ bin, port, watchdog: this.options.watchdog, ready, logs })
       release = () => readVersion(bin)
     }
-    // Checked again: the container's setup awaited, and another start may have taken the port.
-    const holder = this.instances.get(id)
-    if (holder && holder !== existing) {
-      throw new EngineError("conflict", `port ${port} is held by instance ${id}`)
-    }
-    instance = new Instance(port, dir, emulator)
-    // Hold the port before the next await, so a second start is refused.
-    this.instances.set(id, instance)
     try {
-      await emulator.start()
-    } catch (error) {
-      if (existing) {
-        this.instances.set(id, existing)
-      } else {
-        this.instances.delete(id)
+      // Checked again: the container's setup awaited, and another start may have taken the port.
+      const holder = this.instances.get(id)
+      if (holder && holder !== existing) {
+        throw new EngineError("conflict", `port ${port} is held by instance ${id}`)
       }
-      throw error
+      instance = new Instance(port, dir, emulator)
+      // Hold the port before the next await, so a second start is refused.
+      this.instances.set(id, instance)
+      try {
+        await emulator.start()
+      } catch (error) {
+        if (existing) {
+          this.instances.set(id, existing)
+        } else {
+          this.instances.delete(id)
+        }
+        throw error
+      }
+    } finally {
+      // Started, a container's range is taken by the container; failed, it is free again.
+      if (emulator instanceof EmulatorContainer) {
+        this.listenerRanges.release(emulator.listener)
+      }
     }
     instance.release = await release()
     return instance
   }
 
-  /** A container for the instance on port (rule 17), not started yet, and its image's release. */
+  /**
+   * A container for the instance on port (rule 17), not started yet, and its
+   * image's release. Its listener range stays reserved until start releases it.
+   */
   private async container(
     port: number,
     dir: string,
@@ -259,24 +299,30 @@ export class Registry {
     if (!info) {
       throw new EngineError("unavailable", "Docker doesn't answer: is it running?")
     }
+    if (info.osType !== "linux") {
+      throw new EngineError(
+        "unavailable",
+        `Docker runs ${info.osType} containers; switch it to Linux containers`,
+      )
+    }
     // A leftover holding this port's container name would make `docker run` fail.
-    await removeOrphans(docker)
-    const taken = this.all()
-      .map((other) => other.process)
-      .filter((other) => other instanceof EmulatorContainer && other.active())
-      .map((other) => (other as EmulatorContainer).listener)
+    await this.removeOrphans(docker)
+    await checkNameFree(docker, port)
+    const { release } = readContainerRelease(imageDir)
+    // The last await: once reserved, the range is released only by start.
+    const listener = await this.listenerRanges.reserve(port, () => this.containerRanges())
     const emulator = new EmulatorContainer({
       docker,
       imageDir,
       port,
       runDir: dir,
-      listener: await freeListenerRange(taken),
+      listener,
       owner: this.options.owner ?? process.pid,
       user: containerUser(info),
       ready,
       logs,
     })
-    return { emulator, release: readContainerRelease(imageDir).release }
+    return { emulator, release }
   }
 
   /**

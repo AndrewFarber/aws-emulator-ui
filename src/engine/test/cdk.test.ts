@@ -34,8 +34,18 @@ import { EngineError } from "../src/errors.ts"
 import type { WatchdogCommand } from "../src/instances/process.ts"
 import type { Connection } from "../src/instances/run-folder.ts"
 import type { DeploymentProgress, StripReport } from "../src/protocol.ts"
-import { deployWorker, freePort, tempDir, waitUntil, watchdog } from "./fixtures/helpers.ts"
+import {
+  deployWorker,
+  freePort,
+  notOnWindows,
+  tempDir,
+  waitUntil,
+  watchdog,
+} from "./fixtures/helpers.ts"
 import { skipWithoutEmulator } from "./fixtures/real-emulator.ts"
+
+/** Windows keeps no POSIX file modes: every file reads as 0o666. */
+const noModes = notOnWindows("Windows keeps no file modes")
 
 type Json = Record<string, unknown>
 
@@ -321,7 +331,7 @@ describe("strip an assembly", () => {
     assert.equal(readFileSync(join(dst, "shared", "data.txt"), "utf8"), "shared")
   })
 
-  test("modes are kept, whatever the umask", () => {
+  test("modes are kept, whatever the umask", { skip: noModes }, () => {
     const src = join(tempDir(), "cdk.out")
     newAssembly(src)
     const exe = join(src, "asset.abc", "run.sh")
@@ -332,7 +342,7 @@ describe("strip an assembly", () => {
     assert.equal(statSync(join(dst, "asset.abc", "run.sh")).mode & 0o777, 0o777)
   })
 
-  test("a symlinked template becomes a file; its target is untouched", () => {
+  test("a symlinked template becomes a file; its target is untouched", { skip: noModes }, () => {
     const root = tempDir()
     const target = join(root, "real.template.json")
     write(target, `{"Resources": {"CR": {"Type": "Custom::X"}}}`)

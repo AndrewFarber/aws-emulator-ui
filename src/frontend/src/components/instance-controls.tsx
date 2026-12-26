@@ -5,6 +5,7 @@ import { useHello, useStartInstance, useStopInstance } from "@/api/queries"
 import type { InstanceStatus, RunsAs } from "@/api/types"
 import { ConfirmButton } from "@/components/confirm-button"
 import { useInstanceChoice } from "@/components/instance-provider"
+import { runsAsChoice } from "@/components/runs-as"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -39,14 +40,18 @@ function suggestedPort(instances: InstanceStatus[] | undefined): number {
   return port
 }
 
-/** Whether AWS Emulator UI can start an instance here: aws-emulator is installed, or Docker answers. */
+/**
+ * Whether AWS Emulator UI can start an instance here: aws-emulator is
+ * installed, or Docker answers, running Linux containers.
+ */
 function useCanManage() {
   return useHello().data?.canManage === true
 }
 
 /**
  * Whether the engine said nothing here can start an instance: no aws-emulator
- * on PATH (none exists for Windows or macOS), and no Docker that answers.
+ * on PATH (none exists for Windows or macOS), and no Docker that answers
+ * running Linux containers.
  */
 export function useCannotStart() {
   return useHello().data?.canManage === false
@@ -54,7 +59,7 @@ export function useCannotStart() {
 
 /** What to install to start instances here; the engine asks again on its own until it can. */
 export const cannotStartText =
-  "To start an instance here, install Docker Desktop and start it; on Linux, aws-emulator on your PATH works too."
+  "To start an instance here, install Docker Desktop and start it, running Linux containers (its default); on Linux, aws-emulator on your PATH works too."
 
 /** How a managed instance can run here, process first (ontology: a managed instance runs as…). */
 function useRunsAs(): RunsAs[] {
@@ -100,7 +105,9 @@ export function StartInstanceDialog({
   const [port, setPort] = useState("")
   const canManage = useCanManage()
   const ways = useRunsAs()
-  const [runsAs, setRunsAs] = useState<RunsAs>("process")
+  const [chosen, setChosen] = useState<RunsAs>("process")
+  // What the field shows and the start sends: the ways may change while it's open.
+  const runsAs = runsAsChoice(chosen, ways)
   const { refetch: askAgain } = useHello()
 
   // Ask the engine again how this machine can run one: Docker may have
@@ -117,7 +124,7 @@ export function StartInstanceDialog({
     setWasOpen(open)
     if (open) {
       setPort(String(suggestedPort(instances)))
-      setRunsAs(ways[0] ?? "process")
+      setChosen(ways[0] ?? "process")
     }
   }
 
@@ -171,7 +178,7 @@ export function StartInstanceDialog({
             <Select
               value={runsAs}
               disabled={start.isPending}
-              onValueChange={(next) => setRunsAs((next as RunsAs | null) ?? runsAs)}
+              onValueChange={(next) => setChosen((next as RunsAs | null) ?? runsAs)}
             >
               <SelectTrigger aria-label="Runs as" className="w-full">
                 <SelectValue />
