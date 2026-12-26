@@ -11,11 +11,13 @@ import { findBinary, readVersion } from "./binary.ts"
 import { EmulatorContainer } from "./container.ts"
 import {
   containerUser,
+  type DockerInfo,
   dockerInfo,
   freeListenerRange,
   readContainerRelease,
   removeOrphans,
 } from "./docker.ts"
+import { findDocker } from "./docker-binary.ts"
 import type { LogBuffer } from "./logs.ts"
 import { EmulatorProcess, type ManagedEmulator, type WatchdogCommand } from "./process.ts"
 import {
@@ -108,7 +110,7 @@ export interface RegistryOptions {
   bin?: string
   /** The home folder whose ~/.aws/emulator holds the run folders. */
   home?: string
-  /** The docker binary; "docker" (found on PATH) when not given. */
+  /** The docker binary; found on PATH or at a known install path when not given. */
   docker?: string
   /**
    * The folder holding the container image's Dockerfile, entrypoint and
@@ -132,9 +134,19 @@ export class Registry {
     return this.options.bin ?? findBinary()
   }
 
-  /** The docker binary to run. */
-  private docker(): string {
-    return this.options.docker ?? "docker"
+  /** The docker binary to run, if there is one. */
+  private docker(): string | undefined {
+    return this.options.docker ?? findDocker()
+  }
+
+  /** The docker binary, when this registry has an image to run and Docker answers. */
+  private async answeringDocker(): Promise<{ docker: string; info: DockerInfo } | undefined> {
+    const docker = this.docker()
+    if (!this.options.imageDir || !docker) {
+      return undefined
+    }
+    const info = await dockerInfo(docker)
+    return info ? { docker, info } : undefined
   }
 
   /**
@@ -146,7 +158,7 @@ export class Registry {
     if (this.binary() !== undefined) {
       ways.push("process")
     }
-    if (this.options.imageDir && (await dockerInfo(this.docker()))) {
+    if (await this.answeringDocker()) {
       ways.push("container")
     }
     return ways
@@ -157,10 +169,11 @@ export class Registry {
    * resolves with their names, or none when Docker doesn't answer.
    */
   async removeOrphanContainers(): Promise<string[]> {
-    if (!this.options.imageDir || !(await dockerInfo(this.docker()))) {
+    const answering = await this.answeringDocker()
+    if (!answering) {
       return []
     }
-    return removeOrphans(this.docker())
+    return removeOrphans(answering.docker)
   }
 
   /**
@@ -236,9 +249,15 @@ export class Registry {
       throw new EngineError("unavailable", "this app has no container image to run")
     }
     const docker = this.docker()
+    if (!docker) {
+      throw new EngineError(
+        "unavailable",
+        "Docker isn't installed: no docker on PATH or where Docker installs it",
+      )
+    }
     const info = await dockerInfo(docker)
     if (!info) {
-      throw new EngineError("unavailable", "Docker doesn't answer: is it installed and running?")
+      throw new EngineError("unavailable", "Docker doesn't answer: is it running?")
     }
     // A leftover holding this port's container name would make `docker run` fail.
     await removeOrphans(docker)

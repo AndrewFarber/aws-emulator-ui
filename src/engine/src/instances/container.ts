@@ -16,6 +16,7 @@ import {
   ensureImage,
   type PortRange,
 } from "./docker.ts"
+import { dockerEnv } from "./docker-binary.ts"
 import { LogBuffer } from "./logs.ts"
 import { portInUse } from "./ports.ts"
 import type { ManagedEmulator } from "./process.ts"
@@ -108,6 +109,7 @@ export class EmulatorContainer implements ManagedEmulator {
     const client = spawn(docker, args, {
       stdio: ["pipe", "pipe", "pipe"],
       windowsHide: true,
+      env: dockerEnv(docker),
     })
     this.client = client
     this.state = { state: "starting", started: new Date().toISOString() }

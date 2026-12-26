@@ -25,6 +25,7 @@ import {
   readContainerRelease,
   removeOrphans,
 } from "../src/instances/docker.ts"
+import { dockerEnv, findDocker } from "../src/instances/docker-binary.ts"
 import { Registry } from "../src/instances/registry.ts"
 import { checkHealth, readConnection } from "../src/instances/run-folder.ts"
 import { fakeDocker, freePort, imageDir, tempDir, waitUntil, watchdog } from "./fixtures/helpers.ts"
@@ -144,6 +145,80 @@ describe("container arguments", () => {
     const expected =
       process.platform === "linux" ? `${process.getuid?.()}:${process.getgid?.()}` : undefined
     assert.equal(containerUser({ rootless: false }), expected)
+  })
+})
+
+describe("finding docker", () => {
+  /** A search on a platform where only the given files exist. */
+  function search(platform: NodeJS.Platform, env: NodeJS.ProcessEnv, files: string[]) {
+    return {
+      platform,
+      env,
+      home: platform === "win32" ? "C:\\Users\\p" : "/home/p",
+      isExecutable: (path: string) => files.includes(path),
+    }
+  }
+
+  test("PATH comes first, in its order", () => {
+    const found = findDocker(search("linux", { PATH: "/a:/b" }, ["/b/docker", "/usr/bin/docker"]))
+    assert.equal(found, "/b/docker")
+  })
+
+  test("macOS: an app opened from the Finder finds Docker Desktop's, Homebrew's and OrbStack's docker", () => {
+    // The PATH a Finder-launched app gets.
+    const env = { PATH: "/usr/bin:/bin:/usr/sbin:/sbin" }
+    assert.equal(
+      findDocker(search("darwin", env, ["/usr/local/bin/docker"])),
+      "/usr/local/bin/docker",
+    )
+    assert.equal(
+      findDocker(search("darwin", env, ["/opt/homebrew/bin/docker"])),
+      "/opt/homebrew/bin/docker",
+    )
+    const app = "/Applications/Docker.app/Contents/Resources/bin/docker"
+    assert.equal(findDocker(search("darwin", env, [app])), app)
+    const orbstack = "/home/p/.orbstack/bin/docker"
+    assert.equal(findDocker(search("darwin", env, [orbstack])), orbstack)
+  })
+
+  test("Linux: distribution packages, the snap, the rootless install and NixOS", () => {
+    for (const path of [
+      "/usr/bin/docker",
+      "/snap/bin/docker",
+      "/home/p/bin/docker",
+      "/run/current-system/sw/bin/docker",
+    ]) {
+      assert.equal(findDocker(search("linux", { PATH: "" }, [path])), path)
+    }
+  })
+
+  test("Windows: Docker Desktop's docker.exe, whatever PATH's variable is called", () => {
+    const desktop = "C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.exe"
+    const env = { Path: "C:\\Windows\\system32", ProgramFiles: "C:\\Program Files" }
+    assert.equal(findDocker(search("win32", env, [desktop])), desktop)
+    const onPath = "C:\\tools\\docker.exe"
+    const withTools = { ...env, Path: "C:\\tools;C:\\Windows\\system32" }
+    assert.equal(findDocker(search("win32", withTools, [onPath, desktop])), onPath)
+  })
+
+  test("no docker anywhere is undefined", () => {
+    for (const platform of ["linux", "darwin", "win32"] as const) {
+      assert.equal(findDocker(search(platform, { PATH: "/a" }, [])), undefined)
+    }
+  })
+
+  test("docker runs with its own folder first on PATH, for the helpers beside it", () => {
+    const linux = dockerEnv(
+      "/usr/local/bin/docker",
+      { PATH: "/usr/bin:/bin", HOME: "/home/p" },
+      "linux",
+    )
+    assert.equal(linux.PATH, "/usr/local/bin:/usr/bin:/bin")
+    assert.equal(linux.HOME, "/home/p")
+    const windows = dockerEnv("C:\\Docker\\bin\\docker.exe", { Path: "C:\\Windows" }, "win32")
+    assert.equal(windows.Path, "C:\\Docker\\bin;C:\\Windows")
+    assert.equal(windows.PATH, undefined, "the existing variable, not a second one")
+    assert.deepEqual(dockerEnv("docker", { PATH: "/usr/bin" }, "linux"), { PATH: "/usr/bin" })
   })
 })
 

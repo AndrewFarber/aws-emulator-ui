@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 
 import { EngineError } from "../errors.ts"
+import { dockerEnv } from "./docker-binary.ts"
 import { portInUse } from "./ports.ts"
 
 /** The label naming the app (its engine's pid) that owns a container. */
@@ -68,7 +69,8 @@ export interface ContainerSpec {
 /** Runs one docker command; resolves with its stdout. */
 export function dockerCommand(bin: string, args: string[], timeoutMs = commandTimeoutMs) {
   return new Promise<string>((resolve, reject) => {
-    execFile(bin, args, { timeout: timeoutMs, windowsHide: true }, (error, stdout, stderr) => {
+    const options = { timeout: timeoutMs, windowsHide: true, env: dockerEnv(bin) }
+    execFile(bin, args, options, (error, stdout, stderr) => {
       if (error) {
         const reason = stderr.trim() || error.message
         reject(new EngineError("unavailable", `docker ${args[0]}: ${reason}`))
@@ -133,7 +135,11 @@ export async function ensureImage(
     dir,
   ]
   await new Promise<void>((resolve, reject) => {
-    const build = spawn(bin, args, { stdio: ["ignore", "pipe", "pipe"], windowsHide: true })
+    const build = spawn(bin, args, {
+      stdio: ["ignore", "pipe", "pipe"],
+      windowsHide: true,
+      env: dockerEnv(bin),
+    })
     build.stdout.setEncoding("utf8").on("data", log)
     build.stderr.setEncoding("utf8").on("data", log)
     build.once("error", (error) => reject(new EngineError("unavailable", error.message)))

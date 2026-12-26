@@ -66,7 +66,10 @@ ontology first.
     process, its logs, and the watchdog (`watchdog.ts`) each managed process runs under. A
     managed instance runs as a process or in a container (ontology rule 17): `container.ts`
     runs `docker run --interactive` and holds its stdin, so the container stops when the app
-    ends; `docker.ts` talks to Docker through its CLI (no SDK): the daemon's mode (rootful
+    ends; `docker-binary.ts` finds the CLI on PATH, then at each platform's known install paths
+    (an app opened from the macOS Finder gets no shell PATH), and runs it with its own folder
+    first on PATH (Docker Desktop's credential helper sits beside it); `docker.ts` talks to
+    Docker through its CLI (no SDK): the daemon's mode (rootful
     Linux runs the container as the person), the image, a container's arguments (every port
     on 127.0.0.1, the same inside and out: its own and a range of ten for resource endpoints,
     `EMULATOR_LISTENER_PORT_RANGE`), and removing containers an ended app left behind. The
