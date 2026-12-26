@@ -63,7 +63,23 @@ ontology first.
     and the notifications; written once, here. `src/engine.ts` serves them; `src/errors.ts` gives
     every error a kind
   - `src/instances/`: the registry, the run folder (`~/.aws/emulator/<port>`), the emulator's
-    process, its logs, and the watchdog (`watchdog.ts`) each managed emulator runs under
+    process, its logs, and the watchdog (`watchdog.ts`) each managed process runs under. A
+    managed instance runs as a process or in a container (ontology rule 17): `container.ts`
+    runs `docker run --interactive` and holds its stdin, so the container stops when the app
+    ends; `docker-binary.ts` finds the CLI on PATH, then at each platform's known install paths
+    (an app opened from the macOS Finder gets no shell PATH), and runs it with its own folder
+    first on PATH (Docker Desktop's credential helper sits beside it); `docker.ts` talks to
+    Docker through its CLI (no SDK): the daemon's mode (rootful
+    Linux runs the container as the person), the image, a container's arguments (every port
+    on 127.0.0.1, the same inside and out: its own and a range of ten for resource endpoints,
+    `EMULATOR_LISTENER_PORT_RANGE`), and removing containers an ended app left behind. The
+    run folder's `ca.pem` is always read from the folder: a container's config names the
+    path inside it
+  - `container/`: the image a container instance runs, which the engine builds on first use
+    (it downloads the release's package): Debian's official image by digest and AWS's `.deb`,
+    checked by SHA-256 from `release.json` (the shipped catalog's release, a test checks;
+    aws-emulator-nix's hashes), with an entrypoint that stops the emulator when stdin closes.
+    `build.mjs` copies it into `dist/container`
   - `src/calls/`: the generic call (`caller.ts`); a service's Smithy model turned into the SDK's
     schemas, protocol, signing name and errors (`sdk-service.ts`); one client per service and
     instance built from them (`clients.ts`); JSON to SDK values from the release's shapes
@@ -123,8 +139,10 @@ ontology first.
     the custom-console skill read: `catalogs/<release>/` holds `catalog.json` plus each service's
     Smithy JSON with the release's local additions, gzip-compressed as `<service>.json.gz`; the
     store reads each one lazily. A test checks the folder is the manifest's, file for file
-  - `test/`: `node:test` tests; `fixtures/` has a fake emulator and helpers, `testdata/` fixtures.
-    Tests needing the real `aws-emulator` skip without it and run it in a temporary HOME
+  - `test/`: `node:test` tests; `fixtures/` has a fake emulator, a fake docker CLI and helpers,
+    `testdata/` fixtures. Tests needing the real `aws-emulator` skip without it and run it in a
+    temporary HOME. The real-Docker test in `containers.test.ts` runs only with
+    `AWS_EMULATOR_UI_TEST_DOCKER=1`: it builds the image the first time
 - `src/frontend/`: the app's UI (the renderer): React + Vite + Tailwind + shadcn/ui on UI SDK
   (`@ui-sdk/react`, beta). It reaches the engine only through `window.awsEmulatorUi`
   - `src/api/`: `types.ts` re-exports the engine's protocol, `bridge.ts` is the contract with the
@@ -166,10 +184,24 @@ ontology first.
   `dist/main.cjs`, its watchdog and deploy worker beside it, the shipped catalog into `dist/catalogs`,
   and the CDK toolkit with its dependencies into `dist/node_modules`. `src/guards.ts` holds the
   main process's security checks as plain functions (`test/guards.test.ts` runs them under plain
-  Node); `test/smoke.mjs` drives the built app with playwright-core. `forge.config.mjs` is
-  Electron Forge's, for the `.deb` only: it packages `package.json`, `dist/` and `renderer/`
-  around Electron's official binary (no asar), with `deb/postinst` and `deb/postrm`, which set
-  `chrome-sandbox` setuid and add (or remove) an AppArmor profile allowing user namespaces.
+  Node); `test/smoke.mjs` drives the built app with playwright-core, and `test/smoke-launch.mjs`
+  only opens one and checks it starts (and says what to install when nothing can start an
+  instance: `just smoke-launch`), for the macOS and Windows packages. `forge.config.mjs` is
+  Electron Forge's, for the packages without Nix: it packages `package.json`, `dist/` and
+  `renderer/` around Electron's official binary (no asar). For the `.deb`, with `deb/postinst`
+  and `deb/postrm`, which set `chrome-sandbox` setuid and add (or remove) an AppArmor profile
+  allowing user namespaces; for Windows, Squirrel's installer (`@electron-forge/maker-squirrel`;
+  `src/squirrel.ts`, imported first by `main.ts`, answers its install events by adding or
+  removing the Start menu shortcut and quitting); for macOS, only the app, named "AWS Emulator
+  UI" there, which `scripts/package-desktop.sh` signs ad hoc and puts in a `.dmg` itself
+  (`scripts/make-dmg.sh`, macOS's `hdiutil`: `maker-dmg` needs native modules). macOS and
+  Windows packages are built on their own runners without Nix: `package-desktop.sh` fetches the
+  shipped catalog (`scripts/fetch-catalog.mjs`) and Electron's zips (`scripts/fetch-electron.mjs`,
+  by the SHA-256s in `electron-zips.json`), each checked by its SHA-256
+  (`scripts/fetch-verified.mjs`), and copies `electron-winstaller`'s 7-Zip into place, which its
+  install script (skipped) would do. `assets/app-icon.ico` is Windows' icon (made like the others,
+  `-define icon:auto-resize=256,128,64,48,32,24,16`); the `.icns` is made on macOS from
+  `app-icon.png` with `sips` and `iconutil`.
   `assets/app-icon.png` is the icon's original; every other icon is made from it and committed:
   `assets/desktop-icons/desktop-icon-<size>.png` (the app menu's, both packages, installed as
   `hicolor/<size>x<size>/apps/aws-emulator-ui.png`), `assets/window-icon.png` (256; `build.mjs`
@@ -190,8 +222,12 @@ ontology first.
 - `test/e2e/`: `run.sh` synthesizes the sample (its guards: Docker unreachable, the port free),
   then `e2e.ts` checks, strips, deploys, verifies and deletes it through the engine
 - `.github/workflows/`: CI (`build.yml`, x86_64-linux, in parallel jobs: `check` (`just
-  check`), `package` (`nix build`, then the desktop smoke test against the Nix package), `e2e`,
-  and `deb` (the `.deb`s, the amd64 one installed with `apt`, then the smoke test against it);
+  check`), `package` (`nix build`, the engine's real-Docker test, which builds the container
+  image, then the desktop smoke test against the Nix package with `SMOKE_CONTAINER=1`), `e2e`,
+  `deb` (the `.deb`s, the amd64 one installed with `apt`, then the smoke test against it), and
+  `platforms` (on `macos-latest` and `windows-latest`, without Nix: `package-desktop.sh`, the
+  engine's tests, whose shell-script fakes skip on Windows (`shellFakes`), then
+  `scripts/launch-test.sh`; neither runner can run the emulator's Linux container);
   on failure each uploads its smoke screenshots or e2e logs. A pull request or push runs `check`,
   and the others only when a file they test changed: `scripts/ci-jobs.sh` decides, from the
   changed paths, and `scripts/ci-jobs.test.sh` (`just test-ci`) tests it. The flake, `nix/`,
@@ -208,7 +244,8 @@ ontology first.
   the manifest (`actions/attest-build-provenance`), deletes any draft of the tag, and creates the
   GitHub release. A service `categories.ts` doesn't name is listed under Other (ontology rule 11). The app checks the workflow's path and branch: don't rename it. `publish-app.yml` (weekly,
   Tuesday after update-lock and the nightly run, main only, nothing while the repo is private)
-  publishes a new version of the app: its `.deb`s as the GitHub release
+  publishes a new version of the app: its `.deb`s, `.dmg`s (arm64, x64) and Windows installers
+  (x64, arm64), unsigned, as the GitHub release
   `app-<version>-emulator-<release>` (`scripts/app-release.sh`: `src/desktop/package.json`'s
   version and the shipped catalog's release). Only when a nightly or by-hand `build.yml` run
   passed at main's head; then `scripts/app-release-plan.sh` publishes main's version if it has
@@ -216,10 +253,14 @@ ontology first.
   number (`scripts/bump-app-version.sh`: `package.json` and `package-lock.json`). First it points
   the app at the published catalog of the flake's release (`scripts/ship-catalog.sh`: `gh
   attestation verify` for `publish-catalog.yml` on main), so the shipped catalog moves only
-  there, and commits it with the bump. It runs the engine's tests, builds the Nix package and the
-  `.deb`s, installs the amd64 one and runs the smoke test, then pushes to main, attests both and
+  there, and with it the container image's `release.json` (`scripts/container-release.sh`, from
+  aws-emulator-nix's `sources.json`; `just test-ci` tests it), and commits them with the bump. It runs the engine's tests, builds the Nix package and the
+  `.deb`s, installs the amd64 one and runs the smoke test, then pushes to main. Then its
+  `platforms` jobs build the macOS and Windows packages from the pushed commit and launch them
+  (`package-desktop.sh`, `launch-test.sh`), and its `release` job attests every package and
   creates the release marked Latest with the files named without the version
-  (`aws-emulator-ui_amd64.deb`), so `releases/latest/download/` serves the newest; catalog
+  (`aws-emulator-ui_amd64.deb`, `aws-emulator-ui_macos_arm64.dmg`,
+  `aws-emulator-ui_windows_x64.exe`), so `releases/latest/download/` serves the newest; catalog
   releases stay `--latest=false`. `just test-ci` tests the scripts (`app-release*.test.sh`, a
   stand-in `gh`). It shares update-lock's concurrency group: both push to main;
   `.github/dependabot.yml` bumps the npm packages, the example's `uv.lock` and
@@ -246,8 +287,10 @@ ontology first.
   in it is newer. `just lint-npm-pins` refuses a range, and each package's `.npmrc` saves exact
   versions. npm installs run with `--ignore-scripts`, locally as in the Nix build.
 - Developed and tested on x86_64-linux; the flake also builds for aarch64-linux, but CI doesn't.
-  There is no native `aws-emulator` on macOS, and no desktop package there. On Windows (untested)
-  the watchdog can only kill an emulator, not stop it gracefully. Emulator telemetry is off
+  AWS ships no native `aws-emulator` for macOS or Windows, so there the app runs instances only
+  in a container (Docker Desktop); its packages are built and launched in CI, but no container
+  instance has run on either yet (their runners can't run Linux containers). On Windows the
+  watchdog (processes only) could only kill an emulator, not stop it gracefully. Emulator telemetry is off
   (`EMULATOR_TELEMETRY=off`, and `--telemetry off` on every start); keep it that way.
 
 ## Commands
@@ -315,7 +358,9 @@ When reporting, list which checks ran and their results. Never claim a check you
   nixpkgs ships (its types and the smoke test target it), and `nix/aws-emulator-ui.nix` refuses to
   build when they differ. When `flake.lock` moves nixpkgs' `electron`, bump the npm pin with it,
   and the official zips' hashes in `nix/aws-emulator-ui-deb.nix` (its comment says how): the `.deb`
-  fetches the npm pin's version.
+  fetches the npm pin's version. So do the macOS and Windows packages, by the hex SHA-256s in
+  `src/desktop/electron-zips.json`, from the same `SHASUMS256.txt` (a test refuses pins for
+  another version).
 - **UI SDK is beta** and pinned exactly (`0.1.0-beta.24`, with `shadcn` 4.24.1). Bump them together,
   re-run `just ui-add` for changed components, and read `node_modules/@ui-sdk/react/docs/` (the docs
   for the installed version) rather than the website.

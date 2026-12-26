@@ -1,0 +1,9 @@
+{
+  "version": "45.4.1",
+  "sha256": {
+    "darwin-arm64": "d080c3b05a01bd16137f2c12ab9ebf083c577757fe846844ba325bafa8e8bdf4",
+    "darwin-x64": "1c80d2ccf71b02c8fd9940fd09cafe88090a48c1bab0193c79b597b08d890e79",
+    "win32-arm64": "5ad2f09093cba71ad7dc8ddb2ef7261978c9130aa07e492556efe802f6ca74e9",
+    "win32-x64": "2ba6223afa9121f42831fefe92c434334907540165294fc56697449d12e7cfe9"
+  }
+}

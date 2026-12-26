@@ -63,6 +63,11 @@ for (const release of readdirSync("../engine/catalogs")) {
   }
 }
 
+// The image a container instance runs, which the engine builds with Docker on
+// first use: its Dockerfile, entrypoint (executable) and release.json.
+rmSync("dist/container", { recursive: true, force: true })
+cpSync("../engine/container", "dist/container", { recursive: true })
+
 // The window's icon (the taskbar's, and the window switcher's), which createWindow reads.
 cpSync("assets/window-icon.png", "dist/window-icon.png")
 

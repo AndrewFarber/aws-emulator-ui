@@ -4,7 +4,9 @@
 # GitHub release catalog-<release>, check its attestation was made by
 # publish-catalog.yml on main, and write it as src/engine/shipped-catalog.json.
 # The Nix build (nix/catalog.nix) and `just fetch-catalog` then fetch every file
-# it names by its SHA-256. publish-app.yml runs it before every release of the
+# it names by its SHA-256. It also writes src/engine/container/release.json
+# (container-release.sh), so container instances run the same release.
+# publish-app.yml runs it before every release of the
 # app; a published catalog never changes, so the same release writes the same
 # manifest.
 #
@@ -54,3 +56,11 @@ fi
 # Only the fields the build reads, in a stable order, for readable diffs.
 jq --indent 2 '{release, files}' "$work/manifest.json" >"$root/src/engine/shipped-catalog.json"
 echo "ship-catalog: the app ships the catalog of AWS Emulator $release"
+
+# The image a container instance runs moves with it: the same release, by the
+# SHA-256 aws-emulator-nix pins for AWS's package (the flake input that gave
+# the dev shell its aws-emulator).
+emulator_nix="$(nix flake archive --json "$root" | jq -r '.inputs["aws-emulator"].path')"
+"$root/scripts/container-release.sh" "$emulator_nix/sources.json" "$release" \
+  >"$root/src/engine/container/release.json"
+echo "ship-catalog: container instances run AWS Emulator $release"

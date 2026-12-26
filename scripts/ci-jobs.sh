@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Decides which of build.yml's jobs run, and writes check, package, e2e and deb
-# (true or false) to $GITHUB_OUTPUT. CI only; build.yml's changes job runs it.
+# Decides which of build.yml's jobs run, and writes check, package, e2e, deb and
+# platforms (true or false) to $GITHUB_OUTPUT. CI only; build.yml's changes job runs it.
 #
 #   a candidate flake.lock (update-lock.yml), or run by hand: every job
 #   nightly (schedule): every job, unless main's HEAD already passed a nightly run
@@ -23,11 +23,15 @@ e2e_job='^(src/engine/|examples/|test/e2e/)'
 # What only the .deb packages: Forge, its maintainer scripts, the bundle and
 # the desktop app's npm packages.
 deb_job='^src/desktop/(deb/|forge\.config\.mjs$|build\.mjs$|package(-lock)?\.json$)'
+# The macOS and Windows packages: the app's code, and the scripts that build
+# them without Nix.
+platforms_job='^(src/|scripts/(package-desktop\.sh|make-dmg\.sh|launch-test\.sh|fetch-(catalog|electron|verified)\.mjs)$)'
 
 check=false
 package=false
 e2e=false
 deb=false
+platforms=false
 
 run_every_job() {
   echo "$1: every job runs"
@@ -35,6 +39,7 @@ run_every_job() {
   package=true
   e2e=true
   deb=true
+  platforms=true
 }
 
 # Whether any changed file matches the pattern.
@@ -75,13 +80,17 @@ else
     if changed_matches "$deb_job"; then
       deb=true
     fi
+    if changed_matches "$platforms_job"; then
+      platforms=true
+    fi
   fi
 fi
 
-echo "check=$check package=$package e2e=$e2e deb=$deb"
+echo "check=$check package=$package e2e=$e2e deb=$deb platforms=$platforms"
 {
   echo "check=$check"
   echo "package=$package"
   echo "e2e=$e2e"
   echo "deb=$deb"
+  echo "platforms=$platforms"
 } >>"$GITHUB_OUTPUT"

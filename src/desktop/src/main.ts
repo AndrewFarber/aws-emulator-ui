@@ -7,6 +7,9 @@
 //   EMU_UI_DEV_URL       load the UI from Vite's dev server instead; that page
 //                          gets the whole bridge, so the Nix package unsets it
 
+// First: on Windows, Squirrel's install events are answered and the app exits.
+import "./squirrel-startup"
+
 import { join } from "node:path"
 import { app, type BrowserWindow, Menu } from "electron"
 
@@ -31,6 +34,8 @@ const engine = new Engine(
     appData: app.getPath("userData"),
     watchdog: { node: process.execPath, script: join(__dirname, "watchdog.cjs") },
     deployWorker: { node: process.execPath, script: join(__dirname, "deploy-worker.cjs") },
+    // The image a container instance runs: its Dockerfile, entrypoint and release.
+    imageDir: join(__dirname, "container"),
   },
   (method, params) => window?.webContents.send("aws-emulator-ui:notification", { method, params }),
 )

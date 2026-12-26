@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Runs the launch test (src/desktop/test/smoke-launch.mjs) against the package
+# package-desktop.sh left in src/desktop/out/ for this runner's architecture.
+# It expects the app to say what to install when Docker doesn't answer here,
+# since no aws-emulator exists for macOS or Windows. build.yml and
+# publish-app.yml run it after package-desktop.sh, in Git Bash on Windows.
+# Usage: launch-test.sh <darwin|win32> [screenshots folder]
+set -euo pipefail
+
+if [ $# -lt 1 ]; then
+  echo "usage: launch-test.sh <darwin|win32> [screenshots folder]" >&2
+  exit 2
+fi
+platform="$1"
+
+# Git Bash's own paths (/d/a/…) mean nothing to Node on Windows.
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && (pwd -W 2>/dev/null || pwd) )"
+screenshots="${2:-$root/.aws-emulator-ui/launch}"
+
+case "$(uname -m)" in
+  arm64 | aarch64) arch=arm64 ;;
+  *) arch=x64 ;;
+esac
+
+case "$platform" in
+  darwin)
+    app="$root/src/desktop/out/AWS Emulator UI-darwin-$arch/AWS Emulator UI.app"
+    executable="$app/Contents/MacOS/aws-emulator-ui"
+    resources="$app/Contents/Resources/app"
+    ;;
+  win32)
+    app="$root/src/desktop/out/aws-emulator-ui-win32-$arch"
+    executable="$app/aws-emulator-ui.exe"
+    resources="$app/resources/app"
+    ;;
+  *)
+    echo "launch-test: $platform isn't darwin or win32" >&2
+    exit 2
+    ;;
+esac
+
+# Without a Docker that answers, nothing here can start an instance.
+expect_cannot_start=0
+if ! docker info >/dev/null 2>&1; then
+  expect_cannot_start=1
+fi
+
+ELECTRON_PATH="$executable" SMOKE_APP_DIR="$resources" \
+  SMOKE_EXPECT_CANNOT_START="$expect_cannot_start" SMOKE_SCREENSHOTS="$screenshots" \
+  node "$root/src/desktop/test/smoke-launch.mjs"

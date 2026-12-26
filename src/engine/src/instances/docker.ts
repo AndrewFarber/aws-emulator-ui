@@ -1,0 +1,293 @@
+// Docker, through its own CLI: whether it's here and how it runs, the image a
+// container instance runs, a container's arguments, and the containers an
+// ended app left behind (ontology rule 17).
+
+import { execFile, spawn } from "node:child_process"
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
+
+import { EngineError } from "../errors.ts"
+import { dockerEnv } from "./docker-binary.ts"
+import { portInUse } from "./ports.ts"
+
+/** The label naming the app (its engine's pid) that owns a container. */
+export const ownerLabel = "aws-emulator-ui.owner"
+
+/** The label naming a container's instance, by its port. */
+export const portLabel = "aws-emulator-ui.port"
+
+/** The image's name; its tag is the release. */
+export const imageName = "aws-emulator-ui/aws-emulator"
+
+/** The home folder inside the image (its Dockerfile makes it). */
+export const containerHome = "/home/emulator"
+
+/** How many ports a container's resource endpoints get. */
+export const listenerPortCount = 10
+
+/**
+ * Where listener ranges are looked for: below every system's ephemeral ports
+ * (Linux's start at 32768, macOS's and Windows' at 49152), so a port the system
+ * hands out on its own doesn't take one later.
+ */
+const listenerSearch = { from: 28000, to: 32767 }
+
+/** How long a quick docker command may take. */
+const commandTimeoutMs = 10_000
+
+/** What the engine needs to know about the Docker daemon. */
+export interface DockerInfo {
+  /** Rootless Docker runs containers as the person's own user already. */
+  rootless: boolean
+}
+
+/** The release the image is built from, and its packages' SHA-256 (container/release.json). */
+export interface ContainerRelease {
+  release: string
+  sha256: { amd64: string; arm64: string }
+}
+
+/** The ports a container's resource endpoints listen on, both ends included. */
+export interface PortRange {
+  from: number
+  to: number
+}
+
+/** What one container instance runs with. */
+export interface ContainerSpec {
+  port: number
+  listener: PortRange
+  image: string
+  /** The instance's run folder on this machine, mounted where the emulator writes it. */
+  runDir: string
+  /** The pid of the engine that owns the container. */
+  owner: number
+  /** "uid:gid" to run as, on rootful Docker on Linux; undefined otherwise. */
+  user?: string
+}
+
+/** Runs one docker command; resolves with its stdout. */
+export function dockerCommand(bin: string, args: string[], timeoutMs = commandTimeoutMs) {
+  return new Promise<string>((resolve, reject) => {
+    const options = { timeout: timeoutMs, windowsHide: true, env: dockerEnv(bin) }
+    execFile(bin, args, options, (error, stdout, stderr) => {
+      if (error) {
+        const reason = stderr.trim() || error.message
+        reject(new EngineError("unavailable", `docker ${args[0]}: ${reason}`))
+      } else {
+        resolve(stdout)
+      }
+    })
+  })
+}
+
+/** The daemon's information; undefined when Docker isn't installed or its daemon doesn't answer. */
+export async function dockerInfo(bin: string): Promise<DockerInfo | undefined> {
+  try {
+    const options = await dockerCommand(bin, ["info", "--format", "{{json .SecurityOptions}}"])
+    return { rootless: options.includes("name=rootless") }
+  } catch {
+    return undefined
+  }
+}
+
+/** Reads container/release.json. */
+export function readContainerRelease(dir: string): ContainerRelease {
+  const text = readFileSync(join(dir, "release.json"), "utf8")
+  return JSON.parse(text) as ContainerRelease
+}
+
+/** The image of a release: aws-emulator-ui/aws-emulator:1.0.1325. */
+export function imageOf(release: string): string {
+  return `${imageName}:${release}`
+}
+
+/**
+ * Builds the release's image unless Docker has it already; resolves with its
+ * name. The build's output goes to log: it downloads the release's package
+ * (about 300 MB), so the first start takes minutes.
+ */
+export async function ensureImage(
+  bin: string,
+  dir: string,
+  log: (text: string) => void,
+): Promise<string> {
+  const { release, sha256 } = readContainerRelease(dir)
+  const image = imageOf(release)
+  const present = await dockerCommand(bin, ["image", "inspect", image]).then(
+    () => true,
+    () => false,
+  )
+  if (present) {
+    return image
+  }
+  log(`AWS Emulator UI: building ${image} (once; it downloads the release's package)\n`)
+  const args = [
+    "build",
+    "--tag",
+    image,
+    "--build-arg",
+    `EMULATOR_VERSION=${release}`,
+    "--build-arg",
+    `SHA256_AMD64=${sha256.amd64}`,
+    "--build-arg",
+    `SHA256_ARM64=${sha256.arm64}`,
+    dir,
+  ]
+  await new Promise<void>((resolve, reject) => {
+    const build = spawn(bin, args, {
+      stdio: ["ignore", "pipe", "pipe"],
+      windowsHide: true,
+      env: dockerEnv(bin),
+    })
+    build.stdout.setEncoding("utf8").on("data", log)
+    build.stderr.setEncoding("utf8").on("data", log)
+    build.once("error", (error) => reject(new EngineError("unavailable", error.message)))
+    build.once("exit", (code) => {
+      if (code === 0) {
+        resolve()
+      } else {
+        reject(new EngineError("unavailable", `building ${image} failed (exit ${code})`))
+      }
+    })
+  })
+  return image
+}
+
+/** The container's name: one per port, as an instance is. */
+export function containerName(port: number): string {
+  return `aws-emulator-ui-${port}`
+}
+
+/** Where the emulator writes the run folder inside the container. */
+export function containerRunDir(port: number): string {
+  return `${containerHome}/.aws/emulator/${port}`
+}
+
+/**
+ * The `docker run` arguments of one container instance (ontology rule 17):
+ * every port published on 127.0.0.1 only, the same inside and out, so the
+ * endpoint the emulator advertises (https://127.0.0.1:<port>) is right here;
+ * the run folder mounted where the emulator writes it; owned and named by
+ * labels; stdin kept open, so it stops when the engine's pipe closes. Nothing
+ * else of this machine's is mounted: never the Docker socket.
+ */
+export function containerArgs(spec: ContainerSpec): string[] {
+  const { port, listener } = spec
+  const range = `${listener.from}-${listener.to}`
+  const user = spec.user ? ["--user", spec.user] : []
+  return [
+    "run",
+    "--interactive",
+    "--rm",
+    "--name",
+    containerName(port),
+    "--label",
+    `${ownerLabel}=${spec.owner}`,
+    "--label",
+    `${portLabel}=${port}`,
+    "--publish",
+    `127.0.0.1:${port}:${port}`,
+    "--publish",
+    `127.0.0.1:${range}:${range}`,
+    "--env",
+    "EMULATOR_TELEMETRY=off",
+    "--env",
+    `EMULATOR_LISTENER_PORT_RANGE=${range}`,
+    "--mount",
+    `type=bind,source=${spec.runDir},target=${containerRunDir(port)}`,
+    ...user,
+    spec.image,
+    // Inside the container it must listen on every interface for Docker to
+    // forward to it; only 127.0.0.1 is published.
+    "-p",
+    String(port),
+    "-b",
+    "0.0.0.0",
+    "--auth",
+    "on",
+    "--telemetry",
+    "off",
+  ]
+}
+
+/** The user to run as: the person's own on rootful Docker on Linux, so the run folder stays theirs. */
+export function containerUser(info: DockerInfo): string | undefined {
+  if (process.platform !== "linux" || info.rootless) {
+    return undefined
+  }
+  const uid = process.getuid?.()
+  const gid = process.getgid?.()
+  return uid === undefined || gid === undefined ? undefined : `${uid}:${gid}`
+}
+
+/**
+ * The first free range of listenerPortCount ports: none taken by another
+ * instance's range, and nothing listening on any of them.
+ */
+export async function freeListenerRange(
+  taken: PortRange[],
+  inUse: (port: number) => Promise<boolean> = portInUse,
+): Promise<PortRange> {
+  for (let from = listenerSearch.from; from + listenerPortCount - 1 <= listenerSearch.to; ) {
+    const range = { from, to: from + listenerPortCount - 1 }
+    from += listenerPortCount
+    if (taken.some((other) => other.from <= range.to && range.from <= other.to)) {
+      continue
+    }
+    const busy = await Promise.all(ports(range).map(inUse))
+    if (!busy.includes(true)) {
+      return range
+    }
+  }
+  throw new EngineError("conflict", "no free range of ports for the container's resource endpoints")
+}
+
+/** Every port of a range. */
+function ports(range: PortRange): number[] {
+  return Array.from({ length: range.to - range.from + 1 }, (_, index) => range.from + index)
+}
+
+/**
+ * Removes the containers an app labelled whose app no longer runs; resolves
+ * with their names. The stdin pipe stops a container when its app ends, so
+ * this only catches what that missed.
+ */
+export async function removeOrphans(
+  bin: string,
+  running: (pid: number) => boolean = processRuns,
+): Promise<string[]> {
+  const format = `{{.Names}}\t{{.Label "${ownerLabel}"}}`
+  const listed = await dockerCommand(bin, [
+    "ps",
+    "--all",
+    "--filter",
+    `label=${ownerLabel}`,
+    "--format",
+    format,
+  ])
+  const orphans: string[] = []
+  for (const line of listed.split("\n")) {
+    const [name, owner] = line.trim().split("\t")
+    if (!name || running(Number(owner))) {
+      continue
+    }
+    await dockerCommand(bin, ["rm", "--force", name])
+    orphans.push(name)
+  }
+  return orphans
+}
+
+/** Whether a process with the pid runs on this machine. */
+function processRuns(pid: number): boolean {
+  if (!Number.isInteger(pid) || pid <= 0) {
+    return false
+  }
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (error) {
+    // EPERM: it runs, as another user.
+    return (error as NodeJS.ErrnoException).code === "EPERM"
+  }
+}
