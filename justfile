@@ -336,6 +336,7 @@ test-ci:
     scripts/ci-jobs.test.sh
     scripts/app-release.test.sh
     scripts/app-release-plan.test.sh
+    scripts/container-release.test.sh
 
 # --- TOML and justfile ----------------------------------------------------
 

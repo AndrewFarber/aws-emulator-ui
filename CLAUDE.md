@@ -205,7 +205,8 @@ ontology first.
 - `test/e2e/`: `run.sh` synthesizes the sample (its guards: Docker unreachable, the port free),
   then `e2e.ts` checks, strips, deploys, verifies and deletes it through the engine
 - `.github/workflows/`: CI (`build.yml`, x86_64-linux, in parallel jobs: `check` (`just
-  check`), `package` (`nix build`, then the desktop smoke test against the Nix package), `e2e`,
+  check`), `package` (`nix build`, the engine's real-Docker test, which builds the container
+  image, then the desktop smoke test against the Nix package with `SMOKE_CONTAINER=1`), `e2e`,
   and `deb` (the `.deb`s, the amd64 one installed with `apt`, then the smoke test against it);
   on failure each uploads its smoke screenshots or e2e logs. A pull request or push runs `check`,
   and the others only when a file they test changed: `scripts/ci-jobs.sh` decides, from the
@@ -231,7 +232,8 @@ ontology first.
   number (`scripts/bump-app-version.sh`: `package.json` and `package-lock.json`). First it points
   the app at the published catalog of the flake's release (`scripts/ship-catalog.sh`: `gh
   attestation verify` for `publish-catalog.yml` on main), so the shipped catalog moves only
-  there, and commits it with the bump. It runs the engine's tests, builds the Nix package and the
+  there, and with it the container image's `release.json` (`scripts/container-release.sh`, from
+  aws-emulator-nix's `sources.json`; `just test-ci` tests it), and commits them with the bump. It runs the engine's tests, builds the Nix package and the
   `.deb`s, installs the amd64 one and runs the smoke test, then pushes to main, attests both and
   creates the release marked Latest with the files named without the version
   (`aws-emulator-ui_amd64.deb`), so `releases/latest/download/` serves the newest; catalog

@@ -79,7 +79,10 @@ jobs:
   # Every package but the .deb (the deb job's), then the packaged desktop app
   # driven end to end under a virtual display: instances, every custom
   # console, the catalog, the generic consoles, Deploy, quitting, and killing
-  # Electron outright.
+  # Electron outright. Container instances too, on the runner's (rootful)
+  # Docker: the engine's real-Docker test builds the image (it downloads the
+  # release's package) and kills a stand-in app, then the smoke test starts one
+  # from the packaged app and quits.
   package:
     needs: changes
     if: needs.changes.outputs.package == 'true'
@@ -98,7 +101,13 @@ jobs:
           nix eval --json .#packages.x86_64-linux --apply builtins.attrNames |
             jq -r '.[] | select(. != "default" and . != "aws-emulator-ui-deb") | ".#packages.x86_64-linux.\(.)"' |
             xargs nix build --quiet
+      - name: Container instance (real Docker)
+        env:
+          AWS_EMULATOR_UI_TEST_DOCKER: "1"
+        run: nix develop -c just test-engine --test-name-pattern "real Docker"
       - name: Desktop smoke test
+        env:
+          SMOKE_CONTAINER: "1"
         run: nix develop -c just smoke-desktop-package
       - name: Upload smoke screenshots
         if: failure()
