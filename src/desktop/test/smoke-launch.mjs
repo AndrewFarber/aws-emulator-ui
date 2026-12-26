@@ -61,6 +61,31 @@ async function freePort() {
   return port
 }
 
+/**
+ * Windows, when the app never answered: prints the titles of its process
+ * tree's windows and saves a screenshot of the desktop (desktop.png), since an
+ * error in the main process shows only in a dialog there, not on stderr.
+ */
+function showDesktop(pid) {
+  const screenshot = join(screenshots ?? home, "desktop.png")
+  const script = `
+    $ids = @(${pid}) + @(Get-CimInstance Win32_Process -Filter "ParentProcessId = ${pid}" |
+      ForEach-Object { $_.ProcessId })
+    Get-Process -Id $ids -ErrorAction SilentlyContinue |
+      ForEach-Object { "window of $($_.ProcessName) ($($_.Id)): '$($_.MainWindowTitle)'" }
+    Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+    $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $bitmap = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+    $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+    $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+    $bitmap.Save('${screenshot}')
+    "desktop screenshot: ${screenshot}"
+  `
+  spawnSync("powershell", ["-NoProfile", "-NonInteractive", "-Command", script], {
+    stdio: "inherit",
+  })
+}
+
 /** Linux and macOS: Playwright's own Electron launch. */
 async function launchWithPlaywright() {
   const app = await electron.launch({
@@ -85,7 +110,8 @@ async function launchOnWindows() {
   const logPath = join(screenshots ?? home, "app-output.log")
   const log = createWriteStream(logPath)
   const child = spawn(executablePath, [`--remote-debugging-port=${port}`, appDir], {
-    env,
+    // Electron's and Chromium's own logging, to stderr.
+    env: { ...env, ELECTRON_ENABLE_LOGGING: "1" },
     stdio: ["ignore", "pipe", "pipe"],
   })
   child.stdout.pipe(log)
@@ -104,6 +130,7 @@ async function launchOnWindows() {
       throw new Error(`the app exited (${exit}) before it answered; its output: ${logPath}`)
     }
     if (Date.now() > deadline) {
+      showDesktop(child.pid)
       stop()
       throw new Error(
         `Chromium's remote debugging never answered on ${endpoint}, so the main process ` +

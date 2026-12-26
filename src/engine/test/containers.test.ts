@@ -534,7 +534,10 @@ describe("registry, with a fake docker", { skip: shellFakes }, () => {
     }
   })
 
-  /** Starts the stand-in app in its own process group; resolves once its container runs. */
+  /**
+   * Starts the stand-in app in its own process group; resolves once its
+   * container runs, and fails if the app exits first or takes over 30 s.
+   */
   async function startApp(dockerBin: string, port: number) {
     const app = spawn(
       process.execPath,
@@ -547,13 +550,31 @@ describe("registry, with a fake docker", { skip: shellFakes }, () => {
       { stdio: ["ignore", "pipe", "inherit"], detached: true },
     )
     const lines = createInterface({ input: app.stdout })
-    await new Promise<void>((resolve) =>
-      lines.on("line", (line) => {
-        if (line.startsWith("container started")) {
-          resolve()
-        }
-      }),
-    )
+    let timer: NodeJS.Timeout | undefined
+    try {
+      await new Promise<void>((resolve, reject) => {
+        lines.on("line", (line) => {
+          if (line.startsWith("container started")) {
+            resolve()
+          }
+        })
+        app.once("exit", (code, signal) => {
+          reject(new Error(`the app exited (${signal ?? code}) before its container started`))
+        })
+        timer = setTimeout(() => {
+          reject(new Error("the app's container didn't start in 30 s"))
+        }, 30_000)
+      })
+    } catch (error) {
+      try {
+        process.kill(-(app.pid ?? 0), "SIGKILL")
+      } catch {
+        // The app's whole group is already gone.
+      }
+      throw error
+    } finally {
+      clearTimeout(timer)
+    }
     return app
   }
 
