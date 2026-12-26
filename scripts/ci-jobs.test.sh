@@ -38,7 +38,7 @@ commit_file() {
 }
 
 # Runs ci-jobs.sh with the given event and base, and compares what it decided
-# with the expected "check=… package=… e2e=… deb=…".
+# with the expected "check=… package=… e2e=… deb=… platforms=…".
 expect() {
   local name="$1" event="$2" lock_given="$3" base_commit="$4" want="$5"
   local output="$work/output"
@@ -56,32 +56,40 @@ expect() {
   fi
 }
 
-none="check=false package=false e2e=false deb=false"
-all="check=true package=true e2e=true deb=true"
+none="check=false package=false e2e=false deb=false platforms=false"
+all="check=true package=true e2e=true deb=true platforms=true"
 
 commit_file README.md
 expect "docs only: check alone" pull_request false "$base" \
-  "check=true package=false e2e=false deb=false"
+  "check=true package=false e2e=false deb=false platforms=false"
 
 commit_file src/frontend/src/app.tsx
 expect "the UI: check and package" pull_request false "$base" \
-  "check=true package=true e2e=false deb=false"
+  "check=true package=true e2e=false deb=false platforms=true"
 
 commit_file src/engine/src/engine.ts
 expect "the engine: check, package and e2e" push false "$base" \
-  "check=true package=true e2e=true deb=false"
+  "check=true package=true e2e=true deb=false platforms=true"
 
 commit_file examples/python-cdk/app.py
 expect "the example app: check and e2e" push false "$base" \
-  "check=true package=false e2e=true deb=false"
+  "check=true package=false e2e=true deb=false platforms=false"
 
 commit_file src/desktop/forge.config.mjs
 expect "Forge's config: check, package and deb" pull_request false "$base" \
-  "check=true package=true e2e=false deb=true"
+  "check=true package=true e2e=false deb=true platforms=true"
 
 commit_file src/desktop/src/main.ts
 expect "the main process: no deb" pull_request false "$base" \
-  "check=true package=true e2e=false deb=false"
+  "check=true package=true e2e=false deb=false platforms=true"
+
+commit_file scripts/package-desktop.sh
+expect "the macOS and Windows packaging: check and platforms" pull_request false "$base" \
+  "check=true package=false e2e=false deb=false platforms=true"
+
+commit_file scripts/fetch-electron.mjs
+expect "a fetch script: check and platforms" pull_request false "$base" \
+  "check=true package=false e2e=false deb=false platforms=true"
 
 commit_file src/engine/shipped-catalog.json
 expect "the shipped catalog: every job" push false "$base" "$all"
@@ -97,7 +105,7 @@ expect "build.yml: every job" pull_request false "$base" "$all"
 
 commit_file .github/workflows/publish-catalog.yml
 expect "another workflow: check alone" pull_request false "$base" \
-  "check=true package=false e2e=false deb=false"
+  "check=true package=false e2e=false deb=false platforms=false"
 
 expect "an unknown base: every job" push false 0000000000000000000000000000000000000000 "$all"
 expect "a candidate flake.lock: every job" schedule true "" "$all"

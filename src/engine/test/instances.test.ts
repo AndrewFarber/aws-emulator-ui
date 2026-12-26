@@ -17,7 +17,15 @@ import { groupListensOn } from "../src/instances/ports.ts"
 import { EmulatorProcess } from "../src/instances/process.ts"
 import { Registry } from "../src/instances/registry.ts"
 import { checkEndpoint, parseIni, readConnection } from "../src/instances/run-folder.ts"
-import { alive, fakeEmulator, freePort, tempDir, waitUntil, watchdog } from "./fixtures/helpers.ts"
+import {
+  alive,
+  fakeEmulator,
+  freePort,
+  shellFakes,
+  tempDir,
+  waitUntil,
+  watchdog,
+} from "./fixtures/helpers.ts"
 
 /** Asserts that fn throws an EngineError of the kind. */
 async function rejectsWithKind(fn: () => unknown, kind: string): Promise<void> {
@@ -127,7 +135,7 @@ describe("run folder and binary", () => {
   })
 })
 
-describe("process", () => {
+describe("process", { skip: shellFakes }, () => {
   test("starts, runs, refuses a second start, stops, and starts again", async () => {
     const port = await freePort()
     const process = newProcess(fakeEmulator(), port)
@@ -331,7 +339,7 @@ describe("listening sockets", { skip: globalThis.process.platform !== "linux" },
   })
 })
 
-describe("registry", () => {
+describe("registry", { skip: shellFakes }, () => {
   function newRegistry(bin = fakeEmulator()): { registry: Registry; home: string } {
     const home = tempDir()
     return { registry: new Registry({ watchdog, bin, home }), home }

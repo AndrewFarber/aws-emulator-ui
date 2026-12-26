@@ -27,6 +27,14 @@ export const deployWorker: WatchdogCommand = {
   script: fileURLToPath(new URL("../../src/cdk/deploy-worker.ts", import.meta.url)),
 }
 
+/**
+ * Why tests that run the fake emulator or the fake docker skip, or false when
+ * they can run: the fakes are #!/bin/sh scripts, and Node runs a Windows
+ * .cmd only through a shell, which the engine never uses.
+ */
+export const shellFakes =
+  process.platform === "win32" && "the fakes are #!/bin/sh scripts, which Windows can't run"
+
 /** A fresh temporary folder. */
 export function tempDir(): string {
   return mkdtempSync(join(tmpdir(), "aws-emulator-ui-engine-test-"))

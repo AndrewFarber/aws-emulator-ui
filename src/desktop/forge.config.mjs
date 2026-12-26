@@ -1,18 +1,32 @@
-// Electron Forge's configuration, for the .deb that people without Nix install
-// (nix/aws-emulator-ui-deb.nix builds it; `just build-deb`). The Nix package
-// (nix/aws-emulator-ui.nix) doesn't use Forge.
+// Electron Forge's configuration, for the packages people install without Nix:
+// the .debs (nix/aws-emulator-ui-deb.nix builds them; `just build-deb`), the
+// macOS app (scripts/package-desktop.sh darwin, which makes its .dmg itself)
+// and the Windows Squirrel installer (scripts/package-desktop.sh win32). The
+// Nix package (nix/aws-emulator-ui.nix) doesn't use Forge.
 //
 // Forge packages the app (package.json, the esbuild output in dist/ and the built
-// UI in renderer/) next to Electron's official Linux binary, then makes the .deb
-// with electron-installer-debian. It installs to /usr/lib/aws-emulator-ui, with
-// /usr/bin/aws-emulator-ui linked to it. aws-emulator isn't in it: the app runs
-// whichever one it finds on PATH.
+// UI in renderer/) next to Electron's official binary for the platform. The .deb
+// installs to /usr/lib/aws-emulator-ui, with /usr/bin/aws-emulator-ui linked to
+// it. aws-emulator isn't in any of them: on Linux the app runs whichever one it
+// finds on PATH; everywhere, it can run one in a container.
 
-// The Electron zips, fetched by Nix with their hashes: Forge never downloads them.
+// The Electron zips, fetched with their hashes (by Nix for Linux, by
+// scripts/fetch-electron.mjs for macOS and Windows): Forge never downloads them.
 const electronZipDir = process.env.EMU_UI_ELECTRON_ZIP_DIR
 if (!electronZipDir) {
-  throw new Error("EMU_UI_ELECTRON_ZIP_DIR is not set: build the .deb with `just build-deb`")
+  throw new Error(
+    "EMU_UI_ELECTRON_ZIP_DIR is not set: build with `just build-deb` or scripts/package-desktop.sh",
+  )
 }
+
+// The app's icon for macOS (.icns, which package-desktop.sh makes) or Windows
+// (assets/app-icon.ico); Linux's come from desktopIcons below.
+const appIcon = process.env.EMU_UI_APP_ICON
+
+// The macOS app is named for people ("AWS Emulator UI.app", in the menu bar
+// too); elsewhere the package keeps package.json's name. Packages are built on
+// their own platform, so this one decides.
+const macOS = process.platform === "darwin"
 
 // The desktop menu's icon at each size of the freedesktop icon theme: the .deb installs
 // them as /usr/share/icons/hicolor/<size>x<size>/apps/aws-emulator-ui.png.
@@ -39,6 +53,10 @@ function ignored(path) {
 export default {
   packagerConfig: {
     executableName: "aws-emulator-ui",
+    ...(macOS ? { name: "AWS Emulator UI" } : {}),
+    appBundleId: "io.github.andrewfarber.aws-emulator-ui",
+    appCategoryType: "public.app-category.developer-tools",
+    ...(appIcon ? { icon: appIcon } : {}),
     electronZipDir,
     ignore: ignored,
     // No asar archive: the CDK toolkit in dist/node_modules reads files next to its own
@@ -73,6 +91,21 @@ export default {
             postrm: "deb/postrm",
           },
         },
+      },
+    },
+    {
+      // Windows: a per-user install into %LocalAppData%\aws_emulator_ui, with no
+      // admin rights, and a Start menu shortcut that src/squirrel.ts adds.
+      name: "@electron-forge/maker-squirrel",
+      config: {
+        // Squirrel's package ID: no dashes.
+        name: "aws_emulator_ui",
+        authors: "Andrew Farber",
+        description: "Run the AWS Emulator locally, see what it holds, and deploy CDK apps onto it",
+        exe: "aws-emulator-ui.exe",
+        setupExe: "aws-emulator-ui-setup.exe",
+        setupIcon: "assets/app-icon.ico",
+        noMsi: true,
       },
     },
   ],

@@ -7,6 +7,9 @@
 //   EMU_UI_DEV_URL       load the UI from Vite's dev server instead; that page
 //                          gets the whole bridge, so the Nix package unsets it
 
+// First: on Windows, Squirrel's install events are answered and the app exits.
+import "./squirrel-startup"
+
 import { join } from "node:path"
 import { app, type BrowserWindow, Menu } from "electron"
 

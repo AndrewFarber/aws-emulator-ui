@@ -349,6 +349,7 @@ test-ci:
     scripts/app-release.test.sh
     scripts/app-release-plan.test.sh
     scripts/container-release.test.sh
+    node --test scripts/fetch-verified.test.mjs
 
 # --- TOML and justfile ----------------------------------------------------
 

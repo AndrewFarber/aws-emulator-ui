@@ -28,7 +28,15 @@ import {
 import { dockerEnv, findDocker } from "../src/instances/docker-binary.ts"
 import { Registry } from "../src/instances/registry.ts"
 import { checkHealth, readConnection } from "../src/instances/run-folder.ts"
-import { fakeDocker, freePort, imageDir, tempDir, waitUntil, watchdog } from "./fixtures/helpers.ts"
+import {
+  fakeDocker,
+  freePort,
+  imageDir,
+  shellFakes,
+  tempDir,
+  waitUntil,
+  watchdog,
+} from "./fixtures/helpers.ts"
 
 /** Asserts that fn throws an EngineError of the kind. */
 async function rejectsWithKind(fn: () => unknown, kind: string): Promise<void> {
@@ -252,7 +260,7 @@ describe("listener ranges", () => {
   })
 })
 
-describe("leftover containers", () => {
+describe("leftover containers", { skip: shellFakes }, () => {
   test("only containers whose app no longer runs are removed", async () => {
     const docker = fakeDocker()
     docker.leftover("aws-emulator-ui-9001", process.pid)
@@ -262,7 +270,7 @@ describe("leftover containers", () => {
   })
 })
 
-describe("registry, with a fake docker", () => {
+describe("registry, with a fake docker", { skip: shellFakes }, () => {
   function newRegistry(options: Parameters<typeof fakeDocker>[0] = {}) {
     const docker = fakeDocker(options)
     const home = tempDir()
