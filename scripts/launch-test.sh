@@ -18,10 +18,8 @@ platform="$1"
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && (pwd -W 2>/dev/null || pwd) )"
 screenshots="${2:-$root/.aws-emulator-ui/launch}"
 
-case "$(uname -m)" in
-  arm64 | aarch64) arch=arm64 ;;
-  *) arch=x64 ;;
-esac
+# Node's, as package-desktop.sh picks it: Git Bash on Windows on Arm may run as x64.
+arch="$(node -p process.arch)"
 
 case "$platform" in
   darwin)

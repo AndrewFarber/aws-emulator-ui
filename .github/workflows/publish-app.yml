@@ -220,8 +220,8 @@ jobs:
           retention-days: 7
 
   # The macOS and Windows packages, from the commit publish pushed (its version
-  # and catalog), each on its own platform's runner, without Nix
-  # (scripts/package-desktop.sh), and each launched before it's kept
+  # and catalog), each on a runner of its own platform and architecture, without
+  # Nix (scripts/package-desktop.sh), and each launched before it's kept
   # (scripts/launch-test.sh). Unsigned: release notes say how to open them.
   platforms:
     needs: publish
@@ -231,8 +231,16 @@ jobs:
         include:
           - os: macos-15
             platform: darwin
+            arch: arm64
+          - os: macos-15-intel
+            platform: darwin
+            arch: x64
           - os: windows-latest
             platform: win32
+            arch: x64
+          - os: windows-11-arm
+            platform: win32
+            arch: arm64
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     permissions:
@@ -248,9 +256,11 @@ jobs:
           ref: ${{ needs.publish.outputs.commit }}
           persist-credentials: false
 
+      # The runner's own architecture's Node, which package-desktop.sh builds for.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
+          architecture: ${{ matrix.arch }}
 
       - name: Build the packages
         run: scripts/package-desktop.sh "$PLATFORM" .aws-emulator-ui/packages
@@ -262,7 +272,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: launch-${{ matrix.platform }}
+          name: launch-${{ matrix.platform }}-${{ matrix.arch }}
           path: .aws-emulator-ui/launch/
           if-no-files-found: ignore
           retention-days: 14
@@ -270,7 +280,7 @@ jobs:
       - name: Upload the packages
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: packages-${{ matrix.platform }}
+          name: packages-${{ matrix.platform }}-${{ matrix.arch }}
           path: .aws-emulator-ui/packages/
           if-no-files-found: error
           retention-days: 7

@@ -197,8 +197,9 @@ ontology first.
   removing the Start menu shortcut and quitting); for macOS, only the app, named "AWS Emulator
   UI" there, which `scripts/package-desktop.sh` signs ad hoc and puts in a `.dmg` itself
   (`scripts/make-dmg.sh`, macOS's `hdiutil`: `maker-dmg` needs native modules). macOS and
-  Windows packages are built on their own runners without Nix: `package-desktop.sh` fetches the
-  shipped catalog (`scripts/fetch-catalog.mjs`) and Electron's zips (`scripts/fetch-electron.mjs`,
+  Windows packages are built on their own runners without Nix, each architecture on a runner of
+  its own (Node's `process.arch`): `package-desktop.sh` fetches the
+  shipped catalog (`scripts/fetch-catalog.mjs`) and Electron's zip (`scripts/fetch-electron.mjs`,
   by the SHA-256s in `electron-zips.json`), each checked by its SHA-256
   (`scripts/fetch-verified.mjs`), and copies `electron-winstaller`'s 7-Zip into place, which its
   install script (skipped) would do. `assets/app-icon.ico` is Windows' icon (made like the others,
@@ -259,7 +260,9 @@ ontology first.
   there, and with it the container image's `release.json` (`scripts/container-release.sh`, from
   aws-emulator-nix's `sources.json`; `just test-ci` tests it), and commits them with the bump. It runs the engine's tests, builds the Nix package and the
   `.deb`s, installs the amd64 one and runs the smoke test, then pushes to main. Then its
-  `platforms` jobs build the macOS and Windows packages from the pushed commit and launch them
+  `platforms` jobs build the macOS and Windows packages from the pushed commit and launch them,
+  each on its own platform and architecture (`macos-15`, `macos-15-intel`, `windows-latest`,
+  `windows-11-arm`)
   (`package-desktop.sh`, `launch-test.sh`), and its `release` job attests every package and
   creates the release marked Latest with the files named without the version
   (`aws-emulator-ui_amd64.deb`, `aws-emulator-ui_macos_arm64.dmg`,

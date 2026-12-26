@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Builds the desktop app's packages for macOS or Windows, on that platform,
-# without Nix: both architectures (x64 and arm64), into <out>.
+# Builds the desktop app's package for macOS or Windows, on that platform,
+# without Nix, for this machine's architecture (x64 or arm64), into <out>.
+# Each architecture's package is built on its own runner, so the package the
+# launch test runs is the one published.
 #
 #   darwin  aws-emulator-ui_macos_<arch>.dmg: the app, signed ad hoc (Apple
 #           silicon runs no unsigned code; this isn't a Developer ID, so macOS
@@ -8,16 +10,15 @@
 #   win32   aws-emulator-ui_windows_<arch>.exe: Squirrel's installer
 #
 # It fetches what Nix would pin, each by its SHA-256: the shipped catalog
-# (fetch-catalog.mjs) and Electron's official zips (fetch-electron.mjs). It
+# (fetch-catalog.mjs) and Electron's official zip (fetch-electron.mjs). It
 # installs every npm package from the lockfiles without their scripts, builds
 # the UI and the app, then packages with Electron Forge (forge.config.mjs). The
-# packaged apps stay in src/desktop/out/ for the launch test
+# packaged app stays in src/desktop/out/ for the launch test
 # (src/desktop/test/smoke-launch.mjs).
 #
-# With --app-only, it packages only this machine's architecture and makes no
-# .dmg or installer: the app in src/desktop/out/ alone, which is all the launch
-# test runs. build.yml runs it so on every change to the app; publish-app.yml
-# makes every package for each release.
+# With --app-only, it makes no .dmg or installer: the app in src/desktop/out/
+# alone, which is all the launch test runs. build.yml runs it so on every
+# change to the app; publish-app.yml makes the packages for each release.
 #
 # Usage: package-desktop.sh <darwin|win32> <out>
 #        package-desktop.sh --app-only <darwin|win32>
@@ -50,14 +51,16 @@ fi
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
-archs=(x64 arm64)
-if [ "$app_only" = true ]; then
-  # This machine's own, as the launch test (launch-test.sh) picks it.
-  case "$(uname -m)" in
-    arm64 | aarch64) archs=(arm64) ;;
-    *) archs=(x64) ;;
-  esac
-fi
+# Node's, not uname's: Git Bash on Windows on Arm may run as x64.
+arch="$(node -p process.arch)"
+case "$arch" in
+  x64 | arm64) ;;
+  *)
+    echo "package-desktop: no package for $arch" >&2
+    exit 2
+    ;;
+esac
+echo "package-desktop: $platform $arch"
 
 echo "package-desktop: the shipped catalog"
 node "$root/scripts/fetch-catalog.mjs"
@@ -71,10 +74,8 @@ echo "package-desktop: the UI, then the app with its engine"
 (cd "$root/src/frontend" && npm run build)
 (cd "$root/src/desktop" && npm run build)
 
-echo "package-desktop: Electron's official zips"
-for arch in "${archs[@]}"; do
-  node "$root/scripts/fetch-electron.mjs" "$platform" "$arch" "$work/electron"
-done
+echo "package-desktop: Electron's official zip"
+node "$root/scripts/fetch-electron.mjs" "$platform" "$arch" "$work/electron"
 export EMU_UI_ELECTRON_ZIP_DIR="$work/electron"
 
 cd "$root/src/desktop"
@@ -92,31 +93,25 @@ if [ "$platform" = darwin ]; then
   iconutil --convert icns "$iconset" --output "$work/app-icon.icns"
   export EMU_UI_APP_ICON="$work/app-icon.icns"
 
-  for arch in "${archs[@]}"; do
-    ./node_modules/.bin/electron-forge package --platform darwin --arch "$arch"
-    app="out/AWS Emulator UI-darwin-$arch/AWS Emulator UI.app"
-    codesign --force --deep --sign - "$app"
-    if [ "$app_only" = false ]; then
-      "$root/scripts/make-dmg.sh" "$app" "$out/aws-emulator-ui_macos_$arch.dmg"
-    fi
-  done
+  ./node_modules/.bin/electron-forge package --platform darwin --arch "$arch"
+  app="out/AWS Emulator UI-darwin-$arch/AWS Emulator UI.app"
+  codesign --force --deep --sign - "$app"
+  if [ "$app_only" = false ]; then
+    "$root/scripts/make-dmg.sh" "$app" "$out/aws-emulator-ui_macos_$arch.dmg"
+  fi
 elif [ "$app_only" = true ]; then
   export EMU_UI_APP_ICON="$root/src/desktop/assets/app-icon.ico"
-  for arch in "${archs[@]}"; do
-    ./node_modules/.bin/electron-forge package --platform win32 --arch "$arch"
-  done
+  ./node_modules/.bin/electron-forge package --platform win32 --arch "$arch"
 else
   export EMU_UI_APP_ICON="$root/src/desktop/assets/app-icon.ico"
   # electron-winstaller's install script, which --ignore-scripts skipped: 7-Zip
-  # for the machine building, whatever the package's architecture.
+  # for the machine building.
   winstaller="node_modules/electron-winstaller/vendor"
-  cp "$winstaller/7z-x64.exe" "$winstaller/7z.exe"
-  cp "$winstaller/7z-x64.dll" "$winstaller/7z.dll"
+  cp "$winstaller/7z-$arch.exe" "$winstaller/7z.exe"
+  cp "$winstaller/7z-$arch.dll" "$winstaller/7z.dll"
 
-  for arch in "${archs[@]}"; do
-    ./node_modules/.bin/electron-forge make --platform win32 --arch "$arch"
-    cp "out/make/squirrel.windows/$arch/aws-emulator-ui-setup.exe" "$out/aws-emulator-ui_windows_$arch.exe"
-  done
+  ./node_modules/.bin/electron-forge make --platform win32 --arch "$arch"
+  cp "out/make/squirrel.windows/$arch/aws-emulator-ui-setup.exe" "$out/aws-emulator-ui_windows_$arch.exe"
 fi
 
 echo "package-desktop: made"
