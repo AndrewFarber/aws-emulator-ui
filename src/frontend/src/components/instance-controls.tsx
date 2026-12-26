@@ -2,7 +2,7 @@ import { PlayIcon, SquareIcon } from "lucide-react"
 import { useState } from "react"
 
 import { useHello, useStartInstance, useStopInstance } from "@/api/queries"
-import type { InstanceStatus } from "@/api/types"
+import type { InstanceStatus, RunsAs } from "@/api/types"
 import { ConfirmButton } from "@/components/confirm-button"
 import { useInstanceChoice } from "@/components/instance-provider"
 import { Button } from "@/components/ui/button"
@@ -16,6 +16,13 @@ import {
 } from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { toast } from "@/components/ui/toast"
 import { errorMessage } from "@/lib/format"
 
@@ -32,9 +39,25 @@ function suggestedPort(instances: InstanceStatus[] | undefined): number {
   return port
 }
 
-/** Whether AWS Emulator UI can start an instance here: aws-emulator is installed. */
+/** Whether AWS Emulator UI can start an instance here: aws-emulator is installed, or Docker answers. */
 function useCanManage() {
   return useHello().data?.canManage === true
+}
+
+/** How a managed instance can run here, process first (ontology: a managed instance runs as…). */
+function useRunsAs(): RunsAs[] {
+  return useHello().data?.runsAs ?? []
+}
+
+const runsAsLabels: Record<RunsAs, string> = {
+  process: "Process",
+  container: "Container (Docker)",
+}
+
+const runsAsDescriptions: Record<RunsAs, string> = {
+  process: "The aws-emulator on your PATH.",
+  container:
+    "Docker runs AWS's package of the release this app ships. The first start builds its image: it downloads about 300 MB and takes a few minutes.",
 }
 
 /** A button that opens the dialog to start a managed instance. */
@@ -64,13 +87,16 @@ export function StartInstanceDialog({
   const start = useStartInstance()
   const [port, setPort] = useState("")
   const canManage = useCanManage()
+  const ways = useRunsAs()
+  const [runsAs, setRunsAs] = useState<RunsAs>("process")
 
-  // Suggest a free port each time the dialog opens.
+  // Suggest a free port, and the first way to run, each time the dialog opens.
   const [wasOpen, setWasOpen] = useState(false)
   if (open !== wasOpen) {
     setWasOpen(open)
     if (open) {
       setPort(String(suggestedPort(instances)))
+      setRunsAs(ways[0] ?? "process")
     }
   }
 
@@ -85,7 +111,7 @@ export function StartInstanceDialog({
     e.preventDefault()
     if (!canManage) return
     try {
-      const started = await start.mutateAsync(Number(port))
+      const started = await start.mutateAsync({ port: Number(port), runsAs })
       choose(started.id)
     } catch {
       return // shown under the field
@@ -119,15 +145,43 @@ export function StartInstanceDialog({
               <FieldDescription>A port nothing else listens on.</FieldDescription>
             )}
           </Field>
+          <Field>
+            <FieldLabel>Runs as</FieldLabel>
+            <Select
+              value={runsAs}
+              disabled={start.isPending}
+              onValueChange={(next) => setRunsAs((next as RunsAs | null) ?? runsAs)}
+            >
+              <SelectTrigger aria-label="Runs as" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {ways.map((way) => (
+                  <SelectItem key={way} value={way} label={runsAsLabels[way]}>
+                    {runsAsLabels[way]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <FieldDescription>{runsAsDescriptions[runsAs]}</FieldDescription>
+          </Field>
           <DialogFooter>
             <Button type="submit" disabled={start.isPending || !/^\d+$/.test(port)}>
-              {start.isPending ? "Starting…" : "Start"}
+              {startLabel(start.isPending, runsAs)}
             </Button>
           </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
   )
+}
+
+/** The start button's text: a container's first start builds its image, which takes minutes. */
+function startLabel(pending: boolean, runsAs: RunsAs): string {
+  if (!pending) {
+    return "Start"
+  }
+  return runsAs === "container" ? "Starting… (building the image takes a while)" : "Starting…"
 }
 
 /** Stops a managed instance, after asking: its state is lost. */

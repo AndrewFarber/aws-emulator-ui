@@ -1,7 +1,7 @@
 import { CheckIcon, XIcon } from "lucide-react"
 
 import { useForgetInstance } from "@/api/queries"
-import type { InstanceStatus } from "@/api/types"
+import type { InstanceStatus, RunsAs } from "@/api/types"
 import { StartInstanceButton, StopInstanceButton } from "@/components/instance-controls"
 import { useInstanceChoice } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
@@ -161,14 +161,23 @@ function Actions({ instance }: { instance: InstanceStatus }) {
   )
 }
 
+/** How a managed instance runs, in words. */
+const runsAsText: Record<RunsAs, string> = {
+  process: "a process (the aws-emulator on your PATH)",
+  container: "a container (Docker)",
+}
+
 function Details({ instance }: { instance: InstanceStatus }) {
   const rows: Array<[string, React.ReactNode]> = [
     ["Release", releaseText(instance.release, instance.catalog)],
     ["Ownership", instance.ownership],
-    ["Endpoint", instance.endpoint ?? "—"],
-    ["Run folder's region", instance.region ?? "—"],
-    ["Run folder", instance.runDir ?? "—"],
   ]
+  if (instance.runsAs) {
+    rows.push(["Runs as", runsAsText[instance.runsAs]])
+  }
+  rows.push(["Endpoint", instance.endpoint ?? "—"])
+  rows.push(["Run folder's region", instance.region ?? "—"])
+  rows.push(["Run folder", instance.runDir ?? "—"])
   if (instance.process?.pid) {
     rows.push(["PID", instance.process.pid])
   }

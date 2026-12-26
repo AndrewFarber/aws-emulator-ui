@@ -69,7 +69,7 @@ export function useDownloadCatalog() {
 }
 
 export function useStartInstance() {
-  return useChange((port: number) => engine.startInstance(port), keys.instances)
+  return useChange(engine.startInstance, keys.instances)
 }
 
 export function useStopInstance() {

@@ -14,6 +14,7 @@ import {
   type Methods,
   type RegionParams,
   regionFor,
+  type StartParams,
 } from "./types.ts"
 
 /** A failed engine call, with its error kind and the instance's code. */
@@ -82,7 +83,7 @@ export async function call<T>(
 export const engine = {
   hello: () => invoke("engine.hello", {}),
   listInstances: (): Promise<InstanceStatus[]> => invoke("instances.list", {}),
-  startInstance: (port: number) => invoke("instances.start", { port }),
+  startInstance: (params: StartParams) => invoke("instances.start", params),
   stopInstance: (instance: string) => invoke("instances.stop", { instance }),
   forgetInstance: (instance: string) => invoke("instances.forget", { instance }),
   logs: (instance: string, after: number): Promise<LogsResult> =>

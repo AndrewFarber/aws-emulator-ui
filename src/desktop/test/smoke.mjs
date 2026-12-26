@@ -7,6 +7,9 @@
 //   ELECTRON_PATH          the Electron binary (nixpkgs' electron)
 //   EMU_UI_RENDERER_DIR  the built UI
 //   SMOKE_PORT             a free port for the instance; the next port must be free too
+//   SMOKE_CONTAINER        optional: 1 also starts an instance in a container (Docker),
+//                          on the port after next, and checks quitting stops it; its
+//                          first start builds the image (it downloads about 300 MB)
 //   SMOKE_SCREENSHOTS      optional folder for screenshots, and for electron.log and,
 //                          when a step fails, diagnostics.txt (smoke-diagnostics.ts)
 //   SMOKE_APP_DIR          optional app folder (default: src/desktop), such as the
@@ -105,12 +108,24 @@ function answering(instancePort) {
   return new RegExp(`^${instancePort} · [\\d.]+( assumed)?$`)
 }
 
-/** Starts an instance on the port through the UI and waits until it answers. */
-async function startInstance(page, instancePort) {
+/**
+ * Starts an instance on the port through the UI, as a process or in a
+ * container, and waits until it answers.
+ */
+async function startInstance(page, instancePort, runsAs = "process") {
   await page.getByRole("button", { name: "Start instance" }).first().click()
   await page.getByLabel("Port").fill(instancePort)
+  const runsAsField = page.getByRole("combobox", { name: "Runs as" })
+  if (runsAs === "container") {
+    await runsAsField.click()
+    await page.getByRole("option", { name: "Container (Docker)", exact: true }).click()
+  }
+  const label = runsAs === "container" ? "Container (Docker)" : "Process"
+  assert.equal((await runsAsField.textContent())?.trim(), label)
   await page.getByRole("button", { name: "Start", exact: true }).click()
-  await page.getByRole("button", { name: answering(instancePort) }).waitFor()
+  // A container's first start builds its image, which takes minutes.
+  const waitMs = runsAs === "container" ? 20 * 60_000 : timeout
+  await page.getByRole("button", { name: answering(instancePort) }).waitFor({ timeout: waitMs })
 }
 
 const { app, window, cdp } = await launchApp("the app")
@@ -2675,11 +2690,31 @@ await window
   .getByRole("log")
   .getByText(/AWS Emulator UI: starting/)
   .waitFor()
+console.log("the instance runs as a process")
+await window.getByText("a process (the aws-emulator on your PATH)", { exact: true }).waitFor()
 await shot("47-instances")
+
+// Asked for (SMOKE_CONTAINER=1): its first start builds the image, which
+// downloads the release's package.
+const containerPort = String(Number(port) + 2)
+if (process.env.SMOKE_CONTAINER === "1") {
+  console.log(`start an instance in a container on port ${containerPort}`)
+  await startInstance(window, containerPort, "container")
+  await window.getByRole("button", { name: answering(containerPort) }).click()
+  await window.getByRole("menuitem", { name: "Manage instances" }).click()
+  await window.getByText("a container (Docker)", { exact: true }).first().waitFor()
+  await shot("47-container-instance")
+}
 
 console.log("quit, which stops the instance")
 await app.close()
 assert.equal(await listening(Number(port)), false, `port ${port} still answers after quitting`)
+if (process.env.SMOKE_CONTAINER === "1") {
+  assert.ok(
+    await closesWithin(Number(containerPort), 30_000),
+    `port ${containerPort} still answers 30 s after quitting`,
+  )
+}
 
 // Killed outright, Electron can't clean up. The emulator's watchdog sees its
 // pipe from the app close and stops the emulator anyway.
