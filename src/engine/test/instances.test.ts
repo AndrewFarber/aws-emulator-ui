@@ -16,7 +16,7 @@ import { LogBuffer } from "../src/instances/logs.ts"
 import { groupListensOn } from "../src/instances/ports.ts"
 import { EmulatorProcess } from "../src/instances/process.ts"
 import { Registry } from "../src/instances/registry.ts"
-import { checkEndpoint, parseIni } from "../src/instances/run-folder.ts"
+import { checkEndpoint, parseIni, readConnection } from "../src/instances/run-folder.ts"
 import { alive, fakeEmulator, freePort, tempDir, waitUntil, watchdog } from "./fixtures/helpers.ts"
 
 /** Asserts that fn throws an EngineError of the kind. */
@@ -103,6 +103,27 @@ describe("run folder and binary", () => {
     ]) {
       assert.throws(() => checkEndpoint(endpoint, 9297), EngineError, endpoint)
     }
+  })
+
+  test("the CA is the run folder's own, whatever the config's ca_bundle names", async () => {
+    // A container's emulator names the CA's path inside the container (rule 17).
+    const dir = tempDir()
+    writeFileSync(
+      join(dir, "config"),
+      "[default]\nregion = eu-west-1\nendpoint_url = https://127.0.0.1:9555\n" +
+        "ca_bundle = /home/emulator/.aws/emulator/9555/ca.pem\n",
+    )
+    writeFileSync(
+      join(dir, "emulator_credentials"),
+      "[default]\naws_access_key_id = AKIDEXAMPLE\naws_secret_access_key = secret\n",
+    )
+    writeFileSync(
+      join(dir, "ca.pem"),
+      "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n",
+    )
+    const connection = await readConnection(dir, 9555)
+    assert.match(connection.ca, /MIIB/)
+    assert.equal(connection.endpoint, "https://127.0.0.1:9555")
   })
 })
 
@@ -431,7 +452,7 @@ describe("registry", () => {
     const savedPath = globalThis.process.env.PATH
     globalThis.process.env.PATH = tempDir()
     try {
-      assert.equal(registry.canManage(), false)
+      assert.deepEqual(await registry.runsAs(), [], "no binary, and no image to run")
       const port = await freePort()
       await rejectsWithKind(() => registry.start(port), "unavailable")
     } finally {

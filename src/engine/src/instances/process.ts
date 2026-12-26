@@ -56,8 +56,18 @@ export function parseEvent<Event>(line: string): Event | undefined {
   }
 }
 
+/** A managed instance's emulator, run as a process or in a container. */
+export interface ManagedEmulator {
+  readonly logs: LogBuffer
+  status(): ProcessStatus
+  /** Whether it is starting, running or stopping, so the port is taken. */
+  active(): boolean
+  start(): Promise<void>
+  stop(): Promise<void>
+}
+
 /** One emulator process AWS Emulator UI started. It can be started again after it stops. */
-export class EmulatorProcess {
+export class EmulatorProcess implements ManagedEmulator {
   readonly logs: LogBuffer
   private readonly options: ProcessOptions
   private state: ProcessStatus = { state: "stopped" }

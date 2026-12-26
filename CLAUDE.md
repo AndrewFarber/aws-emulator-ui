@@ -63,7 +63,20 @@ ontology first.
     and the notifications; written once, here. `src/engine.ts` serves them; `src/errors.ts` gives
     every error a kind
   - `src/instances/`: the registry, the run folder (`~/.aws/emulator/<port>`), the emulator's
-    process, its logs, and the watchdog (`watchdog.ts`) each managed emulator runs under
+    process, its logs, and the watchdog (`watchdog.ts`) each managed process runs under. A
+    managed instance runs as a process or in a container (ontology rule 17): `container.ts`
+    runs `docker run --interactive` and holds its stdin, so the container stops when the app
+    ends; `docker.ts` talks to Docker through its CLI (no SDK): the daemon's mode (rootful
+    Linux runs the container as the person), the image, a container's arguments (every port
+    on 127.0.0.1, the same inside and out: its own and a range of ten for resource endpoints,
+    `EMULATOR_LISTENER_PORT_RANGE`), and removing containers an ended app left behind. The
+    run folder's `ca.pem` is always read from the folder: a container's config names the
+    path inside it
+  - `container/`: the image a container instance runs, which the engine builds on first use
+    (it downloads the release's package): Debian's official image by digest and AWS's `.deb`,
+    checked by SHA-256 from `release.json` (the shipped catalog's release, a test checks;
+    aws-emulator-nix's hashes), with an entrypoint that stops the emulator when stdin closes.
+    `build.mjs` copies it into `dist/container`
   - `src/calls/`: the generic call (`caller.ts`); a service's Smithy model turned into the SDK's
     schemas, protocol, signing name and errors (`sdk-service.ts`); one client per service and
     instance built from them (`clients.ts`); JSON to SDK values from the release's shapes
@@ -123,8 +136,10 @@ ontology first.
     the custom-console skill read: `catalogs/<release>/` holds `catalog.json` plus each service's
     Smithy JSON with the release's local additions, gzip-compressed as `<service>.json.gz`; the
     store reads each one lazily. A test checks the folder is the manifest's, file for file
-  - `test/`: `node:test` tests; `fixtures/` has a fake emulator and helpers, `testdata/` fixtures.
-    Tests needing the real `aws-emulator` skip without it and run it in a temporary HOME
+  - `test/`: `node:test` tests; `fixtures/` has a fake emulator, a fake docker CLI and helpers,
+    `testdata/` fixtures. Tests needing the real `aws-emulator` skip without it and run it in a
+    temporary HOME. The real-Docker test in `containers.test.ts` runs only with
+    `AWS_EMULATOR_UI_TEST_DOCKER=1`: it builds the image the first time
 - `src/frontend/`: the app's UI (the renderer): React + Vite + Tailwind + shadcn/ui on UI SDK
   (`@ui-sdk/react`, beta). It reaches the engine only through `window.awsEmulatorUi`
   - `src/api/`: `types.ts` re-exports the engine's protocol, `bridge.ts` is the contract with the

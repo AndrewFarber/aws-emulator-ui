@@ -1,0 +1,426 @@
+// Container instances (ontology rule 17): the image, a container's arguments,
+// listener ranges, leftover containers, and the registry running one against a
+// fake docker. With AWS_EMULATOR_UI_TEST_DOCKER=1, also against real Docker:
+// that builds the image the first time (it downloads about 300 MB), so it's
+// asked for, not run by default.
+
+import assert from "node:assert/strict"
+import { execFileSync, spawn, spawnSync } from "node:child_process"
+import { readFileSync, statSync } from "node:fs"
+import { join } from "node:path"
+import { createInterface } from "node:readline"
+import { describe, test } from "node:test"
+import { fileURLToPath } from "node:url"
+
+import { EngineError } from "../src/errors.ts"
+import { EmulatorContainer } from "../src/instances/container.ts"
+import {
+  type ContainerSpec,
+  containerArgs,
+  containerName,
+  containerRunDir,
+  containerUser,
+  freeListenerRange,
+  listenerPortCount,
+  readContainerRelease,
+  removeOrphans,
+} from "../src/instances/docker.ts"
+import { Registry } from "../src/instances/registry.ts"
+import { checkHealth, readConnection } from "../src/instances/run-folder.ts"
+import { fakeDocker, freePort, imageDir, tempDir, waitUntil, watchdog } from "./fixtures/helpers.ts"
+
+/** Asserts that fn throws an EngineError of the kind. */
+async function rejectsWithKind(fn: () => unknown, kind: string): Promise<void> {
+  await assert.rejects(
+    async () => fn(),
+    (error: unknown) => {
+      assert.ok(error instanceof EngineError, `not an EngineError: ${error}`)
+      assert.equal(error.kind, kind, error.message)
+      return true
+    },
+  )
+}
+
+/** The pid of a process that has ended. */
+function endedPid(): number {
+  const pid = spawnSync("true").pid
+  assert.ok(pid)
+  return pid
+}
+
+/** The values following each occurrence of a flag. */
+function valuesOf(args: string[], flag: string): string[] {
+  return args.flatMap((arg, index) => (arg === flag ? [args[index + 1]] : []))
+}
+
+describe("image", () => {
+  test("release.json names the shipped catalog's release, with both packages' SHA-256", () => {
+    const shipped = JSON.parse(
+      readFileSync(fileURLToPath(new URL("../shipped-catalog.json", import.meta.url)), "utf8"),
+    ) as { release: string }
+    const { release, sha256 } = readContainerRelease(imageDir)
+    assert.equal(release, shipped.release, "the image runs the release whose catalog the app ships")
+    assert.match(sha256.amd64, /^[0-9a-f]{64}$/)
+    assert.match(sha256.arm64, /^[0-9a-f]{64}$/)
+  })
+
+  test("the Dockerfile starts from Debian's official image, by digest, and takes the release as build arguments", () => {
+    const dockerfile = readFileSync(join(imageDir, "Dockerfile"), "utf8")
+    assert.match(dockerfile, /^FROM docker\.io\/library\/debian:[\w.-]+@sha256:[0-9a-f]{64}$/m)
+    for (const arg of ["EMULATOR_VERSION", "SHA256_AMD64", "SHA256_ARM64"]) {
+      assert.match(dockerfile, new RegExp(`^ARG ${arg}$`, "m"), `${arg} has no default`)
+    }
+    assert.match(dockerfile, /sha256sum -c -/, "the package is checked by its SHA-256")
+  })
+
+  test("the entrypoint is executable", () => {
+    const mode = statSync(join(imageDir, "entrypoint.sh")).mode
+    assert.ok(mode & 0o100, "the owner may run it")
+  })
+})
+
+describe("container arguments", () => {
+  const spec: ContainerSpec = {
+    port: 9297,
+    listener: { from: 28000, to: 28009 },
+    image: "aws-emulator-ui/aws-emulator:1.0.1325",
+    runDir: "/home/person/.aws/emulator/9297",
+    owner: 4242,
+  }
+
+  test("every port is published on 127.0.0.1 only, the same inside and out", () => {
+    const published = valuesOf(containerArgs(spec), "--publish")
+    assert.deepEqual(published, ["127.0.0.1:9297:9297", "127.0.0.1:28000-28009:28000-28009"])
+  })
+
+  test("only the run folder is mounted: never the Docker socket", () => {
+    const args = containerArgs(spec)
+    assert.deepEqual(valuesOf(args, "--mount"), [
+      `type=bind,source=${spec.runDir},target=${containerRunDir(9297)}`,
+    ])
+    for (const flag of ["--volume", "-v", "--privileged", "--network", "--net"]) {
+      assert.ok(!args.includes(flag), `no ${flag}`)
+    }
+    assert.ok(!args.some((arg) => arg.includes("docker.sock")))
+  })
+
+  test("it keeps stdin open, is removed when it ends, and is labelled with its owner and port", () => {
+    const args = containerArgs(spec)
+    assert.ok(args.includes("--interactive"))
+    assert.ok(args.includes("--rm"))
+    assert.deepEqual(valuesOf(args, "--name"), [containerName(9297)])
+    assert.deepEqual(valuesOf(args, "--label"), [
+      "aws-emulator-ui.owner=4242",
+      "aws-emulator-ui.port=9297",
+    ])
+  })
+
+  test("the emulator runs with telemetry off, auth on, and the listener range", () => {
+    const args = containerArgs(spec)
+    assert.deepEqual(valuesOf(args, "--env"), [
+      "EMULATOR_TELEMETRY=off",
+      "EMULATOR_LISTENER_PORT_RANGE=28000-28009",
+    ])
+    const emulator = args.slice(args.indexOf(spec.image) + 1)
+    assert.deepEqual(emulator, [
+      "-p",
+      "9297",
+      "-b",
+      "0.0.0.0",
+      "--auth",
+      "on",
+      "--telemetry",
+      "off",
+    ])
+  })
+
+  test("a user is given only when asked for", () => {
+    assert.deepEqual(valuesOf(containerArgs(spec), "--user"), [])
+    assert.deepEqual(valuesOf(containerArgs({ ...spec, user: "1000:100" }), "--user"), ["1000:100"])
+  })
+
+  test("rootless Docker runs as the person already; rootful Docker on Linux runs as them", () => {
+    assert.equal(containerUser({ rootless: true }), undefined)
+    const expected =
+      process.platform === "linux" ? `${process.getuid?.()}:${process.getgid?.()}` : undefined
+    assert.equal(containerUser({ rootless: false }), expected)
+  })
+})
+
+describe("listener ranges", () => {
+  const none = async () => false
+
+  test("a range is ten ports", async () => {
+    const range = await freeListenerRange([], none)
+    assert.equal(range.to - range.from + 1, listenerPortCount)
+    assert.equal(listenerPortCount, 10)
+  })
+
+  test("a range with a busy port is skipped", async () => {
+    const range = await freeListenerRange([], async (port) => port === 28003)
+    assert.deepEqual(range, { from: 28010, to: 28019 })
+  })
+
+  test("a range overlapping another instance's is skipped", async () => {
+    assert.deepEqual(await freeListenerRange([{ from: 28000, to: 28009 }], none), {
+      from: 28010,
+      to: 28019,
+    })
+    assert.deepEqual(await freeListenerRange([{ from: 28005, to: 28014 }], none), {
+      from: 28020,
+      to: 28029,
+    })
+  })
+
+  test("no free range is a conflict", async () => {
+    await rejectsWithKind(() => freeListenerRange([], async () => true), "conflict")
+  })
+})
+
+describe("leftover containers", () => {
+  test("only containers whose app no longer runs are removed", async () => {
+    const docker = fakeDocker()
+    docker.leftover("aws-emulator-ui-9001", process.pid)
+    docker.leftover("aws-emulator-ui-9002", endedPid())
+    assert.deepEqual(await removeOrphans(docker.bin), ["aws-emulator-ui-9002"])
+    assert.deepEqual(docker.containers(), ["aws-emulator-ui-9001"])
+  })
+})
+
+describe("registry, with a fake docker", () => {
+  function newRegistry(options: Parameters<typeof fakeDocker>[0] = {}) {
+    const docker = fakeDocker(options)
+    const home = tempDir()
+    const registry = new Registry({ watchdog, bin: undefined, home, docker: docker.bin, imageDir })
+    return { registry, docker, home }
+  }
+
+  /**
+   * Starts a container instance, then waits for the fake to hold its container:
+   * a start resolves once the docker client runs, before it has said anything.
+   */
+  async function startContainer(
+    registry: Registry,
+    docker: ReturnType<typeof fakeDocker>,
+    port?: number,
+  ) {
+    const chosen = port ?? (await freePort())
+    const instance = await registry.start(chosen, "container")
+    await waitUntil(() => docker.containers().includes(containerName(chosen)))
+    return instance
+  }
+
+  /** The `docker run` command the fake got. */
+  function runCommand(docker: ReturnType<typeof fakeDocker>): string[] {
+    const run = docker.commands().find((args) => args[0] === "run")
+    assert.ok(run, "docker run was called")
+    return run
+  }
+
+  test("a container instance starts, is managed, reports its image's release, and stops", async () => {
+    const { registry, docker } = newRegistry()
+    assert.ok((await registry.runsAs()).includes("container"))
+    const port = await freePort()
+    const instance = await startContainer(registry, docker, port)
+    assert.equal(instance.ownership, "managed")
+    assert.equal(instance.runsAs, "container")
+    assert.equal(instance.release, readContainerRelease(imageDir).release)
+    const status = await instance.status()
+    assert.equal(status.runsAs, "container")
+    assert.deepEqual(docker.containers(), [containerName(port)])
+    assert.ok(runCommand(docker).includes(`aws-emulator-ui.owner=${process.pid}`))
+
+    await rejectsWithKind(() => registry.start(port, "container"), "conflict")
+    await registry.stop(String(port))
+    assert.equal(instance.process?.status().state, "stopped")
+    assert.deepEqual(docker.containers(), [], "closing stdin ended the container")
+  })
+
+  test("the image is built once, from release.json", async () => {
+    const { registry, docker } = newRegistry()
+    const { release, sha256 } = readContainerRelease(imageDir)
+    await startContainer(registry, docker)
+    await startContainer(registry, docker)
+    const builds = docker.commands().filter((args) => args[0] === "build")
+    assert.equal(builds.length, 1)
+    assert.deepEqual(valuesOf(builds[0], "--build-arg"), [
+      `EMULATOR_VERSION=${release}`,
+      `SHA256_AMD64=${sha256.amd64}`,
+      `SHA256_ARM64=${sha256.arm64}`,
+    ])
+    assert.equal(builds[0].at(-1), imageDir)
+    await registry.shutdown()
+  })
+
+  test("an image Docker has already isn't built", async () => {
+    const { registry, docker } = newRegistry({ imagePresent: true })
+    await startContainer(registry, docker)
+    assert.ok(!docker.commands().some((args) => args[0] === "build"))
+    await registry.shutdown()
+  })
+
+  test("two container instances get ranges of their own", async () => {
+    const { registry, docker } = newRegistry({ imagePresent: true })
+    await startContainer(registry, docker)
+    await startContainer(registry, docker)
+    const ranges = docker
+      .commands()
+      .filter((args) => args[0] === "run")
+      .map((args) => valuesOf(args, "--publish")[1])
+    assert.equal(new Set(ranges).size, 2, ranges.join(", "))
+    await registry.shutdown()
+  })
+
+  test("rootless Docker gets no --user; rootful Docker on Linux gets the person's", async () => {
+    const rootless = newRegistry({ imagePresent: true, rootless: true })
+    await startContainer(rootless.registry, rootless.docker)
+    assert.deepEqual(valuesOf(runCommand(rootless.docker), "--user"), [])
+    await rootless.registry.shutdown()
+
+    const rootful = newRegistry({ imagePresent: true })
+    await startContainer(rootful.registry, rootful.docker)
+    const expected =
+      process.platform === "linux" ? [`${process.getuid?.()}:${process.getgid?.()}`] : []
+    assert.deepEqual(valuesOf(runCommand(rootful.docker), "--user"), expected)
+    await rootful.registry.shutdown()
+  })
+
+  test("a start first removes containers an ended app left behind", async () => {
+    const { registry, docker } = newRegistry({ imagePresent: true })
+    const port = await freePort()
+    docker.leftover(containerName(port), endedPid())
+    await startContainer(registry, docker, port)
+    assert.deepEqual(docker.containers(), [containerName(port)])
+    const commands = docker.commands().map((args) => args[0])
+    assert.ok(commands.indexOf("rm") < commands.indexOf("run"), commands.join(", "))
+    await registry.shutdown()
+  })
+
+  test("without Docker, or without an image, nothing runs in a container", async () => {
+    const port = await freePort()
+    const { registry } = newRegistry({ down: true })
+    assert.ok(!(await registry.runsAs()).includes("container"))
+    await rejectsWithKind(() => registry.start(port, "container"), "unavailable")
+    assert.deepEqual(registry.all(), [])
+
+    const docker = fakeDocker()
+    const noImage = new Registry({ watchdog, bin: undefined, home: tempDir(), docker: docker.bin })
+    assert.ok(!(await noImage.runsAs()).includes("container"))
+    await rejectsWithKind(() => noImage.start(port, "container"), "unavailable")
+  })
+
+  test("a container refuses a port another program holds", async () => {
+    const { docker } = newRegistry({ imagePresent: true })
+    const port = await freePort()
+    const holder = spawn(process.execPath, [
+      "-e",
+      `require("node:net").createServer().listen(${port}, "127.0.0.1", () => console.log("up"))`,
+    ])
+    await new Promise((resolve) => holder.stdout.once("data", resolve))
+    try {
+      const container = new EmulatorContainer({
+        docker: docker.bin,
+        imageDir,
+        port,
+        runDir: join(tempDir(), String(port)),
+        listener: { from: 28000, to: 28009 },
+        owner: process.pid,
+        ready: async () => {},
+      })
+      await rejectsWithKind(() => container.start(), "conflict")
+      assert.equal(container.status().state, "stopped")
+    } finally {
+      holder.kill()
+    }
+  })
+
+  /** Starts the stand-in app in its own process group; resolves once its container runs. */
+  async function startApp(dockerBin: string, port: number) {
+    const app = spawn(
+      process.execPath,
+      [
+        fileURLToPath(new URL("./fixtures/app-container.ts", import.meta.url)),
+        dockerBin,
+        tempDir(),
+        String(port),
+      ],
+      { stdio: ["ignore", "pipe", "inherit"], detached: true },
+    )
+    const lines = createInterface({ input: app.stdout })
+    await new Promise<void>((resolve) =>
+      lines.on("line", (line) => {
+        if (line.startsWith("container started")) {
+          resolve()
+        }
+      }),
+    )
+    return app
+  }
+
+  test("the container stops when the app is killed", async () => {
+    const docker = fakeDocker({ imagePresent: true })
+    const port = await freePort()
+    const app = await startApp(docker.bin, port)
+    await waitUntil(() => docker.containers().includes(containerName(port)))
+    app.kill("SIGKILL")
+    await waitUntil(() => docker.containers().length === 0)
+  })
+
+  test("the container stops when the app's whole process group is killed", async () => {
+    const docker = fakeDocker({ imagePresent: true })
+    const port = await freePort()
+    const app = await startApp(docker.bin, port)
+    await waitUntil(() => docker.containers().includes(containerName(port)))
+    process.kill(-(app.pid ?? 0), "SIGKILL")
+    await waitUntil(() => docker.containers().length === 0)
+  })
+})
+
+describe("registry, with real Docker", {
+  skip: process.env.AWS_EMULATOR_UI_TEST_DOCKER !== "1" && "AWS_EMULATOR_UI_TEST_DOCKER isn't 1",
+}, () => {
+  /** Whether Docker holds a container with the name. */
+  function containerExists(name: string): boolean {
+    const listed = execFileSync(
+      "docker",
+      ["ps", "--all", "--filter", `name=^${name}$`, "--format", "{{.Names}}"],
+      { encoding: "utf8" },
+    )
+    return listed.trim() !== ""
+  }
+
+  test("a container instance answers from this machine, and goes when its app is killed", {
+    timeout: 20 * 60_000,
+  }, async () => {
+    const home = tempDir()
+    const port = await freePort()
+    const app = spawn(
+      process.execPath,
+      [
+        fileURLToPath(new URL("./fixtures/app-container.ts", import.meta.url)),
+        "docker",
+        home,
+        String(port),
+      ],
+      { stdio: ["ignore", "pipe", "inherit"], detached: true },
+    )
+    const lines = createInterface({ input: app.stdout })
+    await new Promise<void>((resolve) =>
+      lines.on("line", (line) => line.startsWith("container started") && resolve()),
+    )
+    const runDir = join(home, ".aws", "emulator", String(port))
+    // The endpoint the emulator advertises, the keys and the CA all work from here.
+    await waitUntil(async () => {
+      try {
+        await checkHealth(await readConnection(runDir, port))
+        return true
+      } catch {
+        return false
+      }
+    }, 120_000)
+    assert.ok(containerExists(containerName(port)))
+
+    app.kill("SIGKILL")
+    await waitUntil(() => !containerExists(containerName(port)), 30_000)
+  })
+})

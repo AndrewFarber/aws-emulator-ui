@@ -31,6 +31,8 @@ const engine = new Engine(
     appData: app.getPath("userData"),
     watchdog: { node: process.execPath, script: join(__dirname, "watchdog.cjs") },
     deployWorker: { node: process.execPath, script: join(__dirname, "deploy-worker.cjs") },
+    // The image a container instance runs: its Dockerfile, entrypoint and release.
+    imageDir: join(__dirname, "container"),
   },
   (method, params) => window?.webContents.send("aws-emulator-ui:notification", { method, params }),
 )

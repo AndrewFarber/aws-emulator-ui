@@ -1,6 +1,13 @@
 // Shared test helpers: free ports, the fake emulator, waiting.
 
-import { chmodSync, mkdtempSync, writeFileSync } from "node:fs"
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs"
 import { createServer } from "node:net"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -69,6 +76,57 @@ export function fakeEmulator(options: FakeOptions = {}): string {
   chmodSync(script, 0o755)
   return script
 }
+
+export interface FakeDockerOptions {
+  /** The daemon doesn't answer. */
+  down?: boolean
+  /** The daemon is rootless Docker. */
+  rootless?: boolean
+  /** The image is built already. */
+  imagePresent?: boolean
+}
+
+/** A fake docker CLI (fake-docker.ts), and what it was asked and holds. */
+export interface FakeDocker {
+  bin: string
+  /** Every command it got, in order. */
+  commands(): string[][]
+  /** The names of the containers it holds. */
+  containers(): string[]
+  /** Adds a container, as one an earlier app left behind, owned by the pid. */
+  leftover(name: string, owner: number): void
+}
+
+/** Writes a script that runs the fake docker CLI with the options. */
+export function fakeDocker(options: FakeDockerOptions = {}): FakeDocker {
+  const fake = fileURLToPath(new URL("./fake-docker.ts", import.meta.url))
+  const state = tempDir()
+  mkdirSync(join(state, "containers"))
+  writeFileSync(join(state, "commands"), "")
+  const env = [
+    `FAKE_DOCKER_STATE="${state}"`,
+    `FAKE_DOCKER_DOWN=${options.down ?? false}`,
+    `FAKE_DOCKER_ROOTLESS=${options.rootless ?? false}`,
+    `FAKE_DOCKER_IMAGE=${options.imagePresent ? "present" : "absent"}`,
+  ].join(" ")
+  const bin = join(tempDir(), "docker")
+  writeFileSync(bin, `#!/bin/sh\n${env} exec "${process.execPath}" "${fake}" "$@"\n`)
+  chmodSync(bin, 0o755)
+  return {
+    bin,
+    commands: () =>
+      readFileSync(join(state, "commands"), "utf8")
+        .split("\n")
+        .filter((line) => line !== "")
+        .map((line) => JSON.parse(line) as string[]),
+    containers: () => readdirSync(join(state, "containers")),
+    leftover: (name, owner) =>
+      writeFileSync(join(state, "containers", name), `${name}\t${owner}\t0`),
+  }
+}
+
+/** The image's folder: src/engine/container. */
+export const imageDir = fileURLToPath(new URL("../../container/", import.meta.url))
 
 /** Polls check every 50 ms until it returns true; fails after timeoutMs. */
 export async function waitUntil(
