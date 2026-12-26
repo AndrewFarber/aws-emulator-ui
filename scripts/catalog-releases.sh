@@ -21,8 +21,10 @@ set -euo pipefail
 nix_repo=AndrewFarber/aws-emulator-nix
 repo="${1:-${GITHUB_REPOSITORY:?catalog-releases: give the repository, or set GITHUB_REPOSITORY}}"
 
-# Every commit that changed sources.json, oldest first.
-revs="$(gh api --paginate "repos/$nix_repo/commits?path=sources.json&per_page=100" --jq '.[].sha' | tac)"
+# Every commit that changed sources.json, oldest first (reversed with awk:
+# macOS has no tac).
+revs="$(gh api --paginate "repos/$nix_repo/commits?path=sources.json&per_page=100" --jq '.[].sha' |
+  awk '{ lines[NR] = $0 } END { for (i = NR; i > 0; i--) print lines[i] }')"
 
 # The tags of the catalogs published already; drafts aren't.
 published="$(gh api --paginate "repos/$repo/releases?per_page=100" \

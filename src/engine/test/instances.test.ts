@@ -269,7 +269,10 @@ describe("process", { skip: shellFakes }, () => {
     }
   })
 
-  test("never counts another program's listener as its emulator", async () => {
+  // Only Linux's /proc tells who holds a listening socket (ports.ts); elsewhere
+  // the check can't tell, and lets the listener pass.
+  const linuxOnly = globalThis.process.platform !== "linux" && "only Linux's /proc tells"
+  test("never counts another program's listener as its emulator", { skip: linuxOnly }, async () => {
     const port = await freePort()
     const process = newProcess(fakeEmulator({ noListen: true }), port, 1500)
     await process.start()
@@ -280,6 +283,10 @@ describe("process", { skip: shellFakes }, () => {
       assert.match(process.status().error ?? "", /not from the emulator AWS Emulator UI started/)
     } finally {
       server.close()
+      // A failure leaves it running, and its watchdog would keep this file from exiting.
+      if (process.status().state !== "exited") {
+        await process.stop().catch(() => {})
+      }
     }
   })
 
