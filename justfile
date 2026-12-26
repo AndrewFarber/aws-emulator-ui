@@ -213,6 +213,18 @@ smoke-desktop port="9481": build-desktop
       SMOKE_SCREENSHOTS="{{ justfile_directory() }}/.aws-emulator-ui/smoke" \
       xvfb-run -a -s "-screen 0 1600x1200x24" node {{ desktop }}/test/smoke.mjs
 
+# The launch test (test/smoke-launch.mjs) as macOS and Windows see the app: no
+# aws-emulator on the app's PATH and no Docker answering, so it says what to install
+[group('desktop')]
+smoke-launch: build-desktop
+    #!/usr/bin/env bash
+    set -euo pipefail
+    app_path="$(tr ':' '\n' <<<"$PATH" | while read -r dir; do [ -x "$dir/aws-emulator" ] || echo "$dir"; done | paste -sd:)"
+    SMOKE_APP_PATH="$app_path" DOCKER_HOST=unix:///nonexistent/docker.sock SMOKE_EXPECT_CANNOT_START=1 \
+      EMU_UI_RENDERER_DIR="$PWD/{{ desktop }}/renderer" ELECTRON_PATH="$(readlink -f "$(command -v electron)")" \
+      SMOKE_SCREENSHOTS="$PWD/.aws-emulator-ui/smoke" \
+      xvfb-run -a -s "-screen 0 1600x1200x24" node {{ desktop }}/test/smoke-launch.mjs
+
 # The same smoke test against the Nix package (.#aws-emulator-ui), as CI runs it
 [group('desktop')]
 smoke-desktop-package port="9481": desktop-deps

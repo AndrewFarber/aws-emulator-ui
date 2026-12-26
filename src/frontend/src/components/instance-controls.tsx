@@ -1,5 +1,5 @@
 import { PlayIcon, SquareIcon } from "lucide-react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 import { useHello, useStartInstance, useStopInstance } from "@/api/queries"
 import type { InstanceStatus, RunsAs } from "@/api/types"
@@ -43,6 +43,18 @@ function suggestedPort(instances: InstanceStatus[] | undefined): number {
 function useCanManage() {
   return useHello().data?.canManage === true
 }
+
+/**
+ * Whether the engine said nothing here can start an instance: no aws-emulator
+ * on PATH (none exists for Windows or macOS), and no Docker that answers.
+ */
+export function useCannotStart() {
+  return useHello().data?.canManage === false
+}
+
+/** What to install to start instances here; the engine asks again on its own until it can. */
+export const cannotStartText =
+  "To start an instance here, install Docker Desktop and start it; on Linux, aws-emulator on your PATH works too."
 
 /** How a managed instance can run here, process first (ontology: a managed instance runs as…). */
 function useRunsAs(): RunsAs[] {
@@ -89,6 +101,15 @@ export function StartInstanceDialog({
   const canManage = useCanManage()
   const ways = useRunsAs()
   const [runsAs, setRunsAs] = useState<RunsAs>("process")
+  const { refetch: askAgain } = useHello()
+
+  // Ask the engine again how this machine can run one: Docker may have
+  // started, or stopped, since it last said.
+  useEffect(() => {
+    if (open) {
+      void askAgain()
+    }
+  }, [open, askAgain])
 
   // Suggest a free port, and the first way to run, each time the dialog opens.
   const [wasOpen, setWasOpen] = useState(false)

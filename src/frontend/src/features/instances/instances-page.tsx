@@ -2,7 +2,12 @@ import { CheckIcon, XIcon } from "lucide-react"
 
 import { useForgetInstance } from "@/api/queries"
 import type { InstanceStatus, RunsAs } from "@/api/types"
-import { StartInstanceButton, StopInstanceButton } from "@/components/instance-controls"
+import {
+  cannotStartText,
+  StartInstanceButton,
+  StopInstanceButton,
+  useCannotStart,
+} from "@/components/instance-controls"
 import { useInstanceChoice } from "@/components/instance-provider"
 import { PageBreadcrumb } from "@/components/page-breadcrumb"
 import { Badge } from "@/components/ui/badge"
@@ -25,6 +30,7 @@ import { LogView } from "./log-view"
 /** Every instance, which one the pages work on, and its details and log. */
 export function InstancesPage() {
   const { instances, current } = useInstanceChoice()
+  const cannotStart = useCannotStart()
   return (
     <section className="flex flex-col gap-6" aria-labelledby="instances-title">
       <PageBreadcrumb crumbs={[{ label: "Instances" }]} />
@@ -34,6 +40,7 @@ export function InstancesPage() {
         </h1>
         <StartInstanceButton />
       </div>
+      {cannotStart && <p className="text-muted-foreground text-sm">{cannotStartText}</p>}
 
       {instances === undefined ? (
         <Skeleton className="h-24" />
