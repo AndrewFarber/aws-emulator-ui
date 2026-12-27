@@ -1,7 +1,7 @@
 // ECR images and repositories as the console names, copies and reads them:
 // image references, pull and push commands, a manifest's parts, tag
 // mutability in words, encryption in words, and the images filter. Plain
-// functions, no React, so `just test-web` tests them under plain Node.
+// functions, no React, so `just test-frontend` tests them under plain Node.
 
 import { runFolderEnv, shellQuote } from "../../lib/shell.ts"
 

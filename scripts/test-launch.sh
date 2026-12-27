@@ -7,11 +7,11 @@
 # here, it must say what to install, since no aws-emulator is on its PATH.
 # build.yml runs it after package-desktop.sh (in Git Bash on Windows); it
 # needs src/desktop's npm packages, which package-desktop.sh installs.
-# Usage: launch-test.sh <linux|darwin|win32> [screenshots folder]
+# Usage: test-launch.sh <linux|darwin|win32> [screenshots folder]
 set -euo pipefail
 
 if [ $# -lt 1 ]; then
-  echo "usage: launch-test.sh <linux|darwin|win32> [screenshots folder]" >&2
+  echo "usage: test-launch.sh <linux|darwin|win32> [screenshots folder]" >&2
   exit 2
 fi
 platform="$1"
@@ -29,7 +29,7 @@ case "$platform" in
   linux)
     app=/usr/lib/aws-emulator-ui
     if [ ! -x "$app/aws-emulator-ui" ]; then
-      echo "launch-test: no $app/aws-emulator-ui; install the .deb first" >&2
+      echo "test-launch: no $app/aws-emulator-ui; install the .deb first" >&2
       exit 1
     fi
     executable="$app/aws-emulator-ui"
@@ -47,7 +47,7 @@ case "$platform" in
     resources="$app/resources/app"
     ;;
   *)
-    echo "launch-test: $platform isn't linux, darwin or win32" >&2
+    echo "test-launch: $platform isn't linux, darwin or win32" >&2
     exit 2
     ;;
 esac

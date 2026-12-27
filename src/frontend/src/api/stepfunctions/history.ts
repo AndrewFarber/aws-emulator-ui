@@ -1,6 +1,6 @@
 // An execution's history events read as steps: each state it entered, with
 // its input, output, attempts, errors, and a task token it waits on. Plain
-// functions, no React, so `just test-web` tests them under plain Node.
+// functions, no React, so `just test-frontend` tests them under plain Node.
 //
 // Events are paired by state name, and a Task's events by their resource
 // (dynamodb:getItem), matched against the definition: this release numbers

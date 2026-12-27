@@ -1,5 +1,5 @@
 // How the SQS console writes durations. Plain functions, no React,
-// so `just test-web` tests them under plain Node.
+// so `just test-frontend` tests them under plain Node.
 
 /** Seconds in the largest unit that divides them: "30 s", "5 min", "2 h", "4 days". */
 export function durationLabel(seconds: number): string {

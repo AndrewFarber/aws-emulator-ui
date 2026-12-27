@@ -1,5 +1,5 @@
 // What saving an item in the editor does, and why it can't. Plain functions,
-// no React, so `just test-web` tests them under plain Node.
+// no React, so `just test-frontend` tests them under plain Node.
 
 import { type Item, itemKey, keyId } from "../../api/dynamodb/attribute-values.ts"
 import { keyNames } from "../../api/dynamodb/map.ts"

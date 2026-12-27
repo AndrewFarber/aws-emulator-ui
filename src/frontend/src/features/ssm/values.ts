@@ -1,7 +1,7 @@
 // Parameter values in the console: how one shows, the references and commands
 // to copy, parameters pasted as JSON or .env lines, a path's parameters copied
 // back out, and calls in SSM's batches. Plain functions, no React, so
-// `just test-web` tests them under plain Node.
+// `just test-frontend` tests them under plain Node.
 
 import type { ParameterType, ReadParameter } from "../../api/ssm/client.ts"
 import { runFolderEnv, shellQuote } from "../../lib/shell.ts"

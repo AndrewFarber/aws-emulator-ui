@@ -1,7 +1,7 @@
 // Events as the EventBridge console builds, tests and describes them: the
 // event as a rule sees it (what TestEventPattern needs), templates to start
 // from, and a target's input and delivery settings in words. Plain functions,
-// no React, so `just test-web` tests them under plain Node.
+// no React, so `just test-frontend` tests them under plain Node.
 
 import type { TargetSettings } from "../../api/eventbridge/client.ts"
 import { arnName } from "../../lib/arn.ts"

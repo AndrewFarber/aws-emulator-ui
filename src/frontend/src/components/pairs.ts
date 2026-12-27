@@ -1,5 +1,5 @@
 // Keys and values a person edits: tags, an S3 object's user metadata, a
-// sampling rule's attributes. Plain functions, no React, so `just test-web`
+// sampling rule's attributes. Plain functions, no React, so `just test-frontend`
 // tests them under plain Node.
 
 /** A key and its value: one tag, one metadata entry. */

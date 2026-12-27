@@ -1,7 +1,7 @@
 // A user's or role's effective permissions: every statement of every policy
 // that applies to it (inline, attached managed, and for a user its groups'),
 // each saying which policy it comes from. Plain functions, no React, so
-// `just test-web` tests them under plain Node.
+// `just test-frontend` tests them under plain Node.
 
 import { parseStatements, stringList } from "./policies.ts"
 

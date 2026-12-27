@@ -1,5 +1,5 @@
 // EventBridge: its outputs, as they cross in a call, in the shapes its console
-// works with. Plain functions, no React, so `just test-web` tests them under plain Node.
+// works with. Plain functions, no React, so `just test-frontend` tests them under plain Node.
 
 import type { EventBridge, Jsonified } from "../sdk"
 import type { Archive, EventBus, PutEventsEntry, Rule, RuleTarget } from "./client"

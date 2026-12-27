@@ -1,6 +1,6 @@
 // Which behavior of a distribution serves a path, as CloudFront decides it,
 // and the curl line that fetches the path from the instance. Plain
-// functions, no React, so `just test-web` tests them under plain Node.
+// functions, no React, so `just test-frontend` tests them under plain Node.
 
 import { shellQuote } from "../../lib/shell.ts"
 

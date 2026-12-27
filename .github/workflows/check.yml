@@ -5,13 +5,13 @@ name: check
 # releasing packages is build.yml's and publish-app.yml's.
 #
 #   lint                 formatting, linters and type-checks
-#   unit-test            the engine, the UI, the desktop app and CI's scripts
-#   smoke-test           the app built from source, driven under a virtual
+#   test-unit            the engine, the UI, the desktop app and CI's scripts
+#   test-smoke           the app built from source, driven under a virtual
 #                        display, with a container instance, after the
 #                        engine's real-Docker test
-#   cdk-deployment-test  the example CDK app deployed on a real emulator
+#   test-cdk-deployment  the example CDK app deployed on a real emulator
 #
-# Every job runs every time: the slowest, smoke-test, sets how long a run
+# Every job runs every time: the slowest, test-smoke, sets how long a run
 # takes, and runners cost nothing on a public repository.
 
 on:
@@ -54,7 +54,7 @@ jobs:
       - name: Lint
         run: nix develop -c just lint
 
-  unit-test:
+  test-unit:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -64,7 +64,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/nix-setup
       - name: Unit tests
-        run: nix develop -c just unit-test
+        run: nix develop -c just test-unit
 
   # The app built from source, driven end to end under a virtual display:
   # instances, every custom console, the catalog, the generic consoles,
@@ -72,7 +72,7 @@ jobs:
   # on the runner's (rootful) Docker: the engine's real-Docker test builds the
   # image (it downloads the release's package) and kills a stand-in app, then
   # the smoke test starts one and quits.
-  smoke-test:
+  test-smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -85,19 +85,19 @@ jobs:
         env:
           AWS_EMULATOR_UI_TEST_DOCKER: "1"
           SMOKE_CONTAINER: "1"
-        run: nix develop -c just smoke-test
+        run: nix develop -c just test-smoke
       - name: Upload smoke screenshots
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: smoke-test
+          name: test-smoke
           path: .aws-emulator-ui/smoke/
           if-no-files-found: ignore
           retention-days: 14
 
   # Deploy the example CDK app into a fresh native emulator, verify and
   # destroy it.
-  cdk-deployment-test:
+  test-cdk-deployment:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -107,7 +107,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/nix-setup
       - name: CDK deployment test
-        run: nix develop -c just cdk-deployment-test strip
+        run: nix develop -c just test-cdk-deployment strip
       - name: Show the CDK deployment test's logs
         if: failure()
         run: |
@@ -121,7 +121,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: cdk-deployment-test-logs
+          name: test-cdk-deployment-logs
           path: .aws-emulator-ui/test-strip/*.log
           if-no-files-found: ignore
           retention-days: 14

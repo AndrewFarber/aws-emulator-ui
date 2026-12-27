@@ -35,5 +35,5 @@ CLAUDE.local.md
 .env
 .env.*
 
-# Created by `just web-deps`: a link into node_modules
+# Created by `just npm-install-frontend`: a link into node_modules
 /.claude/skills/ui-sdk

@@ -1,5 +1,5 @@
 // HTTP headers as a person types them in a form. Plain functions, no React, so
-// `just test-web` tests them under plain Node.
+// `just test-frontend` tests them under plain Node.
 
 /** Headers typed one a line ("Name: value"), as a record; lines without a colon don't count. */
 export function parseHeaders(text: string): Record<string, string> {

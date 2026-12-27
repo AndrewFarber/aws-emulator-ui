@@ -1,6 +1,6 @@
 // A request to one REST API method, as the console builds it: the path with
 // its parameters filled in, a query string, and the URL and curl
-// command for a stage. Plain functions, no React, so `just test-web` tests
+// command for a stage. Plain functions, no React, so `just test-frontend` tests
 // them under plain Node.
 
 import { shellQuote } from "../../lib/shell.ts"

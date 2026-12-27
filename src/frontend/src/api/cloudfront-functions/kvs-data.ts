@@ -1,7 +1,7 @@
 // A key value store's keys as people read, paste and export them, and AWS's
 // quotas, which the release doesn't enforce (docs/consoles/cloudfrontkeyvaluestore.md),
 // so code tested here would still fail on AWS. Plain functions, no React, so
-// `just test-web` tests them under plain Node.
+// `just test-frontend` tests them under plain Node.
 
 import type { KvsKey } from "./client.ts"
 

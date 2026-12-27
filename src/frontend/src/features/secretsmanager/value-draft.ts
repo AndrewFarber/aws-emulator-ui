@@ -1,5 +1,5 @@
 // A secret's value: how the page shows it, and how the value editor holds it
-// while it's typed. Plain functions, no React, so `just test-web` tests them.
+// while it's typed. Plain functions, no React, so `just test-frontend` tests them.
 
 /** One key/value row. The id keeps React's rows stable while people edit. */
 export type Pair = { id: number; key: string; value: string }

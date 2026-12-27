@@ -1,7 +1,7 @@
-name: nix-build
+name: build-nix
 
 # Nightly, builds the flake's package from main and launches it (`just
-# nix-build`): what `nix run` and `nix profile install` build. Nothing is
+# build-nix`): what `nix run` and `nix profile install` build. Nothing is
 # released from it, so it holds up nothing; it shows when a change breaks the
 # flake's route, such as a package-lock.json Nix can't fetch, which no pull
 # request builds. It runs at 04:00, an hour after build.yml, so it builds the
@@ -15,10 +15,10 @@ on:
 permissions:
   contents: read
 
-concurrency: nix-build
+concurrency: build-nix
 
 jobs:
-  nix-build:
+  build-nix:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/nix-setup
       - name: Nix build
-        run: nix develop -c just nix-build
+        run: nix develop -c just build-nix
       - name: Upload the launch screenshot
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

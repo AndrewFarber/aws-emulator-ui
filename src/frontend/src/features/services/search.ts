@@ -1,5 +1,5 @@
 // Finding a service by name or ID, as Choose services and the catalog do. Plain
-// functions, no React, so `just test-web` tests them under plain Node.
+// functions, no React, so `just test-frontend` tests them under plain Node.
 
 import type { ServiceSummary } from "@/api/types"
 

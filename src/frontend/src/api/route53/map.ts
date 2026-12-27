@@ -1,6 +1,6 @@
 // Route 53: its outputs, as they cross in a call, in the shapes its console
 // works with, and the names its records use. Plain functions, no React, so
-// `just test-web` tests them under plain Node.
+// `just test-frontend` tests them under plain Node.
 
 import type { Jsonified, Route53 } from "../sdk"
 import type { DnsAnswer, HostedZone, ResourceRecord } from "./client"

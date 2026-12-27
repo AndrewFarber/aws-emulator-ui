@@ -173,11 +173,11 @@ Everything comes from the Nix dev shell (`direnv allow`, or `nix develop`); reci
 ```sh
 just verify           # lints and unit tests, while working
 just check            # what CI checks on every change: lints, unit tests, smoke and CDK deployment tests
-just desktop          # build and run the desktop app from the working tree
-just dev-desktop      # the same, with hot reload for the UI
-just smoke-test       # drive the desktop app end to end under a virtual display
-just cdk-deployment-test  # deploy, verify and delete examples/python-cdk on a fresh emulator
-just nix-build        # build the flake's package and check it starts
+just run              # build and run the desktop app from the working tree
+just run-vite         # the same, with hot reload for the UI
+just test-smoke       # drive the desktop app end to end under a virtual display
+just test-cdk-deployment  # deploy, verify and delete examples/python-cdk on a fresh emulator
+just build-nix        # build the flake's package and check it starts
 just emulator-release # move to AWS's newest LTS release, with its catalog
 just fetch-catalog    # fetch the shipped catalog's files (the tests and builds do it first)
 just catalog          # extract the pinned emulator release's catalog, to try the extractor

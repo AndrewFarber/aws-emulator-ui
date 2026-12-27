@@ -1,6 +1,6 @@
 // A state machine's definition (Amazon States Language) read for the console:
 // its states as an outline, and each Task state's resource. Plain functions,
-// no React, so `just test-web` tests them under plain Node.
+// no React, so `just test-frontend` tests them under plain Node.
 
 /** One state of a definition, as the outline lists it. */
 export type OutlineState = {

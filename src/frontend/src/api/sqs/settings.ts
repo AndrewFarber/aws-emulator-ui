@@ -1,6 +1,6 @@
 // SQS: a queue's settings as the console's forms hold them, and the attributes
 // CreateQueue and SetQueueAttributes take from them. Plain functions, no React,
-// so `just test-web` tests them under plain Node.
+// so `just test-frontend` tests them under plain Node.
 
 import type { Pair } from "@/components/pairs"
 import type { SQS } from "../sdk"

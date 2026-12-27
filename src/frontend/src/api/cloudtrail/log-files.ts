@@ -1,6 +1,6 @@
 // A trail's log files in the console: the day folders CloudTrail writes them
 // in, and a file's records, unzipped with the platform's own
-// DecompressionStream. Plain functions, no React, so `just test-web` tests them
+// DecompressionStream. Plain functions, no React, so `just test-frontend` tests them
 // under plain Node.
 
 /** The log files of one day, in every account and region folder that has that day. */

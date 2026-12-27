@@ -1,6 +1,6 @@
 // Amazon Resource Names: arn:partition:service:region:account:resource, read
 // for the parts the consoles show. Plain functions, no React, so
-// `just test-web` tests them under plain Node.
+// `just test-frontend` tests them under plain Node.
 
 /** The account an ARN belongs to; "" when it has none. */
 export function arnAccount(arn: string): string {

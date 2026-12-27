@@ -1,5 +1,5 @@
 // Kinesis Data Streams: its outputs, as they cross in a call, in the shapes
-// its console works with. Plain functions, no React, so `just test-web` tests
+// its console works with. Plain functions, no React, so `just test-frontend` tests
 // them under plain Node.
 
 import { lambdaFunctionName } from "../lambda/map.ts"

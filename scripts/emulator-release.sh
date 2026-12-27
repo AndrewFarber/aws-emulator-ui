@@ -100,4 +100,4 @@ echo "emulator-release: $pin names AWS Emulator $release"
 
 "$root/scripts/ship-catalog.sh"
 echo "emulator-release: reload the dev shell (direnv reload), add categories for any new"
-echo "service (just unit-test names them), and open a pull request with both files"
+echo "service (just test-unit names them), and open a pull request with both files"

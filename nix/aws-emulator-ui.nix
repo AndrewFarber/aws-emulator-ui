@@ -179,7 +179,7 @@ buildNpmPackage (
       mkdir -p $app
       cp package.json $app/
       cp -r dist $app/
-      # EMU_UI_DEV_URL is for `just dev-desktop` only: the page it names gets
+      # EMU_UI_DEV_URL is for `just run-vite` only: the page it names gets
       # the whole bridge, without the CSP, so the package never honours it.
       # It starts the aws-emulator on the person's PATH: AWS Emulator UI doesn't ship one.
       makeWrapper ${lib.getExe electron} $out/bin/aws-emulator-ui \
@@ -198,7 +198,7 @@ buildNpmPackage (
       runHook postInstall
     '';
 
-    # Its parts, for builds that need one alone: just nix-build fetches the npm
+    # Its parts, for builds that need one alone: just build-nix fetches the npm
     # dependencies of web and engineDeps.
     passthru = {
       inherit

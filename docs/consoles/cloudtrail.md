@@ -884,7 +884,7 @@ Event source and its Record (`25-cloudtrail-events`); follow from now, then stop
 create smoke-trail with smoke-bucket, which opens its page; start logging; add the tag
 `env=smoke`; see Events recorded (`25-cloudtrail-trail`).
 
-Checks: none ran in this session (no node_modules, and the Nix dev shell can't download the emulator). To run on Andrew's machine: just verify, just smoke-test 9483 and its screenshots, just check, and the probe in the Research section.
+Checks: none ran in this session (no node_modules, and the Nix dev shell can't download the emulator). To run on Andrew's machine: just verify, just test-smoke 9483 and its screenshots, just check, and the probe in the Research section.
 
 Besides that: plain `node --test` ran on the UI's unit tests, which import only the repo's own
 files: the 44 CloudTrail tests pass, and the whole `src/frontend/test/` folder passes 444 of

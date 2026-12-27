@@ -2,7 +2,7 @@
 # Builds the desktop app's package for Linux, macOS or Windows, on that
 # platform, without Nix, for this machine's architecture (x64 or arm64), into
 # <out>. build.yml builds each architecture's package on a runner of its own,
-# then launches it (scripts/launch-test.sh), so the package it keeps is the one
+# then launches it (scripts/test-launch.sh), so the package it keeps is the one
 # it launched.
 #
 #   linux   aws-emulator-ui_<amd64|arm64>.deb: Debian and Ubuntu (Forge's deb

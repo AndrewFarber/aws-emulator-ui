@@ -18,7 +18,8 @@ pkgs.mkShell {
       pkgs.nodejs_22
       pkgs.uv
 
-      # Web UI: formatter and linter for TypeScript, JSON and CSS
+      # TypeScript (the engine, the frontend, the desktop app): formatter and
+      # linter, also for JSON and CSS
       pkgs.biome
 
       # Desktop app: nixpkgs' Electron, the version src/desktop pins (npm's
@@ -50,7 +51,7 @@ pkgs.mkShell {
       pkgs.taplo
       pkgs.typos
     ]
-    # A virtual display for `just smoke-test` (Linux; macOS needs none).
+    # A virtual display for `just test-smoke` (Linux; macOS needs none).
     ++ pkgs.lib.optional pkgs.stdenv.hostPlatform.isLinux pkgs.xvfb-run;
 
   env = {

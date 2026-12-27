@@ -1,6 +1,6 @@
 // A generic console's table: the list operation's items as rows, and the input
 // a read or delete operation takes for one row. Plain functions, no React, so
-// `just test-web` tests them under plain Node.
+// `just test-frontend` tests them under plain Node.
 
 import type { OperationDescription, Shape } from "@/api/types"
 

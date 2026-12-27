@@ -1,6 +1,6 @@
 // A secret's rotation: how the page describes it, the form that sets it up,
 // and how long the page waits on one. Plain functions, no React, so
-// `just test-web` tests them.
+// `just test-frontend` tests them.
 
 import type { RotationSetup, SecretRotation } from "@/api/secretsmanager/client"
 

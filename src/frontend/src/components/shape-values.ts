@@ -1,7 +1,7 @@
 // The values a form built from a shape edits (shape-field.tsx): which field
 // each shape gets, and how each edit changes the JSON the engine's call takes.
 // A member that isn't set is left out (undefined). Plain functions, no React,
-// so `just test-web` tests them under plain Node.
+// so `just test-frontend` tests them under plain Node.
 
 import type { Member, Shape } from "@/api/types"
 

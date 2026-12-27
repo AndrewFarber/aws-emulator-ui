@@ -1,5 +1,5 @@
 // A table's page has tabs; the tab shown is in the URL (?tab=settings), so a
-// reload or a link keeps it. Plain functions, no React, so `just test-web`
+// reload or a link keeps it. Plain functions, no React, so `just test-frontend`
 // tests them under plain Node.
 
 /** A table page's tabs, in the order they show; Items is the default. */

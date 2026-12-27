@@ -1,5 +1,5 @@
 // What a trail records, in the console: its event selectors, basic or
-// advanced, as a form and back. Plain functions, no React, so `just test-web`
+// advanced, as a form and back. Plain functions, no React, so `just test-frontend`
 // tests them under plain Node.
 
 import type { CloudTrail, Jsonified } from "../sdk"

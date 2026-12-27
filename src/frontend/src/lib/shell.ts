@@ -1,6 +1,6 @@
 // Shell lines a person copies and pastes: words quoted for a POSIX shell, and
 // the environment that points the AWS CLI at an instance. Plain functions, no
-// React, so `just test-web` tests them under plain Node.
+// React, so `just test-frontend` tests them under plain Node.
 
 /** Characters a shell word can hold without quotes: what Python's shlex.quote leaves alone. */
 const plainWord = /^[\w@%+=:,./-]+$/

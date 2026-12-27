@@ -1,6 +1,6 @@
 // CloudTrail's event history in the console: its time ranges, the filters
 // LookupEvents can't apply, following new events, and the consoles an event
-// leads to. Plain functions, no React, so `just test-web` tests them under plain Node.
+// leads to. Plain functions, no React, so `just test-frontend` tests them under plain Node.
 
 import type { CloudTrailEvent, CloudTrailLookupKey, CloudTrailTimeRange } from "./client"
 

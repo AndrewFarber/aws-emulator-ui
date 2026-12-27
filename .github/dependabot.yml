@@ -38,7 +38,7 @@ updates:
     commit-message:
       prefix: "chore(deps)"
     groups:
-      # UI SDK is beta: bump it with shadcn, then re-run `just ui-add` for
+      # UI SDK is beta: bump it with shadcn, then re-run `just dev-add-ui` for
       # changed components.
       ui-sdk:
         patterns: ["@ui-sdk/*", "shadcn"]

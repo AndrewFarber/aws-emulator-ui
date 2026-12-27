@@ -1,5 +1,5 @@
 // The left panel's routes, and which of its entries is current. Plain
-// functions, no React, so `just test-web` tests them under plain Node.
+// functions, no React, so `just test-frontend` tests them under plain Node.
 
 /** Whether the route at pathname is path itself or a page under it. */
 export function isUnder(pathname: string, path: string): boolean {

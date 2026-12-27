@@ -1,5 +1,5 @@
 // A failed call in words, as every console shows one. Plain functions, no
-// React, so `just test-web` tests them under plain Node.
+// React, so `just test-frontend` tests them under plain Node.
 
 /** What an engine error carries besides its message (EngineError's members). */
 type FailureDetails = { message: string; kind?: string; code?: string }

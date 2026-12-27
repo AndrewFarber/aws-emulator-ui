@@ -8,17 +8,17 @@ name: build
 #               (scripts/bump-app-version.sh)
 #   check       check.yml, every job, at main's head
 #   commit      the bump, pushed to main: every package is built from it
-#   linux-build, macos-build, windows-build
+#   build-deb, build-macos, build-windows
 #               each package on a runner of its own platform and
 #               architecture, without Nix (scripts/package-desktop.sh), then
-#               launched (scripts/launch-test.sh): the .debs (amd64, arm64),
+#               launched (scripts/test-launch.sh): the .debs (amd64, arm64),
 #               the .dmgs (arm64, x64) and the Windows installers (x64, arm64)
 #   record      once all six were built and launched: an attestation for each,
 #               build-info (version, release, tag, commit), and the tag
 #               app-<version>-emulator-<release> at the commit
 #
 # publish-app.yml publishes the newest run's packages that has build-info.
-# publish-catalog.yml runs an hour before, and nix-build.yml (the flake's
+# publish-catalog.yml runs an hour before, and build-nix.yml (the flake's
 # package, which isn't released) an hour after.
 
 on:
@@ -129,7 +129,7 @@ jobs:
   # The .deb of each architecture, built on its own runner, installed the way
   # someone without Nix installs it (its Depends from Ubuntu's archive, its
   # postinst run), then launched under a virtual display.
-  linux-build:
+  build-deb:
     needs: commit
     strategy:
       fail-fast: false
@@ -160,7 +160,7 @@ jobs:
       - name: Install the .deb
         run: sudo apt-get install --yes --quiet ./.aws-emulator-ui/packages/aws-emulator-ui_*.deb
       - name: Launch test
-        run: scripts/launch-test.sh linux
+        run: scripts/test-launch.sh linux
       - name: Upload the launch screenshot and app output
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -179,7 +179,7 @@ jobs:
 
   # The .dmg of each architecture, built on its own runner, and its app
   # launched. Unsigned: release notes say how to open it.
-  macos-build:
+  build-macos:
     needs: commit
     strategy:
       fail-fast: false
@@ -204,7 +204,7 @@ jobs:
       - name: Build the .dmg
         run: scripts/package-desktop.sh darwin .aws-emulator-ui/packages
       - name: Launch test
-        run: scripts/launch-test.sh darwin
+        run: scripts/test-launch.sh darwin
       - name: Upload the launch screenshot and app output
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -223,7 +223,7 @@ jobs:
 
   # The Squirrel installer of each architecture, built on its own runner, and
   # its app launched. Unsigned: release notes say how to run it.
-  windows-build:
+  build-windows:
     needs: commit
     strategy:
       fail-fast: false
@@ -251,7 +251,7 @@ jobs:
       - name: Build the installer
         run: scripts/package-desktop.sh win32 .aws-emulator-ui/packages
       - name: Launch test
-        run: scripts/launch-test.sh win32
+        run: scripts/test-launch.sh win32
       - name: Upload the launch screenshot and app output
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -271,7 +271,7 @@ jobs:
   # Every package was built and launched: attest them, say what was built
   # (build-info, which publish-app.yml reads), and tag the commit.
   record:
-    needs: [commit, linux-build, macos-build, windows-build]
+    needs: [commit, build-deb, build-macos, build-windows]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

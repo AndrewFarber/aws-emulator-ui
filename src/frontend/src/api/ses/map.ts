@@ -1,5 +1,5 @@
 // SES: its outputs, as they cross in a call, in the shapes its console works
-// with. Plain functions, no React, so `just test-web` tests them under plain Node.
+// with. Plain functions, no React, so `just test-frontend` tests them under plain Node.
 
 import type { HostedZone } from "../route53/client"
 import type { Jsonified, SESv2 } from "../sdk"

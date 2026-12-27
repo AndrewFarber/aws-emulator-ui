@@ -1,7 +1,7 @@
 // Temporary credentials as a person pastes them: shell export lines and a
 // credentials-file profile, both pointed at the instance (its endpoint, its
 // CA and its region), so the pasted shell calls this instance, not AWS.
-// Plain functions, no React, so `just test-web` tests them under plain Node.
+// Plain functions, no React, so `just test-frontend` tests them under plain Node.
 
 import { exportLine } from "../../lib/shell.ts"
 

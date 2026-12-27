@@ -1,7 +1,7 @@
 // Alarms and metrics as the CloudWatch console filters and joins them: counts
 // per state, a state and name filter, a metric search that reaches dimension
 // values, and the alarms watching one metric. Plain functions, no React, so
-// `just test-web` tests them under plain Node.
+// `just test-frontend` tests them under plain Node.
 
 import type { Alarm, Metric } from "../../api/cloudwatch/client.ts"
 

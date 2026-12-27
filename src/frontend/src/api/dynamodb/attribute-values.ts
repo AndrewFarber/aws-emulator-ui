@@ -1,6 +1,6 @@
 // DynamoDB's attribute values (DynamoDB JSON: {"S": "Ann"}, {"N": "42"}) and
 // plain JSON, both ways, for showing and editing items. Plain functions, no
-// React, so `just test-web` tests them under plain Node.
+// React, so `just test-frontend` tests them under plain Node.
 
 import type { DynamoDB, Jsonified } from "../sdk"
 

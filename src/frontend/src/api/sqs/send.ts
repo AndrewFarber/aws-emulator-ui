@@ -1,6 +1,6 @@
 // SQS: what the console sends, from what a person typed: message attributes,
 // deduplication IDs and copies in batches. Plain functions, no React, so
-// `just test-web` tests them under plain Node.
+// `just test-frontend` tests them under plain Node.
 
 import type { Jsonified, SQS } from "../sdk"
 

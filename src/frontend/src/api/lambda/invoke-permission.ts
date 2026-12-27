@@ -1,7 +1,7 @@
 // Whether a function lets an API invoke it: the instance enforces the
 // function's resource policy, so an API whose function has no statement for
 // API Gateway answers 500 (the probe). Plain functions, no React, so
-// `just test-web` tests them under plain Node.
+// `just test-frontend` tests them under plain Node.
 
 import { parseStatements, stringList } from "../iam/policies.ts"
 

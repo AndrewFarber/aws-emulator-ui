@@ -1,6 +1,6 @@
 // S3 objects in the console: their addresses, how to show one's start, their
 // versions as rows, and bulk deletes in S3's batches. Plain functions, no React,
-// so `just test-web` tests them under plain Node.
+// so `just test-frontend` tests them under plain Node.
 
 import type { ObjectStart } from "../types"
 

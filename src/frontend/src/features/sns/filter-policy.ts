@@ -2,7 +2,7 @@
 // SNS decides it (the release applies filter policies; docs/consoles/sns.md),
 // so the console can say where a message went. AWS's operators are covered;
 // one it doesn't know answers "unknown" rather than a guess. Plain functions,
-// no React, so `just test-web` tests them under plain Node.
+// no React, so `just test-frontend` tests them under plain Node.
 
 /** A message attribute as Publish sends it, and as a filter policy reads it. */
 export type PublishedAttribute = {
