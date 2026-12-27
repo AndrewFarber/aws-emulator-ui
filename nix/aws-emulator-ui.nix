@@ -198,7 +198,7 @@ buildNpmPackage (
       runHook postInstall
     '';
 
-    # Its parts, for builds that need one alone: just build-nix fetches the npm
+    # Its parts, for builds that need one alone: just test-nix-run fetches the npm
     # dependencies of web and engineDeps.
     passthru = {
       inherit

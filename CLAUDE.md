@@ -192,7 +192,7 @@ ontology first.
   main process's security checks as plain functions (`test/guards.test.ts` runs them under plain
   Node); `test/smoke.mjs` drives the built app with playwright-core, and `test/smoke-launch.mjs`
   only opens one and checks it starts (and says what to install when nothing can start an
-  instance: `just test-launch`), for the packages. `forge.config.mjs` is
+  instance), for the packages (`scripts/test-launch.sh`) and `just test-nix-run`. `forge.config.mjs` is
   Electron Forge's, for the packages without Nix: it packages `package.json`, `dist/` and
   `renderer/` around Electron's official binary (no asar). For the `.deb`, with `deb/postinst`
   and `deb/postrm`, which set `chrome-sandbox` setuid and add (or remove) an AppArmor profile
@@ -236,7 +236,7 @@ ontology first.
   - `check.yml`, on every pull request and push (x86_64-linux, in the dev shell, each job set
     up through `.github/actions/nix-setup`): `lint`, `test-unit`, `test-smoke` (the app built
     from source under Xvfb, after the engine's real-Docker test, which builds the container
-    image, with `SMOKE_CONTAINER=1`), `test-cdk-deployment` and `build-nix` (`just build-nix`:
+    image, with `SMOKE_CONTAINER=1`), `test-cdk-deployment` and `test-nix-run` (`just test-nix-run`:
     the flake's package, what `nix run` builds, built and launched; the only job that builds
     through Nix rather than in the dev shell); on failure each uploads its screenshots or
     logs. Every job runs every time: the slowest sets how long a run takes. `build.yml` and
@@ -285,7 +285,7 @@ ontology first.
   `.github/dependabot.yml` bumps the npm packages, the example's `uv.lock` and
   the actions weekly, after a 14-day cooldown (never Electron; UI SDK together with `shadcn`)
 - `scripts/`: what CI and the recipes call. `scripts/just/` holds the longer recipes' bodies,
-  one script per recipe, named after it (`just build-nix` runs `scripts/just/build-nix.sh`), so
+  one script per recipe, named after it (`just test-smoke` runs `scripts/just/test-smoke.sh`), so
   the justfile stays a list of one-line recipes; a short one stays inline
 - `.config/`: ruff, typos, Biome and zizmor configs (not at repo root; `just` passes them).
   pyright's settings are in `examples/python-cdk/pyproject.toml`
@@ -322,7 +322,7 @@ Use `just` recipes rather than calling tools directly; they hold the right flags
 
 ```sh
 just verify             # fast, while working: lint (formatting, linters, type-checks) and test-unit
-just check              # what check.yml runs: lint, test-unit, test-smoke, test-cdk-deployment, build-nix
+just check              # what check.yml runs: lint, test-unit, test-smoke, test-cdk-deployment, test-nix-run
 just lint               # formatting, linters (incl. workflows, pyright) and type-checks
 just test-unit          # the engine's, the UI's, the desktop app's and CI's scripts' tests
 just fmt                # format everything (TypeScript, Nix, Python, shell, TOML, justfile)
@@ -332,8 +332,7 @@ just test-desktop       # the main process's security checks, without Electron
 just test-smoke         # the app built from source, driven under Xvfb (ports 9481 and 9482)
 just test-cdk-deployment           # the example CDK app, MODE=strip (needs free port 9297; minutes)
 just test-cdk-deployment emulator  # keep custom resources; EXPECTED TO FAIL until the emulator catches up
-just test-launch        # the app built from source opens, as the packages' launch test checks it
-just build-nix          # the flake's package (what `nix run` builds), built and launched (check.yml)
+just test-nix-run       # the flake's package (what `nix run` builds), built and launched (check.yml)
 just dev-bundle-app     # build the UI and the app with its engine, without running it
 just run                # build the UI and the app with its engine, then run it (real ~/.aws/emulator)
 just dev-add-ui tabs    # add shadcn components with the pinned CLI
@@ -359,7 +358,7 @@ By hand, depending on the change:
 | ------------------------------------------------------------------- | --- |
 | Anything, before calling work done or committing                    | `just check` |
 | Strip, check or deploy, the deploy worker, emulator process handling | `just test-cdk-deployment` |
-| npm dependencies, anything in `nix/`                                | `just build-nix` |
+| npm dependencies, anything in `nix/`                                | `just test-nix-run` |
 | Packaging (`package-desktop.sh`, `forge.config.mjs`, `deb/`)         | `build-packages.yml` run by hand on your branch (`gh workflow run build-packages.yml --ref <branch>`) |
 | The UI or the desktop app                                           | `just test-smoke` (`src/desktop/test/smoke.mjs`; see its header) on a spare port, never 9297, and look at its screenshots |
 | IPC rules, instance ownership, file handling                        | Their specific tests (`src/desktop/test/guards.test.ts`, `src/engine/test/instances.test.ts`, `cdk.test.ts`, `protocol.test.ts`) and the desktop smoke test, and name them in your summary |
@@ -372,11 +371,11 @@ When reporting, list which checks ran and their results. Never claim a check you
 
 - **npm dependencies in Nix** come from each `package-lock.json` alone (nixpkgs' `importNpmLock`
   in `nix/aws-emulator-ui.nix`): every package is fetched from its `resolved` URL and checked
-  against its `integrity` hash, so a lockfile change needs no edit there. `just build-nix`
+  against its `integrity` hash, so a lockfile change needs no edit there. `just test-nix-run`
   fetches them all, and `check.yml` runs it, so a lockfile Nix can't fetch fails the pull
   request that changes it.
 - **Nix sees only files Git knows about.** A new file the flake uses (anything under `src/`,
-  `nix/`) fails `just build-nix`'s `nix flake check` as "does not exist" until it's added
+  `nix/`) fails `just test-nix-run`'s `nix flake check` as "does not exist" until it's added
   (`git add`, or `git add -N` to stage nothing).
 - **Electron is pinned twice, and both must match**: `src/desktop/package.json` pins the version
   nixpkgs ships (its types and the smoke test target it), and `nix/aws-emulator-ui.nix` refuses to

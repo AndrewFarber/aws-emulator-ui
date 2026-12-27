@@ -20,7 +20,7 @@ name: build
 #
 # publish-app.yml publishes the newest run's packages that has build-info.
 # publish-catalog.yml runs an hour before. check.yml, which it runs first,
-# includes build-nix (the flake's package, which isn't released).
+# includes test-nix-run (the flake's package, which isn't released).
 
 on:
   schedule:

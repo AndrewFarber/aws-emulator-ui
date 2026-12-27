@@ -1,10 +1,10 @@
 # Development tasks. Every tool comes from the Nix dev shell (direnv loads it).
 # Run `just` to list recipes, in this file's order (`just --list` sorts them). A
 # recipe longer than a line or two runs a script named after it in scripts/just/
-# (`just build-nix` runs scripts/just/build-nix.sh).
+# (`just test-smoke` runs scripts/just/test-smoke.sh).
 #
 # Sections, in order, each a group in the list: main (run the app, and check
-# your work), fmt, lint, test, install, dev and build. Within a section, a
+# your work), fmt, lint, test, install and dev. Within a section, a
 # recipe that runs the others comes first.
 
 set shell := ["bash", "-euo", "pipefail", "-c"]
@@ -54,9 +54,9 @@ verify: lint test-unit
 
 # What check.yml runs on every change: lints, unit tests, the smoke and CDK deployment tests,
 # and the flake's package built and launched
-[doc("What check.yml runs on every change: lints, unit tests, the smoke and CDK deployment tests, build-nix")]
+[doc("What check.yml runs on every change: lints, unit tests, the smoke and CDK deployment tests, test-nix-run")]
 [group('main')]
-check: lint test-unit test-smoke test-cdk-deployment build-nix
+check: lint test-unit test-smoke test-cdk-deployment test-nix-run
 
 # --- Format ---------------------------------------------------------------
 
@@ -228,13 +228,17 @@ test-smoke port="9481": dev-bundle-app
 test-cdk-deployment mode="strip": npm-install-engine dev-catalog-install
     MODE="$1" test/cdk-deployment/run.sh
 
-# The launch test (src/desktop/test/smoke-launch.mjs) on the app built from source, as
-# macOS and Windows see it: no aws-emulator on the app's PATH and no Docker answering,
-# so it says what to install
-[doc("The launch test on the app built from source, as macOS and Windows see it")]
+# The flake's package, as `nix run github:AndrewFarber/aws-emulator-ui` builds it
+# (check.yml's test-nix-run job): evaluate the flake, fetch every npm dependency by its
+# lockfile's integrity hash (importNpmLock), build the package and the CDK CLI, then
+# open the package and check it starts (src/desktop/test/smoke-launch.mjs). The
+# packages people download (.deb, .dmg, installer) have no recipe: each needs a
+# machine of its own platform, so build-packages.yml builds and launches them,
+# nightly from build.yml or by hand on a branch
+[doc("Build the flake's package (what `nix run` builds) and check it starts")]
 [group('test')]
-test-launch: dev-bundle-app
-    scripts/just/test-launch.sh
+test-nix-run: npm-install-desktop
+    scripts/just/test-nix-run.sh
 
 # --- Install --------------------------------------------------------------
 # Each package's npm libraries, from its own package-lock.json (the tools, such
@@ -263,8 +267,8 @@ npm-install-desktop:
 
 # --- Dev ------------------------------------------------------------------
 
-# Bundle the app from source, for run, test-smoke and test-launch (no package;
-# see build): the frontend with Vite (into src/desktop/renderer), then the main
+# Bundle the app from source, for run and test-smoke (no package;
+# see test-nix-run): the frontend with Vite (into src/desktop/renderer), then the main
 # process with esbuild: the engine, the preload, the watchdog, the deploy
 # worker, the catalogs and the CDK toolkit (into src/desktop/dist)
 [doc("Bundle the app from source: the frontend, then the main process with the engine (no package)")]
@@ -296,18 +300,3 @@ dev-bump-emulator *release:
 [private]
 dev-catalog-install:
     scripts/just/dev-catalog-install.sh
-
-# --- Build ----------------------------------------------------------------
-# The flake's package. The packages people download (.deb, .dmg, installer)
-# have no recipe: each needs a machine of its own platform, so
-# build-packages.yml builds and launches them, nightly from build.yml or by
-# hand on a branch.
-
-# The flake's package, as `nix run github:AndrewFarber/aws-emulator-ui` builds it
-# (check.yml's build-nix job): evaluate the flake, fetch every npm dependency by its
-# lockfile's integrity hash (importNpmLock), build the package and the CDK CLI, then
-# open the package and check it starts (src/desktop/test/smoke-launch.mjs)
-[doc("Build the flake's package and check it starts (check.yml's build-nix)")]
-[group('build')]
-build-nix: npm-install-desktop
-    scripts/just/build-nix.sh
