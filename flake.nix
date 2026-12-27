@@ -36,10 +36,6 @@
           aws-emulator-ui = pkgs.callPackage ./nix/aws-emulator-ui.nix {
             inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) catalog;
           };
-          # The .deb (amd64 and arm64), for Debian and Ubuntu without Nix.
-          aws-emulator-ui-deb = pkgs.callPackage ./nix/aws-emulator-ui-deb.nix {
-            inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) aws-emulator-ui;
-          };
           default = self.packages.${pkgs.stdenv.hostPlatform.system}.aws-emulator-ui;
         }
       );

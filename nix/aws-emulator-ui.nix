@@ -198,7 +198,8 @@ buildNpmPackage (
       runHook postInstall
     '';
 
-    # nix/aws-emulator-ui-deb.nix builds the .deb from the same files and builds.
+    # Its parts, for builds that need one alone: just nix-build fetches the npm
+    # dependencies of web and engineDeps.
     passthru = {
       inherit
         web
