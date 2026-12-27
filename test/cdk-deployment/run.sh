@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Deploy, verify and delete the sample stack on a fresh, managed AWS Emulator,
-# through the engine (test/e2e/e2e.ts), with Docker made unreachable.
+# through the engine (test/cdk-deployment/cdk-deployment.ts), with Docker made unreachable.
 #
 #   MODE=strip     (default) remove custom resources from cdk.out, then deploy
 #   MODE=emulator  keep them, for AWS Emulator's CloudFormation to run (fails
 #                  today: a custom resource times out, or is skipped silently
 #                  and the checks catch it; re-run to see when it catches up)
 #
-# Run from the repo root:  nix develop -c test/e2e/run.sh
+# Run from the repo root:  nix develop -c test/cdk-deployment/run.sh
 set -euo pipefail
 
 MODE="${MODE:-strip}"
@@ -51,4 +51,4 @@ echo "== synth"
   exit 1
 }
 
-node "$ROOT/test/e2e/e2e.ts" "$MODE" "$PORT" "$WORK/synth" "$WORK"
+node "$ROOT/test/cdk-deployment/cdk-deployment.ts" "$MODE" "$PORT" "$WORK/synth" "$WORK"

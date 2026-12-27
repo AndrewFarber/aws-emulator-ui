@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
 # Runs the launch test (src/desktop/test/smoke-launch.mjs) against the package
-# package-desktop.sh left in src/desktop/out/ for this runner's architecture.
-# It expects the app to say what to install when no Docker running Linux
-# containers answers here, since no aws-emulator exists for macOS or Windows.
-# build.yml and publish-app.yml run it after package-desktop.sh, in Git Bash
-# on Windows.
-# Usage: launch-test.sh <darwin|win32> [screenshots folder]
+# package-desktop.sh built for this machine's architecture: on Linux the
+# installed .deb (/usr/lib/aws-emulator-ui, under a virtual display), on macOS
+# and Windows the app it left in src/desktop/out/. The app opens, draws the UI
+# and the engine answers; when no Docker running Linux containers answers
+# here, it must say what to install, since no aws-emulator is on its PATH.
+# build.yml runs it after package-desktop.sh (in Git Bash on Windows); it
+# needs src/desktop's npm packages, which package-desktop.sh installs.
+# Usage: launch-test.sh <linux|darwin|win32> [screenshots folder]
 set -euo pipefail
 
 if [ $# -lt 1 ]; then
-  echo "usage: launch-test.sh <darwin|win32> [screenshots folder]" >&2
+  echo "usage: launch-test.sh <linux|darwin|win32> [screenshots folder]" >&2
   exit 2
 fi
 platform="$1"
@@ -21,7 +23,19 @@ screenshots="${2:-$root/.aws-emulator-ui/launch}"
 # Node's, as package-desktop.sh picks it: Git Bash on Windows on Arm may run as x64.
 arch="$(node -p process.arch)"
 
+# On Linux, the test runs under a virtual display.
+display=()
 case "$platform" in
+  linux)
+    app=/usr/lib/aws-emulator-ui
+    if [ ! -x "$app/aws-emulator-ui" ]; then
+      echo "launch-test: no $app/aws-emulator-ui; install the .deb first" >&2
+      exit 1
+    fi
+    executable="$app/aws-emulator-ui"
+    resources="$app/resources/app"
+    display=(xvfb-run -a -s "-screen 0 1600x1200x24")
+    ;;
   darwin)
     app="$root/src/desktop/out/AWS Emulator UI-darwin-$arch/AWS Emulator UI.app"
     executable="$app/Contents/MacOS/aws-emulator-ui"
@@ -33,7 +47,7 @@ case "$platform" in
     resources="$app/resources/app"
     ;;
   *)
-    echo "launch-test: $platform isn't darwin or win32" >&2
+    echo "launch-test: $platform isn't linux, darwin or win32" >&2
     exit 2
     ;;
 esac
@@ -48,4 +62,4 @@ fi
 
 ELECTRON_PATH="$executable" SMOKE_APP_DIR="$resources" \
   SMOKE_EXPECT_CANNOT_START="$expect_cannot_start" SMOKE_SCREENSHOTS="$screenshots" \
-  node "$root/src/desktop/test/smoke-launch.mjs"
+  ${display[@]+"${display[@]}"} node "$root/src/desktop/test/smoke-launch.mjs"

@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
-# Builds the desktop app's package for macOS or Windows, on that platform,
-# without Nix, for this machine's architecture (x64 or arm64), into <out>.
-# Each architecture's package is built on its own runner, so the package the
-# launch test runs is the one published.
+# Builds the desktop app's package for Linux, macOS or Windows, on that
+# platform, without Nix, for this machine's architecture (x64 or arm64), into
+# <out>. build.yml builds each architecture's package on a runner of its own,
+# then launches it (scripts/launch-test.sh), so the package it keeps is the one
+# it launched.
 #
+#   linux   aws-emulator-ui_<amd64|arm64>.deb: Debian and Ubuntu (Forge's deb
+#           maker, with deb/postinst and deb/postrm; needs dpkg-deb)
 #   darwin  aws-emulator-ui_macos_<arch>.dmg: the app, signed ad hoc (Apple
 #           silicon runs no unsigned code; this isn't a Developer ID, so macOS
 #           still asks once whether to open it), beside a link to Applications
@@ -13,41 +16,29 @@
 # (fetch-catalog.mjs) and Electron's official zip (fetch-electron.mjs). It
 # installs every npm package from the lockfiles without their scripts, builds
 # the UI and the app, then packages with Electron Forge (forge.config.mjs). The
-# packaged app stays in src/desktop/out/ for the launch test
-# (src/desktop/test/smoke-launch.mjs).
+# packaged app also stays in src/desktop/out/ (macOS, Windows), which the launch
+# test runs; on Linux it launches the installed .deb instead.
 #
-# With --app-only, it makes no .dmg or installer: the app in src/desktop/out/
-# alone, which is all the launch test runs. build.yml runs it so on every
-# change to the app; publish-app.yml makes the packages for each release.
-#
-# Usage: package-desktop.sh <darwin|win32> <out>
-#        package-desktop.sh --app-only <darwin|win32>
+# Usage: package-desktop.sh <linux|darwin|win32> <out>
 set -euo pipefail
 
-app_only=false
-if [ $# -eq 2 ] && [ "$1" = --app-only ]; then
-  app_only=true
-  platform="$2"
-elif [ $# -eq 2 ]; then
-  platform="$1"
-  out="$2"
-else
-  echo "usage: package-desktop.sh <darwin|win32> <out> | --app-only <darwin|win32>" >&2
+if [ $# -ne 2 ]; then
+  echo "usage: package-desktop.sh <linux|darwin|win32> <out>" >&2
   exit 2
 fi
+platform="$1"
+out="$2"
 case "$platform" in
-  darwin | win32) ;;
+  linux | darwin | win32) ;;
   *)
-    echo "package-desktop: $platform isn't darwin or win32" >&2
+    echo "package-desktop: $platform isn't linux, darwin or win32" >&2
     exit 2
     ;;
 esac
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-if [ "$app_only" = false ]; then
-  mkdir -p "$out"
-  out="$(cd "$out" && pwd)"
-fi
+mkdir -p "$out"
+out="$(cd "$out" && pwd)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
@@ -81,7 +72,20 @@ export EMU_UI_ELECTRON_ZIP_DIR="$work/electron"
 cd "$root/src/desktop"
 rm -rf out
 
-if [ "$platform" = darwin ]; then
+if [ "$platform" = linux ]; then
+  ./node_modules/.bin/electron-forge make --platform linux --arch "$arch"
+  # Debian's names for the architectures, as the release names its .debs.
+  deb_arch=amd64
+  if [ "$arch" = arm64 ]; then
+    deb_arch=arm64
+  fi
+  debs=(out/make/deb/"$arch"/*.deb)
+  if [ ${#debs[@]} -ne 1 ]; then
+    echo "package-desktop: expected one .deb in out/make/deb/$arch, found ${#debs[@]}" >&2
+    exit 1
+  fi
+  cp "${debs[0]}" "$out/aws-emulator-ui_$deb_arch.deb"
+elif [ "$platform" = darwin ]; then
   # The .icns, from the app icon, with macOS's own tools.
   iconset="$work/app-icon.iconset"
   mkdir -p "$iconset"
@@ -96,12 +100,7 @@ if [ "$platform" = darwin ]; then
   ./node_modules/.bin/electron-forge package --platform darwin --arch "$arch"
   app="out/AWS Emulator UI-darwin-$arch/AWS Emulator UI.app"
   codesign --force --deep --sign - "$app"
-  if [ "$app_only" = false ]; then
-    "$root/scripts/make-dmg.sh" "$app" "$out/aws-emulator-ui_macos_$arch.dmg"
-  fi
-elif [ "$app_only" = true ]; then
-  export EMU_UI_APP_ICON="$root/src/desktop/assets/app-icon.ico"
-  ./node_modules/.bin/electron-forge package --platform win32 --arch "$arch"
+  "$root/scripts/make-dmg.sh" "$app" "$out/aws-emulator-ui_macos_$arch.dmg"
 else
   export EMU_UI_APP_ICON="$root/src/desktop/assets/app-icon.ico"
   # electron-winstaller's install script, which --ignore-scripts skipped: 7-Zip
@@ -115,8 +114,4 @@ else
 fi
 
 echo "package-desktop: made"
-if [ "$app_only" = true ]; then
-  ls -d out/*/
-else
-  ls -l "$out"
-fi
+ls -l "$out"

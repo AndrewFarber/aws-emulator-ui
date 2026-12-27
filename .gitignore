@@ -1,4 +1,4 @@
-# e2e work folders, smoke screenshots, the catalog extractor's source checkouts
+# CDK deployment test work folders, smoke screenshots, the catalog extractor's source checkouts
 /.aws-emulator-ui/
 
 # Nix: `nix build` result links (repo root only; an unanchored `result-*`
@@ -24,7 +24,7 @@ node_modules/
 # Desktop app (src/desktop): esbuild output and the renderer build it serves
 /src/desktop/dist/
 /src/desktop/renderer/
-# Electron Forge's output (nix/aws-emulator-ui-deb.nix runs it)
+# Electron Forge's output (scripts/package-desktop.sh runs it)
 /src/desktop/out/
 
 # Personal Claude Code settings and notes

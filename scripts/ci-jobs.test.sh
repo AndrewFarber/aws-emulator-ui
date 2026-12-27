@@ -1,21 +1,12 @@
 #!/usr/bin/env bash
-# Tests scripts/ci-jobs.sh: which of build.yml's jobs run for each kind of run
-# and each kind of change. Runs it in a throwaway Git repository, with a stand-in
-# gh that answers the nightly run's lookup. `just test-ci` runs it.
+# Tests scripts/ci-jobs.sh: which of check.yml's jobs run for each kind of run
+# and each kind of change. Runs it in a throwaway Git repository.
+# `just test-ci` runs it.
 set -euo pipefail
 
 script="$(cd "$(dirname "$0")" && pwd)/ci-jobs.sh"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-
-# A stand-in gh: prints the head commit of the last nightly run that passed.
-mkdir "$work/bin"
-cat >"$work/bin/gh" <<'EOF'
-#!/usr/bin/env bash
-echo "$FAKE_PASSED_SHA"
-EOF
-chmod +x "$work/bin/gh"
-export PATH="$work/bin:$PATH"
 
 repo="$work/repo"
 git init --quiet "$repo"
@@ -38,13 +29,12 @@ commit_file() {
 }
 
 # Runs ci-jobs.sh with the given event and base, and compares what it decided
-# with the expected "check=… package=… e2e=… deb=… platforms=…".
+# with the expected "lint=… unit-test=… smoke-test=… cdk-deployment-test=…".
 expect() {
   local name="$1" event="$2" lock_given="$3" base_commit="$4" want="$5"
   local output="$work/output"
   : >"$output"
-  EVENT="$event" LOCK_GIVEN="$lock_given" BASE="$base_commit" GH_TOKEN=unused \
-    GITHUB_REPOSITORY=owner/repo GITHUB_SHA="$(git rev-parse HEAD)" GITHUB_OUTPUT="$output" \
+  EVENT="$event" LOCK_GIVEN="$lock_given" BASE="$base_commit" GITHUB_OUTPUT="$output" \
     "$script" >/dev/null
   local got
   got="$(tr '\n' ' ' <"$output" | sed 's/ $//')"
@@ -56,43 +46,35 @@ expect() {
   fi
 }
 
-none="check=false package=false e2e=false deb=false platforms=false"
-all="check=true package=true e2e=true deb=true platforms=true"
+always="lint=true unit-test=true smoke-test=false cdk-deployment-test=false"
+all="lint=true unit-test=true smoke-test=true cdk-deployment-test=true"
 
 commit_file README.md
-expect "docs only: check alone" pull_request false "$base" \
-  "check=true package=false e2e=false deb=false platforms=false"
+expect "docs only: lint and unit tests" pull_request false "$base" "$always"
 
 commit_file src/frontend/src/app.tsx
-expect "the UI: check, package and platforms" pull_request false "$base" \
-  "check=true package=true e2e=false deb=false platforms=true"
+expect "the UI: and the smoke test" pull_request false "$base" \
+  "lint=true unit-test=true smoke-test=true cdk-deployment-test=false"
 
 commit_file src/engine/src/engine.ts
-expect "the engine: check, package, e2e and platforms" push false "$base" \
-  "check=true package=true e2e=true deb=false platforms=true"
+expect "the engine: and both tests" push false "$base" "$all"
 
 commit_file examples/python-cdk/app.py
-expect "the example app: check and e2e" push false "$base" \
-  "check=true package=false e2e=true deb=false platforms=false"
+expect "the example app: and the CDK deployment test" push false "$base" \
+  "lint=true unit-test=true smoke-test=false cdk-deployment-test=true"
 
-commit_file src/desktop/forge.config.mjs
-expect "Forge's config: check, package, deb and platforms" pull_request false "$base" \
-  "check=true package=true e2e=false deb=true platforms=true"
-
-commit_file src/desktop/src/main.ts
-expect "the main process: check, package and platforms, no deb" pull_request false "$base" \
-  "check=true package=true e2e=false deb=false platforms=true"
+commit_file test/cdk-deployment/run.sh
+expect "the CDK deployment test's driver: and that test" pull_request false "$base" \
+  "lint=true unit-test=true smoke-test=false cdk-deployment-test=true"
 
 commit_file scripts/package-desktop.sh
-expect "the macOS and Windows packaging: check and platforms" pull_request false "$base" \
-  "check=true package=false e2e=false deb=false platforms=true"
-
-commit_file scripts/fetch-electron.mjs
-expect "a fetch script: check and platforms" pull_request false "$base" \
-  "check=true package=false e2e=false deb=false platforms=true"
+expect "packaging: lint and unit tests (build.yml builds packages)" pull_request false "$base" "$always"
 
 commit_file src/engine/shipped-catalog.json
 expect "the shipped catalog: every job" push false "$base" "$all"
+
+commit_file src/engine/container/release.json
+expect "the emulator release: every job" pull_request false "$base" "$all"
 
 commit_file flake.lock
 expect "flake.lock: every job" push false "$base" "$all"
@@ -100,20 +82,16 @@ expect "flake.lock: every job" push false "$base" "$all"
 commit_file nix/aws-emulator-ui.nix
 expect "nix/: every job" pull_request false "$base" "$all"
 
-commit_file .github/workflows/build.yml
-expect "build.yml: every job" pull_request false "$base" "$all"
+commit_file .github/workflows/check.yml
+expect "check.yml: every job" pull_request false "$base" "$all"
 
-commit_file .github/workflows/publish-catalog.yml
-expect "another workflow: check alone" pull_request false "$base" \
-  "check=true package=false e2e=false deb=false platforms=false"
+commit_file .github/workflows/build.yml
+expect "another workflow: lint and unit tests" pull_request false "$base" "$always"
 
 expect "an unknown base: every job" push false 0000000000000000000000000000000000000000 "$all"
-expect "a candidate flake.lock: every job" schedule true "" "$all"
+expect "a candidate flake.lock: every job" workflow_call true "" "$all"
 expect "run by hand: every job" workflow_dispatch false "" "$all"
-
-FAKE_PASSED_SHA="$(git rev-parse HEAD)" expect "nightly, nothing new: no job" schedule false "" "$none"
-FAKE_PASSED_SHA="$base" expect "nightly, main moved: every job" schedule false "" "$all"
-FAKE_PASSED_SHA="" expect "nightly, none passed yet: every job" schedule false "" "$all"
+expect "called by the nightly build: every job" schedule false "" "$all"
 
 if [ "$failures" -gt 0 ]; then
   echo "$failures failed" >&2

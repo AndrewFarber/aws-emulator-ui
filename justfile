@@ -13,8 +13,8 @@ frontend := "src/frontend"
 desktop := "src/desktop"
 engine_pkg := "src/engine"
 # TypeScript outside src/engine that runs against the engine, checked with it
-# (its tsconfig includes them too): the e2e driver and the custom-console skill's scripts.
-engine_extra := "../../test/e2e ../../.claude/skills/custom-console/scripts"
+# (its tsconfig includes them too): the CDK deployment test and the custom-console skill's scripts.
+engine_extra := "../../test/cdk-deployment ../../.claude/skills/custom-console/scripts"
 python_example := "examples/python-cdk"
 config := justfile_directory() / ".config"
 # Relative on purpose: Biome 2.6 skips the css.parser settings given an absolute path.
@@ -33,21 +33,21 @@ fmt: fmt-engine fmt-web fmt-desktop fmt-nix fmt-python fmt-shell fmt-toml fmt-ju
 [group('all')]
 fmt-check: fmt-check-engine fmt-check-web fmt-check-desktop fmt-check-nix fmt-check-python fmt-check-shell fmt-check-toml fmt-check-just
 
-# Lint everything
+# Lint everything: formatting, linters and type-checks (check.yml's lint job)
 [group('all')]
-lint: lint-engine lint-web lint-desktop lint-nix lint-python lint-shell lint-workflows lint-spelling lint-npm-pins
+lint: fmt-check lint-engine lint-web lint-desktop lint-nix lint-python lint-shell lint-workflows lint-spelling lint-npm-pins
 
-# Run unit tests
+# Unit tests: the engine, the UI, the desktop app and CI's scripts (check.yml's unit-test job)
 [group('all')]
-test: test-engine test-web test-desktop test-ci
+unit-test: test-engine test-web test-desktop test-ci
 
-# Fast checks for every change: formatting, lints, unit tests
+# Fast checks while working: lints and unit tests
 [group('all')]
-verify: fmt-check lint test
+verify: lint unit-test
 
-# Everything CI should run: verify, plus flake evaluation and the npm dependency hashes
+# What check.yml runs on every change: lints, unit tests, the smoke test and the CDK deployment test
 [group('all')]
-check: verify nix-check npm-deps-check
+check: lint unit-test smoke-test cdk-deployment-test
 
 # --- Engine (src/engine) -----------------------------------------------
 
@@ -56,12 +56,12 @@ check: verify nix-check npm-deps-check
 engine-deps:
     cd {{ engine_pkg }} && if [[ ! node_modules/.package-lock.json -nt package-lock.json ]]; then npm ci --ignore-scripts --no-audit --no-fund; fi
 
-# Format the engine, the e2e driver and the skill's scripts with Biome
+# Format the engine, the CDK deployment test and the skill's scripts with Biome
 [group('engine')]
 fmt-engine:
     cd {{ engine_pkg }} && biome check {{ biome_config }} --linter-enabled=false --write . {{ engine_extra }}
 
-# Check the engine's, the e2e driver's and the skill's scripts' formatting
+# Check the engine's, the CDK deployment test's and the skill's scripts' formatting
 [group('engine')]
 fmt-check-engine:
     cd {{ engine_pkg }} && biome check {{ biome_config }} --linter-enabled=false . {{ engine_extra }}
@@ -212,60 +212,6 @@ dev-desktop: web-deps desktop-deps engine-deps fetch-catalog
     trap 'kill $!' EXIT
     EMU_UI_DEV_URL=http://localhost:5173 electron {{ desktop }}
 
-# Drive the built app end to end under a virtual display (src/desktop/test/smoke.mjs):
-# start an instance on port, drive every custom console, the catalog, the generic
-# consoles and Deploy, quit, then start one on port+1 and kill Electron. A temporary
-# HOME keeps it off ~/.aws/emulator
-[doc("Drive the built app end to end under a virtual display")]
-[group('desktop')]
-smoke-desktop port="9481": build-desktop
-    EMU_UI_RENDERER_DIR="{{ justfile_directory() }}/{{ desktop }}/renderer" \
-      ELECTRON_PATH="$(readlink -f "$(command -v electron)")" SMOKE_PORT="$1" \
-      SMOKE_SCREENSHOTS="{{ justfile_directory() }}/.aws-emulator-ui/smoke" \
-      xvfb-run -a -s "-screen 0 1600x1200x24" node {{ desktop }}/test/smoke.mjs
-
-# The launch test (test/smoke-launch.mjs) as macOS and Windows see the app: no
-# aws-emulator on the app's PATH and no Docker answering, so it says what to install
-[group('desktop')]
-smoke-launch: build-desktop
-    #!/usr/bin/env bash
-    set -euo pipefail
-    app_path="$(tr ':' '\n' <<<"$PATH" | while read -r dir; do [ -x "$dir/aws-emulator" ] || echo "$dir"; done | paste -sd:)"
-    SMOKE_APP_PATH="$app_path" DOCKER_HOST=unix:///nonexistent/docker.sock SMOKE_EXPECT_CANNOT_START=1 \
-      EMU_UI_RENDERER_DIR="$PWD/{{ desktop }}/renderer" ELECTRON_PATH="$(readlink -f "$(command -v electron)")" \
-      SMOKE_SCREENSHOTS="$PWD/.aws-emulator-ui/smoke" \
-      xvfb-run -a -s "-screen 0 1600x1200x24" node {{ desktop }}/test/smoke-launch.mjs
-
-# The same smoke test against the Nix package (.#aws-emulator-ui), as CI runs it
-[group('desktop')]
-smoke-desktop-package port="9481": desktop-deps
-    #!/usr/bin/env bash
-    set -euo pipefail
-    nix build .#aws-emulator-ui -o .aws-emulator-ui/package
-    app="$(readlink -f .aws-emulator-ui/package)"
-    # The wrapper's settings: the engine and the built UI, from the Nix store.
-    eval "$(grep '^export EMU_UI_' "$app/bin/aws-emulator-ui")"
-    ELECTRON_PATH="$(readlink -f "$(command -v electron)")" SMOKE_APP_DIR="$app/share/aws-emulator-ui" \
-      SMOKE_PORT="$1" SMOKE_SCREENSHOTS="$PWD/.aws-emulator-ui/smoke" \
-      xvfb-run -a -s "-screen 0 1600x1200x24" node {{ desktop }}/test/smoke.mjs
-
-# The .debs (amd64, arm64), for Debian and Ubuntu without Nix, into .aws-emulator-ui/deb
-[group('desktop')]
-build-deb:
-    nix build .#aws-emulator-ui-deb -o .aws-emulator-ui/deb
-
-# The same smoke test against the installed .deb (`sudo apt install ./aws-emulator-ui_*_amd64.deb`
-# first), as CI runs it. Not on NixOS: the .deb's Electron needs the system's libraries
-[group('desktop')]
-smoke-desktop-deb port="9481": desktop-deps
-    #!/usr/bin/env bash
-    set -euo pipefail
-    app=/usr/lib/aws-emulator-ui
-    ELECTRON_PATH="$app/aws-emulator-ui" SMOKE_APP_DIR="$app/resources/app" \
-      EMU_UI_RENDERER_DIR="$app/resources/app/renderer" \
-      SMOKE_PORT="$1" SMOKE_SCREENSHOTS="$PWD/.aws-emulator-ui/smoke" \
-      xvfb-run -a -s "-screen 0 1600x1200x24" node {{ desktop }}/test/smoke.mjs
-
 # --- Nix ------------------------------------------------------------------
 
 # Format Nix files with nixfmt
@@ -284,23 +230,25 @@ lint-nix:
     {{ files }} '*.nix' | xargs -0 -r -n1 statix check
     {{ files }} '*.nix' | xargs -0 -r deadnix --fail
 
-# Evaluate the flake (packages, dev shell)
+# The flake's package, as `nix run github:AndrewFarber/aws-emulator-ui` builds it
+# (build.yml's nix-build job): evaluate the flake, fetch every npm dependency by its
+# lockfile's integrity hash (importNpmLock), build the package and the CDK CLI, then
+# open the package and check it starts (src/desktop/test/smoke-launch.mjs)
+[doc("Build the flake's package and check it starts (build.yml's nix-build)")]
 [group('nix')]
-nix-check:
+nix-build: desktop-deps
+    #!/usr/bin/env bash
+    set -euo pipefail
     nix flake check --no-build
-
-# Fetch the npm dependencies of the UI, the engine and the desktop app as Nix does
-# (importNpmLock), each checked against its lockfile's integrity hash, so a broken
-# lockfile fails here, without building the app
-[doc("Fetch every npm dependency as Nix does, checked against its lockfile")]
-[group('nix')]
-npm-deps-check:
     nix build --no-link --quiet .#aws-emulator-ui.npmDeps .#aws-emulator-ui.web.npmDeps .#aws-emulator-ui.engineDeps.npmDeps
-
-# Build the packages (aws-emulator-ui, aws-emulator-ui-deb, aws-cdk)
-[group('nix')]
-build:
-    nix build .#aws-emulator-ui .#aws-emulator-ui-deb .#aws-cdk
+    nix build --no-link --quiet .#aws-cdk
+    nix build --quiet .#aws-emulator-ui -o .aws-emulator-ui/package
+    app="$(readlink -f .aws-emulator-ui/package)"
+    # The wrapper's settings: the engine and the built UI, from the Nix store.
+    eval "$(grep '^export EMU_UI_' "$app/bin/aws-emulator-ui")"
+    ELECTRON_PATH="$(readlink -f "$(command -v electron)")" SMOKE_APP_DIR="$app/share/aws-emulator-ui" \
+      SMOKE_SCREENSHOTS="$PWD/.aws-emulator-ui/launch" \
+      xvfb-run -a -s "-screen 0 1600x1200x24" node {{ desktop }}/test/smoke-launch.mjs
 
 # --- Python ---------------------------------------------------------------
 
@@ -352,13 +300,15 @@ lint-workflows:
     actionlint
     zizmor --offline --config {{ config / "zizmor.yml" }} .github/workflows .github/actions .github/dependabot.yml
 
-# Which of build.yml's jobs each kind of change runs (scripts/ci-jobs.sh), and what
-# publish-app.yml's weekly run publishes (scripts/app-release.sh, app-release-plan.sh)
+# Tests of CI's scripts: which of check.yml's jobs each kind of change runs (ci-jobs.sh), what
+# build.yml and publish-app.yml do (app-release.sh, app-build-plan.sh, app-publish-pick.sh), and the
+# emulator release's refusals (emulator-release.sh)
 [group('misc')]
 test-ci:
     scripts/ci-jobs.test.sh
     scripts/app-release.test.sh
-    scripts/app-release-plan.test.sh
+    scripts/app-build-plan.test.sh
+    scripts/app-publish-pick.test.sh
     scripts/emulator-release.test.sh
     node --test scripts/fetch-verified.test.mjs
 
@@ -409,9 +359,64 @@ fmt-just:
 fmt-check-just:
     just --unstable --fmt --check
 
-# --- End to end -----------------------------------------------------------
+# --- Tests ----------------------------------------------------------------
 
-# Deploy the example app into a fresh emulator and verify it (mode: strip | emulator)
-[group('e2e')]
-e2e mode="strip": engine-deps fetch-catalog
-    MODE="$1" test/e2e/run.sh
+# Drive the app built from source end to end under a virtual display
+# (src/desktop/test/smoke.mjs; check.yml's smoke-test job): start an instance on port,
+# drive every custom console, the catalog, the generic consoles and Deploy, quit, then
+# start one on port+1 and kill Electron. A temporary HOME keeps it off ~/.aws/emulator.
+# With AWS_EMULATOR_UI_TEST_DOCKER=1 it first runs the engine's real-Docker test (which
+# builds the container image), and with SMOKE_CONTAINER=1 also starts a container instance
+[doc("Drive the app built from source end to end under a virtual display")]
+[group('test')]
+smoke-test port="9481": build-desktop
+    just test-engine --test-name-pattern "real Docker"
+    EMU_UI_RENDERER_DIR="{{ justfile_directory() }}/{{ desktop }}/renderer" \
+      ELECTRON_PATH="$(readlink -f "$(command -v electron)")" SMOKE_PORT="$1" \
+      SMOKE_SCREENSHOTS="{{ justfile_directory() }}/.aws-emulator-ui/smoke" \
+      xvfb-run -a -s "-screen 0 1600x1200x24" node {{ desktop }}/test/smoke.mjs
+
+# Deploy the example CDK app into a fresh emulator and verify it (test/cdk-deployment;
+# check.yml's cdk-deployment-test job). mode: strip, or emulator (keeps custom
+# resources; expected to fail until the emulator catches up)
+[doc("Deploy the example CDK app into a fresh emulator and verify it (mode: strip | emulator)")]
+[group('test')]
+cdk-deployment-test mode="strip": engine-deps fetch-catalog
+    MODE="$1" test/cdk-deployment/run.sh
+
+# The launch test (src/desktop/test/smoke-launch.mjs) on the app built from source, as
+# macOS and Windows see it: no aws-emulator on the app's PATH and no Docker answering,
+# so it says what to install
+[group('test')]
+launch-test: build-desktop
+    #!/usr/bin/env bash
+    set -euo pipefail
+    app_path="$(tr ':' '\n' <<<"$PATH" | while read -r dir; do [ -x "$dir/aws-emulator" ] || echo "$dir"; done | paste -sd:)"
+    SMOKE_APP_PATH="$app_path" DOCKER_HOST=unix:///nonexistent/docker.sock SMOKE_EXPECT_CANNOT_START=1 \
+      EMU_UI_RENDERER_DIR="$PWD/{{ desktop }}/renderer" ELECTRON_PATH="$(readlink -f "$(command -v electron)")" \
+      SMOKE_SCREENSHOTS="$PWD/.aws-emulator-ui/launch" \
+      xvfb-run -a -s "-screen 0 1600x1200x24" node {{ desktop }}/test/smoke-launch.mjs
+
+# --- Builds ----------------------------------------------------------------
+# build.yml builds each package on a runner of its own platform and architecture
+# with these scripts (its runners have no just); the recipes are for trying one on
+# such a machine. Each builds this machine's architecture into .aws-emulator-ui/packages.
+
+# The .deb, then installed with apt and launched (Debian or Ubuntu; build.yml's linux-build)
+[group('build')]
+linux-build:
+    scripts/package-desktop.sh linux .aws-emulator-ui/packages
+    sudo apt-get install --yes ./.aws-emulator-ui/packages/aws-emulator-ui_*.deb
+    scripts/launch-test.sh linux
+
+# The .dmg, and its app launched (macOS; build.yml's macos-build)
+[group('build')]
+macos-build:
+    scripts/package-desktop.sh darwin .aws-emulator-ui/packages
+    scripts/launch-test.sh darwin
+
+# The installer, and its app launched (Windows, in Git Bash; build.yml's windows-build)
+[group('build')]
+windows-build:
+    scripts/package-desktop.sh win32 .aws-emulator-ui/packages
+    scripts/launch-test.sh win32

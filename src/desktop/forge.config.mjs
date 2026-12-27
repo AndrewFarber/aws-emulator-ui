@@ -1,8 +1,8 @@
-// Electron Forge's configuration, for the packages people install without Nix:
-// the .debs (nix/aws-emulator-ui-deb.nix builds them; `just build-deb`), the
-// macOS app (scripts/package-desktop.sh darwin, which makes its .dmg itself)
-// and the Windows Squirrel installer (scripts/package-desktop.sh win32). The
-// Nix package (nix/aws-emulator-ui.nix) doesn't use Forge.
+// Electron Forge's configuration, for the packages people install without Nix,
+// each built by scripts/package-desktop.sh on its own platform: the .debs
+// (linux), the macOS app (darwin, which makes its .dmg itself) and the Windows
+// Squirrel installer (win32). The Nix package (nix/aws-emulator-ui.nix) doesn't
+// use Forge.
 //
 // Forge packages the app (package.json, the esbuild output in dist/ and the built
 // UI in renderer/) next to Electron's official binary for the platform. The .deb
@@ -10,13 +10,11 @@
 // it. aws-emulator isn't in any of them: on Linux the app runs whichever one it
 // finds on PATH; everywhere, it can run one in a container.
 
-// The Electron zips, fetched with their hashes (by Nix for Linux, by
-// scripts/fetch-electron.mjs for macOS and Windows): Forge never downloads them.
+// The Electron zips, fetched with their hashes (scripts/fetch-electron.mjs):
+// Forge never downloads them.
 const electronZipDir = process.env.EMU_UI_ELECTRON_ZIP_DIR
 if (!electronZipDir) {
-  throw new Error(
-    "EMU_UI_ELECTRON_ZIP_DIR is not set: build with `just build-deb` or scripts/package-desktop.sh",
-  )
+  throw new Error("EMU_UI_ELECTRON_ZIP_DIR is not set: build with scripts/package-desktop.sh")
 }
 
 // The app's icon for macOS (.icns, which package-desktop.sh makes) or Windows

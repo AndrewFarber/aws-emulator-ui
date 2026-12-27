@@ -53,7 +53,7 @@ case "$relative" in
     dev biome check --config-path ../../.config/biome.json --linter-enabled=false --write "$package_relative"
     lint biome lint --config-path ../../.config/biome.json "$package_relative"
     ;;
-  test/e2e/*.ts | .claude/skills/custom-console/scripts/*.ts)
+  test/cdk-deployment/*.ts | .claude/skills/custom-console/scripts/*.ts)
     # Checked with the engine, as the justfile's engine_extra is.
     cd "$root/src/engine"
     dev biome check --config-path ../../.config/biome.json --linter-enabled=false --write "$file"

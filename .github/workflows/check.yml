@@ -1,0 +1,161 @@
+name: check
+
+# Checks the code on every change, on Linux, in the Nix dev shell: each job
+# runs the just recipe of its name (`just check` runs them all). Building and
+# releasing packages is build.yml's and publish-app.yml's.
+#
+#   lint                 formatting, linters and type-checks
+#   unit-test            the engine, the UI, the desktop app and CI's scripts
+#   smoke-test           the app built from source, driven under a virtual
+#                        display, with a container instance, after the
+#                        engine's real-Docker test
+#   cdk-deployment-test  the example CDK app deployed on a real emulator
+#
+# scripts/ci-jobs.sh picks which run: lint and unit-test always, the others
+# by the files changed, and every job when called by build.yml (its nightly
+# run) or update-lock.yml (a candidate flake.lock), or run by hand.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  # Called by update-lock.yml so a candidate flake.lock is checked before it
+  # is committed (pushes made with GITHUB_TOKEN don't trigger workflows), and
+  # by build.yml before it builds the packages.
+  workflow_call:
+    inputs:
+      lock:
+        description: Replacement flake.lock contents
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+# A newer push to a pull request cancels its older run. Pushes to main each
+# finish, since each checks only what its own commits changed. (Called from
+# another workflow, github.workflow is the caller's, so that run has a group
+# of its own.)
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# x86_64-linux only, to keep CI minutes down.
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      lint: ${{ steps.jobs.outputs.lint }}
+      unit-test: ${{ steps.jobs.outputs.unit-test }}
+      smoke-test: ${{ steps.jobs.outputs.smoke-test }}
+      cdk-deployment-test: ${{ steps.jobs.outputs.cdk-deployment-test }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the base commit to compare with
+      - name: Decide which jobs run
+        id: jobs
+        env:
+          EVENT: ${{ github.event_name }}
+          LOCK_GIVEN: ${{ inputs.lock != '' }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: scripts/ci-jobs.sh
+
+  lint:
+    needs: changes
+    if: needs.changes.outputs.lint == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/nix-setup
+        with:
+          lock: ${{ inputs.lock }}
+      - name: Lint
+        run: nix develop -c just lint
+
+  unit-test:
+    needs: changes
+    if: needs.changes.outputs.unit-test == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/nix-setup
+        with:
+          lock: ${{ inputs.lock }}
+      - name: Unit tests
+        run: nix develop -c just unit-test
+
+  # The app built from source, driven end to end under a virtual display:
+  # instances, every custom console, the catalog, the generic consoles,
+  # Deploy, quitting, and killing Electron outright. Container instances too,
+  # on the runner's (rootful) Docker: the engine's real-Docker test builds the
+  # image (it downloads the release's package) and kills a stand-in app, then
+  # the smoke test starts one and quits.
+  smoke-test:
+    needs: changes
+    if: needs.changes.outputs.smoke-test == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/nix-setup
+        with:
+          lock: ${{ inputs.lock }}
+      - name: Smoke test
+        env:
+          AWS_EMULATOR_UI_TEST_DOCKER: "1"
+          SMOKE_CONTAINER: "1"
+        run: nix develop -c just smoke-test
+      - name: Upload smoke screenshots
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: smoke-test
+          path: .aws-emulator-ui/smoke/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # Deploy the example CDK app into a fresh native emulator, verify and
+  # destroy it.
+  cdk-deployment-test:
+    needs: changes
+    if: needs.changes.outputs.cdk-deployment-test == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/nix-setup
+        with:
+          lock: ${{ inputs.lock }}
+      - name: CDK deployment test
+        run: nix develop -c just cdk-deployment-test strip
+      - name: Show the CDK deployment test's logs
+        if: failure()
+        run: |
+          shopt -s nullglob
+          for f in .aws-emulator-ui/test-strip/*.log; do
+            echo "::group::$f"
+            cat "$f"
+            echo "::endgroup::"
+          done
+      - name: Upload the CDK deployment test's logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cdk-deployment-test-logs
+          path: .aws-emulator-ui/test-strip/*.log
+          if-no-files-found: ignore
+          retention-days: 14

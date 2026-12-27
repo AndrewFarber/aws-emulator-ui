@@ -97,7 +97,14 @@ describe("electron pins", () => {
   test("the pins are for the Electron package.json pins, with a zip per platform and arch", async () => {
     const root = join(dirname(fileURLToPath(import.meta.url)), "..")
     const pins = await electronPins(root)
-    for (const zip of ["darwin-arm64", "darwin-x64", "win32-arm64", "win32-x64"]) {
+    for (const zip of [
+      "darwin-arm64",
+      "darwin-x64",
+      "linux-arm64",
+      "linux-x64",
+      "win32-arm64",
+      "win32-x64",
+    ]) {
       assert.match(pins.sha256[zip], /^[0-9a-f]{64}$/, zip)
     }
   })

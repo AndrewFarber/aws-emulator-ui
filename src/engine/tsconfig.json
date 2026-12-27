@@ -19,7 +19,7 @@
     "src",
     "test",
     "extract",
-    "../../test/e2e",
+    "../../test/cdk-deployment",
     "../../.claude/skills/custom-console/scripts"
   ]
 }

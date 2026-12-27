@@ -6,8 +6,8 @@
 #   release=1.0.1325                   the AWS Emulator release whose catalog it ships
 #   tag=app-0.0.1-emulator-1.0.1325
 #
-# The publish-app workflow names the release with it after pointing the app
-# at the flake's catalog (scripts/ship-catalog.sh) and bumping the version.
+# The build workflow names the tag it pushes (and publish-app.yml the GitHub
+# release on it) with it, after bumping the version.
 # `just test-ci` tests it (app-release.test.sh).
 # Usage: app-release.sh [root], this repository's by default.
 set -euo pipefail

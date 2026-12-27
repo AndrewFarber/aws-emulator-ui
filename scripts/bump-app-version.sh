@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Set the app's version: src/desktop/package.json, which the Nix build, the
 # .debs and Electron read, and the two places src/desktop/package-lock.json
-# repeats it. The publish-app workflow's weekly run uses it.
+# repeats it. The build workflow's nightly run uses it.
 # Usage: bump-app-version.sh <version>
 set -euo pipefail
 

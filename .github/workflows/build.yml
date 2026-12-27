@@ -1,244 +1,381 @@
 name: build
 
+# Nightly, builds the app's packages from main and launches each one:
+#
+#   plan        what to build (scripts/app-build-plan.sh): nothing when main's
+#               version was built at its head already; main as it is when its
+#               version was never built; otherwise a patch bump
+#               (scripts/bump-app-version.sh)
+#   check       check.yml, every job, at main's head
+#   commit      the bump, pushed to main: every package is built from it
+#   nix-build   the flake's package, as `nix run` builds it (`just nix-build`)
+#   linux-build, macos-build, windows-build
+#               each package on a runner of its own platform and
+#               architecture, without Nix (scripts/package-desktop.sh), then
+#               launched (scripts/launch-test.sh): the .debs (amd64, arm64),
+#               the .dmgs (arm64, x64) and the Windows installers (x64, arm64)
+#   record      once all six were built and launched: an attestation for each,
+#               build-info (version, release, tag, commit), and the tag
+#               app-<version>-emulator-<release> at the commit
+#
+# publish-app.yml publishes the newest run's packages that has build-info, so
+# a failed nix-build (the flake's route, which builds from main, not from
+# releases) doesn't hold up a release. publish-catalog.yml runs an hour
+# before. Attestations need a public repository: while it is private, the
+# plan job finds nothing to do.
+
 on:
-  push:
-    branches: [main]
-  pull_request:
-  # Every job, once a night, when main moved since the last nightly run passed.
   schedule:
     - cron: "0 3 * * *"
   workflow_dispatch:
-  # Called by update-lock.yml so a candidate flake.lock is checked, built and
-  # run end to end before it is committed (pushes made with GITHUB_TOKEN don't
-  # trigger workflows).
-  workflow_call:
-    inputs:
-      lock:
-        description: Replacement flake.lock contents
-        type: string
-        default: ""
 
 permissions:
   contents: read
 
-# A newer push to a pull request cancels its older run. Pushes to main each
-# finish, since each tests only what its own commits changed. (Called from
-# update-lock.yml, github.workflow is update-lock, so that run has a group of
-# its own.)
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+# One at a time, and never beside update-lock.yml: both push to main.
+concurrency: update
 
-# x86_64-linux only, to keep CI minutes down: aarch64-linux is not built in CI.
 jobs:
-  # Which jobs below run (scripts/ci-jobs.sh): check on every change, the
-  # others only when a file they test changed, and every job nightly, by hand
-  # and for update-lock.yml.
-  changes:
+  plan:
+    # Only main's runs build what publish-app.yml publishes.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      action: ${{ steps.plan.outputs.action }}
+      version: ${{ steps.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Decide what to build
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = "true" ]; then
+            echo "the repository is private: nothing is built"
+            echo "action=none" >>"$GITHUB_OUTPUT"
+            exit 0
+          fi
+          plan="$(scripts/app-build-plan.sh "$GITHUB_SHA")"
+          echo "$plan"
+          echo "$plan" >>"$GITHUB_OUTPUT"
+
+  check:
+    needs: plan
+    if: needs.plan.outputs.action != 'none'
+    uses: ./.github/workflows/check.yml
+    # What check.yml's jobs ask for: a called workflow gets no more than this.
     permissions:
       contents: read
-      actions: read # the nightly run looks up the last nightly run that passed
+
+  commit:
+    needs: [plan, check]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # the push to main
     outputs:
-      check: ${{ steps.jobs.outputs.check }}
-      package: ${{ steps.jobs.outputs.package }}
-      e2e: ${{ steps.jobs.outputs.e2e }}
-      deb: ${{ steps.jobs.outputs.deb }}
-      platforms: ${{ steps.jobs.outputs.platforms }}
+      # The commit every package is built from: main's head after the push.
+      commit: ${{ steps.push.outputs.commit }}
+      version: ${{ steps.release.outputs.version }}
+      release: ${{ steps.release.outputs.release }}
+      tag: ${{ steps.release.outputs.tag }}
     steps:
+      # Keeps the token: this job pushes to main. It uploads no artifacts.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          persist-credentials: false
-          fetch-depth: 0 # the base commit to compare with
-      - name: Decide which jobs run
-        id: jobs
-        env:
-          EVENT: ${{ github.event_name }}
-          LOCK_GIVEN: ${{ inputs.lock != '' }}
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-          GH_TOKEN: ${{ github.token }}
-        run: scripts/ci-jobs.sh
+          ref: main # zizmor: ignore[artipacked]
 
-  # Formatting, lints, type-checks, unit tests, flake evaluation and the npm
-  # dependency hashes.
-  check:
-    needs: changes
-    if: needs.changes.outputs.check == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/nix-setup
-        with:
-          lock: ${{ inputs.lock }}
-      - name: Check
-        run: nix develop -c just check
-
-  # Every package but the .deb (the deb job's), then the packaged desktop app
-  # driven end to end under a virtual display: instances, every custom
-  # console, the catalog, the generic consoles, Deploy, quitting, and killing
-  # Electron outright. Container instances too, on the runner's (rootful)
-  # Docker: the engine's real-Docker test builds the image (it downloads the
-  # release's package) and kills a stand-in app, then the smoke test starts one
-  # from the packaged app and quits.
-  package:
-    needs: changes
-    if: needs.changes.outputs.package == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/nix-setup
-        with:
-          lock: ${{ inputs.lock }}
-      # "default" is aws-emulator-ui.
-      - name: Build packages
+      # The plan and the check were for $GITHUB_SHA. If main has moved since,
+      # that head was never checked, so stop; the next run plans again.
+      - name: Check main hasn't moved
         run: |
-          nix eval --json .#packages.x86_64-linux --apply builtins.attrNames |
-            jq -r '.[] | select(. != "default" and . != "aws-emulator-ui-deb") | ".#packages.x86_64-linux.\(.)"' |
-            xargs nix build --quiet
-      - name: Container instance (real Docker)
+          if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
+            echo "main moved since $GITHUB_SHA was planned" >&2
+            exit 1
+          fi
+
+      - name: Bump the version
+        if: needs.plan.outputs.action == 'bump'
         env:
-          AWS_EMULATOR_UI_TEST_DOCKER: "1"
-        run: nix develop -c just test-engine --test-name-pattern "real Docker"
-      - name: Desktop smoke test
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          scripts/bump-app-version.sh "$VERSION"
+          git add src/desktop/package.json src/desktop/package-lock.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "desktop: version $VERSION"
+
+      - name: Name the release
+        id: release
         env:
-          SMOKE_CONTAINER: "1"
-        run: nix develop -c just smoke-desktop-package
-      - name: Upload smoke screenshots
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          names="$(scripts/app-release.sh)"
+          echo "$names"
+          if [ "$(sed -n 's/^version=//p' <<<"$names")" != "$VERSION" ]; then
+            echo "the checkout's version isn't the plan's, $VERSION" >&2
+            exit 1
+          fi
+          echo "$names" >>"$GITHUB_OUTPUT"
+
+      # A push refused because main moved leaves nothing built. If a later job
+      # fails, main holds a version with no tag, which the next run builds.
+      - name: Push to main
+        id: push
+        run: |
+          if [ "$(git rev-parse HEAD)" = "$GITHUB_SHA" ]; then
+            echo "nothing to push"
+          else
+            git push origin HEAD:main
+          fi
+          echo "commit=$(git rev-parse HEAD)" >>"$GITHUB_OUTPUT"
+
+  # The flake's package, from the pushed commit: what `nix run` and `nix
+  # profile install` build from main. It isn't released, so record doesn't
+  # wait for it.
+  nix-build:
+    needs: commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.commit.outputs.commit }}
+          persist-credentials: false
+      - uses: ./.github/actions/nix-setup
+      - name: Nix build
+        run: nix develop -c just nix-build
+      - name: Upload the launch screenshot
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: smoke-package
-          path: .aws-emulator-ui/smoke/
+          name: launch-nix
+          path: .aws-emulator-ui/launch/
           if-no-files-found: ignore
           retention-days: 14
 
-  # Deploy the example CDK app into a fresh native emulator, verify and
-  # destroy it.
-  e2e:
-    needs: changes
-    if: needs.changes.outputs.e2e == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/nix-setup
-        with:
-          lock: ${{ inputs.lock }}
-      - name: End to end
-        run: nix develop -c just e2e strip
-      - name: Show e2e logs
-        if: failure()
-        run: |
-          shopt -s nullglob
-          for f in .aws-emulator-ui/test-strip/*.log; do
-            echo "::group::$f"
-            cat "$f"
-            echo "::endgroup::"
-          done
-      - name: Upload e2e logs
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: e2e-logs
-          path: .aws-emulator-ui/test-strip/*.log
-          if-no-files-found: ignore
-          retention-days: 14
-
-  # The .debs (the slowest build), the amd64 one installed the way someone
-  # without Nix installs it (its Depends from Ubuntu's archive, its postinst
-  # run), then the same smoke test against it: Electron's official binary on
-  # Ubuntu's libraries, under Ubuntu's AppArmor rules for user namespaces.
-  deb:
-    needs: changes
-    if: needs.changes.outputs.deb == 'true'
-    runs-on: ubuntu-latest
+  # The .deb of each architecture, built on its own runner, installed the way
+  # someone without Nix installs it (its Depends from Ubuntu's archive, its
+  # postinst run), then launched under a virtual display.
+  linux-build:
+    needs: commit
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            arch: x64
+          - os: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.commit.outputs.commit }}
           persist-credentials: false
-      - uses: ./.github/actions/nix-setup
+      # The runner's own architecture's Node, which package-desktop.sh builds for.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          lock: ${{ inputs.lock }}
-      - name: Build the .debs
-        run: nix build --quiet .#aws-emulator-ui-deb -o .aws-emulator-ui/deb
-      - name: Install the .deb
+          node-version: "22"
+          architecture: ${{ matrix.arch }}
+      - name: Install a virtual display
         run: |
           sudo apt-get update --quiet
-          sudo apt-get install --yes --quiet ./.aws-emulator-ui/deb/aws-emulator-ui_*_amd64.deb
-      - name: Desktop smoke test (.deb)
-        run: nix develop -c just smoke-desktop-deb
-      - name: Upload smoke screenshots
+          sudo apt-get install --yes --quiet xvfb
+      - name: Build the .deb
+        run: scripts/package-desktop.sh linux .aws-emulator-ui/packages
+      - name: Install the .deb
+        run: sudo apt-get install --yes --quiet ./.aws-emulator-ui/packages/aws-emulator-ui_*.deb
+      - name: Launch test
+        run: scripts/launch-test.sh linux
+      - name: Upload the launch screenshot and app output
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: smoke-deb
-          path: .aws-emulator-ui/smoke/
+          name: launch-linux-${{ matrix.arch }}
+          path: .aws-emulator-ui/launch/
           if-no-files-found: ignore
           retention-days: 14
+      - name: Upload the .deb
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages-linux-${{ matrix.arch }}
+          path: .aws-emulator-ui/packages/
+          if-no-files-found: error
+          retention-days: 10
 
-  # The macOS and Windows packages, built without Nix (scripts/package-desktop.sh)
-  # on each platform's own runner: the runner's own architecture's app alone
-  # (--app-only: no .dmg or installer; publish-app.yml makes those), the engine's
-  # tests there (those needing the emulator or a shell-script fake skip), then
-  # the launch test (test/smoke-launch.mjs) against the runner's own package.
-  # Neither runner has an emulator, nor can run its Linux container, so no
-  # instance starts here: the Linux jobs test those.
-  platforms:
-    needs: changes
-    if: needs.changes.outputs.platforms == 'true'
+  # The .dmg of each architecture, built on its own runner, and its app
+  # launched. Unsigned: release notes say how to open it.
+  macos-build:
+    needs: commit
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: macos-15
-            platform: darwin
+            arch: arm64
+          - os: macos-15-intel
+            arch: x64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.commit.outputs.commit }}
+          persist-credentials: false
+      # The runner's own architecture's Node, which package-desktop.sh builds for.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          architecture: ${{ matrix.arch }}
+      - name: Build the .dmg
+        run: scripts/package-desktop.sh darwin .aws-emulator-ui/packages
+      - name: Launch test
+        run: scripts/launch-test.sh darwin
+      - name: Upload the launch screenshot and app output
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: launch-darwin-${{ matrix.arch }}
+          path: .aws-emulator-ui/launch/
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Upload the .dmg
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages-darwin-${{ matrix.arch }}
+          path: .aws-emulator-ui/packages/
+          if-no-files-found: error
+          retention-days: 10
+
+  # The Squirrel installer of each architecture, built on its own runner, and
+  # its app launched. Unsigned: release notes say how to run it.
+  windows-build:
+    needs: commit
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
           - os: windows-latest
-            platform: win32
+            arch: x64
+          - os: windows-11-arm
+            arch: arm64
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     defaults:
       run:
         shell: bash
-    env:
-      PLATFORM: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.commit.outputs.commit }}
           persist-credentials: false
+      # The runner's own architecture's Node, which package-desktop.sh builds for.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
-      - name: Build the packages
-        run: scripts/package-desktop.sh --app-only "$PLATFORM"
-      # --test-force-exit: on macOS, instances.test.ts passed every test but
-      # never exited (something it started outlived it), holding the job until
-      # its timeout. The next step names what was left.
-      - name: Engine tests
-        working-directory: src/engine
-        timeout-minutes: 10
-        run: >-
-          node --test --test-reporter=spec --test-concurrency=1 --test-force-exit
-          "test/**/*.test.ts"
-      - name: Processes the engine's tests left
-        if: always() && runner.os == 'macOS'
-        run: pgrep -lf "node|emulator" || true
+          architecture: ${{ matrix.arch }}
+      - name: Build the installer
+        run: scripts/package-desktop.sh win32 .aws-emulator-ui/packages
       - name: Launch test
-        run: scripts/launch-test.sh "$PLATFORM"
+        run: scripts/launch-test.sh win32
       - name: Upload the launch screenshot and app output
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: launch-${{ matrix.platform }}
+          name: launch-win32-${{ matrix.arch }}
           path: .aws-emulator-ui/launch/
           if-no-files-found: ignore
           retention-days: 14
+      - name: Upload the installer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages-win32-${{ matrix.arch }}
+          path: .aws-emulator-ui/packages/
+          if-no-files-found: error
+          retention-days: 10
+
+  # Every package was built and launched: attest them, say what was built
+  # (build-info, which publish-app.yml reads), and tag the commit.
+  record:
+    needs: [commit, linux-build, macos-build, windows-build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # the tag
+      id-token: write # Sigstore's certificate for this run
+      attestations: write # the attestations, also kept by GitHub
+    steps:
+      - name: Download the packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: packages-*
+          path: ${{ runner.temp }}/packages
+          merge-multiple: true
+
+      # Each file a release names, by name, or nothing is recorded.
+      - name: Check every package is here
+        run: |
+          packages="$RUNNER_TEMP/packages"
+          for name in aws-emulator-ui_amd64.deb aws-emulator-ui_arm64.deb \
+            aws-emulator-ui_macos_arm64.dmg aws-emulator-ui_macos_x64.dmg \
+            aws-emulator-ui_windows_x64.exe aws-emulator-ui_windows_arm64.exe; do
+            if [ ! -f "$packages/$name" ]; then
+              echo "no $name among the packages" >&2
+              exit 1
+            fi
+          done
+          (cd "$packages" && sha256sum aws-emulator-ui_*)
+
+      - name: Attest the packages
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/packages/aws-emulator-ui_*
+
+      - name: Write build-info
+        env:
+          VERSION: ${{ needs.commit.outputs.version }}
+          RELEASE: ${{ needs.commit.outputs.release }}
+          TAG: ${{ needs.commit.outputs.tag }}
+          COMMIT: ${{ needs.commit.outputs.commit }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/build-info"
+          jq -n --arg version "$VERSION" --arg release "$RELEASE" --arg tag "$TAG" \
+            --arg commit "$COMMIT" '{version: $version, release: $release, tag: $tag, commit: $commit}' \
+            >"$RUNNER_TEMP/build-info/build-info.json"
+          cat "$RUNNER_TEMP/build-info/build-info.json"
+
+      - name: Upload build-info
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build-info
+          path: ${{ runner.temp }}/build-info/build-info.json
+          if-no-files-found: error
+          retention-days: 10
+
+      # The tag says this version was built (scripts/app-build-plan.sh), and
+      # publish-app.yml creates the GitHub release on it. A re-run finds it
+      # already at the commit.
+      - name: Tag the commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.commit.outputs.tag }}
+          COMMIT: ${{ needs.commit.outputs.commit }}
+        run: |
+          existing="$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" \
+            --jq ".[] | select(.ref == \"refs/tags/$TAG\") | .object.sha")"
+          if [ "$existing" = "$COMMIT" ]; then
+            echo "$TAG is at $COMMIT already"
+          elif [ -n "$existing" ]; then
+            echo "$TAG is at $existing, not $COMMIT" >&2
+            exit 1
+          else
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+              -f ref="refs/tags/$TAG" -f sha="$COMMIT" >/dev/null
+            echo "tagged $COMMIT as $TAG"
+          fi

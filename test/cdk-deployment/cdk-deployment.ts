@@ -2,7 +2,7 @@
 // assembly, strip it (MODE=strip), deploy it, verify what it created, then
 // delete the stack. run.sh synthesizes the assembly and holds the guards.
 //
-//   node test/e2e/e2e.ts <strip|emulator> <port> <synthesized assembly> <work folder>
+//   node test/cdk-deployment/cdk-deployment.ts <strip|emulator> <port> <synthesized assembly> <work folder>
 //
 // The AWS CLI checks some of it (DynamoDB's table and item, a Lambda invoke)
 // independently of the engine, pointed at the instance through its run folder.
@@ -19,7 +19,7 @@ import type { MethodName, Methods } from "../../src/engine/src/protocol.ts"
 
 const [mode, port, synth, work] = process.argv.slice(2)
 if (!["strip", "emulator"].includes(mode) || !port || !synth || !work) {
-  console.error("usage: e2e.ts <strip|emulator> <port> <assembly> <work folder>")
+  console.error("usage: cdk-deployment.ts <strip|emulator> <port> <assembly> <work folder>")
   process.exit(2)
 }
 
@@ -29,7 +29,7 @@ const region = "us-east-1"
 const engineDir = fileURLToPath(new URL("../../src/engine/", import.meta.url))
 const engine = new Engine(
   {
-    version: "e2e",
+    version: "cdk-deployment-test",
     catalogs: join(engineDir, "catalogs"),
     watchdog: { node: process.execPath, script: join(engineDir, "src/instances/watchdog.ts") },
     deployWorker: { node: process.execPath, script: join(engineDir, "src/cdk/deploy-worker.ts") },

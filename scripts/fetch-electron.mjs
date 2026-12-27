@@ -2,11 +2,10 @@
 // Fetches Electron's official zip for a platform and architecture into a
 // folder, under the name Forge's packager looks for, checked by the SHA-256
 // pinned in src/desktop/electron-zips.json (from the release's
-// SHASUMS256.txt). The Linux zips come through Nix instead
-// (nix/aws-emulator-ui-deb.nix); this is for macOS and Windows builds.
+// SHASUMS256.txt), for scripts/package-desktop.sh.
 //
 // Usage: node scripts/fetch-electron.mjs <platform> <arch> <folder>
-//   platform: darwin or win32; arch: x64 or arm64
+//   platform: linux, darwin or win32; arch: x64 or arm64
 
 import { readFile } from "node:fs/promises"
 import { dirname, join } from "node:path"

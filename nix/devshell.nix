@@ -8,7 +8,7 @@ pkgs.mkShell {
   packages =
     pkgs.lib.optional (aws-emulator != null) aws-emulator
     ++ [
-      # The official CDK CLI synthesizes e2e's sample app (AWS Emulator UI itself never
+      # The official CDK CLI synthesizes the CDK deployment test's sample app (AWS Emulator UI itself never
       # synthesizes; it deploys through the CDK's toolkit library)
       aws-cdk
 
@@ -25,7 +25,7 @@ pkgs.mkShell {
       # prebuilt binary doesn't run on NixOS)
       pkgs.electron
 
-      # Poking at the emulator (and e2e's checks); scripts need curl and git
+      # Poking at the emulator (and the CDK deployment test's checks); scripts need curl and git
       pkgs.awscli2
       pkgs.jq
       pkgs.curl
@@ -50,7 +50,7 @@ pkgs.mkShell {
       pkgs.taplo
       pkgs.typos
     ]
-    # A virtual display for `just smoke-desktop` (Linux; macOS needs none).
+    # A virtual display for `just smoke-test` (Linux; macOS needs none).
     ++ pkgs.lib.optional pkgs.stdenv.hostPlatform.isLinux pkgs.xvfb-run;
 
   env = {

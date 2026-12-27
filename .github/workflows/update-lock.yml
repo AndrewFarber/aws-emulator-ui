@@ -42,19 +42,19 @@ jobs:
             } >>"$GITHUB_OUTPUT"
           fi
 
-  build:
+  # Every job of check.yml, with the candidate flake.lock.
+  check-candidate:
     needs: check
     if: needs.check.outputs.changed == 'true'
-    uses: ./.github/workflows/build.yml
-    # What build.yml's jobs ask for: a called workflow gets no more than this.
+    uses: ./.github/workflows/check.yml
+    # What check.yml's jobs ask for: a called workflow gets no more than this.
     permissions:
       contents: read
-      actions: read
     with:
       lock: ${{ needs.check.outputs.lock }}
 
   commit:
-    needs: [check, build]
+    needs: [check, check-candidate]
     # Only main's own runs: a dispatch from another branch builds a candidate
     # against that branch, which must not land on main.
     if: github.ref == 'refs/heads/main'
