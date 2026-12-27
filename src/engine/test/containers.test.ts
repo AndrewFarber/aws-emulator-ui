@@ -466,6 +466,13 @@ describe("registry, with a fake docker", { skip: shellFakes }, () => {
     assert.ok(waited < 5_000, `waited ${waited} ms for docker info`)
   })
 
+  test("a start waits longer for a slow Docker than a hello does", async () => {
+    const { registry, docker } = newRegistry({ imagePresent: true, infoMs: 4_000 })
+    const instance = await startContainer(registry, docker)
+    assert.equal(instance.ownership, "managed")
+    await registry.stop(instance.id)
+  })
+
   test("a stop during the first health check ends stopped, not exited", async () => {
     const { docker } = newRegistry({ imagePresent: true })
     const port = await freePort()

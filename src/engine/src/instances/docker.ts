@@ -37,11 +37,11 @@ const listenerSearch = { from: 28000, to: 32767 }
 const commandTimeoutMs = 10_000
 
 /**
- * How long `docker info` may take. Every hello asks it (runsAs), so a daemon
+ * How long `docker info` may take when a hello asks it (runsAs): a daemon
  * that's starting, or one DOCKER_HOST names that doesn't answer, mustn't hold
- * the app up; one that answers does so well within this.
+ * the app up. A start waits commandTimeoutMs: a slow Docker still answers.
  */
-const infoTimeoutMs = 3_000
+export const quickInfoTimeoutMs = 3_000
 
 /** What the engine needs to know about the Docker daemon. */
 export interface DockerInfo {
@@ -91,11 +91,17 @@ export function dockerCommand(bin: string, args: string[], timeoutMs = commandTi
   })
 }
 
-/** The daemon's information; undefined when Docker isn't installed or its daemon doesn't answer. */
-export async function dockerInfo(bin: string): Promise<DockerInfo | undefined> {
+/**
+ * The daemon's information; undefined when Docker isn't installed or its daemon
+ * doesn't answer within timeoutMs.
+ */
+export async function dockerInfo(
+  bin: string,
+  timeoutMs = commandTimeoutMs,
+): Promise<DockerInfo | undefined> {
   try {
     const format = "{{.OSType}}\t{{json .SecurityOptions}}"
-    const output = await dockerCommand(bin, ["info", "--format", format], infoTimeoutMs)
+    const output = await dockerCommand(bin, ["info", "--format", format], timeoutMs)
     const [osType, options = ""] = output.trim().split("\t")
     return { rootless: options.includes("name=rootless"), osType }
   } catch {

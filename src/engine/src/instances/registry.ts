@@ -16,6 +16,7 @@ import {
   dockerInfo,
   ListenerRanges,
   type PortRange,
+  quickInfoTimeoutMs,
   readContainerRelease,
   removeOrphans,
 } from "./docker.ts"
@@ -148,14 +149,14 @@ export class Registry {
 
   /**
    * The docker binary, when this registry has an image to run and Docker
-   * answers, running Linux containers (the image is Linux's).
+   * answers quickly (a hello asks), running Linux containers (the image is Linux's).
    */
   private async answeringDocker(): Promise<{ docker: string; info: DockerInfo } | undefined> {
     const docker = this.docker()
     if (!this.options.imageDir || !docker) {
       return undefined
     }
-    const info = await dockerInfo(docker)
+    const info = await dockerInfo(docker, quickInfoTimeoutMs)
     return info?.osType === "linux" ? { docker, info } : undefined
   }
 

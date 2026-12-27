@@ -24,6 +24,8 @@ test("the run folder's variables point the AWS CLI at the instance in the chosen
   assert.deepEqual(runFolderEnv("/home/my name/.aws/emulator/9297", "eu-west-1"), [
     "AWS_CONFIG_FILE='/home/my name/.aws/emulator/9297/config'",
     "AWS_SHARED_CREDENTIALS_FILE='/home/my name/.aws/emulator/9297/emulator_credentials'",
+    // A container's config names its CA by a path inside the container; this wins over it.
+    "AWS_CA_BUNDLE='/home/my name/.aws/emulator/9297/ca.pem'",
     // The run folder's config names us-east-1; the chosen region wins over it.
     "AWS_REGION=eu-west-1",
   ])
