@@ -410,8 +410,13 @@ describe("calls to a real emulator", { skip: skipWithoutEmulator }, () => {
         return (made.GlobalNetwork as { GlobalNetworkId: string }).GlobalNetworkId
       },
       organizations: async (home) => {
-        // The emulator starts the account in an organization another account runs.
-        await callIn(home, "organizations", "LeaveOrganization", {})
+        // Releases before 1.0.1407 start the account in an organization another
+        // account runs; later ones start it in none.
+        await callIn(home, "organizations", "LeaveOrganization", {}).catch((error: unknown) => {
+          if ((error as { code?: string }).code !== "AWSOrganizationsNotInUseException") {
+            throw error
+          }
+        })
         const made = await callIn(home, "organizations", "CreateOrganization", {
           FeatureSet: "ALL",
         })
