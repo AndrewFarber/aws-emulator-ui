@@ -11,11 +11,8 @@ name: check
 #                        engine's real-Docker test
 #   cdk-deployment-test  the example CDK app deployed on a real emulator
 #
-# scripts/ci-jobs.sh picks which run: lint and unit-test always, the others
-# by the files changed, and every job when run by hand or called by build.yml
-# (its nightly run) or update-lock.yml (a candidate flake.lock, committed on a
-# branch of its own): a called workflow gets its caller's event, schedule or
-# workflow_dispatch.
+# Every job runs every time: the slowest, smoke-test, sets how long a run
+# takes, and runners cost nothing on a public repository.
 
 on:
   push:
@@ -36,39 +33,16 @@ permissions:
   contents: read
 
 # A newer push to a pull request cancels its older run. Pushes to main each
-# finish, since each checks only what its own commits changed. (Called from
+# finish, so every commit on main has a result. (Called from
 # another workflow, github.workflow is the caller's, so that run has a group
 # of its own.)
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# x86_64-linux only, to keep CI minutes down.
+# x86_64-linux only, where the app is developed and tested.
 jobs:
-  changes:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      lint: ${{ steps.jobs.outputs.lint }}
-      unit-test: ${{ steps.jobs.outputs.unit-test }}
-      smoke-test: ${{ steps.jobs.outputs.smoke-test }}
-      cdk-deployment-test: ${{ steps.jobs.outputs.cdk-deployment-test }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ inputs.ref }}
-          persist-credentials: false
-          fetch-depth: 0 # the base commit to compare with
-      - name: Decide which jobs run
-        id: jobs
-        env:
-          EVENT: ${{ github.event_name }}
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: scripts/ci-jobs.sh
-
   lint:
-    needs: changes
-    if: needs.changes.outputs.lint == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -81,8 +55,6 @@ jobs:
         run: nix develop -c just lint
 
   unit-test:
-    needs: changes
-    if: needs.changes.outputs.unit-test == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -101,8 +73,6 @@ jobs:
   # image (it downloads the release's package) and kills a stand-in app, then
   # the smoke test starts one and quits.
   smoke-test:
-    needs: changes
-    if: needs.changes.outputs.smoke-test == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -128,8 +98,6 @@ jobs:
   # Deploy the example CDK app into a fresh native emulator, verify and
   # destroy it.
   cdk-deployment-test:
-    needs: changes
-    if: needs.changes.outputs.cdk-deployment-test == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

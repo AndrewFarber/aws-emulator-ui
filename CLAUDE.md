@@ -238,10 +238,8 @@ ontology first.
     up through `.github/actions/nix-setup`): `lint`, `unit-test`, `smoke-test` (the app built
     from source under Xvfb, after the engine's real-Docker test, which builds the container
     image, with `SMOKE_CONTAINER=1`) and `cdk-deployment-test`; on failure each uploads its
-    screenshots or logs. `lint` and `unit-test` always run, the others only when a file they
-    test changed: `scripts/ci-jobs.sh` decides, and `scripts/ci-jobs.test.sh` (`just test-ci`)
-    tests it. The flake, `nix/`, the emulator release, the shipped catalog, the justfile or
-    `check.yml` itself run every job, as do a manual run and a call (update-lock's, build's)
+    screenshots or logs. Every job runs every time: the slowest, `smoke-test`, sets how long a
+    run takes
   - `build.yml`, nightly at 03:00 (main only):
     `scripts/app-build-plan.sh` decides from the tags: main's version is built as it is when
     it has no tag `app-<version>-emulator-<release>`, nothing happens when its tag is at main's

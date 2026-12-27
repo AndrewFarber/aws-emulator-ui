@@ -300,12 +300,10 @@ lint-workflows:
     actionlint
     zizmor --offline --config {{ config / "zizmor.yml" }} .github/workflows .github/actions .github/dependabot.yml
 
-# Tests of CI's scripts: which of check.yml's jobs each kind of change runs (ci-jobs.sh), what
-# build.yml and publish-app.yml do (app-release.sh, app-build-plan.sh, app-publish-pick.sh), and the
-# emulator release's refusals (emulator-release.sh)
+# Tests of CI's scripts: what build.yml and publish-app.yml do (app-*.sh,
+# delete-draft-releases.sh), and the emulator release's refusals (emulator-release.sh)
 [group('misc')]
 test-ci:
-    scripts/ci-jobs.test.sh
     scripts/app-release.test.sh
     scripts/app-build-plan.test.sh
     scripts/app-publish-pick.test.sh
