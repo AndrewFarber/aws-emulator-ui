@@ -2,8 +2,8 @@
 # binary in a .deb), repackaged for Nix. The release and each package's
 # SHA-256 come from src/engine/container/release.json, the one file that names
 # the release AWS Emulator UI supports; the container image reads it too.
-# `just emulator-release` moves it, after checking AWS's signature
-# (scripts/emulator-release.sh). Linux only: AWS ships no macOS build.
+# `just dev-bump-emulator` moves it, after checking AWS's signature
+# (scripts/just/dev-bump-emulator.sh). Linux only: AWS ships no macOS build.
 {
   lib,
   stdenv,

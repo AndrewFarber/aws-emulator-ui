@@ -2,7 +2,7 @@
 // Fetches the shipped catalog (src/engine/shipped-catalog.json) into
 // src/engine/catalogs/<release>/, every file from this repository's GitHub
 // release catalog-<release>, each checked by the SHA-256 the manifest names.
-// `just fetch-catalog` does the same through Nix (nix/catalog.nix); this is for
+// `just dev-catalog-install` does the same through Nix (nix/catalog.nix); this is for
 // builds without Nix: macOS and Windows in CI.
 //
 // Usage: node scripts/fetch-catalog.mjs [base URL]
@@ -25,10 +25,10 @@ export async function fetchCatalog(root, base) {
     throw new Error(`shipped-catalog.json names no release: ${manifest.release}`)
   }
   const catalogs = join(root, "src/engine/catalogs")
-  // `just fetch-catalog` links it into the read-only Nix store: never write there.
+  // `just dev-catalog-install` links it into the read-only Nix store: never write there.
   const link = await lstat(catalogs).catch(() => undefined)
   if (link?.isSymbolicLink()) {
-    throw new Error(`${catalogs} is a link (just fetch-catalog's): remove it first`)
+    throw new Error(`${catalogs} is a link (just dev-catalog-install's): remove it first`)
   }
   const folder = join(catalogs, manifest.release)
   const files = Object.entries(manifest.files)

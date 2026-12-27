@@ -86,7 +86,7 @@ describe("fetchCatalog", () => {
     assert.equal(readFileSync(join(folder, "s3.json.gz"), "utf8"), "gz")
   })
 
-  test("a link at catalogs (just fetch-catalog's, into the Nix store) is refused", async () => {
+  test("a link at catalogs (just dev-catalog-install's, into the Nix store) is refused", async () => {
     const root = checkout({ "catalog.json": "{}" })
     symlinkSync(tempDir(), join(root, "src/engine/catalogs"))
     await assert.rejects(fetchCatalog(root, base), /is a link/)

@@ -1,28 +1,32 @@
 #!/usr/bin/env bash
-# Moves AWS Emulator UI to another AWS Emulator release: writes the release and
-# its packages' SHA-256s to src/engine/container/release.json, the one file
-# naming the release (the dev shell's aws-emulator, nix/aws-emulator.nix, and
-# the container image read it), then ships that release's published catalog
-# (scripts/ship-catalog.sh). Commit both in one pull request: check.yml then
-# runs the tests with the new emulator and its catalog.
+# `just dev-bump-emulator [release]`: moves AWS Emulator UI to the newest AWS
+# Emulator release with a published catalog (the GitHub releases catalog-<release>
+# publish-catalog.yml makes nightly), or to the one given, which must have one.
+# It writes the release and its packages' SHA-256s to
+# src/engine/container/release.json, the one file naming the release (the dev
+# shell's aws-emulator, nix/aws-emulator.nix, and the container image read it),
+# then ships that release's catalog (scripts/ship-catalog.sh). Commit both in
+# one pull request: check.yml then runs the tests with the new emulator and its
+# catalog.
 #
 # Each package (amd64, arm64) is AWS's LTS .deb, downloaded with its .sig and
 # kept only when the signature verifies against AWS's key (keys/aws-emulator.asc,
 # fingerprint 98BC F336 A3BE 53B7 34E9 67C5 2E5B F49B D940 F624), its control
 # fields name that package, version and architecture, and its binary is an
-# ELF for that architecture. It refuses to move to an older release.
+# ELF for that architecture. It refuses to move to an older release, and checks
+# the catalog is published before it downloads anything. At that release
+# already, it says so and changes nothing.
 #
-# The release is the newest LTS one in AWS's versions.json, or the one given.
-# Its catalog must be published first: publish-catalog.yml publishes every new
-# LTS release's catalog daily (or run it by hand).
-#
-# Run it in the dev shell (gpgv, dpkg-deb, curl, jq, gh): `just emulator-release`.
-# Usage: emulator-release.sh [release]
+# Run it in the dev shell (gpgv, dpkg-deb, curl, jq, gh), as the recipe does.
+# It reads this repository's releases through gh (GH_TOKEN, or gh's login):
+# $GITHUB_REPOSITORY's, or AndrewFarber/aws-emulator-ui's by default.
+# Usage: dev-bump-emulator.sh [release]
 set -euo pipefail
 
 base=https://downloads.aws.com/aws-emulator/packages/aws-emulator/LTS
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 pin="$root/src/engine/container/release.json"
+repo="${GITHUB_REPOSITORY:-AndrewFarber/aws-emulator-ui}"
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
@@ -30,7 +34,7 @@ export GNUPGHOME="$work/gnupg"
 mkdir -m 700 "$GNUPGHOME"
 
 die() {
-  echo "emulator-release: $*" >&2
+  echo "dev-bump-emulator: $*" >&2
   exit 1
 }
 
@@ -40,23 +44,27 @@ fetch() { # url file
 
 if [ $# -ge 1 ]; then
   release="$1"
-else
-  fetch "$base/versions.json" "$work/versions.json"
-  # AWS's versions have four parts; its packages are named with the first
-  # three, then "-1".
-  newest="$(jq -r '
-    .versions[]
-    | select(.productId == "aws-emulator" and .releaseStream == "LTS")
-    | .version
-    | select(type == "string" and test("^[0-9]+(\\.[0-9]+){3}$"))
-  ' "$work/versions.json" | sort -V | tail -n 1)" || die "unexpected versions.json layout"
-  [ -n "$newest" ] || die "no LTS release in versions.json"
-  [[ "$newest" == *.1 ]] || die "the newest version, $newest, doesn't end in .1; its package's name is unknown"
-  release="${newest%.1}"
+  [[ "$release" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "$release isn't a release like 1.0.1325"
 fi
-[[ "$release" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "$release isn't a release like 1.0.1325"
+
+# The releases with a published catalog, oldest first; drafts aren't published.
+published="$(gh api --paginate "repos/$repo/releases?per_page=100" \
+  --jq '.[] | select(.draft | not) | .tag_name | select(startswith("catalog-")) | ltrimstr("catalog-")' |
+  sort -V)" || die "could not list $repo's releases"
+
+if [ $# -eq 0 ]; then
+  release="$(tail -n 1 <<<"$published")"
+  [ -n "$release" ] || die "$repo has no published catalog yet: publish-catalog.yml publishes one nightly"
+fi
+if ! grep -qxF "$release" <<<"$published"; then
+  die "no catalog is published for $release; move to one that has one (publish-catalog.yml publishes the newest LTS release's nightly)"
+fi
 
 current="$(jq -r .release "$pin")"
+if [ "$release" = "$current" ]; then
+  echo "dev-bump-emulator: AWS Emulator UI is on $release already"
+  exit 0
+fi
 if [ "$(printf '%s\n%s\n' "$current" "$release" | sort -V | tail -n 1)" != "$release" ]; then
   die "refusing to move from $current to the older $release"
 fi
@@ -89,15 +97,15 @@ checked_sha256() { # deb-arch elf-machine
   sha256sum "$deb" | cut -d' ' -f1
 }
 
-echo "emulator-release: checking AWS Emulator $release's packages"
+echo "dev-bump-emulator: checking AWS Emulator $release's packages"
 # ELF machines, little-endian: x86-64 is 0x3e, AArch64 0xb7.
 amd64="$(checked_sha256 amd64 3e00)"
 arm64="$(checked_sha256 arm64 b700)"
 
 jq -n --arg release "$release" --arg amd64 "$amd64" --arg arm64 "$arm64" \
   '{release: $release, sha256: {amd64: $amd64, arm64: $arm64}}' >"$pin"
-echo "emulator-release: $pin names AWS Emulator $release"
+echo "dev-bump-emulator: $pin names AWS Emulator $release"
 
 "$root/scripts/ship-catalog.sh"
-echo "emulator-release: reload the dev shell (direnv reload), add categories for any new"
+echo "dev-bump-emulator: reload the dev shell (direnv reload), add categories for any new"
 echo "service (just test-unit names them), and open a pull request with both files"

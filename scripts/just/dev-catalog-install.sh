@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# `just fetch-catalog`: links the shipped catalog's files at src/engine/catalogs,
-# the ones src/engine/shipped-catalog.json names, fetched from its GitHub
-# release by their hashes (nix/catalog.nix). Nothing to do when the link is
-# there already: a published catalog never changes.
+# `just dev-catalog-install`: links the shipped catalog's files at
+# src/engine/catalogs, the ones src/engine/shipped-catalog.json names, fetched
+# from its GitHub release by their hashes (nix/catalog.nix). Nothing to do when
+# the link is there already: a published catalog never changes.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 

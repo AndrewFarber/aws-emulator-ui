@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Extract an AWS Emulator release's catalog from that release's own source
 # (AWS's repository, at the tag v<release>) into .aws-emulator-ui/extracted,
-# replacing the catalog there: `just catalog`, to try an extractor change, on
+# replacing the catalog there: `just dev-extract-catalog`, to try an extractor change, on
 # the release src/engine/container/release.json names. The app ships a
 # published catalog instead (src/engine/shipped-catalog.json), which only
 # publish-catalog.yml makes.

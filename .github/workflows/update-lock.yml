@@ -2,7 +2,7 @@ name: update-lock
 
 # Weekly flake.lock bump: nixpkgs, so Node and the tools in the dev shell pick
 # up fixes. The flake has no other input: the AWS Emulator release moves only
-# with src/engine/container/release.json, by hand (`just emulator-release`).
+# with src/engine/container/release.json, by hand (`just dev-bump-emulator`).
 #
 #   bump          `nix flake update`; a new lock is committed on top of the
 #                 run's commit and pushed to the branch update-lock, the

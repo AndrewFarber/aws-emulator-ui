@@ -32,7 +32,7 @@ pkgs.mkShell {
       pkgs.curl
       pkgs.git
 
-      # scripts/emulator-release.sh: AWS's signature on each .deb (gpgv) and
+      # scripts/just/dev-bump-emulator.sh: AWS's signature on each .deb (gpgv) and
       # its control fields (dpkg-deb)
       pkgs.gnupg
       pkgs.dpkg

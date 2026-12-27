@@ -1,14 +1,13 @@
 name: publish-catalog
 
-# Publishes a catalog for the AWS Emulator release src/engine/container/release.json
-# names and the newest LTS release AWS lists, not each one between (AWS's LTS
-# stream holds nearly every build; scripts/catalog-releases.sh), once each, and
-# never again, extracted from each release's source at AWS's tag
-# (scripts/publish-catalog.sh): the catalog the app ships
-# (src/engine/shipped-catalog.json, moved with the release by
-# `just emulator-release`), and the newest release's, which it downloads
-# (ontology rule 13). It runs at 02:00, before build.yml. Each is the GitHub release
-# catalog-<release>: the catalog's files, manifest.json (each file's SHA-256)
+# Nightly, publishes the catalog of the newest LTS release AWS lists, unless it
+# has one (scripts/catalog-releases.sh), extracted from that release's source
+# at AWS's tag (scripts/publish-catalog.sh). It runs at 02:00, before
+# build.yml. Only the newest: AWS's LTS stream holds nearly every build. The
+# app ships one of these catalogs (`just dev-bump-emulator` moves it to the
+# newest), and downloads its instance's release's when there is one (ontology
+# rule 13). Each is the GitHub release catalog-<release>, published once and
+# never changed: the catalog's files, manifest.json (each file's SHA-256)
 # and manifest.sigstore.json, the manifest's attestation. Every app reads every
 # published catalog, so the extractor's output may only gain optional fields
 # (catalogTag in src/engine/src/catalog/catalog.ts). The app keeps a catalog

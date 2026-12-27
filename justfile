@@ -4,8 +4,8 @@
 # (`just build-nix` runs scripts/just/build-nix.sh).
 #
 # Sections, in order, each a group in the list: main (run the app, and check
-# your work), fmt, lint, test, install, dev, build and release. Within a
-# section, a recipe that runs the others comes first.
+# your work), fmt, lint, test, install, dev and build. Within a section, a
+# recipe that runs the others comes first.
 
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
@@ -45,7 +45,7 @@ run: dev-bundle-app
 # after changing src/desktop or the engine
 [doc("Run the desktop app on Vite's dev server, with hot reload for the UI")]
 [group('main')]
-run-vite: npm-install-frontend npm-install-desktop npm-install-engine fetch-catalog
+run-vite: npm-install-frontend npm-install-desktop npm-install-engine dev-catalog-install
     scripts/just/run-vite.sh
 
 # Fast checks while working: lints and unit tests
@@ -178,7 +178,7 @@ test-unit: test-engine test-frontend test-desktop test-ci
 
 # Engine tests (node:test, plain Node); pass extra flags, e.g. `just test-engine --test-name-pattern strip`
 [group('test')]
-test-engine *args: npm-install-engine fetch-catalog
+test-engine *args: npm-install-engine dev-catalog-install
     cd {{ engine_pkg }} && node --test --test-reporter=spec --test-concurrency=1 "$@" "test/**/*.test.ts"
 
 # The UI's unit tests (node:test, plain Node): its plain functions, no React
@@ -192,8 +192,9 @@ test-desktop *args: npm-install-desktop
     cd {{ desktop }} && node --test --test-reporter=spec "$@" "test/**/*.test.ts"
 
 # Tests of CI's scripts: what build.yml and publish-app.yml do (app-*.sh,
-# delete-draft-releases.sh), and the emulator release's refusals (emulator-release.sh)
-[doc("Tests of CI's scripts (app-*.sh, delete-draft-releases.sh, emulator-release.sh, fetch-verified.mjs)")]
+# delete-draft-releases.sh), and which release dev-bump-emulator.sh picks and what it
+# refuses
+[doc("Tests of CI's scripts (app-*.sh, delete-draft-releases.sh, dev-bump-emulator.sh, fetch-verified.mjs)")]
 [group('test')]
 test-ci:
     scripts/app-release.test.sh
@@ -202,7 +203,7 @@ test-ci:
     scripts/app-packages.test.sh
     scripts/app-release-notes.test.sh
     scripts/delete-draft-releases.test.sh
-    scripts/emulator-release.test.sh
+    scripts/just/dev-bump-emulator.test.sh
     node --test scripts/fetch-verified.test.mjs
 
 # Drive the app built from source end to end under a virtual display
@@ -222,7 +223,7 @@ test-smoke port="9481": dev-bundle-app
 # resources; expected to fail until the emulator catches up)
 [doc("Deploy the example CDK app into a fresh emulator and verify it (mode: strip | emulator)")]
 [group('test')]
-test-cdk-deployment mode="strip": npm-install-engine fetch-catalog
+test-cdk-deployment mode="strip": npm-install-engine dev-catalog-install
     MODE="$1" test/cdk-deployment/run.sh
 
 # The launch test (src/desktop/test/smoke-launch.mjs) on the app built from source, as
@@ -266,7 +267,7 @@ npm-install-desktop:
 # worker, the catalogs and the CDK toolkit (into src/desktop/dist)
 [doc("Bundle the app from source: the frontend, then the main process with the engine (no package)")]
 [group('dev')]
-dev-bundle-app: npm-install-frontend npm-install-desktop npm-install-engine fetch-catalog
+dev-bundle-app: npm-install-frontend npm-install-desktop npm-install-engine dev-catalog-install
     cd {{ frontend }} && npm run build
     cd {{ desktop }} && npm run build
 
@@ -274,6 +275,33 @@ dev-bundle-app: npm-install-frontend npm-install-desktop npm-install-engine fetc
 [group('dev')]
 dev-add-ui +components: npm-install-frontend
     cd {{ frontend }} && npx shadcn add "$@"
+
+# Move to the newest AWS Emulator release with a published catalog (or the one
+# given, which must have one): checks AWS's signature on its packages, writes
+# src/engine/container/release.json and ships its catalog (scripts/ship-catalog.sh;
+# needs gh). Open a pull request with both; reload the dev shell for its aws-emulator.
+[doc("Move to the newest (or given) AWS Emulator release with a published catalog (needs gh)")]
+[group('dev')]
+dev-bump-emulator *release:
+    scripts/just/dev-bump-emulator.sh "$@"
+    just dev-catalog-install
+
+# Extract the app's AWS Emulator release's catalog (or the given one's) from its
+# own source into .aws-emulator-ui/extracted, to try an extractor change (needs
+# network; see scripts/catalog.sh). Only publish-catalog.yml publishes catalogs.
+[doc("Extract the app's AWS Emulator release's catalog, to try the extractor")]
+[group('dev')]
+dev-extract-catalog *release:
+    scripts/catalog.sh .aws-emulator-ui/extracted "$@"
+
+# Link the shipped catalog's files at src/engine/catalogs: the ones
+# src/engine/shipped-catalog.json names, fetched from its GitHub release by
+# their hashes (nix/catalog.nix). Recipes that read it depend on this; nothing
+# to do when the link is there already: a published catalog never changes.
+[doc("Link the shipped catalog's files at src/engine/catalogs (needs network once)")]
+[group('dev')]
+dev-catalog-install:
+    scripts/just/dev-catalog-install.sh
 
 # --- Build ----------------------------------------------------------------
 # The packages: the flake's (build-nix.yml), and each platform's without Nix.
@@ -309,43 +337,3 @@ build-macos:
 build-windows:
     scripts/package-desktop.sh win32 .aws-emulator-ui/packages
     scripts/test-launch.sh win32
-
-# --- Emulator release and catalog -----------------------------------------
-
-# Move to another AWS Emulator release (the newest LTS one, or the one given):
-# checks AWS's signature on its packages, writes src/engine/container/release.json
-# and ships its published catalog (see scripts/emulator-release.sh; needs gh).
-# Open a pull request with both; reload the dev shell for its aws-emulator.
-[doc("Move to the newest (or given) AWS Emulator release, with its catalog (needs gh)")]
-[group('release')]
-emulator-release *release:
-    scripts/emulator-release.sh "$@"
-    just fetch-catalog
-
-# Point the app at the published catalog of the release
-# src/engine/container/release.json names, after checking its attestation:
-# rewrites src/engine/shipped-catalog.json (see scripts/ship-catalog.sh; needs
-# gh). `just emulator-release` runs it.
-[doc("Ship the published catalog of the pinned AWS Emulator release (needs gh)")]
-[group('release')]
-ship-catalog:
-    scripts/ship-catalog.sh
-    just fetch-catalog
-
-# Link the shipped catalog's files at src/engine/catalogs: the ones
-# src/engine/shipped-catalog.json names, fetched from its GitHub release by
-# their hashes (nix/catalog.nix). Nothing to do when the link is there already:
-# a published catalog never changes.
-[doc("Link the shipped catalog's files at src/engine/catalogs (needs network once)")]
-[group('release')]
-fetch-catalog:
-    scripts/just/fetch-catalog.sh
-
-# Extract the pinned AWS Emulator release's catalog (or the given one's) from
-# its own source into .aws-emulator-ui/extracted, to try an extractor change
-# (needs network; see scripts/catalog.sh). Only publish-catalog.yml publishes
-# catalogs.
-[doc("Extract the pinned AWS Emulator release's catalog, to try the extractor")]
-[group('release')]
-catalog *release:
-    scripts/catalog.sh .aws-emulator-ui/extracted "$@"

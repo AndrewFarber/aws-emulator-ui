@@ -83,10 +83,10 @@ ontology first.
     stdin closes. `build.mjs` copies it into `dist/container`. `release.json` is the one file
     naming the AWS Emulator release AWS Emulator UI supports (the shipped catalog's release, a
     test checks): the dev shell's `aws-emulator` (`nix/aws-emulator.nix`) reads it too, and
-    `just emulator-release` (`scripts/emulator-release.sh`) moves it: AWS's newest LTS release
-    (or the one given), each `.deb` kept only when its signature verifies against AWS's key
-    (`keys/aws-emulator.asc`), then ships that release's published catalog, so both move in one
-    pull request
+    `just dev-bump-emulator` (`scripts/just/dev-bump-emulator.sh`) moves it: to the newest
+    release with a published catalog (or the one given, which must have one), each `.deb`
+    kept only when its signature verifies against AWS's key (`keys/aws-emulator.asc`), then
+    ships that release's catalog, so both move in one pull request
   - `src/calls/`: the generic call (`caller.ts`); a service's Smithy model turned into the SDK's
     schemas, protocol, signing name and errors (`sdk-service.ts`); one client per service and
     instance built from them (`clients.ts`); JSON to SDK values from the release's shapes
@@ -134,18 +134,17 @@ ontology first.
     `test/inbox.test.ts` decrypts a real captured code (`testdata/inbox/`) and runs capture end
     to end against the real emulator
   - `extract/`: the catalog extractor `scripts/catalog.sh` runs (`publish-catalog.yml`, or
-    `just catalog` to try a change). It finds the
-    services itself: every `services/service-com-amazonaws-*` folder with a `smithy-model/`,
-    its ID from its model's sdkId. Any folder that fails (no model, a model that doesn't load, a
-    handler for an operation the model lacks, a service ID two folders share) fails the run,
-    naming each one
+    `just dev-extract-catalog` to try a change). It finds the services itself: every
+    `services/service-com-amazonaws-*` folder with a `smithy-model/`, its ID from its model's
+    sdkId. Any folder that fails (no model, a model that doesn't load, a handler for an
+    operation the model lacks, a service ID two folders share) fails the run, naming each one
   - `shipped-catalog.json`: the shipped catalog's manifest (its release and each file's SHA-256),
-    written by `scripts/ship-catalog.sh` (`just ship-catalog`; don't edit). `nix/catalog.nix`
-    (`.#catalog`) fetches each file from the release's GitHub release by its hash, and `just
-    fetch-catalog` links the result at `catalogs/` (gitignored), which the tests, the builds and
-    the custom-console skill read: `catalogs/<release>/` holds `catalog.json` plus each service's
-    Smithy JSON with the release's local additions, gzip-compressed as `<service>.json.gz`; the
-    store reads each one lazily. A test checks the folder is the manifest's, file for file
+    written by `scripts/ship-catalog.sh` (`just dev-bump-emulator` runs it; don't edit).
+    `nix/catalog.nix` (`.#catalog`) fetches each file from the release's GitHub release by its
+    hash, and `just dev-catalog-install` links the result at `catalogs/` (gitignored), which
+    the tests, the builds and the custom-console skill read: `catalogs/<release>/` holds
+    `catalog.json` plus each service's Smithy JSON with the release's local additions,
+    gzip-compressed as `<service>.json.gz`; the store reads each one lazily. A test checks the folder is the manifest's, file for file
   - `test/`: `node:test` tests; `fixtures/` has a fake emulator, a fake docker CLI and helpers,
     `testdata/` fixtures. Tests needing the real `aws-emulator` skip without it and run it in a
     temporary HOME. The real-Docker test in `containers.test.ts` runs only with
@@ -267,9 +266,9 @@ ontology first.
     (`scripts/delete-draft-releases.sh`). `just test-ci` tests the scripts (a stand-in `gh`)
 
   `publish-catalog.yml` (daily at 02:00, main only)
-  publishes a catalog, once, for the pinned release and the newest LTS release in AWS's
-  `versions.json` when either has none yet, not every release between: AWS's LTS stream holds
-  nearly every build (`scripts/catalog-releases.sh`; a draft left by a failed
+  publishes a catalog, once, for the newest LTS release in AWS's `versions.json` when it has
+  none yet, not every release: AWS's LTS stream holds nearly every build, and the app moves
+  only to a release with one (`scripts/catalog-releases.sh`; a draft left by a failed
   upload doesn't count, and a published one is never redone, so an extractor change reaches
   only new releases): `scripts/publish-catalog.sh <release>` extracts it from AWS's source at
   the release's tag (`scripts/catalog.sh`, no binary needed) and writes `manifest.json`, then
@@ -335,10 +334,9 @@ just build-deb          # the .deb, installed with apt and launched (Debian or U
 just dev-bundle-app     # build the UI and the app with its engine, without running it
 just run                # build the UI and the app with its engine, then run it (real ~/.aws/emulator)
 just dev-add-ui tabs    # add shadcn components with the pinned CLI
-just fetch-catalog      # link the shipped catalog's files at src/engine/catalogs (tests and builds do it)
-just emulator-release   # move to AWS's newest LTS release (or `just emulator-release 1.0.1404`), with its catalog
-just ship-catalog       # ship the published catalog of the pinned emulator release (needs gh)
-just catalog            # extract the pinned release's catalog into .aws-emulator-ui/extracted
+just dev-bump-emulator  # move to the newest release with a published catalog (or `just dev-bump-emulator 1.0.1404`)
+just dev-extract-catalog  # extract the app's release's catalog into .aws-emulator-ui/extracted
+just dev-catalog-install  # link the shipped catalog's files at src/engine/catalogs (tests and builds do it)
 just run-vite           # the desktop app on Vite's dev server, with hot reload for the UI
 ```
 
@@ -433,9 +431,10 @@ When reporting, list which checks ran and their results. Never claim a check you
   (x86_64-linux, aarch64-linux; elsewhere in a container), and ships that release's catalog only;
   an instance of another release uses it, assumed, and the Catalog page offers to download its
   own release's catalog, if `publish-catalog.yml` published one (ontology rules 4, 13). Only a
-  pull request moves it: `just emulator-release` (needs `gh`, and the new release's catalog
-  published: `publish-catalog.yml` publishes every new LTS release's daily, or run it by hand)
-  writes the release and its packages' SHA-256s and ships its catalog together; no bot does. A
+  pull request moves it: `just dev-bump-emulator` (needs `gh`) moves to the newest release
+  `publish-catalog.yml` published a catalog for (it publishes the newest LTS release's
+  nightly), writing the release and its packages' SHA-256s and shipping its catalog together;
+  no bot does. A
   new release's services need categories before it ships (`just test-unit` names them). Reload
   the dev shell (`direnv reload`) for the new binary. Check the smoke test against the new
   release: 1.0.1296 changed which S3 operations are stubs, and where API Gateway serves APIs.

@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
 # Point the app at the published catalog of the AWS Emulator release
-# src/engine/container/release.json names (moved by scripts/emulator-release.sh,
-# which runs this): download the manifest of the GitHub release
-# catalog-<release>, check its attestation was made by publish-catalog.yml on
-# main, and write it as src/engine/shipped-catalog.json. The Nix build
-# (nix/catalog.nix), `just fetch-catalog` and package-desktop.sh then fetch
-# every file it names by its SHA-256. A published catalog never changes, so the
-# same release writes the same manifest.
+# src/engine/container/release.json names (moved by
+# scripts/just/dev-bump-emulator.sh, which runs this): download the manifest of
+# the GitHub release catalog-<release>, check its attestation was made by
+# publish-catalog.yml on main, and write it as src/engine/shipped-catalog.json.
+# The Nix build (nix/catalog.nix), `just dev-catalog-install` and
+# package-desktop.sh then fetch every file it names by its SHA-256. A published
+# catalog never changes, so the same release writes the same manifest.
 #
 # It needs gh (GH_TOKEN, or gh's login) and fails when the release has no
-# published catalog yet: publish-catalog.yml publishes one daily for every new
-# LTS release. Usage: ship-catalog.sh [repository], this one's
-# ($GITHUB_REPOSITORY, or AndrewFarber/aws-emulator-ui) by default.
+# published catalog: publish-catalog.yml publishes the newest LTS release's
+# nightly, and dev-bump-emulator.sh moves only to a release that has one.
+# Usage: ship-catalog.sh [repository], this one's ($GITHUB_REPOSITORY, or
+# AndrewFarber/aws-emulator-ui) by default.
 set -euo pipefail
 
 repo="${1:-${GITHUB_REPOSITORY:-AndrewFarber/aws-emulator-ui}}"

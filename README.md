@@ -128,13 +128,14 @@ An instance uses its own release's catalog when AWS Emulator UI has one. Otherwi
 newest catalog the app has, and the app says that catalog is assumed. An external instance can't
 report its release, so its catalog is always assumed.
 
-For the release the app supports and every newer LTS release AWS lists, CI publishes a catalog,
-extracted from the release's source, once as a GitHub release of this repository (`catalog-<release>`), with a Sigstore attestation of its manifest, and never
-changes it, so every version of the app reads every catalog. Each new version of the app ships the
-catalog of the release it supports, which moves with that release in one pull request
-(`just emulator-release`; `src/engine/shipped-catalog.json` is the catalog's manifest), and the build fetches each file by
-its SHA-256. When a managed instance runs a release whose catalog the app lacks, the Catalog page
-offers to download it. The app keeps it only when the attestation shows CI's `publish-catalog`
+Every night, CI publishes the catalog of the newest LTS release AWS lists, extracted from the
+release's source, once as a GitHub release of this repository (`catalog-<release>`), with a
+Sigstore attestation of its manifest, and never changes it, so every version of the app reads
+every catalog. Each new version of the app ships one of these catalogs, which moves with the
+release the app supports in one pull request (`just dev-bump-emulator` moves both to the newest
+published catalog; `src/engine/shipped-catalog.json` is the catalog's manifest), and the build
+fetches each file by its SHA-256. When a managed instance runs a release whose catalog the app
+lacks, the Catalog page offers to download it. The app keeps it only when the attestation shows CI's `publish-catalog`
 workflow on `main` made it and every file matches. Downloaded catalogs live in the app's data folder
 (`~/.config/aws-emulator-ui/catalogs` on Linux). A service of another release that the app has no
 category for is listed under Other.
@@ -178,9 +179,9 @@ just run-vite         # the same, with hot reload for the UI
 just test-smoke       # drive the desktop app end to end under a virtual display
 just test-cdk-deployment  # deploy, verify and delete examples/python-cdk on a fresh emulator
 just build-nix        # build the flake's package and check it starts
-just emulator-release # move to AWS's newest LTS release, with its catalog
-just fetch-catalog    # fetch the shipped catalog's files (the tests and builds do it first)
-just catalog          # extract the pinned emulator release's catalog, to try the extractor
+just dev-bump-emulator    # move to the newest emulator release with a published catalog
+just dev-extract-catalog  # extract the app's emulator release's catalog, to try the extractor
+just dev-catalog-install  # fetch the shipped catalog's files (the tests and builds do it first)
 ```
 
 [CLAUDE.md](CLAUDE.md) describes the layout, conventions and gotchas, and
