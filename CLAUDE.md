@@ -133,10 +133,10 @@ ontology first.
     region up again only when part of its setup there is missing.
     `test/inbox.test.ts` decrypts a real captured code (`testdata/inbox/`) and runs capture end
     to end against the real emulator
-  - `extract/`: the catalog extractor `scripts/catalog.sh` runs (`publish-catalog.yml`, or
-    `just dev-extract-catalog` to try a change). It finds the services itself: every
-    `services/service-com-amazonaws-*` folder with a `smithy-model/`, its ID from its model's
-    sdkId. Any folder that fails (no model, a model that doesn't load, a handler for an
+  - `extract/`: the catalog extractor `scripts/catalog.sh` runs, for `publish-catalog.yml`, or
+    by hand into `.aws-emulator-ui/extracted` to try a change. It finds the services itself:
+    every `services/service-com-amazonaws-*` folder with a `smithy-model/`, its ID from its
+    model's sdkId. Any folder that fails (no model, a model that doesn't load, a handler for an
     operation the model lacks, a service ID two folders share) fails the run, naming each one
   - `shipped-catalog.json`: the shipped catalog's manifest (its release and each file's SHA-256),
     written by `scripts/ship-catalog.sh` (`just dev-bump-emulator` runs it; don't edit).
@@ -335,8 +335,7 @@ just dev-bundle-app     # build the UI and the app with its engine, without runn
 just run                # build the UI and the app with its engine, then run it (real ~/.aws/emulator)
 just dev-add-ui tabs    # add shadcn components with the pinned CLI
 just dev-bump-emulator  # move to the newest release with a published catalog (or `just dev-bump-emulator 1.0.1404`)
-just dev-extract-catalog  # extract the app's release's catalog into .aws-emulator-ui/extracted
-just dev-catalog-install  # link the shipped catalog's files at src/engine/catalogs (tests and builds do it)
+just dev-catalog-install  # link the shipped catalog's files (hidden: the tests and builds run it)
 just run-vite           # the desktop app on Vite's dev server, with hot reload for the UI
 ```
 

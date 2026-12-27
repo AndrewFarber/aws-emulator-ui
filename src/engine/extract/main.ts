@@ -1,4 +1,4 @@
-// The catalog extractor's command line, run by scripts/catalog.sh (`just dev-extract-catalog`):
+// The catalog extractor's command line, run by scripts/catalog.sh:
 //
 //   node extract/main.ts paths
 //       the source paths to check out, one per line

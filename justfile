@@ -286,20 +286,12 @@ dev-bump-emulator *release:
     scripts/just/dev-bump-emulator.sh "$@"
     just dev-catalog-install
 
-# Extract the app's AWS Emulator release's catalog (or the given one's) from its
-# own source into .aws-emulator-ui/extracted, to try an extractor change (needs
-# network; see scripts/catalog.sh). Only publish-catalog.yml publishes catalogs.
-[doc("Extract the app's AWS Emulator release's catalog, to try the extractor")]
-[group('dev')]
-dev-extract-catalog *release:
-    scripts/catalog.sh .aws-emulator-ui/extracted "$@"
-
 # Link the shipped catalog's files at src/engine/catalogs: the ones
 # src/engine/shipped-catalog.json names, fetched from its GitHub release by
-# their hashes (nix/catalog.nix). Recipes that read it depend on this; nothing
-# to do when the link is there already: a published catalog never changes.
-[doc("Link the shipped catalog's files at src/engine/catalogs (needs network once)")]
-[group('dev')]
+# their hashes (nix/catalog.nix). Hidden from the list: the recipes that read
+# the catalog depend on it, so a fresh clone, a pulled bump or another branch's
+# release gets its files. Nothing to do when the link is there already.
+[private]
 dev-catalog-install:
     scripts/just/dev-catalog-install.sh
 

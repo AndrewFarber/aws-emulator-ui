@@ -180,8 +180,6 @@ just test-smoke       # drive the desktop app end to end under a virtual display
 just test-cdk-deployment  # deploy, verify and delete examples/python-cdk on a fresh emulator
 just build-nix        # build the flake's package and check it starts
 just dev-bump-emulator    # move to the newest emulator release with a published catalog
-just dev-extract-catalog  # extract the app's emulator release's catalog, to try the extractor
-just dev-catalog-install  # fetch the shipped catalog's files (the tests and builds do it first)
 ```
 
 [CLAUDE.md](CLAUDE.md) describes the layout, conventions and gotchas, and
