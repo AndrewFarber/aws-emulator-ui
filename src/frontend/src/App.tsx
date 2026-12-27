@@ -1,7 +1,6 @@
 import { Outlet, useLocation } from "@tanstack/react-router"
 
 import headerIcon from "@/assets/header-icon.png"
-import headerIconDark from "@/assets/header-icon-dark.png"
 import { GlobalServiceNote } from "@/components/global-service-note"
 import { InstanceMenu } from "@/components/instance-menu"
 import { useInstanceChoice } from "@/components/instance-provider"
@@ -33,9 +32,8 @@ export function App() {
     <div className="flex min-h-svh flex-col">
       <header className="sticky top-0 z-10 flex h-12 items-center gap-4 border-b bg-background px-4">
         <span className="flex items-center gap-2 font-heading font-medium">
-          {/* Decorative: the name beside it says what it is. One per theme. */}
-          <img src={headerIcon} alt="" className="size-6 rounded dark:hidden" />
-          <img src={headerIconDark} alt="" className="hidden size-6 dark:block" />
+          {/* Decorative: the name beside it says what it is. */}
+          <img src={headerIcon} alt="" className="size-6" />
           AWS Emulator UI
         </span>
         <div className="flex items-center gap-2">
