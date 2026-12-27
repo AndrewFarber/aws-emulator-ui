@@ -11,6 +11,7 @@ call any operation, and deploy your [CDK](https://github.com/aws/aws-cdk) apps o
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Nix flake](https://img.shields.io/badge/nix-flake-5277C3?logo=nixos&logoColor=white)](flake.nix)
 ![Linux x86_64 | aarch64](https://img.shields.io/badge/linux-x86__64%20%7C%20aarch64-informational?logo=linux&logoColor=white)
+![macOS | Windows: preview](https://img.shields.io/badge/macOS%20%7C%20Windows-preview-lightgrey)
 
 </div>
 
@@ -58,20 +59,44 @@ See every service's coverage at a glance, down to each operation, for the releas
 </picture>
 
 > [!NOTE]
-> Early days (0.0.1): AWS Emulator UI supports one AWS Emulator release, and is tested on
-> x86_64 Linux only.
+> Early days (0.0.2): AWS Emulator UI supports one AWS Emulator release, and is developed and
+> tested on x86_64 Linux. The macOS and Windows packages are built and launched in CI.
 
 ## Install
 
-With Nix, on Linux:
+A new version comes out weekly when anything changed and CI passed: each
+[GitHub release](https://github.com/AndrewFarber/aws-emulator-ui/releases) named
+`app-<version>-emulator-<release>` holds one version of the app and the AWS Emulator release whose
+catalog it ships: the packages a nightly build made and launched, each on its own architecture.
+`gh attestation verify <file> -R AndrewFarber/aws-emulator-ui` checks that a package was built by
+this repository's build workflow, and each release's `SHA256SUMS` lists their SHA-256s.
 
-```sh
-nix run github:AndrewFarber/aws-emulator-ui              # try it
-nix profile install github:AndrewFarber/aws-emulator-ui  # install it
-```
+AWS ships `aws-emulator` natively for Linux only (x86_64, arm64), so on Windows and macOS the app
+runs it in Docker (see [Instances](#instances)).
 
-On Debian or Ubuntu without Nix, install the latest `.deb` (use `arm64` in place of `amd64` on
-ARM):
+### Windows (preview)
+
+Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and start it. Then
+download `aws-emulator-ui_windows_x64.exe` from the
+[latest release](https://github.com/AndrewFarber/aws-emulator-ui/releases/latest)
+(`aws-emulator-ui_windows_arm64.exe` on Arm) and run it. It installs for you alone, with no admin
+rights, and adds a Start menu entry.
+
+The installer isn't signed yet: choose **More info → Run anyway** when SmartScreen stops it.
+
+### macOS (preview)
+
+Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and start it. Then
+download `aws-emulator-ui_macos_arm64.dmg` (Apple silicon) or `aws-emulator-ui_macos_x64.dmg`
+(Intel) from the [latest release](https://github.com/AndrewFarber/aws-emulator-ui/releases/latest),
+open it and drag the app to Applications.
+
+The app isn't signed yet: the first time, open it from **System Settings → Privacy & Security →
+Open Anyway**, or run `xattr -dr com.apple.quarantine "/Applications/AWS Emulator UI.app"`.
+
+### Linux (.deb)
+
+On Debian or Ubuntu, install the latest `.deb` (use `arm64` in place of `amd64` on ARM):
 
 ```sh
 curl -LO https://github.com/AndrewFarber/aws-emulator-ui/releases/latest/download/aws-emulator-ui_amd64.deb
@@ -79,24 +104,32 @@ sudo apt install ./aws-emulator-ui_amd64.deb   # then AWS Emulator UI in the app
 aws-emulator-ui                                # or from a terminal
 ```
 
-`gh attestation verify aws-emulator-ui_amd64.deb -R AndrewFarber/aws-emulator-ui` checks that it
-was built by this repository's build workflow. A new version comes out weekly when anything
-changed and CI passed: each [GitHub release](https://github.com/AndrewFarber/aws-emulator-ui/releases)
-named `app-<version>-emulator-<release>` holds one version of the app and the AWS Emulator
-release whose catalog it ships: the packages a nightly build made and launched, each on its own
-architecture. To build the `.deb` yourself instead, on Debian or Ubuntu with Node 22, from a clone
-of this repository: `scripts/package-desktop.sh linux .aws-emulator-ui/packages`, then
-`sudo apt install ./.aws-emulator-ui/packages/aws-emulator-ui_*.deb`.
-
 It installs to `/usr/lib/aws-emulator-ui`, with Electron's official build, and on Ubuntu 23.10 and
 later an AppArmor profile (`/etc/apparmor.d/aws-emulator-ui`) that lets Chromium's sandbox run.
-`sudo apt remove aws-emulator-ui` removes both. Started from the app menu, AWS Emulator UI sees your
-desktop session's PATH, not your shell's: put `aws-emulator` somewhere like `/usr/local/bin` or
-`~/.local/bin`, not on a PATH set only in `.bashrc` or `.zshrc`.
+`sudo apt remove aws-emulator-ui` removes both.
 
-AWS Emulator UI doesn't bring AWS Emulator along: it starts the `aws-emulator` on your PATH, whichever
-release that is. Install it from [AWS's releases](https://github.com/aws/aws-emulator/releases),
-AWS ships `aws-emulator` natively for Linux (x86_64, arm64) only.
+To build the `.deb` yourself instead, on Debian or Ubuntu with Node 22, from a clone of this
+repository: `scripts/package-desktop.sh linux .aws-emulator-ui/packages`, then
+`sudo apt install ./.aws-emulator-ui/packages/aws-emulator-ui_*.deb`.
+
+### Nix
+
+On Linux (x86_64, aarch64):
+
+```sh
+nix run github:AndrewFarber/aws-emulator-ui              # try it
+nix profile install github:AndrewFarber/aws-emulator-ui  # install it
+```
+
+### AWS Emulator on Linux
+
+On Linux, AWS Emulator UI starts the `aws-emulator` on your PATH, whichever release that is
+(install it from [AWS's releases](https://github.com/aws/aws-emulator/releases)), or runs the
+release it supports in Docker. Started from the app menu, it sees your desktop session's PATH, not
+your shell's: put `aws-emulator` somewhere like `/usr/local/bin` or `~/.local/bin`, not on a PATH
+set only in `.bashrc` or `.zshrc`.
+
+### The release it supports
 
 AWS Emulator UI ships the catalog of one release: the one `src/engine/release.json` names
 (`src/engine/shipped-catalog.json` lists its catalog's files by SHA-256), and can download other releases' (see
@@ -107,10 +140,19 @@ AWS Emulator UI ships the catalog of one release: the one `src/engine/release.js
 An instance is one running copy of AWS Emulator. Each writes its endpoint, keys and CA to a run
 folder, `~/.aws/emulator/<port>`, which is how AWS Emulator UI finds it.
 
-The app starts an instance on a port you pick, and finds the ones already running. It stops only
-the instances it started (managed), when you stop them or quit, and even if the app crashes or is
-killed. An instance started any other way, such as `aws-emulator -p 9297` in a terminal, is
-external: AWS Emulator UI uses it but never stops it, and never deploys onto it. It won't start one on a
+The app starts an instance on a port you pick, and finds the ones already running. When you
+start one, you choose how it runs:
+
+- **as a process**: the `aws-emulator` on your PATH (Linux only);
+- **in a container**: in Docker, from an image the app builds on first use from the AWS Emulator
+  release it supports (AWS's `.deb`, checked by its SHA-256). The first build downloads about
+  300 MB and takes minutes. The container publishes its ports on 127.0.0.1 only, mounts only the
+  instance's run folder, and never gets the Docker socket.
+
+It stops only the instances it started (managed), when you stop them or quit, and even if the app
+crashes or is killed. An instance started any other way, such as `aws-emulator -p 9297` in a
+terminal or a container the app didn't start, is external: AWS Emulator UI uses it but never stops
+it, and never deploys onto it. It won't start one on a
 port that's in use. An instance keeps everything in memory, so stopping it loses its state.
 
 ## What a release covers
