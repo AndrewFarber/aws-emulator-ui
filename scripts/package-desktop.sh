@@ -99,7 +99,12 @@ elif [ "$platform" = darwin ]; then
 
   ./node_modules/.bin/electron-forge package --platform darwin --arch "$arch"
   app="out/AWS Emulator UI-darwin-$arch/AWS Emulator UI.app"
+  # Signing and the .dmg print nothing while they work, and take most of the
+  # time on CI's Macs: these lines' timestamps say how long each one took.
+  files="$(find "$app" -type f | wc -l | tr -d ' ')"
+  echo "package-desktop: signing the app ad hoc ($files files)"
   codesign --force --deep --sign - "$app"
+  echo "package-desktop: the .dmg"
   "$root/scripts/make-dmg.sh" "$app" "$out/aws-emulator-ui_macos_$arch.dmg"
 else
   export EMU_UI_APP_ICON="$root/src/desktop/assets/app-icon.ico"

@@ -14,12 +14,14 @@ dmg="$2"
 staging="$(mktemp -d)"
 trap 'rm -rf "$staging"' EXIT
 
+echo "make-dmg: copying the app into a staging folder"
 cp -R "$app" "$staging/"
 ln -s /Applications "$staging/Applications"
 
 # hdiutil sometimes fails at once with "Resource busy" on CI's Macs; a second
 # try a little later works.
 for attempt in 1 2 3; do
+  echo "make-dmg: hdiutil create (try $attempt of 3)"
   if hdiutil create -volname "AWS Emulator UI" -srcfolder "$staging" -fs HFS+ -format UDZO -ov "$dmg"; then
     exit 0
   fi
