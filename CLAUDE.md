@@ -249,10 +249,11 @@ ontology first.
     `check.yml` (every job), pushes the bump to main, then from that commit: `linux-build`
     (`ubuntu-latest`, `ubuntu-24.04-arm`; the `.deb` installed with `apt`), `macos-build`
     (`macos-15`, `macos-15-intel`) and `windows-build` (`windows-latest`, `windows-11-arm`),
-    each building its runner's package without Nix (`package-desktop.sh`)
-    and launching it (`launch-test.sh`). Only when all six launched, `record` attests them,
-    uploads `build-info` (version, release, tag, commit; kept 10 days, like the packages) and
-    pushes the tag at the commit. It shares update-lock's concurrency group: both push to main
+    each building its runner's package without Nix (`package-desktop.sh`) and launching it
+    (`launch-test.sh`). Only when all six launched, `record` checks they are all there
+    (`scripts/app-packages.sh`, which `publish-app.yml` runs too), attests them, uploads
+    `build-info` (version, release, tag, commit; kept 10 days, like the packages) and pushes
+    the tag at the commit. It shares update-lock's concurrency group: both push to main
   - `nix-build.yml`, nightly at 04:00 (an hour after `build.yml`, so it builds the version
     `build.yml` pushed): `just nix-build`, the flake's package built and launched, from main.
     Nothing is released from it, so it holds up nothing

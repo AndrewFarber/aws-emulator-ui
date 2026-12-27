@@ -285,6 +285,11 @@ jobs:
       id-token: write # Sigstore's certificate for this run
       attestations: write # the attestations, also kept by GitHub
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.commit.outputs.commit }}
+          persist-credentials: false
+
       - name: Download the packages
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -292,19 +297,9 @@ jobs:
           path: ${{ runner.temp }}/packages
           merge-multiple: true
 
-      # Each file a release names, by name, or nothing is recorded.
+      # Each file a release names, and no other, or nothing is recorded.
       - name: Check every package is here
-        run: |
-          packages="$RUNNER_TEMP/packages"
-          for name in aws-emulator-ui_amd64.deb aws-emulator-ui_arm64.deb \
-            aws-emulator-ui_macos_arm64.dmg aws-emulator-ui_macos_x64.dmg \
-            aws-emulator-ui_windows_x64.exe aws-emulator-ui_windows_arm64.exe; do
-            if [ ! -f "$packages/$name" ]; then
-              echo "no $name among the packages" >&2
-              exit 1
-            fi
-          done
-          (cd "$packages" && sha256sum aws-emulator-ui_*)
+        run: scripts/app-packages.sh "$RUNNER_TEMP/packages"
 
       - name: Attest the packages
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2

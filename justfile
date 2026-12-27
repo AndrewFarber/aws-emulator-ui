@@ -309,6 +309,7 @@ test-ci:
     scripts/app-release.test.sh
     scripts/app-build-plan.test.sh
     scripts/app-publish-pick.test.sh
+    scripts/app-packages.test.sh
     scripts/emulator-release.test.sh
     node --test scripts/fetch-verified.test.mjs
 
