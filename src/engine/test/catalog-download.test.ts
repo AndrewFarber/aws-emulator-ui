@@ -397,7 +397,23 @@ describe("publishing", () => {
   const later = `${major}.${minor}.${patch + 2}`
   const older = `${major}.${minor}.${patch - 1}`
 
-  test("the pinned release and each newer one are planned once, and a draft is published again", {
+  test("the pinned release and the newest one are planned, not those between", {
+    skip: linuxScript,
+  }, () => {
+    const planned = catalogReleases({ "repos/owner/app/releases?per_page=100": [] }, [
+      `${later}.1`,
+      `${older}.1`,
+      `${next}.1`,
+      `${pinned.release}.1`,
+      `${next}.1`,
+    ])
+    assert.deepEqual(planned, [
+      { release: pinned.release, tag: catalogTag(pinned.release) },
+      { release: later, tag: catalogTag(later) },
+    ])
+  })
+
+  test("a draft is published again", {
     skip: linuxScript,
   }, () => {
     const planned = catalogReleases(
@@ -408,12 +424,16 @@ describe("publishing", () => {
           { tag_name: catalogTag(later), draft: true },
         ],
       },
-      [`${later}.1`, `${older}.1`, `${next}.1`, `${pinned.release}.1`, `${next}.1`],
+      [`${next}.1`, `${later}.1`],
     )
-    assert.deepEqual(planned, [
-      { release: next, tag: catalogTag(next) },
-      { release: later, tag: catalogTag(later) },
-    ])
+    assert.deepEqual(planned, [{ release: later, tag: catalogTag(later) }])
+  })
+
+  test("only the pinned release is planned when AWS lists none newer", {
+    skip: linuxScript,
+  }, () => {
+    const planned = catalogReleases({ "repos/owner/app/releases?per_page=100": [] }, [`${older}.1`])
+    assert.deepEqual(planned, [{ release: pinned.release, tag: catalogTag(pinned.release) }])
   })
 
   test("the pinned release is planned even when AWS no longer lists it", {

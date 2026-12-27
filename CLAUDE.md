@@ -267,8 +267,9 @@ ontology first.
     (`scripts/delete-draft-releases.sh`). `just test-ci` tests the scripts (a stand-in `gh`)
 
   `publish-catalog.yml` (daily at 02:00, main only)
-  publishes a catalog, once, for the pinned release and every newer LTS release in AWS's
-  `versions.json` that has none yet (`scripts/catalog-releases.sh`; a draft left by a failed
+  publishes a catalog, once, for the pinned release and the newest LTS release in AWS's
+  `versions.json` when either has none yet, not every release between: AWS's LTS stream holds
+  nearly every build (`scripts/catalog-releases.sh`; a draft left by a failed
   upload doesn't count, and a published one is never redone, so an extractor change reaches
   only new releases): `scripts/publish-catalog.sh <release>` extracts it from AWS's source at
   the release's tag (`scripts/catalog.sh`, no binary needed) and writes `manifest.json`, then
