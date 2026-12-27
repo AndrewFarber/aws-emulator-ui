@@ -44,7 +44,7 @@ export interface DockerInfo {
   osType: string
 }
 
-/** The release the image is built from, and its packages' SHA-256 (container/release.json). */
+/** The release the image is built from, and its packages' SHA-256 (the image folder's release.json). */
 export interface ContainerRelease {
   release: string
   sha256: { amd64: string; arm64: string }
@@ -96,7 +96,7 @@ export async function dockerInfo(bin: string): Promise<DockerInfo | undefined> {
   }
 }
 
-/** Reads container/release.json. */
+/** Reads the image folder's release.json (src/engine/release.json, which the app's build copies in). */
 export function readContainerRelease(dir: string): ContainerRelease {
   const text = readFileSync(join(dir, "release.json"), "utf8")
   return JSON.parse(text) as ContainerRelease

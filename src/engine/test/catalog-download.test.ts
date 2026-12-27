@@ -327,13 +327,16 @@ describe("download", () => {
 })
 
 describe("publishing", () => {
-  test("the shipped catalog is the one shipped-catalog.json names, file for file", () => {
+  test("the shipped catalog is release.json's release, file for file as shipped-catalog.json lists", () => {
     const shipped = fileURLToPath(new URL("../catalogs/", import.meta.url))
+    const { release } = JSON.parse(
+      readFileSync(new URL("../release.json", import.meta.url), "utf8"),
+    ) as { release: string }
     const reference = fileURLToPath(new URL("../shipped-catalog.json", import.meta.url))
-    const manifest = JSON.parse(readFileSync(reference, "utf8")) as CatalogManifest
+    const { files } = JSON.parse(readFileSync(reference, "utf8")) as Pick<CatalogManifest, "files">
     assert.deepEqual(
-      catalogManifest(join(shipped, manifest.release)),
-      manifest,
+      catalogManifest(join(shipped, release)),
+      { release, files },
       "run `just dev-catalog-install`",
     )
   })
@@ -388,10 +391,10 @@ describe("publishing", () => {
     return JSON.parse(output)
   }
 
-  /** The release src/engine/container/release.json names, and releases around it. */
-  const pinned = JSON.parse(
-    readFileSync(new URL("../container/release.json", import.meta.url), "utf8"),
-  ) as { release: string }
+  /** The release src/engine/release.json names, and releases around it. */
+  const pinned = JSON.parse(readFileSync(new URL("../release.json", import.meta.url), "utf8")) as {
+    release: string
+  }
   const [major, minor, patch] = pinned.release.split(".").map(Number)
   const next = `${major}.${minor}.${patch + 1}`
   const later = `${major}.${minor}.${patch + 2}`

@@ -123,6 +123,7 @@ let
     ../src/engine/src
     # The image a container instance runs, which build.mjs copies into dist/.
     ../src/engine/container
+    ../src/engine/release.json
     ../src/frontend/src/api/bridge.ts
     ../src/frontend/src/api/types.ts
   ];

@@ -65,15 +65,16 @@ describe("fetchVerified", () => {
 })
 
 describe("fetchCatalog", () => {
-  /** A checkout whose manifest names the files. */
+  /** A checkout pinning release 1.0.1, whose shipped-catalog.json lists the files. */
   function checkout(files) {
     const root = tempDir()
     mkdirSync(join(root, "src/engine"), { recursive: true })
     const hashes = Object.fromEntries(Object.entries(files).map(([name, body]) => [name, sha256(body)]))
     writeFileSync(
-      join(root, "src/engine/shipped-catalog.json"),
-      JSON.stringify({ release: "1.0.1", files: hashes }),
+      join(root, "src/engine/release.json"),
+      JSON.stringify({ release: "1.0.1", sha256: {} }),
     )
+    writeFileSync(join(root, "src/engine/shipped-catalog.json"), JSON.stringify({ files: hashes }))
     return root
   }
 

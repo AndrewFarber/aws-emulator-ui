@@ -20,20 +20,21 @@ const parallel = 8
 
 /** Fetches the catalog the root's manifest names, from base; resolves with its folder. */
 export async function fetchCatalog(root, base) {
-  const manifest = JSON.parse(await readFile(join(root, "src/engine/shipped-catalog.json"), "utf8"))
-  if (!/^\d+\.\d+\.\d+$/.test(manifest.release ?? "")) {
-    throw new Error(`shipped-catalog.json names no release: ${manifest.release}`)
+  const { release } = JSON.parse(await readFile(join(root, "src/engine/release.json"), "utf8"))
+  if (!/^\d+\.\d+\.\d+$/.test(release ?? "")) {
+    throw new Error(`release.json names no release: ${release}`)
   }
+  const manifest = JSON.parse(await readFile(join(root, "src/engine/shipped-catalog.json"), "utf8"))
   const catalogs = join(root, "src/engine/catalogs")
   // `just dev-catalog-install` links it into the read-only Nix store: never write there.
   const link = await lstat(catalogs).catch(() => undefined)
   if (link?.isSymbolicLink()) {
     throw new Error(`${catalogs} is a link (just dev-catalog-install's): remove it first`)
   }
-  const folder = join(catalogs, manifest.release)
+  const folder = join(catalogs, release)
   const files = Object.entries(manifest.files)
   await eachLimited(files, parallel, ([name, hash]) =>
-    fetchVerified(`${base}/catalog-${manifest.release}/${name}`, hash, join(folder, name)),
+    fetchVerified(`${base}/catalog-${release}/${name}`, hash, join(folder, name)),
   )
   return folder
 }

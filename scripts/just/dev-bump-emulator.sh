@@ -3,8 +3,9 @@
 # Emulator release with a published catalog (the GitHub releases catalog-<release>
 # publish-catalog.yml makes nightly), or to the one given, which must have one.
 # It writes the release and its packages' SHA-256s to
-# src/engine/container/release.json, the one file naming the release (the dev
-# shell's aws-emulator, nix/aws-emulator.nix, and the container image read it),
+# src/engine/release.json, the one file naming the release (the dev
+# shell's aws-emulator, nix/aws-emulator.nix, which builds the flake input
+# aws-emulator-nix's package at it, and the container image read it),
 # then ships that release's catalog (scripts/ship-catalog.sh). Commit both in
 # one pull request: check.yml then runs the tests with the new emulator and its
 # catalog.
@@ -25,7 +26,7 @@ set -euo pipefail
 
 base=https://downloads.aws.com/aws-emulator/packages/aws-emulator/LTS
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-pin="$root/src/engine/container/release.json"
+pin="$root/src/engine/release.json"
 repo="${GITHUB_REPOSITORY:-AndrewFarber/aws-emulator-ui}"
 
 work="$(mktemp -d)"

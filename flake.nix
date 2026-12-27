@@ -3,12 +3,28 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    # The AWS CDK CLI (`cdk`), AWS's npm bundle packaged for Nix and updated
+    # daily; update-lock.yml moves it with nixpkgs. Built against this
+    # nixpkgs, not one of its own.
+    aws-cdk-cli = {
+      url = "github:AndrewFarber/aws-cdk-cli-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    # AWS Emulator, AWS's signed .deb packaged for Nix. nix/aws-emulator.nix
+    # builds it at the release src/engine/release.json names, so moving this
+    # input changes how it's packaged, never which release the dev shell runs.
+    aws-emulator = {
+      url = "github:AndrewFarber/aws-emulator-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
     {
       self,
       nixpkgs,
+      aws-cdk-cli,
+      aws-emulator,
     }:
     let
       inherit (nixpkgs) lib;
@@ -25,9 +41,9 @@
       packages = forAllSystems (
         pkgs:
         {
-          aws-cdk = pkgs.callPackage ./nix/aws-cdk.nix { };
-          # The catalog the app ships, fetched from its GitHub release by the
-          # hashes in src/engine/shipped-catalog.json.
+          # The catalog the app ships: src/engine/release.json's release,
+          # fetched from its GitHub release by the hashes in
+          # src/engine/shipped-catalog.json.
           catalog = pkgs.callPackage ./nix/catalog.nix { };
         }
         # The desktop app: nixpkgs' Electron around the UI, with the engine. It
@@ -43,13 +59,18 @@
       devShells = forAllSystems (pkgs: {
         default = import ./nix/devshell.nix {
           inherit pkgs;
-          inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) aws-cdk;
+          aws-cdk-cli = aws-cdk-cli.packages.${pkgs.stdenv.hostPlatform.system}.default;
           # AWS Emulator, from AWS's signed Linux builds (amd64, arm64), at the
-          # release src/engine/container/release.json names. AWS Emulator UI
+          # release src/engine/release.json names. AWS Emulator UI
           # doesn't ship it: people install it themselves. The dev shell, the
           # tests and CI use this one. None on macOS.
           aws-emulator =
-            if pkgs.stdenv.hostPlatform.isLinux then pkgs.callPackage ./nix/aws-emulator.nix { } else null;
+            if pkgs.stdenv.hostPlatform.isLinux then
+              pkgs.callPackage ./nix/aws-emulator.nix {
+                inherit (aws-emulator.packages.${pkgs.stdenv.hostPlatform.system}) aws-emulator;
+              }
+            else
+              null;
         };
       });
     };

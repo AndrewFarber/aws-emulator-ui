@@ -230,11 +230,11 @@ test-cdk-deployment mode="strip": npm-install-engine dev-catalog-install
 
 # The flake's package, as `nix run github:AndrewFarber/aws-emulator-ui` builds it
 # (check.yml's test-nix-run job): evaluate the flake, fetch every npm dependency by its
-# lockfile's integrity hash (importNpmLock), build the package and the CDK CLI, then
-# open the package and check it starts (src/desktop/test/smoke-launch.mjs). The
-# packages people download (.deb, .dmg, installer) have no recipe: each needs a
-# machine of its own platform, so build-packages.yml builds and launches them,
-# nightly from build.yml or by hand on a branch
+# lockfile's integrity hash (importNpmLock), build the package, then open it and check
+# it starts (src/desktop/test/smoke-launch.mjs). The packages people download (.deb,
+# .dmg, installer) have no recipe: each needs a machine of its own platform, so
+# build-packages.yml builds and launches them, nightly from build.yml or by hand on a
+# branch
 [doc("Build the flake's package (what `nix run` builds) and check it starts")]
 [group('test')]
 test-nix-run: npm-install-desktop
@@ -284,7 +284,7 @@ dev-add-ui +components: npm-install-frontend
 
 # Move to the newest AWS Emulator release with a published catalog (or the one
 # given, which must have one): checks AWS's signature on its packages, writes
-# src/engine/container/release.json and ships its catalog (scripts/ship-catalog.sh;
+# src/engine/release.json and ships its catalog (scripts/ship-catalog.sh;
 # needs gh). Open a pull request with both; reload the dev shell for its aws-emulator.
 [doc("Move to the newest (or given) AWS Emulator release with a published catalog (needs gh)")]
 [group('dev')]
@@ -292,9 +292,9 @@ dev-bump-emulator *release:
     scripts/just/dev-bump-emulator.sh "$@"
     just dev-catalog-install
 
-# Link the shipped catalog's files at src/engine/catalogs: the ones
-# src/engine/shipped-catalog.json names, fetched from its GitHub release by
-# their hashes (nix/catalog.nix). Hidden from the list: the recipes that read
+# Link the shipped catalog's files at src/engine/catalogs: release.json's
+# release, each file shipped-catalog.json lists, fetched from its GitHub release
+# by its hash (nix/catalog.nix). Hidden from the list: the recipes that read
 # the catalog depend on it, so a fresh clone, a pulled bump or another branch's
 # release gets its files. Nothing to do when the link is there already.
 [private]

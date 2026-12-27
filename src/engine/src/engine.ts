@@ -59,7 +59,8 @@ export interface EngineOptions {
   home?: string
   /**
    * The folder holding the container image's Dockerfile, entrypoint and
-   * release.json (src/engine/container). Without it, no instance runs in a container.
+   * release.json (the app's dist/container: src/engine/container, with src/engine/release.json
+   * copied in by src/desktop/build.mjs). Without it, no instance runs in a container.
    */
   imageDir?: string
 }

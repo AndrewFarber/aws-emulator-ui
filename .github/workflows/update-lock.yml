@@ -1,8 +1,10 @@
 name: update-lock
 
 # Weekly flake.lock bump: nixpkgs, so Node and the tools in the dev shell pick
-# up fixes. The flake has no other input: the AWS Emulator release moves only
-# with src/engine/container/release.json, by hand (`just dev-bump-emulator`).
+# up fixes, aws-cdk-cli (the CDK CLI, aws-cdk-cli-nix), and aws-emulator
+# (aws-emulator-nix), whose packaging only: the AWS Emulator release moves
+# only with src/engine/release.json, by hand (`just dev-bump-emulator`), and
+# nix/aws-emulator.nix builds that release whatever the input pins.
 #
 #   bump          `nix flake update`; a new lock is committed on top of the
 #                 run's commit and pushed to the branch update-lock, the

@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Point the app at the published catalog of the AWS Emulator release
-# src/engine/container/release.json names (moved by
+# src/engine/release.json names (moved by
 # scripts/just/dev-bump-emulator.sh, which runs this): download the manifest of
 # the GitHub release catalog-<release>, check its attestation was made by
-# publish-catalog.yml on main, and write it as src/engine/shipped-catalog.json.
-# The Nix build (nix/catalog.nix), `just dev-catalog-install` and
+# publish-catalog.yml on main, and write its files' SHA-256s as
+# src/engine/shipped-catalog.json (the release is release.json's alone). The
+# Nix build (nix/catalog.nix), `just dev-catalog-install` and
 # package-desktop.sh then fetch every file it names by its SHA-256. A published
 # catalog never changes, so the same release writes the same manifest.
 #
@@ -18,9 +19,9 @@ set -euo pipefail
 repo="${1:-${GITHUB_REPOSITORY:-AndrewFarber/aws-emulator-ui}}"
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-release="$(jq -r .release "$root/src/engine/container/release.json")"
+release="$(jq -r .release "$root/src/engine/release.json")"
 if [[ ! "$release" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-  echo "ship-catalog: src/engine/container/release.json names no release ($release)" >&2
+  echo "ship-catalog: src/engine/release.json names no release ($release)" >&2
   exit 1
 fi
 tag="catalog-$release"
@@ -48,6 +49,6 @@ if [ "$manifest_release" != "$release" ]; then
   exit 1
 fi
 
-# Only the fields the build reads, in a stable order, for readable diffs.
-jq --indent 2 '{release, files}' "$work/manifest.json" >"$root/src/engine/shipped-catalog.json"
+# Only the files' SHA-256s: the release is release.json's. Stable order, readable diffs.
+jq --indent 2 '{files}' "$work/manifest.json" >"$root/src/engine/shipped-catalog.json"
 echo "ship-catalog: the app ships the catalog of AWS Emulator $release"

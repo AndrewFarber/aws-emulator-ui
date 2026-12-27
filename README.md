@@ -98,8 +98,8 @@ AWS Emulator UI doesn't bring AWS Emulator along: it starts the `aws-emulator` o
 release that is. Install it from [AWS's releases](https://github.com/aws/aws-emulator/releases),
 AWS ships `aws-emulator` natively for Linux (x86_64, arm64) only.
 
-AWS Emulator UI ships the catalog of one release: the one `src/engine/container/release.json` names
-(`src/engine/shipped-catalog.json` is its catalog's manifest), and can download other releases' (see
+AWS Emulator UI ships the catalog of one release: the one `src/engine/release.json` names
+(`src/engine/shipped-catalog.json` lists its catalog's files by SHA-256), and can download other releases' (see
 [What a release covers](#what-a-release-covers)).
 
 ## Instances
@@ -133,7 +133,7 @@ release's source, once as a GitHub release of this repository (`catalog-<release
 Sigstore attestation of its manifest, and never changes it, so every version of the app reads
 every catalog. Each new version of the app ships one of these catalogs, which moves with the
 release the app supports in one pull request (`just dev-bump-emulator` moves both to the newest
-published catalog; `src/engine/shipped-catalog.json` is the catalog's manifest), and the build
+published catalog; `src/engine/shipped-catalog.json` lists the catalog's files by SHA-256), and the build
 fetches each file by its SHA-256. When a managed instance runs a release whose catalog the app
 lacks, the Catalog page offers to download it. The app keeps it only when the attestation shows CI's `publish-catalog`
 workflow on `main` made it and every file matches. Downloaded catalogs live in the app's data folder

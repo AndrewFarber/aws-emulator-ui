@@ -2,7 +2,7 @@
 # Extract an AWS Emulator release's catalog from that release's own source
 # (AWS's repository, at the tag v<release>) into .aws-emulator-ui/extracted,
 # replacing the catalog there: run it by hand to try an extractor change, on
-# the release src/engine/container/release.json names. The app ships a
+# the release src/engine/release.json names. The app ships a
 # published catalog instead (src/engine/shipped-catalog.json), which only
 # publish-catalog.yml makes.
 #
@@ -22,7 +22,7 @@ out="${1:-.aws-emulator-ui/extracted}"
 root="$(git rev-parse --show-toplevel)"
 cd "$root"
 
-version="${2:-$(jq -r .release src/engine/container/release.json)}"
+version="${2:-$(jq -r .release src/engine/release.json)}"
 if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   echo "catalog: $version isn't a release like 1.0.1325" >&2
   exit 1

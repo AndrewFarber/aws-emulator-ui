@@ -7,7 +7,7 @@
 set -euo pipefail
 
 script="$(cd "$(dirname "$0")" && pwd)/dev-bump-emulator.sh"
-pinned="$(jq -r .release "$(dirname "$0")/../../src/engine/container/release.json")"
+pinned="$(jq -r .release "$(dirname "$0")/../../src/engine/release.json")"
 IFS=. read -r major minor patch <<<"$pinned"
 older="$major.$minor.$((patch - 1))"
 next="$major.$minor.$((patch + 1))"

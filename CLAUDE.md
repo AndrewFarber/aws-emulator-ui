@@ -80,13 +80,8 @@ ontology first.
   - `container/`: the image a container instance runs, which the engine builds on first use
     (it downloads the release's package): Debian's official image by digest and AWS's `.deb`,
     checked by SHA-256 from `release.json`, with an entrypoint that stops the emulator when
-    stdin closes. `build.mjs` copies it into `dist/container`. `release.json` is the one file
-    naming the AWS Emulator release AWS Emulator UI supports (the shipped catalog's release, a
-    test checks): the dev shell's `aws-emulator` (`nix/aws-emulator.nix`) reads it too, and
-    `just dev-bump-emulator` (`scripts/just/dev-bump-emulator.sh`) moves it: to the newest
-    release with a published catalog (or the one given, which must have one), each `.deb`
-    kept only when its signature verifies against AWS's key (`keys/aws-emulator.asc`), then
-    ships that release's catalog, so both move in one pull request
+    stdin closes. `build.mjs` copies it into `dist/container`, with `release.json` beside
+    its files (the tests' `imageDir` is put together the same way)
   - `src/calls/`: the generic call (`caller.ts`); a service's Smithy model turned into the SDK's
     schemas, protocol, signing name and errors (`sdk-service.ts`); one client per service and
     instance built from them (`clients.ts`); JSON to SDK values from the release's shapes
@@ -138,13 +133,24 @@ ontology first.
     every `services/service-com-amazonaws-*` folder with a `smithy-model/`, its ID from its
     model's sdkId. Any folder that fails (no model, a model that doesn't load, a handler for an
     operation the model lacks, a service ID two folders share) fails the run, naming each one
-  - `shipped-catalog.json`: the shipped catalog's manifest (its release and each file's SHA-256),
-    written by `scripts/ship-catalog.sh` (`just dev-bump-emulator` runs it; don't edit).
+  - `release.json`: the one file naming the AWS Emulator release AWS Emulator UI supports,
+    and its two `.deb`s' SHA-256s (amd64, arm64). Everything that needs the release reads it
+    here: the container image, the dev shell's `aws-emulator` (`nix/aws-emulator.nix`), the
+    shipped catalog (`nix/catalog.nix`, `scripts/fetch-catalog.mjs`) and the app's release
+    tag (`scripts/app-release.sh`). `just dev-bump-emulator` (`scripts/just/dev-bump-emulator.sh`)
+    moves it: to the newest release with a published catalog (or the one given, which must
+    have one), each `.deb` kept only when its signature verifies against AWS's key
+    (`keys/aws-emulator.asc`), then ships that release's catalog, so both files move in one
+    pull request
+  - `shipped-catalog.json`: the SHA-256 of each file of `release.json`'s release's catalog,
+    and nothing else (the release is written only in `release.json`), written by
+    `scripts/ship-catalog.sh` (`just dev-bump-emulator` runs it; don't edit).
     `nix/catalog.nix` (`.#catalog`) fetches each file from the release's GitHub release by its
     hash, and `just dev-catalog-install` links the result at `catalogs/` (gitignored), which
     the tests, the builds and the custom-console skill read: `catalogs/<release>/` holds
     `catalog.json` plus each service's Smithy JSON with the release's local additions,
-    gzip-compressed as `<service>.json.gz`; the store reads each one lazily. A test checks the folder is the manifest's, file for file
+    gzip-compressed as `<service>.json.gz`; the store reads each one lazily. A test checks the
+    folder is the release's and holds these files, file for file
   - `test/`: `node:test` tests; `fixtures/` has a fake emulator, a fake docker CLI and helpers,
     `testdata/` fixtures. Tests needing the real `aws-emulator` skip without it and run it in a
     temporary HOME. The real-Docker test in `containers.test.ts` runs only with
@@ -220,10 +226,11 @@ ontology first.
   build): `nix shell --inputs-from . nixpkgs#imagemagick -c magick assets/app-icon.png -filter
   Lanczos -resize <size>x<size> -strip -define png:exclude-chunks=date,time <the icon>`
 - `nix/`: `aws-emulator-ui` (Linux; nixpkgs' Electron around the UI and engine; it starts the
-  person's own `aws-emulator` from PATH and ships none; what `nix run` builds), `aws-cdk` (npm;
-  the CDK deployment test synthesizes with it), `aws-emulator.nix` (the dev shell's
-  `aws-emulator`: AWS's signed `.deb` at the release `src/engine/container/release.json`
-  names, repackaged, telemetry off by default, with an install check that starts it), and the
+  person's own `aws-emulator` from PATH and ships none; what `nix run` builds), `aws-emulator.nix` (the dev shell's
+  `aws-emulator`: the flake input `aws-emulator`'s package
+  ([aws-emulator-nix](https://github.com/AndrewFarber/aws-emulator-nix): AWS's signed `.deb`
+  repackaged, telemetry off by default, with an install check that starts it), overridden to
+  the release `src/engine/release.json` names, so moving the input never moves the release), and the
   dev shell. Nix is for local development and the checks only: no package anyone downloads is
   built with it
 - `examples/python-cdk/`: sample stack covering every common custom-resource kind; the CDK
@@ -279,8 +286,8 @@ ontology first.
   the job attests the manifest (`actions/attest-build-provenance`), deletes any draft of the
   tag, and creates the GitHub release with `--latest=false`. A service `categories.ts` doesn't
   name is listed under Other (ontology rule 11). The app checks the workflow's path and
-  branch: don't rename it. Update bots: `update-lock.yml` moves `flake.lock` (nixpkgs, its only
-  input) weekly: the new lock is committed on the branch `update-lock`, `check.yml` checks
+  branch: don't rename it. Update bots: `update-lock.yml` moves `flake.lock` (nixpkgs,
+  `aws-cdk-cli` and `aws-emulator`, whose packaging only) weekly: the new lock is committed on the branch `update-lock`, `check.yml` checks
   that commit (its `ref` input), and main is fast-forwarded to it;
   `.github/dependabot.yml` bumps the npm packages, the example's `uv.lock` and
   the actions weekly, after a 14-day cooldown (never Electron; UI SDK together with `shadcn`)
@@ -428,7 +435,7 @@ When reporting, list which checks ran and their results. Never claim a check you
   exist (error code `UpdateNeedsConfirmation`). The toolkit reads files next to its code, so it
   isn't bundled.
 - **AWS Emulator releases**: people install `aws-emulator` themselves, any release. AWS Emulator UI
-  supports the release `src/engine/container/release.json` names, on the platforms AWS ships
+  supports the release `src/engine/release.json` names, on the platforms AWS ships
   (x86_64-linux, aarch64-linux; elsewhere in a container), and ships that release's catalog only;
   an instance of another release uses it, assumed, and the Catalog page offers to download its
   own release's catalog, if `publish-catalog.yml` published one (ontology rules 4, 13). Only a
@@ -455,9 +462,12 @@ When reporting, list which checks ran and their results. Never claim a check you
   Each may name a type as a string or as a constant, resolved through the
   `const NAME: &str = "AWS::…"` definitions (wrapped or not) under CloudFormation's `src/state`;
   names in line comments don't count.
-- **Bumping the CDK CLI**: follow the comment at the top of `nix/aws-cdk.nix`. Bump it whenever
-  `aws-cdk-lib` in `examples/python-cdk/uv.lock` moves: a CLI older than the library's
-  cloud-assembly schema refuses to read `cdk.out`. nixpkgs' `aws-cdk-cli` lags, so we don't use it.
+- **The CDK CLI** comes from the flake input `aws-cdk-cli`
+  ([aws-cdk-cli-nix](https://github.com/AndrewFarber/aws-cdk-cli-nix): AWS's npm bundle, updated
+  daily there), which `update-lock.yml` moves weekly. It must be at least as new as
+  `aws-cdk-lib` in `examples/python-cdk/uv.lock`: a CLI older than the library's cloud-assembly
+  schema refuses to read `cdk.out`. When a uv.lock bump outruns it, `nix flake update
+  aws-cdk-cli`. nixpkgs' `aws-cdk-cli` lags, so we don't use it.
 - **The CDK deployment test is Docker-free on purpose**: it sets `DOCKER_HOST` to a dead socket, and refuses to run if
   the port is taken so it never touches someone else's emulator state. Don't weaken either guard.
 - **`stripAssembly` deletes its destination** (`src/engine/src/cdk/strip.ts`). It only does so when

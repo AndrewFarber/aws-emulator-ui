@@ -2,6 +2,8 @@
 
 import {
   chmodSync,
+  copyFileSync,
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -151,8 +153,16 @@ export function fakeDocker(options: FakeDockerOptions = {}): FakeDocker {
   }
 }
 
-/** The image's folder: src/engine/container. */
-export const imageDir = fileURLToPath(new URL("../../container/", import.meta.url))
+/** The one file naming the release AWS Emulator UI supports, and its packages' SHA-256. */
+export const releaseFile = fileURLToPath(new URL("../../release.json", import.meta.url))
+
+/**
+ * The image's folder, put together as the app's build does it
+ * (src/desktop/build.mjs): src/engine/container, with release.json beside its files.
+ */
+export const imageDir = join(tempDir(), "container")
+cpSync(fileURLToPath(new URL("../../container/", import.meta.url)), imageDir, { recursive: true })
+copyFileSync(releaseFile, join(imageDir, "release.json"))
 
 /** Polls check every 50 ms until it returns true; fails after timeoutMs. */
 export async function waitUntil(

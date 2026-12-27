@@ -1,16 +1,18 @@
 {
   pkgs,
-  aws-emulator, # null where AWS ships no native build (macOS)
-  aws-cdk,
+  aws-emulator,
+  aws-cdk-cli, # the CDK CLI, from the flake input aws-cdk-cli (github:AndrewFarber/aws-cdk-cli-nix)
 }:
 
 pkgs.mkShell {
   packages =
     pkgs.lib.optional (aws-emulator != null) aws-emulator
     ++ [
-      # The official CDK CLI synthesizes the CDK deployment test's sample app (AWS Emulator UI itself never
-      # synthesizes; it deploys through the CDK's toolkit library)
-      aws-cdk
+      # The official CDK CLI (AWS's npm bundle, on a Node
+      # of its own kept off PATH) synthesizes the CDK deployment test's sample
+      # app. AWS Emulator UI itself never synthesizes; it deploys through the
+      # CDK's toolkit library
+      aws-cdk-cli
 
       # CDK apps: jsii (behind every non-TypeScript CDK library) runs on Node;
       # Python apps manage their own .venv with uv, from a hash-pinned uv.lock.

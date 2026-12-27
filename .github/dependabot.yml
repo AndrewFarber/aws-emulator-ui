@@ -7,8 +7,8 @@
 #
 # Nix builds npm dependencies from each package-lock.json alone (importNpmLock),
 # so an npm pull request needs no other edit. A uv.lock pull request that moves
-# aws-cdk-lib may need the CDK CLI bumped too (the comment atop nix/aws-cdk.nix);
-# the CDK deployment test fails until it is.
+# aws-cdk-lib past the CDK CLI (the flake input aws-cdk-cli, which update-lock.yml
+# moves weekly) fails the CDK deployment test until `nix flake update aws-cdk-cli`.
 
 version: 2
 
