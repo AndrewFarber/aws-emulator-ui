@@ -3,14 +3,14 @@
 # and cdk-deployment-test (true or false) to $GITHUB_OUTPUT. CI only;
 # check.yml's changes job runs it.
 #
-#   a candidate flake.lock (update-lock.yml), run by hand, or called by
-#   build.yml (its nightly run): every job
+#   run by hand, or called by build.yml (its nightly run) or update-lock.yml
+#   (a candidate flake.lock), which run on a schedule or by hand: every job
 #   a pull request or a push: lint and unit-test always, the others by the
 #     files changed since BASE (the pull request's base, or the commit before
 #     the push)
 #
 # Environment: EVENT (github.event_name; a called workflow gets its caller's),
-# LOCK_GIVEN (true when update-lock.yml passed a lock), BASE, GITHUB_OUTPUT.
+# BASE, GITHUB_OUTPUT.
 set -euo pipefail
 
 # Files that change what every job runs: the flake (nixpkgs, Electron), the
@@ -40,12 +40,10 @@ changed_matches() {
   grep -qE "$1" <<<"$changed"
 }
 
-if [ "$LOCK_GIVEN" = true ]; then
-  run_every_job "a candidate flake.lock"
-elif [ "$EVENT" = workflow_dispatch ]; then
+if [ "$EVENT" = workflow_dispatch ]; then
   run_every_job "run by hand"
 elif [ "$EVENT" = schedule ]; then
-  run_every_job "the nightly build"
+  run_every_job "scheduled: the nightly build or a candidate flake.lock"
 elif ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
   run_every_job "no commit '$BASE' to compare with"
 else

@@ -273,7 +273,8 @@ ontology first.
   tag, and creates the GitHub release with `--latest=false`. A service `categories.ts` doesn't
   name is listed under Other (ontology rule 11). The app checks the workflow's path and
   branch: don't rename it. Update bots: `update-lock.yml` moves `flake.lock` (nixpkgs, its only
-  input) through `check.yml`;
+  input) weekly: the new lock is committed on the branch `update-lock`, `check.yml` checks
+  that commit (its `ref` input), and main is fast-forwarded to it;
   `.github/dependabot.yml` bumps the npm packages, the example's `uv.lock` and
   the actions weekly, after a 14-day cooldown (never Electron; UI SDK together with `shadcn`)
 - `.config/`: ruff, typos, Biome and zizmor configs (not at repo root; `just` passes them).

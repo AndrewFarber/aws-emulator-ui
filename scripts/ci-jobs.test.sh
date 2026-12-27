@@ -31,10 +31,10 @@ commit_file() {
 # Runs ci-jobs.sh with the given event and base, and compares what it decided
 # with the expected "lint=… unit-test=… smoke-test=… cdk-deployment-test=…".
 expect() {
-  local name="$1" event="$2" lock_given="$3" base_commit="$4" want="$5"
+  local name="$1" event="$2" base_commit="$3" want="$4"
   local output="$work/output"
   : >"$output"
-  EVENT="$event" LOCK_GIVEN="$lock_given" BASE="$base_commit" GITHUB_OUTPUT="$output" \
+  EVENT="$event" BASE="$base_commit" GITHUB_OUTPUT="$output" \
     "$script" >/dev/null
   local got
   got="$(tr '\n' ' ' <"$output" | sed 's/ $//')"
@@ -50,48 +50,47 @@ always="lint=true unit-test=true smoke-test=false cdk-deployment-test=false"
 all="lint=true unit-test=true smoke-test=true cdk-deployment-test=true"
 
 commit_file README.md
-expect "docs only: lint and unit tests" pull_request false "$base" "$always"
+expect "docs only: lint and unit tests" pull_request "$base" "$always"
 
 commit_file src/frontend/src/app.tsx
-expect "the UI: and the smoke test" pull_request false "$base" \
+expect "the UI: and the smoke test" pull_request "$base" \
   "lint=true unit-test=true smoke-test=true cdk-deployment-test=false"
 
 commit_file src/engine/src/engine.ts
-expect "the engine: and both tests" push false "$base" "$all"
+expect "the engine: and both tests" push "$base" "$all"
 
 commit_file examples/python-cdk/app.py
-expect "the example app: and the CDK deployment test" push false "$base" \
+expect "the example app: and the CDK deployment test" push "$base" \
   "lint=true unit-test=true smoke-test=false cdk-deployment-test=true"
 
 commit_file test/cdk-deployment/run.sh
-expect "the CDK deployment test's driver: and that test" pull_request false "$base" \
+expect "the CDK deployment test's driver: and that test" pull_request "$base" \
   "lint=true unit-test=true smoke-test=false cdk-deployment-test=true"
 
 commit_file scripts/package-desktop.sh
-expect "packaging: lint and unit tests (build.yml builds packages)" pull_request false "$base" "$always"
+expect "packaging: lint and unit tests (build.yml builds packages)" pull_request "$base" "$always"
 
 commit_file src/engine/shipped-catalog.json
-expect "the shipped catalog: every job" push false "$base" "$all"
+expect "the shipped catalog: every job" push "$base" "$all"
 
 commit_file src/engine/container/release.json
-expect "the emulator release: every job" pull_request false "$base" "$all"
+expect "the emulator release: every job" pull_request "$base" "$all"
 
 commit_file flake.lock
-expect "flake.lock: every job" push false "$base" "$all"
+expect "flake.lock: every job" push "$base" "$all"
 
 commit_file nix/aws-emulator-ui.nix
-expect "nix/: every job" pull_request false "$base" "$all"
+expect "nix/: every job" pull_request "$base" "$all"
 
 commit_file .github/workflows/check.yml
-expect "check.yml: every job" pull_request false "$base" "$all"
+expect "check.yml: every job" pull_request "$base" "$all"
 
 commit_file .github/workflows/build.yml
-expect "another workflow: lint and unit tests" pull_request false "$base" "$always"
+expect "another workflow: lint and unit tests" pull_request "$base" "$always"
 
-expect "an unknown base: every job" push false 0000000000000000000000000000000000000000 "$all"
-expect "a candidate flake.lock: every job" workflow_call true "" "$all"
-expect "run by hand: every job" workflow_dispatch false "" "$all"
-expect "called by the nightly build: every job" schedule false "" "$all"
+expect "an unknown base: every job" push 0000000000000000000000000000000000000000 "$all"
+expect "run by hand: every job" workflow_dispatch "" "$all"
+expect "called by the nightly build or update-lock.yml: every job" schedule "" "$all"
 
 if [ "$failures" -gt 0 ]; then
   echo "$failures failed" >&2

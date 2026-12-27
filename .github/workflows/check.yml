@@ -12,8 +12,10 @@ name: check
 #   cdk-deployment-test  the example CDK app deployed on a real emulator
 #
 # scripts/ci-jobs.sh picks which run: lint and unit-test always, the others
-# by the files changed, and every job when called by build.yml (its nightly
-# run) or update-lock.yml (a candidate flake.lock), or run by hand.
+# by the files changed, and every job when run by hand or called by build.yml
+# (its nightly run) or update-lock.yml (a candidate flake.lock, committed on a
+# branch of its own): a called workflow gets its caller's event, schedule or
+# workflow_dispatch.
 
 on:
   push:
@@ -21,12 +23,12 @@ on:
   pull_request:
   workflow_dispatch:
   # Called by update-lock.yml so a candidate flake.lock is checked before it
-  # is committed (pushes made with GITHUB_TOKEN don't trigger workflows), and
+  # reaches main (pushes made with GITHUB_TOKEN don't trigger workflows), and
   # by build.yml before it builds the packages.
   workflow_call:
     inputs:
-      lock:
-        description: Replacement flake.lock contents
+      ref:
+        description: The commit to check (by default, the caller's)
         type: string
         default: ""
 
@@ -54,13 +56,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
           fetch-depth: 0 # the base commit to compare with
       - name: Decide which jobs run
         id: jobs
         env:
           EVENT: ${{ github.event_name }}
-          LOCK_GIVEN: ${{ inputs.lock != '' }}
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: scripts/ci-jobs.sh
 
@@ -72,10 +74,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
       - uses: ./.github/actions/nix-setup
-        with:
-          lock: ${{ inputs.lock }}
       - name: Lint
         run: nix develop -c just lint
 
@@ -87,10 +88,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
       - uses: ./.github/actions/nix-setup
-        with:
-          lock: ${{ inputs.lock }}
       - name: Unit tests
         run: nix develop -c just unit-test
 
@@ -108,10 +108,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
       - uses: ./.github/actions/nix-setup
-        with:
-          lock: ${{ inputs.lock }}
       - name: Smoke test
         env:
           AWS_EMULATOR_UI_TEST_DOCKER: "1"
@@ -136,10 +135,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
       - uses: ./.github/actions/nix-setup
-        with:
-          lock: ${{ inputs.lock }}
       - name: CDK deployment test
         run: nix develop -c just cdk-deployment-test strip
       - name: Show the CDK deployment test's logs
