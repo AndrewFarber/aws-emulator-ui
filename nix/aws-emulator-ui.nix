@@ -121,6 +121,9 @@ let
     ../src/desktop/src
     ../src/desktop/assets
     ../src/engine/src
+    # The image a container instance runs, which build.mjs copies into dist/.
+    ../src/engine/container
+    ../src/engine/release.json
     ../src/frontend/src/api/bridge.ts
     ../src/frontend/src/api/types.ts
   ];
@@ -177,7 +180,7 @@ buildNpmPackage (
       mkdir -p $app
       cp package.json $app/
       cp -r dist $app/
-      # EMU_UI_DEV_URL is for `just dev-desktop` only: the page it names gets
+      # EMU_UI_DEV_URL is for `just run-vite` only: the page it names gets
       # the whole bridge, without the CSP, so the package never honours it.
       # It starts the aws-emulator on the person's PATH: AWS Emulator UI doesn't ship one.
       makeWrapper ${lib.getExe electron} $out/bin/aws-emulator-ui \
@@ -196,7 +199,8 @@ buildNpmPackage (
       runHook postInstall
     '';
 
-    # nix/aws-emulator-ui-deb.nix builds the .deb from the same files and builds.
+    # Its parts, for builds that need one alone: just test-nix-run fetches the npm
+    # dependencies of web and engineDeps.
     passthru = {
       inherit
         web

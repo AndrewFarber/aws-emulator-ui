@@ -194,7 +194,7 @@ Python `invoke(` or `create_function(` is too common to count, so the Python col
   `AwsCustomResource`, `BucketDeployment`, `logRetention`), so an assembly deployed with its
   custom resources kept leaves those functions on the instance too.
   [aws_lambda readme](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_lambda-readme.html)
-- **The sample stack** (`examples/python-cdk/sample_stack.py`) has one Python 3.12 function
+- **The sample stack** (`src/engine/test/cdk-deployment/python-cdk/sample_stack.py`) has one Python 3.12 function
   from an asset folder.
 
 Tiers:

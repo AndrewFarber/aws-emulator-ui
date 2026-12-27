@@ -1,7 +1,7 @@
 // EventBridge Scheduler's expressions (rate, cron, at), read the way Scheduler
 // reads them: when they run next, in the schedule's time zone, and in words.
 // AWS has no call for a schedule's next runs (its console works them out
-// itself), so this does. Plain functions, no React, so `just test-web` tests
+// itself), so this does. Plain functions, no React, so `just test-frontend` tests
 // them under plain Node.
 
 /** A wall-clock time in a time zone. */

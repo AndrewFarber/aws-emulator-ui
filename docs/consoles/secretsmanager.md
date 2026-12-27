@@ -862,7 +862,7 @@ slow.
 
 - No new `@aws-sdk/client-*` package: `@aws-sdk/client-secrets-manager` (3.1184.0, an engine dev
   dependency) and the `SecretsManager` namespace in `src/engine/src/sdk.ts` already exist.
-- No new dependency, no shadcn component to add with `just ui-add`, and no new protocol method
+- No new dependency, no shadcn component to add with `just dev-add-ui`, and no new protocol method
   in any layout.
 - No new ontology term or rule: secret, version, staging label, rotation and resource policy
   are AWS's own words.
@@ -967,7 +967,7 @@ default), Restore brings it back; on the list, a search that matches nothing and
 matches, pick it, Delete now.
 
 Checks: none ran in this session (no node_modules, and the Nix dev shell can't download the
-emulator). To run on Andrew's machine: just verify, just smoke-desktop 9483 and its screenshots,
+emulator). To run on Andrew's machine: just verify, just test-smoke 9483 and its screenshots,
 just check, and the probe in the Research section. The only thing run here was plain
 `node --test` on the UI's unit tests (which import nothing outside the repo): 445 passed, 0
 failed, the 35 Secrets Manager tests among them. Nothing was type-checked or formatted by Biome,

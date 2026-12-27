@@ -1,6 +1,6 @@
 // Policy documents: starters people can edit, trust policies for a service or
 // the account, a check before sending one, and statements added once to a
-// resource's policy. Plain functions, no React, so `just test-web` tests them.
+// resource's policy. Plain functions, no React, so `just test-frontend` tests them.
 
 import { errorMessage } from "../../lib/format.ts"
 

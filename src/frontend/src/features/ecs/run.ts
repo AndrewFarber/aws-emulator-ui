@@ -1,4 +1,4 @@
-// Run task's command override. Plain functions, no React, so `just test-web`
+// Run task's command override. Plain functions, no React, so `just test-frontend`
 // tests them under plain Node.
 
 /** A command typed one argument a line, as ECS takes it; blank lines at the end don't count. */

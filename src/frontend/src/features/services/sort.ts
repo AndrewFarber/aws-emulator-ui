@@ -1,5 +1,5 @@
 // Ordering Choose services' rows by one of its columns. Plain functions, no
-// React, so `just test-web` tests them under plain Node.
+// React, so `just test-frontend` tests them under plain Node.
 
 import type { ServiceSummary } from "@/api/types"
 

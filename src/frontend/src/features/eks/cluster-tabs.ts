@@ -1,6 +1,6 @@
 // An EKS cluster's page has tabs; the tab shown is in the URL (?tab=compute),
 // so a reload or a link keeps it. Plain functions, no React, so `just
-// test-web` tests them under plain Node.
+// test-frontend` tests them under plain Node.
 
 /** A cluster page's tabs, grouped as AWS's console groups them; Overview is the default. */
 export const eksTabs = [

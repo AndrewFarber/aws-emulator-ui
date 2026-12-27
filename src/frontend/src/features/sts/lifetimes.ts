@@ -1,6 +1,6 @@
 // How long STS's temporary credentials may last, from IAM's comparison of its
 // operations, and the probe on 1.0.1296. Plain functions, no React, so
-// `just test-web` tests them under plain Node.
+// `just test-frontend` tests them under plain Node.
 
 /** The shortest session STS allows, in seconds. */
 export const shortestSession = 900

@@ -1,6 +1,6 @@
 // Parameter Store's hierarchy in the console: the paths a list of names makes,
 // what sits at one level of it, and a search over every name. Plain functions,
-// no React, so `just test-web` tests them under plain Node.
+// no React, so `just test-frontend` tests them under plain Node.
 //
 // A path here always starts and ends with "/": "/" is the root, "/app/dev/" a
 // path under it. A name without a leading "/" ("plain-root") and a name with

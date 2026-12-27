@@ -1,5 +1,5 @@
 // Groups and tags: a group's name, its clone's name, and which tags an edit
-// sets or removes. Plain functions, no React, so `just test-web` tests them
+// sets or removes. Plain functions, no React, so `just test-frontend` tests them
 // under plain Node.
 
 import type { Pair } from "../../api/xray/client.ts"

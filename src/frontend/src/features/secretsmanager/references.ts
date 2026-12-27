@@ -1,6 +1,6 @@
 // Ways to point at a secret from elsewhere, for the page's copy buttons: a
 // CloudFormation dynamic reference and an AWS CLI command. Plain functions,
-// no React, so `just test-web` tests them.
+// no React, so `just test-frontend` tests them.
 
 import { runFolderEnv, shellQuote } from "../../lib/shell.ts"
 

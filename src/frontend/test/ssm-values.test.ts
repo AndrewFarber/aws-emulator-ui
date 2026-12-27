@@ -48,6 +48,7 @@ describe("copying", () => {
       }),
       "AWS_CONFIG_FILE='/home/my name/.aws/emulator/9297/config'" +
         " AWS_SHARED_CREDENTIALS_FILE='/home/my name/.aws/emulator/9297/emulator_credentials'" +
+        " AWS_CA_BUNDLE='/home/my name/.aws/emulator/9297/ca.pem'" +
         " AWS_REGION=eu-west-1" +
         " aws ssm get-parameter --name /app/pw --with-decryption",
     )

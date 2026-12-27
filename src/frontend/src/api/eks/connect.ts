@@ -1,6 +1,6 @@
 // What a person pastes to reach a cluster from a shell: the AWS CLI pointed at
 // this instance, a kubeconfig of its own for the cluster, then kubectl. Plain
-// functions, no React, so `just test-web` tests them under plain Node.
+// functions, no React, so `just test-frontend` tests them under plain Node.
 
 import { exportLine, runFolderEnv, shellQuote } from "../../lib/shell.ts"
 

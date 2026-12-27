@@ -57,6 +57,12 @@ export interface EngineOptions {
   bin?: string
   /** The home folder whose ~/.aws/emulator holds the run folders. */
   home?: string
+  /**
+   * The folder holding the container image's Dockerfile, entrypoint and
+   * release.json (the app's dist/container: src/engine/container, with src/engine/release.json
+   * copied in by src/desktop/build.mjs). Without it, no instance runs in a container.
+   */
+  imageDir?: string
 }
 
 /** Sends one notification to the app. */
@@ -78,6 +84,8 @@ export class Engine {
   private readonly downloads = new Map<string, Promise<void>>()
   /** Each instance's captured messages, and the capture that takes them (rule 15). */
   private readonly inbox = new Inbox()
+  /** Whether the containers an ended app left behind were removed (rule 17). */
+  private orphansRemoved = false
   private readonly handlers: Handlers
 
   constructor(options: EngineOptions, notify: Notify) {
@@ -87,6 +95,7 @@ export class Engine {
       watchdog: options.watchdog,
       bin: options.bin,
       home: options.home,
+      imageDir: options.imageDir,
     })
     const downloaded = options.appData ? [downloadedCatalogs(options.appData)] : []
     this.store = new CatalogStore([options.catalogs, ...downloaded])
@@ -112,6 +121,20 @@ export class Engine {
     }
   }
 
+  /**
+   * When the app starts (its first hello), removes the containers an ended app
+   * left behind (rule 17), in the background: a hello doesn't wait for the
+   * removal. (It does ask Docker whether it answers, for runsAs, but only
+   * briefly: quickInfoTimeoutMs.)
+   */
+  private removeOrphanContainersOnce(): void {
+    if (this.orphansRemoved) {
+      return
+    }
+    this.orphansRemoved = true
+    void this.registry.removeOrphanContainers().catch(() => {})
+  }
+
   /** Stops every managed instance; external ones keep running. */
   async shutdown(): Promise<void> {
     for (const stop of this.subscriptions.values()) {
@@ -124,12 +147,17 @@ export class Engine {
 
   private makeHandlers(): Handlers {
     return {
-      "engine.hello": async () => ({
-        version: this.options.version,
-        canManage: this.registry.canManage(),
-        catalogs: this.store.releases(),
-        canDownload: this.options.appData !== undefined,
-      }),
+      "engine.hello": async () => {
+        this.removeOrphanContainersOnce()
+        const runsAs = await this.registry.runsAs()
+        return {
+          version: this.options.version,
+          canManage: runsAs.length > 0,
+          runsAs,
+          catalogs: this.store.releases(),
+          canDownload: this.options.appData !== undefined,
+        }
+      },
       subscribe: async (topic) => {
         this.subscribe(topic)
         return {}
@@ -144,8 +172,8 @@ export class Engine {
         await this.registry.discover().catch(() => {})
         return Promise.all(this.registry.all().map((instance) => this.status(instance)))
       },
-      "instances.start": async ({ port }) => {
-        const instance = await this.registry.start(port)
+      "instances.start": async ({ port, runsAs }) => {
+        const instance = await this.registry.start(port, runsAs)
         // Capture is always on for a managed instance (rule 15).
         this.inbox.start(instance.id, await this.inboxInstance(instance.id))
         return this.status(instance)

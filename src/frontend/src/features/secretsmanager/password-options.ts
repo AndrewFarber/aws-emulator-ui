@@ -1,5 +1,5 @@
 // What GetRandomPassword can make. A plain function, no React, so
-// `just test-web` tests it.
+// `just test-frontend` tests it.
 
 import type { PasswordOptions } from "@/api/secretsmanager/client"
 

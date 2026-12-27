@@ -6,10 +6,23 @@ import { readdir, stat } from "node:fs/promises"
 import { join } from "node:path"
 
 import { EngineError } from "../errors.ts"
-import type { InstanceID, InstanceStatus, Ownership } from "../protocol.ts"
+import type { InstanceID, InstanceStatus, Ownership, RunsAs } from "../protocol.ts"
 import { findBinary, readVersion } from "./binary.ts"
+import { EmulatorContainer } from "./container.ts"
+import {
+  checkNameFree,
+  containerUser,
+  type DockerInfo,
+  dockerInfo,
+  ListenerRanges,
+  type PortRange,
+  quickInfoTimeoutMs,
+  readContainerRelease,
+  removeOrphans,
+} from "./docker.ts"
+import { findDocker } from "./docker-binary.ts"
 import type { LogBuffer } from "./logs.ts"
-import { EmulatorProcess, type WatchdogCommand } from "./process.ts"
+import { EmulatorProcess, type ManagedEmulator, type WatchdogCommand } from "./process.ts"
 import {
   type Connection,
   checkHealth,
@@ -27,13 +40,13 @@ export class Instance {
   readonly port: number
   readonly id: InstanceID
   readonly runDir: string
-  /** Runs a managed instance; undefined for an external one. */
-  readonly process?: EmulatorProcess
-  /** The release, read from the binary; undefined for an external instance. */
+  /** Runs a managed instance, as a process or in a container; undefined for an external one. */
+  readonly process?: ManagedEmulator
+  /** The release, from the binary or the image; undefined for an external instance. */
   release?: string
   private cached?: { stamp: string; connection: Connection }
 
-  constructor(port: number, runDir: string, process?: EmulatorProcess) {
+  constructor(port: number, runDir: string, process?: ManagedEmulator) {
     this.port = port
     this.id = String(port)
     this.runDir = runDir
@@ -42,6 +55,14 @@ export class Instance {
 
   get ownership(): Ownership {
     return this.process ? "managed" : "external"
+  }
+
+  /** How a managed instance runs; undefined for an external one. */
+  get runsAs(): RunsAs | undefined {
+    if (!this.process) {
+      return undefined
+    }
+    return this.process instanceof EmulatorContainer ? "container" : "process"
   }
 
   /** A managed instance's output; undefined for an external one. */
@@ -68,6 +89,7 @@ export class Instance {
       port: this.port,
       ownership: this.ownership,
       release: this.release,
+      runsAs: this.runsAs,
       process: this.process?.status(),
       healthy: false,
       runDir: this.runDir,
@@ -91,11 +113,25 @@ export interface RegistryOptions {
   bin?: string
   /** The home folder whose ~/.aws/emulator holds the run folders. */
   home?: string
+  /** The docker binary; found on PATH or at a known install path when not given. */
+  docker?: string
+  /**
+   * The folder holding the container image's Dockerfile, entrypoint and
+   * release.json (the app's dist/container: src/engine/container, with src/engine/release.json
+   * copied in by src/desktop/build.mjs). Without it, no instance runs in a container.
+   */
+  imageDir?: string
+  /** The pid that owns the containers this registry starts: the engine's own when not given. */
+  owner?: number
 }
 
 export class Registry {
   private readonly options: RegistryOptions
   private readonly instances = new Map<InstanceID, Instance>()
+  /** The listener ranges picked for containers that aren't started yet. */
+  private readonly listenerRanges = new ListenerRanges()
+  /** The removal of leftover containers in progress, which every caller shares. */
+  private orphanRemoval?: Promise<string[]>
 
   constructor(options: RegistryOptions) {
     this.options = options
@@ -106,20 +142,85 @@ export class Registry {
     return this.options.bin ?? findBinary()
   }
 
-  /** Whether an emulator binary is here, so instances can be started. */
-  canManage(): boolean {
-    return this.binary() !== undefined
+  /** The docker binary to run, if there is one. */
+  private docker(): string | undefined {
+    return this.options.docker ?? findDocker()
   }
 
   /**
-   * Starts a managed instance on port. A stopped managed instance on the port
-   * is replaced; anything else holding it is a conflict.
+   * The docker binary, when this registry has an image to run and Docker
+   * answers quickly (a hello asks), running Linux containers (the image is Linux's).
    */
-  async start(port: number): Promise<Instance> {
+  private async answeringDocker(): Promise<{ docker: string; info: DockerInfo } | undefined> {
+    const docker = this.docker()
+    if (!this.options.imageDir || !docker) {
+      return undefined
+    }
+    const info = await dockerInfo(docker, quickInfoTimeoutMs)
+    return info?.osType === "linux" ? { docker, info } : undefined
+  }
+
+  /**
+   * Removes the containers an app labelled whose app no longer runs. A call
+   * while a removal runs shares it: two would race to remove the same container.
+   */
+  private removeOrphans(docker: string): Promise<string[]> {
+    if (!this.orphanRemoval) {
+      this.orphanRemoval = removeOrphans(docker).finally(() => {
+        this.orphanRemoval = undefined
+      })
+    }
+    return this.orphanRemoval
+  }
+
+  /** The listener ranges of the containers that run (or are starting, or stopping). */
+  private containerRanges(): PortRange[] {
+    return this.all()
+      .map((other) => other.process)
+      .filter((other) => other instanceof EmulatorContainer && other.active())
+      .map((other) => (other as EmulatorContainer).listener)
+  }
+
+  /**
+   * How this machine can run a managed instance: as a process when an
+   * aws-emulator binary is here, in a container when Docker answers.
+   */
+  async runsAs(): Promise<RunsAs[]> {
+    const ways: RunsAs[] = []
+    if (this.binary() !== undefined) {
+      ways.push("process")
+    }
+    if (await this.answeringDocker()) {
+      ways.push("container")
+    }
+    return ways
+  }
+
+  /**
+   * Removes the containers an app labelled whose app no longer runs (rule 17);
+   * resolves with their names, or none when Docker doesn't answer.
+   */
+  async removeOrphanContainers(): Promise<string[]> {
+    const answering = await this.answeringDocker()
+    if (!answering) {
+      return []
+    }
+    return this.removeOrphans(answering.docker)
+  }
+
+  /**
+   * Starts a managed instance on port, as a process unless runsAs says
+   * otherwise. A stopped managed instance on the port is replaced; anything
+   * else holding it is a conflict.
+   */
+  async start(port: number, runsAs: RunsAs = "process"): Promise<Instance> {
     checkPort(port)
-    const bin = this.binary()
-    if (!bin) {
-      throw new EngineError("unavailable", "aws-emulator isn't installed: it isn't on PATH")
+    // The renderer sends it: a value it doesn't know mustn't start a process.
+    if (runsAs !== "process" && runsAs !== "container") {
+      throw new EngineError(
+        "invalid",
+        `an instance runs as a process or a container, not ${runsAs}`,
+      )
     }
     const id = String(port)
     const existing = this.instances.get(id)
@@ -130,30 +231,107 @@ export class Registry {
       )
     }
     const dir = runDir(port, this.options.home)
-    let instance: Instance
-    const process = new EmulatorProcess({
-      bin,
-      port,
-      watchdog: this.options.watchdog,
-      ready: async () => checkHealth(await instance.connection()),
-      // The stopped instance's log, so the app's log view follows the new run.
-      logs: existing?.logs,
-    })
-    instance = new Instance(port, dir, process)
-    // Hold the port before the first await, so a second start is refused.
-    this.instances.set(id, instance)
-    try {
-      await process.start()
-    } catch (error) {
-      if (existing) {
-        this.instances.set(id, existing)
-      } else {
-        this.instances.delete(id)
+    let instance: Instance | undefined
+    const ready = async () => {
+      if (!instance) {
+        throw new EngineError("unavailable", `instance ${id} isn't registered yet`)
       }
-      throw error
+      await checkHealth(await instance.connection())
     }
-    instance.release = await readVersion(bin)
+    // The stopped instance's log, so the app's log view follows the new run.
+    const logs = existing?.logs
+    let emulator: ManagedEmulator
+    let release: () => Promise<string | undefined>
+    if (runsAs === "container") {
+      const container = await this.container(port, dir, ready, logs)
+      emulator = container.emulator
+      release = async () => container.release
+    } else {
+      const bin = this.binary()
+      if (!bin) {
+        throw new EngineError("unavailable", "aws-emulator isn't installed: it isn't on PATH")
+      }
+      emulator = new EmulatorProcess({ bin, port, watchdog: this.options.watchdog, ready, logs })
+      release = () => readVersion(bin)
+    }
+    try {
+      // Checked again: the container's setup awaited, and another start may have taken the port.
+      const holder = this.instances.get(id)
+      if (holder && holder !== existing) {
+        throw new EngineError("conflict", `port ${port} is held by instance ${id}`)
+      }
+      instance = new Instance(port, dir, emulator)
+      // Hold the port before the next await, so a second start is refused.
+      this.instances.set(id, instance)
+      try {
+        await emulator.start()
+      } catch (error) {
+        if (existing) {
+          this.instances.set(id, existing)
+        } else {
+          this.instances.delete(id)
+        }
+        throw error
+      }
+    } finally {
+      // Started, a container's range is taken by the container; failed, it is free again.
+      if (emulator instanceof EmulatorContainer) {
+        this.listenerRanges.release(emulator.listener)
+      }
+    }
+    instance.release = await release()
     return instance
+  }
+
+  /**
+   * A container for the instance on port (rule 17), not started yet, and its
+   * image's release. Its listener range stays reserved until start releases it.
+   */
+  private async container(
+    port: number,
+    dir: string,
+    ready: () => Promise<void>,
+    logs?: LogBuffer,
+  ): Promise<{ emulator: EmulatorContainer; release: string }> {
+    const imageDir = this.options.imageDir
+    if (!imageDir) {
+      throw new EngineError("unavailable", "this app has no container image to run")
+    }
+    const docker = this.docker()
+    if (!docker) {
+      throw new EngineError(
+        "unavailable",
+        "Docker isn't installed: no docker on PATH or where Docker installs it",
+      )
+    }
+    const info = await dockerInfo(docker)
+    if (!info) {
+      throw new EngineError("unavailable", "Docker doesn't answer: is it running?")
+    }
+    if (info.osType !== "linux") {
+      throw new EngineError(
+        "unavailable",
+        `Docker runs ${info.osType} containers; switch it to Linux containers`,
+      )
+    }
+    // A leftover holding this port's container name would make `docker run` fail.
+    await this.removeOrphans(docker)
+    await checkNameFree(docker, port)
+    const { release } = readContainerRelease(imageDir)
+    // The last await: once reserved, the range is released only by start.
+    const listener = await this.listenerRanges.reserve(port, () => this.containerRanges())
+    const emulator = new EmulatorContainer({
+      docker,
+      imageDir,
+      port,
+      runDir: dir,
+      listener,
+      owner: this.options.owner ?? process.pid,
+      user: containerUser(info),
+      ready,
+      logs,
+    })
+    return { emulator, release }
   }
 
   /**

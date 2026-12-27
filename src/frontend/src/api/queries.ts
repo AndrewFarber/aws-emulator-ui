@@ -53,6 +53,9 @@ export function useHello() {
     queryKey: keys.hello,
     queryFn: engine.hello,
     staleTime: Number.POSITIVE_INFINITY,
+    // While nothing here can start an instance, ask again: Docker Desktop is
+    // often started after the app, and starting an instance should work then.
+    refetchInterval: (query) => (query.state.data?.canManage === false ? 5000 : false),
   })
 }
 
@@ -69,7 +72,7 @@ export function useDownloadCatalog() {
 }
 
 export function useStartInstance() {
-  return useChange((port: number) => engine.startInstance(port), keys.instances)
+  return useChange(engine.startInstance, keys.instances)
 }
 
 export function useStopInstance() {

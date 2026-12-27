@@ -1,6 +1,6 @@
 // Which IAM roles Step Functions may assume for a state machine's execution
 // role, and a definition to start from. Plain functions, no React, so
-// `just test-web` tests them under plain Node.
+// `just test-frontend` tests them under plain Node.
 
 import { trustsService } from "../../api/iam/policies.ts"
 import { statesPrincipal } from "../../api/stepfunctions/map.ts"

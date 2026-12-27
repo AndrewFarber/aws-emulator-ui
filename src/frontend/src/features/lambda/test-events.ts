@@ -1,7 +1,7 @@
 // What a test invokes a function with, and what its log says about the run:
 // event templates shaped as other services send them (the probe saw S3's and
 // SQS's arrive in these shapes), and the REPORT line read into numbers. Plain
-// functions, no React, so `just test-web` tests them under plain Node.
+// functions, no React, so `just test-frontend` tests them under plain Node.
 
 /** Where a template's ARNs and URLs point. */
 export type EventPlace = { region: string; account: string }

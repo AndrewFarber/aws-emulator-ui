@@ -1,10 +1,19 @@
 name: update-lock
 
 # Weekly flake.lock bump: nixpkgs, so Node and the tools in the dev shell pick
-# up fixes, and the aws-emulator input, so the dev shell, the tests and CI run
-# its newest release. The app keeps shipping its catalog until publish-app.yml
-# points it at the new release's (scripts/ship-catalog.sh); until then, an
-# instance of the new release uses the shipped catalog, assumed.
+# up fixes, aws-cdk-cli (the CDK CLI, aws-cdk-cli-nix), and aws-emulator
+# (aws-emulator-nix), whose packaging only: the AWS Emulator release moves
+# only with src/engine/release.json, by hand (`just dev-bump-emulator`), and
+# nix/aws-emulator.nix builds that release whatever the input pins.
+#
+#   bump          `nix flake update`; a new lock is committed on top of the
+#                 run's commit and pushed to the branch update-lock, the
+#                 candidate
+#   check         check.yml, every job, at the candidate
+#   fast-forward  main fast-forwarded to the candidate, then the branch deleted
+#
+# The candidate goes on a branch because check.yml checks out a commit, and a
+# push made with GITHUB_TOKEN triggers no workflow, so nothing else runs on it.
 
 on:
   schedule:
@@ -14,80 +23,41 @@ on:
 permissions:
   contents: read
 
+# One at a time, and never beside build.yml: both push to main.
 concurrency: update
 
 jobs:
-  check:
+  bump:
+    name: Bump flake.lock
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # the push to the update-lock branch
     outputs:
-      changed: ${{ steps.check.outputs.changed }}
-      lock: ${{ steps.check.outputs.lock }}
+      candidate: ${{ steps.push.outputs.candidate }}
     steps:
+      # Keeps the token: this job pushes the candidate. It uploads no artifacts.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          persist-credentials: false
+          ref: ${{ github.sha }} # zizmor: ignore[artipacked]
 
       - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
 
       # install-nix-action hands the read-only github.token to Nix, which
       # spares `nix flake update` the unauthenticated GitHub API rate limit.
       - name: Update flake.lock
-        id: check
+        run: nix flake update
+
+      # The message names only the inputs whose lock moved (most weeks,
+      # nixpkgs alone), or an input the old lock didn't have.
+      - name: Commit and push the candidate
+        id: push
         run: |
-          nix flake update
           if git diff --quiet flake.lock; then
-            echo "changed=false" >>"$GITHUB_OUTPUT"
-          else
-            {
-              echo "changed=true"
-              echo "lock=$(jq -c . flake.lock)"
-            } >>"$GITHUB_OUTPUT"
-          fi
-
-  build:
-    needs: check
-    if: needs.check.outputs.changed == 'true'
-    uses: ./.github/workflows/build.yml
-    # What build.yml's jobs ask for: a called workflow gets no more than this.
-    permissions:
-      contents: read
-      actions: read
-    with:
-      lock: ${{ needs.check.outputs.lock }}
-
-  commit:
-    needs: [check, build]
-    # Only main's own runs: a dispatch from another branch builds a candidate
-    # against that branch, which must not land on main.
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      # Keeps the token: this job pushes the commit. It uploads no artifacts.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: main # zizmor: ignore[artipacked]
-
-      - name: Commit new flake.lock
-        env:
-          LOCK: ${{ needs.check.outputs.lock }}
-        # The candidate was built against $GITHUB_SHA. If main has moved since
-        # (another update, or a push), that combination was never built, so
-        # skip; the next scheduled run rebuilds against the new main.
-        run: |
-          if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
-            echo "main moved since $GITHUB_SHA was checked; skipping"
+            echo "flake.lock is up to date"
             exit 0
           fi
-          jq . <<<"$LOCK" >flake.lock
-          if git diff --quiet flake.lock; then
-            echo "main already has this flake.lock; nothing to commit"
-            exit 0
-          fi
-          # The message names only the inputs whose lock moved (most weeks,
-          # nixpkgs alone), or an input the old lock didn't have.
-          inputs="$(jq -rn --argjson old "$(git show HEAD:flake.lock)" --argjson new "$LOCK" '
+          inputs="$(jq -rn --argjson old "$(git show HEAD:flake.lock)" --argjson new "$(cat flake.lock)" '
             [$new.nodes.root.inputs | keys[] as $input
               | select($new.nodes[$new.nodes.root.inputs[$input]].locked
                   != $old.nodes[$old.nodes.root.inputs[$input] // ""].locked)
@@ -98,4 +68,48 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add flake.lock
           git commit -m "flake.lock: update $inputs"
-          git push
+          git push --force origin HEAD:refs/heads/update-lock
+          echo "candidate=$(git rev-parse HEAD)" >>"$GITHUB_OUTPUT"
+
+  # Every job of check.yml, at the candidate.
+  check:
+    name: Check the new flake.lock
+    needs: bump
+    if: needs.bump.outputs.candidate != ''
+    uses: ./.github/workflows/check.yml
+    # What check.yml's jobs ask for: a called workflow gets no more than this.
+    permissions:
+      contents: read
+    with:
+      ref: ${{ needs.bump.outputs.candidate }}
+
+  fast-forward:
+    name: Fast-forward main
+    needs: [bump, check]
+    # Only main's own runs: a dispatch from another branch builds a candidate
+    # against that branch, which must not land on main.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # the push to main, and deleting the branch
+    steps:
+      # Keeps the token: this job pushes to main. It uploads no artifacts.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main # zizmor: ignore[artipacked]
+
+      # The candidate sits on $GITHUB_SHA. If main has moved since (a push),
+      # main plus this lock was never checked, so skip; the next run starts
+      # from the new main.
+      - name: Fast-forward main to the candidate
+        env:
+          CANDIDATE: ${{ needs.bump.outputs.candidate }}
+        run: |
+          if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
+            echo "main moved since $GITHUB_SHA was updated; skipping"
+          else
+            git fetch --quiet origin "$CANDIDATE"
+            git push origin "$CANDIDATE:refs/heads/main"
+          fi
+          git push origin --delete update-lock

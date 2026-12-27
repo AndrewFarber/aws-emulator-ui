@@ -1,6 +1,6 @@
 // A user pool's users and URLs as the console searches and copies them:
 // ListUsers' filter, and the issuer and JWKS URLs the instance serves (the
-// probe). Plain functions, no React, so `just test-web` tests them under
+// probe). Plain functions, no React, so `just test-frontend` tests them under
 // plain Node.
 
 /** The attributes ListUsers can filter on, as the search offers them. */

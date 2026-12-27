@@ -1,7 +1,7 @@
 // A log group's events as the console follows and queries them: events from
 // every stream merged in time order, stream names cut short, Lambda's own
 // lines told apart, and Logs Insights results as a table. Plain functions, no
-// React, so `just test-web` tests them under plain Node.
+// React, so `just test-frontend` tests them under plain Node.
 
 import type { FoundLogEvent } from "../../api/cloudwatchlogs/client.ts"
 

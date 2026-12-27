@@ -1,6 +1,6 @@
 // A stream's records for people: their data decoded (text, JSON, gzip as
 // CloudWatch Logs subscriptions send it), and records from every shard merged
-// in the order they arrived. Plain functions, no React, so `just test-web`
+// in the order they arrived. Plain functions, no React, so `just test-frontend`
 // tests them under plain Node.
 
 /** A record as the console shows it; its arrival as ISO 8601. */

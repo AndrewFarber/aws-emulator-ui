@@ -1,0 +1,166 @@
+name: build-packages
+
+# Builds the app's six packages, each on a runner of its own platform and
+# architecture, without Nix (scripts/package-desktop.sh), and launches each one
+# (scripts/test-launch.sh): the .debs (amd64, arm64), the .dmgs (arm64, x64)
+# and the Windows installers (x64, arm64). Each is uploaded as packages-<platform>-<arch>.
+#
+# build.yml calls it nightly with the commit it pushed to main. Run it by hand
+# on a branch to try a packaging change (package-desktop.sh, forge.config.mjs,
+# deb/) before it merges: it builds the branch's head, and pushes, tags and
+# publishes nothing.
+
+on:
+  workflow_call:
+    inputs:
+      commit:
+        description: The commit to build
+        required: true
+        type: string
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # The .deb of each architecture, built on its own runner, installed the way
+  # someone without Nix installs it (its Depends from Ubuntu's archive, its
+  # postinst run), then launched under a virtual display.
+  build-deb:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            arch: x64
+          - os: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      # build.yml's commit, or, run by hand, the branch's head.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.commit || github.sha }}
+          persist-credentials: false
+      # The runner's own architecture's Node, which package-desktop.sh builds for.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          architecture: ${{ matrix.arch }}
+      - name: Install a virtual display
+        run: |
+          sudo apt-get update --quiet
+          sudo apt-get install --yes --quiet xvfb
+      - name: Build the .deb
+        run: scripts/package-desktop.sh linux .aws-emulator-ui/packages
+      - name: Install the .deb
+        run: sudo apt-get install --yes --quiet ./.aws-emulator-ui/packages/aws-emulator-ui_*.deb
+      - name: Launch test
+        run: scripts/test-launch.sh linux
+      - name: Upload the launch screenshot and app output
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: launch-linux-${{ matrix.arch }}
+          path: .aws-emulator-ui/launch/
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Upload the .deb
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages-linux-${{ matrix.arch }}
+          path: .aws-emulator-ui/packages/
+          if-no-files-found: error
+          retention-days: 10
+
+  # The .dmg of each architecture, built on its own runner, and its app
+  # launched. Unsigned: release notes say how to open it.
+  build-macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            arch: arm64
+          - os: macos-15-intel
+            arch: x64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      # build.yml's commit, or, run by hand, the branch's head.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.commit || github.sha }}
+          persist-credentials: false
+      # The runner's own architecture's Node, which package-desktop.sh builds for.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          architecture: ${{ matrix.arch }}
+      - name: Build the .dmg
+        run: scripts/package-desktop.sh darwin .aws-emulator-ui/packages
+      - name: Launch test
+        run: scripts/test-launch.sh darwin
+      - name: Upload the launch screenshot and app output
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: launch-darwin-${{ matrix.arch }}
+          path: .aws-emulator-ui/launch/
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Upload the .dmg
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages-darwin-${{ matrix.arch }}
+          path: .aws-emulator-ui/packages/
+          if-no-files-found: error
+          retention-days: 10
+
+  # The Squirrel installer of each architecture, built on its own runner, and
+  # its app launched. Unsigned: release notes say how to run it.
+  build-windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            arch: x64
+          - os: windows-11-arm
+            arch: arm64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # build.yml's commit, or, run by hand, the branch's head.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.commit || github.sha }}
+          persist-credentials: false
+      # The runner's own architecture's Node, which package-desktop.sh builds for.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          architecture: ${{ matrix.arch }}
+      - name: Build the installer
+        run: scripts/package-desktop.sh win32 .aws-emulator-ui/packages
+      - name: Launch test
+        run: scripts/test-launch.sh win32
+      - name: Upload the launch screenshot and app output
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: launch-win32-${{ matrix.arch }}
+          path: .aws-emulator-ui/launch/
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Upload the installer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages-win32-${{ matrix.arch }}
+          path: .aws-emulator-ui/packages/
+          if-no-files-found: error
+          retention-days: 10

@@ -1,6 +1,6 @@
 // A segment's or subsegment's document read into the segment panel's tabs:
 // overview, annotations, metadata, the AWS call, SQL and exceptions. Plain
-// functions, no React, so `just test-web` tests them under plain Node. The
+// functions, no React, so `just test-frontend` tests them under plain Node. The
 // fields are X-Ray's:
 // https://docs.aws.amazon.com/xray/latest/devguide/xray-api-segmentdocuments.html
 

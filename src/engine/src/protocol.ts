@@ -17,7 +17,13 @@ export type InstanceID = string
 /** Who started an instance: AWS Emulator UI (managed) or someone else (external). */
 export type Ownership = "managed" | "external"
 
-/** Where a managed instance's process is in its life. */
+/**
+ * How a managed instance runs: as a process (the aws-emulator on the person's
+ * PATH) or in a container (Docker's, from the release's image; rule 17).
+ */
+export type RunsAs = "process" | "container"
+
+/** Where a managed instance's process (or container) is in its life. */
 export type ProcessState = "stopped" | "starting" | "running" | "stopping" | "exited"
 
 export interface ProcessStatus {
@@ -41,6 +47,8 @@ export interface InstanceStatus {
    */
   catalog: string
   /** Managed instances only. */
+  runsAs?: RunsAs
+  /** Managed instances only: its process's, or its container's. */
   process?: ProcessStatus
   healthy: boolean
   /** Why the instance can't be reached, when it can't. */
@@ -58,6 +66,11 @@ export interface InstanceStatus {
 
 export interface PortParams {
   port: number
+}
+
+/** A managed instance to start: as a process unless runsAs says otherwise. */
+export interface StartParams extends PortParams {
+  runsAs?: RunsAs
 }
 
 export interface InstanceParams {
@@ -519,8 +532,13 @@ export interface MethodInfo {
 
 export interface HelloResult {
   version: string
-  /** Whether an aws-emulator binary is here, so the app can start instances. */
+  /** Whether the app can start instances: runsAs isn't empty. */
   canManage: boolean
+  /**
+   * How this machine can run a managed instance: as a process when an
+   * aws-emulator binary is here, in a container when Docker answers.
+   */
+  runsAs: RunsAs[]
   /**
    * The releases AWS Emulator UI has a catalog for, shipped or downloaded,
    * oldest first: ["1.0.1296", "1.0.1325"].
@@ -549,7 +567,7 @@ export interface Methods {
   subscribe: { params: Topic; result: Empty }
   unsubscribe: { params: Topic; result: Empty }
   "instances.list": { params: Empty; result: InstanceStatus[] }
-  "instances.start": { params: PortParams; result: InstanceStatus }
+  "instances.start": { params: StartParams; result: InstanceStatus }
   "instances.stop": { params: InstanceParams; result: InstanceStatus }
   "instances.forget": { params: InstanceParams; result: Empty }
   "instances.logs": { params: LogsParams; result: LogsResult }

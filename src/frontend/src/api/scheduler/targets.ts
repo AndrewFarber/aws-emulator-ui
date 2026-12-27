@@ -1,6 +1,6 @@
 // What a schedule's target is, from its ARN: a queue, a function, a topic, a
 // state machine, an event bus, or a universal target (any service's action).
-// Plain functions, no React, so `just test-web` tests them under plain Node.
+// Plain functions, no React, so `just test-frontend` tests them under plain Node.
 
 export type TargetKind =
   | { kind: "sqs"; name: string }

@@ -1,7 +1,7 @@
 // A VPC as a map: its subnets in columns by availability zone, each with the
 // route table that applies to it and what that table says it is (public,
 // private or isolated), as AWS's resource map and the CDK's subnet types put
-// it. Plain functions, no React, so `just test-web` tests them under plain Node.
+// it. Plain functions, no React, so `just test-frontend` tests them under plain Node.
 
 import type { VpcRouteTable, VpcSubnet } from "../../api/vpc/client.ts"
 

@@ -1,7 +1,7 @@
 // What the items explorer asks for (a scan, or a query on a key) as a Query
 // or Scan input. Every attribute name goes through a placeholder (#n0), so a
 // reserved word (status, total, name: hundreds of them) never fails the call.
-// Plain functions, no React, so `just test-web` tests them under plain Node.
+// Plain functions, no React, so `just test-frontend` tests them under plain Node.
 
 import type { DynamoDB, Jsonified } from "../sdk"
 import type { AttributeValue, Item } from "./attribute-values"

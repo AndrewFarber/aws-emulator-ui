@@ -1,6 +1,6 @@
 // Filter expressions: building clauses from what a person clicks, telling a
 // trace ID from an expression, and the Traces page's search in the URL. Plain
-// functions, no React, so `just test-web` tests them under plain Node. The
+// functions, no React, so `just test-frontend` tests them under plain Node. The
 // syntax is X-Ray's:
 // https://docs.aws.amazon.com/xray/latest/devguide/xray-console-filters.html
 

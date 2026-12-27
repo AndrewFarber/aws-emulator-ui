@@ -1,4 +1,4 @@
-# e2e work folders, smoke screenshots, the catalog extractor's source checkouts
+# CDK deployment test work folders, smoke screenshots, the catalog extractor's source checkouts
 /.aws-emulator-ui/
 
 # Nix: `nix build` result links (repo root only; an unanchored `result-*`
@@ -15,7 +15,7 @@ __pycache__/
 # CDK synth output
 cdk.out/
 
-# The shipped catalog's files: a link into /nix/store (`just fetch-catalog`)
+# The shipped catalog's files: a link into /nix/store (`just dev-catalog-install`)
 /src/engine/catalogs
 
 # Frontend (src/frontend)
@@ -24,7 +24,7 @@ node_modules/
 # Desktop app (src/desktop): esbuild output and the renderer build it serves
 /src/desktop/dist/
 /src/desktop/renderer/
-# Electron Forge's output (nix/aws-emulator-ui-deb.nix runs it)
+# Electron Forge's output (scripts/package-desktop.sh runs it)
 /src/desktop/out/
 
 # Personal Claude Code settings and notes
@@ -35,5 +35,5 @@ CLAUDE.local.md
 .env
 .env.*
 
-# Created by `just web-deps`: a link into node_modules
+# Created by `just npm-install-frontend`: a link into node_modules
 /.claude/skills/ui-sdk

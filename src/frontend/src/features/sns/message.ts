@@ -1,6 +1,6 @@
 // A message to publish as the form holds it: typed attributes checked as SNS
 // checks them, and a message per protocol. Plain functions, no React, so
-// `just test-web` tests them under plain Node.
+// `just test-frontend` tests them under plain Node.
 
 import type { AttributeRow } from "../../api/sns/attributes.ts"
 import type { PublishedAttribute } from "./filter-policy.ts"

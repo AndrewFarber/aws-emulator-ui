@@ -1,5 +1,5 @@
 // DynamoDB: its outputs, as they cross in a call, in the shapes its console
-// works with. Plain functions, no React, so `just test-web` tests them under
+// works with. Plain functions, no React, so `just test-frontend` tests them under
 // plain Node.
 
 import type { Pair } from "../../components/pairs"

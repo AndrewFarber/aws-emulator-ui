@@ -1,6 +1,6 @@
 // A state machine's page and an execution's page have tabs; the tab shown is
 // in the URL (?tab=definition), so a reload or a link keeps it. Plain
-// functions, no React, so `just test-web` tests them under plain Node.
+// functions, no React, so `just test-frontend` tests them under plain Node.
 
 /** A state machine page's tabs, in the order they show; Executions is the default. */
 export const machineTabs = [

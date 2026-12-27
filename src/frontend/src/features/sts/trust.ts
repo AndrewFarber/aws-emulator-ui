@@ -1,6 +1,6 @@
 // Who a role's trust policy lets assume it, read before AssumeRole is called,
 // so the role picker can say why a role can't be picked. Plain functions, no
-// React, so `just test-web` tests them under plain Node.
+// React, so `just test-frontend` tests them under plain Node.
 
 import { type PolicyStatement, parseStatements, stringList } from "../../api/iam/policies.ts"
 

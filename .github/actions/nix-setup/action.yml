@@ -1,25 +1,12 @@
 name: Nix and the dev shell
 description: >-
-  Installs Nix, applies update-lock.yml's candidate flake.lock, then fetches
-  the dev shell, in a step of its own so its download log stays out of the
-  steps after it.
-
-inputs:
-  lock:
-    description: Replacement flake.lock contents (update-lock.yml's candidate)
-    default: ""
+  Installs Nix, then fetches the dev shell, in a step of its own so its
+  download log stays out of the steps after it.
 
 runs:
   using: composite
   steps:
     - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
-
-    - name: Apply candidate flake.lock
-      if: inputs.lock != ''
-      shell: bash
-      env:
-        LOCK: ${{ inputs.lock }}
-      run: jq . <<<"$LOCK" >flake.lock
 
     - name: Fetch the dev shell
       shell: bash

@@ -14,6 +14,7 @@ import {
   deployWorker,
   fakeEmulator,
   freePort,
+  shellFakes,
   tempDir,
   waitUntil,
   watchdog,
@@ -46,7 +47,9 @@ describe("engine", () => {
     assert.equal(downloaded.error.kind, "unavailable")
   })
 
-  test("an instance uses its release's downloaded catalog (rule 4)", async () => {
+  test("an instance uses its release's downloaded catalog (rule 4)", {
+    skip: shellFakes,
+  }, async () => {
     const appData = tempDir()
     const release = "0.0.0-fake"
     mkdirSync(join(downloadedCatalogs(appData), release), { recursive: true })
@@ -77,7 +80,7 @@ describe("engine", () => {
     await engine.shutdown()
   })
 
-  test("instances start, list with their catalog, and stop", async () => {
+  test("instances start, list with their catalog, and stop", { skip: shellFakes }, async () => {
     const engine = newEngine()
     const port = await freePort()
     const started = await engine.request("instances.start", { port })
@@ -99,7 +102,9 @@ describe("engine", () => {
     assert.equal(stopped.result.process?.state, "stopped")
   })
 
-  test("capture is on for a managed instance, and can't be switched off there (rule 15)", async () => {
+  test("capture is on for a managed instance, and can't be switched off there (rule 15)", {
+    skip: shellFakes,
+  }, async () => {
     const engine = newEngine()
     const port = await freePort()
     const started = await engine.request("instances.start", { port })
@@ -207,7 +212,9 @@ describe("engine", () => {
     )
   })
 
-  test("log lines reach subscribers, and the kept lines can be read", async () => {
+  test("log lines reach subscribers, and the kept lines can be read", {
+    skip: shellFakes,
+  }, async () => {
     const notifications: InstanceLog[] = []
     const engine = newEngine(notifications)
     const port = await freePort()
@@ -226,7 +233,9 @@ describe("engine", () => {
     await engine.request("unsubscribe", { topic: "instance.log", key: instance })
   })
 
-  test("a subscription follows an instance started again on its port", async () => {
+  test("a subscription follows an instance started again on its port", {
+    skip: shellFakes,
+  }, async () => {
     const notifications: InstanceLog[] = []
     const engine = newEngine(notifications)
     const port = await freePort()
@@ -259,7 +268,7 @@ describe("engine", () => {
     assert.equal(subscribed.ok === false && subscribed.error.kind, "conflict")
   })
 
-  test("shutdown stops managed instances", async () => {
+  test("shutdown stops managed instances", { skip: shellFakes }, async () => {
     const engine = newEngine()
     const port = await freePort()
     await engine.request("instances.start", { port })

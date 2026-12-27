@@ -1,7 +1,7 @@
 // KMS keys and data as the console handles them: every key spec with the
 // usages AWS allows, public keys as PEM, plaintext typed as text or base64,
 // rotation periods and the key filter. Plain functions, no React, so
-// `just test-web` tests them under plain Node.
+// `just test-frontend` tests them under plain Node.
 
 import type { KmsKey } from "../../api/kms/client.ts"
 

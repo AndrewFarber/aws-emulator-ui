@@ -1,5 +1,5 @@
 // Sampling rules: the create and edit form's fields, what's wrong with them,
-// and the input X-Ray takes. Plain functions, no React, so `just test-web`
+// and the input X-Ray takes. Plain functions, no React, so `just test-frontend`
 // tests them under plain Node. The fields are X-Ray's:
 // https://docs.aws.amazon.com/xray/latest/devguide/xray-console-sampling.html
 

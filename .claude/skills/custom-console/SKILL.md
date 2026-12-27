@@ -21,7 +21,7 @@ lacks, stop and ask before using it.
 ## 0. Orient
 
 1. Read `docs/ontology.md`, and CLAUDE.md's Layout and Gotchas on custom consoles.
-2. Find the service ID: `src/engine/catalogs/<release>/catalog.json` (`just fetch-catalog` links it) lists every service. If
+2. Find the service ID: `src/engine/catalogs/<release>/catalog.json` (`just dev-catalog-install` links it) lists every service. If
    the person gave a name ("Cognito"), confirm the ID with them.
 3. Read `docs/consoles/<service>.md` if it exists, and resume at its status. If not, create it
    from `notes-template.md` (beside this file) with `Status: research`.
@@ -109,7 +109,7 @@ first.
   with dialogs (ACM, RDS), several top-level pages (IAM, WAF, CloudFront), settings described as
   data (S3's `settings/specs.ts`), a log or event stream (CloudWatch Logs, CloudTrail)
 - its rough size in files, and anything it needs that doesn't exist yet (a shadcn component to
-  add with `just ui-add`, a new domain term)
+  add with `just dev-add-ui`, a new domain term)
 
 Recommend one. Present them with AskUserQuestion, a layout per option, each with its sketch as
 the option's `preview`.
@@ -168,7 +168,7 @@ step for the pages.
 **Verify**, and report each check with its result; never claim one that didn't run:
 
 - `just verify` (formatting, lints, type-checks, engine and UI unit tests)
-- `just smoke-desktop 9483` (a spare port; it uses that port and the next), then look at the
+- `just test-smoke 9483` (a spare port; it uses that port and the next), then look at the
   screenshots in `.aws-emulator-ui/smoke/`, the new console's especially, in light and dark if the step
   shows both
 - `just build`, since the engine's npm dependencies changed

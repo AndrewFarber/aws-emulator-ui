@@ -26,7 +26,10 @@ import {
 } from "../src/catalog/download.ts"
 import { CatalogStore } from "../src/catalog/store.ts"
 import { EngineError } from "../src/errors.ts"
-import { tempDir } from "./fixtures/helpers.ts"
+import { notOnWindows, tempDir } from "./fixtures/helpers.ts"
+
+/** catalog-releases.sh runs only in publish-catalog.yml, on Linux. */
+const linuxScript = notOnWindows("catalog-releases.sh runs only on Linux")
 
 const sigstore = fileURLToPath(new URL("./testdata/sigstore/", import.meta.url))
 
@@ -324,22 +327,26 @@ describe("download", () => {
 })
 
 describe("publishing", () => {
-  test("the shipped catalog is the one shipped-catalog.json names, file for file", () => {
+  test("the shipped catalog is release.json's release, file for file as shipped-catalog.json lists", () => {
     const shipped = fileURLToPath(new URL("../catalogs/", import.meta.url))
+    const { release } = JSON.parse(
+      readFileSync(new URL("../release.json", import.meta.url), "utf8"),
+    ) as { release: string }
     const reference = fileURLToPath(new URL("../shipped-catalog.json", import.meta.url))
-    const manifest = JSON.parse(readFileSync(reference, "utf8")) as CatalogManifest
+    const { files } = JSON.parse(readFileSync(reference, "utf8")) as Pick<CatalogManifest, "files">
     assert.deepEqual(
-      catalogManifest(join(shipped, manifest.release)),
-      manifest,
-      "run `just fetch-catalog`",
+      catalogManifest(join(shipped, release)),
+      { release, files },
+      "run `just dev-catalog-install`",
     )
   })
 
   /**
    * Runs scripts/catalog-releases.sh against a stand-in gh, which answers each
-   * API endpoint from responses and applies its --jq filter with jq.
+   * API endpoint from responses and applies its --jq filter with jq, and a
+   * stand-in versions.json listing AWS's versions.
    */
-  function catalogReleases(responses: Record<string, unknown>): unknown {
+  function catalogReleases(responses: Record<string, unknown>, versions: string[]): unknown {
     const dir = tempDir()
     const gh = join(dir, "gh")
     writeFileSync(
@@ -364,43 +371,79 @@ describe("publishing", () => {
     chmodSync(gh, 0o755)
     const responsesFile = join(dir, "responses.json")
     writeFileSync(responsesFile, JSON.stringify(responses))
+    const versionsFile = join(dir, "versions.json")
+    const listed = versions.map((version) => ({
+      productId: "aws-emulator",
+      releaseStream: "LTS",
+      version,
+    }))
+    writeFileSync(versionsFile, JSON.stringify({ versions: listed }))
     const script = fileURLToPath(new URL("../../../scripts/catalog-releases.sh", import.meta.url))
     const output = execFileSync("bash", [script, "owner/app"], {
-      env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, FAKE_GH_RESPONSES: responsesFile },
+      env: {
+        ...process.env,
+        PATH: `${dir}:${process.env.PATH}`,
+        FAKE_GH_RESPONSES: responsesFile,
+        EMULATOR_VERSIONS_URL: `file://${versionsFile}`,
+      },
       encoding: "utf8",
     })
     return JSON.parse(output)
   }
 
-  function sources(release: string): { content: string } {
-    const json = JSON.stringify({ "x86_64-linux": { version: release } })
-    return { content: Buffer.from(json).toString("base64") }
+  /** The release src/engine/release.json names, and releases around it. */
+  const pinned = JSON.parse(readFileSync(new URL("../release.json", import.meta.url), "utf8")) as {
+    release: string
   }
+  const [major, minor, patch] = pinned.release.split(".").map(Number)
+  const next = `${major}.${minor}.${patch + 1}`
+  const later = `${major}.${minor}.${patch + 2}`
+  const older = `${major}.${minor}.${patch - 1}`
 
-  const nix = "repos/AndrewFarber/aws-emulator-nix"
-
-  test("each release is planned once, and a draft isn't published", () => {
-    const planned = catalogReleases({
-      // Newest first, as GitHub lists them.
-      [`${nix}/commits?path=sources.json&per_page=100`]: [{ sha: "c" }, { sha: "b" }, { sha: "a" }],
-      [`${nix}/contents/sources.json?ref=a`]: sources("1.0.1"),
-      [`${nix}/contents/sources.json?ref=b`]: sources("1.0.2"),
-      [`${nix}/contents/sources.json?ref=c`]: sources("1.0.2"),
-      "repos/owner/app/releases?per_page=100": [
-        { tag_name: catalogTag("1.0.1"), draft: false },
-        // An upload that failed partway leaves a draft.
-        { tag_name: catalogTag("1.0.2"), draft: true },
-      ],
-    })
-    assert.deepEqual(planned, [{ rev: "b", release: "1.0.2", tag: catalogTag("1.0.2") }])
+  test("only the newest release AWS lists is planned", {
+    skip: linuxScript,
+  }, () => {
+    const planned = catalogReleases({ "repos/owner/app/releases?per_page=100": [] }, [
+      `${later}.1`,
+      `${older}.1`,
+      `${next}.1`,
+      `${pinned.release}.1`,
+      `${next}.1`,
+    ])
+    assert.deepEqual(planned, [{ release: later, tag: catalogTag(later) }])
   })
 
-  test("a release published once isn't planned again", () => {
-    const planned = catalogReleases({
-      [`${nix}/commits?path=sources.json&per_page=100`]: [{ sha: "a" }],
-      [`${nix}/contents/sources.json?ref=a`]: sources("1.0.1"),
-      "repos/owner/app/releases?per_page=100": [{ tag_name: catalogTag("1.0.1"), draft: false }],
-    })
+  test("the app's own release isn't planned when AWS lists a newer one", {
+    skip: linuxScript,
+  }, () => {
+    const planned = catalogReleases({ "repos/owner/app/releases?per_page=100": [] }, [`${next}.1`])
+    assert.deepEqual(planned, [{ release: next, tag: catalogTag(next) }])
+  })
+
+  test("a draft is published again", {
+    skip: linuxScript,
+  }, () => {
+    const planned = catalogReleases(
+      {
+        "repos/owner/app/releases?per_page=100": [
+          // An upload that failed partway leaves a draft.
+          { tag_name: catalogTag(later), draft: true },
+        ],
+      },
+      [`${next}.1`, `${later}.1`],
+    )
+    assert.deepEqual(planned, [{ release: later, tag: catalogTag(later) }])
+  })
+
+  test("a release published once isn't planned again", {
+    skip: linuxScript,
+  }, () => {
+    const planned = catalogReleases(
+      {
+        "repos/owner/app/releases?per_page=100": [{ tag_name: catalogTag(later), draft: false }],
+      },
+      [`${next}.1`, `${later}.1`],
+    )
     assert.deepEqual(planned, [])
   })
 })

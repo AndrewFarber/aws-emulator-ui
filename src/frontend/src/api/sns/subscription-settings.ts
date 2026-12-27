@@ -1,6 +1,6 @@
 // A subscription's settings as the console edits them: its filter policy and
 // what it reads, and its dead-letter queue. Plain functions, no React, so
-// `just test-web` tests them under plain Node.
+// `just test-frontend` tests them under plain Node.
 
 /** What a filter policy reads, by FilterPolicyScope. */
 export const filterScopes = [

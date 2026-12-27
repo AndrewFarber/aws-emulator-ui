@@ -1,0 +1,153 @@
+name: check
+
+# Checks the code on every change, on Linux, in the Nix dev shell: each job
+# runs the just recipe of its name (`just check` runs them all). Building and
+# releasing packages is build.yml's and publish-app.yml's.
+#
+#   lint                 formatting, linters and type-checks
+#   test-unit            the engine, the UI, the desktop app and CI's scripts
+#   test-smoke           the app built from source, driven under a virtual
+#                        display, with a container instance, after the
+#                        engine's real-Docker test
+#   test-cdk-deployment  the example CDK app deployed on a real emulator
+#   test-nix-run         the flake's package (what `nix run` builds), built
+#                        and launched
+#
+# Every job runs every time: the slowest sets how long a run takes, and
+# runners cost nothing on a public repository.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  # Called by update-lock.yml so a candidate flake.lock is checked before it
+  # reaches main (pushes made with GITHUB_TOKEN don't trigger workflows), and
+  # by build.yml before it builds the packages.
+  workflow_call:
+    inputs:
+      ref:
+        description: The commit to check (by default, the caller's)
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+# A newer push to a pull request cancels its older run. Pushes to main each
+# finish, so every commit on main has a result. (Called from
+# another workflow, github.workflow is the caller's, so that run has a group
+# of its own.)
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# x86_64-linux only, where the app is developed and tested.
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: ./.github/actions/nix-setup
+      - name: Lint
+        run: nix develop -c just lint
+
+  test-unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: ./.github/actions/nix-setup
+      - name: Unit tests
+        run: nix develop -c just test-unit
+
+  # The app built from source, driven end to end under a virtual display:
+  # instances, every custom console, the catalog, the generic consoles,
+  # Deploy, quitting, and killing Electron outright. Container instances too,
+  # on the runner's (rootful) Docker: the engine's real-Docker test builds the
+  # image (it downloads the release's package) and kills a stand-in app, then
+  # the smoke test starts one and quits.
+  test-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: ./.github/actions/nix-setup
+      - name: Smoke test
+        env:
+          AWS_EMULATOR_UI_TEST_DOCKER: "1"
+          SMOKE_CONTAINER: "1"
+        run: nix develop -c just test-smoke
+      - name: Upload smoke screenshots
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-smoke
+          path: .aws-emulator-ui/smoke/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # Deploy the example CDK app into a fresh native emulator, verify and
+  # destroy it.
+  test-cdk-deployment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: ./.github/actions/nix-setup
+      - name: CDK deployment test
+        run: nix develop -c just test-cdk-deployment strip
+      - name: Show the CDK deployment test's logs
+        if: failure()
+        run: |
+          shopt -s nullglob
+          for f in .aws-emulator-ui/test-strip/*.log; do
+            echo "::group::$f"
+            cat "$f"
+            echo "::endgroup::"
+          done
+      - name: Upload the CDK deployment test's logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-cdk-deployment-logs
+          path: .aws-emulator-ui/test-strip/*.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # The flake's package, as `nix run` and `nix profile install` build it, then
+  # launched: every npm dependency fetched through Nix by its lockfile's hash
+  # (a package-lock.json Nix can't fetch fails here), the Electron pin checked
+  # against nixpkgs', and nix/ built. The other jobs use the dev shell only.
+  test-nix-run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: ./.github/actions/nix-setup
+      - name: Nix build
+        run: nix develop -c just test-nix-run
+      - name: Upload the launch screenshot
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-nix-run
+          path: .aws-emulator-ui/launch/
+          if-no-files-found: ignore
+          retention-days: 14

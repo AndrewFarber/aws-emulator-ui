@@ -1,5 +1,5 @@
 // The Secrets page's list: which secrets a search shows, and what deleting the
-// picked ones calls for. Plain functions, no React, so `just test-web` tests them.
+// picked ones calls for. Plain functions, no React, so `just test-frontend` tests them.
 
 import type { Secret, SecretDeletion } from "@/api/secretsmanager/client"
 

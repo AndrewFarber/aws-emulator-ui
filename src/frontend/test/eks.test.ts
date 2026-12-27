@@ -20,6 +20,7 @@ test("the connect lines use the instance's own profile and a kubeconfig of their
     [
       "export AWS_CONFIG_FILE=/home/me/.aws/emulator/9297/config",
       "export AWS_SHARED_CREDENTIALS_FILE=/home/me/.aws/emulator/9297/emulator_credentials",
+      "export AWS_CA_BUNDLE=/home/me/.aws/emulator/9297/ca.pem",
       "export AWS_REGION=eu-west-1",
       "aws eks update-kubeconfig --name shop --kubeconfig ~/.kube/emulator-ui-9297",
       "export KUBECONFIG=~/.kube/emulator-ui-9297",

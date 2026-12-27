@@ -1,5 +1,5 @@
 // Secrets Manager: what a change to a secret's tags or staging labels calls for.
-// Plain functions, no React, so `just test-web` tests them under plain Node.
+// Plain functions, no React, so `just test-frontend` tests them under plain Node.
 
 import type { SecretTag, SecretVersion, StageMove } from "./client"
 

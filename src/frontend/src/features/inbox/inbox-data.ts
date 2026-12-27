@@ -1,5 +1,5 @@
 // What the Inbox page says about a captured message and about capture. Plain
-// functions, no React, so `just test-web` tests them under plain Node.
+// functions, no React, so `just test-frontend` tests them under plain Node.
 
 import { type CaptureStatus, captureForwarder, type InboxMessage } from "../../api/types.ts"
 

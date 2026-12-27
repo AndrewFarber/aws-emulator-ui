@@ -1,5 +1,25 @@
 {
   "nodes": {
+    "aws-cdk-cli": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798117372,
+        "narHash": "sha256-4L4vhx8Cq4Ow9VIz/PclyyUurBdbTf1EOAA23eej2bI=",
+        "owner": "AndrewFarber",
+        "repo": "aws-cdk-cli-nix",
+        "rev": "cc9bd3f7c1f97a2eafa7cdbef812b494e2e6d914",
+        "type": "github"
+      },
+      "original": {
+        "owner": "AndrewFarber",
+        "repo": "aws-cdk-cli-nix",
+        "type": "github"
+      }
+    },
     "aws-emulator": {
       "inputs": {
         "nixpkgs": [
@@ -7,11 +27,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797704701,
-        "narHash": "sha256-W0NtAE357UCQo7DfzRUSu0MhrArCAKfxF8k2nHB71uA=",
+        "lastModified": 1798375815,
+        "narHash": "sha256-XB3B+aUMvwruGzBCs9dtkwcFChTraSs4taG7+axj8jU=",
         "owner": "AndrewFarber",
         "repo": "aws-emulator-nix",
-        "rev": "564f894a246d1be6fe0fcdf61b36ace3e6efb27f",
+        "rev": "3b75bb2b225af364a6d4634cc182975e3fecd5c8",
         "type": "github"
       },
       "original": {
@@ -38,6 +58,7 @@
     },
     "root": {
       "inputs": {
+        "aws-cdk-cli": "aws-cdk-cli",
         "aws-emulator": "aws-emulator",
         "nixpkgs": "nixpkgs"
       }

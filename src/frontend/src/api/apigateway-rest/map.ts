@@ -1,5 +1,5 @@
 // API Gateway's REST APIs: outputs, as they cross in a call, in the shapes
-// the console works with. Plain functions, no React, so `just test-web` tests
+// the console works with. Plain functions, no React, so `just test-frontend` tests
 // them under plain Node.
 
 import type { APIGateway, Jsonified } from "../sdk"

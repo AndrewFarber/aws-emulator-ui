@@ -856,7 +856,7 @@ No new package, component, protocol method or ontology term.
 Checks: none ran in this session (no node_modules, and the Nix dev shell can't download the
 emulator), except `node --test` on the UI's unit tests, which passes (445 tests, 28 of them
 new); nothing was type-checked, linted or formatted. To run on Andrew's machine: just verify,
-just smoke-desktop 9483 and its screenshots, just check, and the probe in the Research section.
+just test-smoke 9483 and its screenshots, just check, and the probe in the Research section.
 
 Left for the next iteration:
 

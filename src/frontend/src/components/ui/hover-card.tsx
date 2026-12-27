@@ -4,7 +4,7 @@ import {
   HoverCardTrigger as HoverCardTriggerPrimitive,
 } from "@ui-sdk/react/hover-card"
 import { cn } from "cn"
-import * as React from "react"
+import type * as React from "react"
 
 function HoverCard({ ...props }: React.ComponentProps<typeof HoverCardPrimitive>) {
   return <HoverCardPrimitive {...props} />

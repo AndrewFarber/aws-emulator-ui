@@ -80,13 +80,13 @@ aws-emulator-ui                                # or from a terminal
 ```
 
 `gh attestation verify aws-emulator-ui_amd64.deb -R AndrewFarber/aws-emulator-ui` checks that it
-was built by this repository's release workflow. A new version comes out weekly when anything
+was built by this repository's build workflow. A new version comes out weekly when anything
 changed and CI passed: each [GitHub release](https://github.com/AndrewFarber/aws-emulator-ui/releases)
 named `app-<version>-emulator-<release>` holds one version of the app and the AWS Emulator
-release whose catalog it ships. To build the `.deb`s yourself instead, run `just build-deb` on a
-machine with Nix, from a clone of this repository (into `.aws-emulator-ui/deb/`), copy the one
-you need over and, in the folder holding it, run
-`sudo apt install ./aws-emulator-ui_*_"$(dpkg --print-architecture)".deb`.
+release whose catalog it ships: the packages a nightly build made and launched, each on its own
+architecture. To build the `.deb` yourself instead, on Debian or Ubuntu with Node 22, from a clone
+of this repository: `scripts/package-desktop.sh linux .aws-emulator-ui/packages`, then
+`sudo apt install ./.aws-emulator-ui/packages/aws-emulator-ui_*.deb`.
 
 It installs to `/usr/lib/aws-emulator-ui`, with Electron's official build, and on Ubuntu 23.10 and
 later an AppArmor profile (`/etc/apparmor.d/aws-emulator-ui`) that lets Chromium's sandbox run.
@@ -96,11 +96,10 @@ desktop session's PATH, not your shell's: put `aws-emulator` somewhere like `/us
 
 AWS Emulator UI doesn't bring AWS Emulator along: it starts the `aws-emulator` on your PATH, whichever
 release that is. Install it from [AWS's releases](https://github.com/aws/aws-emulator/releases),
-or with Nix from [aws-emulator-nix](https://github.com/AndrewFarber/aws-emulator-nix), which the
-dev shell and CI use. AWS ships `aws-emulator` natively for Linux (x86_64, arm64) only.
+AWS ships `aws-emulator` natively for Linux (x86_64, arm64) only.
 
-AWS Emulator UI ships the catalog of one release: the one aws-emulator-nix packages, the newest LTS
-release (`src/engine/shipped-catalog.json` names it), and can download other releases' (see
+AWS Emulator UI ships the catalog of one release: the one `src/engine/release.json` names
+(`src/engine/shipped-catalog.json` lists its catalog's files by SHA-256), and can download other releases' (see
 [What a release covers](#what-a-release-covers)).
 
 ## Instances
@@ -129,13 +128,14 @@ An instance uses its own release's catalog when AWS Emulator UI has one. Otherwi
 newest catalog the app has, and the app says that catalog is assumed. An external instance can't
 report its release, so its catalog is always assumed.
 
-For every release aws-emulator-nix has packaged, CI publishes a catalog once as a GitHub release of
-this repository (`catalog-<release>`), with a Sigstore attestation of its manifest, and never
-changes it, so every version of the app reads every catalog. Each new version of the app ships the
-catalog of the release the dev shell runs: the weekly release points it there
-(`src/engine/shipped-catalog.json`, the catalog's manifest), and the build fetches each file by
-its SHA-256. When a managed instance runs a release whose catalog the app lacks, the Catalog page
-offers to download it. The app keeps it only when the attestation shows CI's `publish-catalog`
+Every night, CI publishes the catalog of the newest LTS release AWS lists, extracted from the
+release's source, once as a GitHub release of this repository (`catalog-<release>`), with a
+Sigstore attestation of its manifest, and never changes it, so every version of the app reads
+every catalog. Each new version of the app ships one of these catalogs, which moves with the
+release the app supports in one pull request (`just dev-bump-emulator` moves both to the newest
+published catalog; `src/engine/shipped-catalog.json` lists the catalog's files by SHA-256), and the build
+fetches each file by its SHA-256. When a managed instance runs a release whose catalog the app
+lacks, the Catalog page offers to download it. The app keeps it only when the attestation shows CI's `publish-catalog`
 workflow on `main` made it and every file matches. Downloaded catalogs live in the app's data folder
 (`~/.config/aws-emulator-ui/catalogs` on Linux). A service of another release that the app has no
 category for is listed under Other.
@@ -172,14 +172,14 @@ Everything comes from the Nix dev shell (`direnv allow`, or `nix develop`); reci
 `justfile`:
 
 ```sh
-just check            # formatting, lints, type-checks, engine tests, flake evaluation (what CI runs)
-just desktop          # build and run the desktop app from the working tree
-just dev-desktop      # the same, with hot reload for the UI
-just smoke-desktop    # drive the desktop app end to end under a virtual display
-just e2e              # deploy, verify and delete examples/python-cdk on a fresh emulator
-just fetch-catalog    # fetch the shipped catalog's files (the tests and builds do it first)
-just ship-catalog     # ship the published catalog of the dev shell's emulator release
-just catalog          # extract the dev shell's emulator release's catalog, to try the extractor
+just verify           # lints and unit tests, while working
+just check            # what CI checks on every change: lints, unit tests, smoke and CDK deployment tests, the Nix build
+just run              # build and run the desktop app from the working tree
+just run-vite         # the same, with hot reload for the UI
+just test-smoke       # drive the desktop app end to end under a virtual display
+just test-cdk-deployment  # deploy, verify and delete its sample CDK app on a fresh emulator
+just test-nix-run     # build the flake's package (what `nix run` builds) and check it starts
+just dev-bump-emulator    # move to the newest emulator release with a published catalog
 ```
 
 [CLAUDE.md](CLAUDE.md) describes the layout, conventions and gotchas, and

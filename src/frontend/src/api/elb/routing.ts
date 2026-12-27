@@ -1,7 +1,7 @@
 // Which of a listener's rules a request matches, as an Application Load
 // Balancer decides: rules in priority order, every condition of a rule must
 // match, any of a condition's values will do, the default rule last. Plain
-// functions, no React, so `just test-web` tests them under plain Node.
+// functions, no React, so `just test-frontend` tests them under plain Node.
 
 import type { ElasticLoadBalancingV2, Jsonified } from "../sdk"
 

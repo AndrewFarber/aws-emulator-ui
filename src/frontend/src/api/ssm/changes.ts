@@ -1,6 +1,6 @@
 // What SSM's calls are split into: names in batches the operations accept,
 // and edited tags as the keys to remove and the tags to add. Plain
-// functions, no React, so `just test-web` tests them under plain Node.
+// functions, no React, so `just test-frontend` tests them under plain Node.
 
 import type { ParameterTag } from "./client.ts"
 

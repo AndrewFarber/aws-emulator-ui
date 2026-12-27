@@ -1,5 +1,5 @@
 // API Gateway: its outputs, as they cross in a call, in the shapes its console
-// works with. Plain functions, no React, so `just test-web` tests them under plain Node.
+// works with. Plain functions, no React, so `just test-frontend` tests them under plain Node.
 
 import type { ApiGatewayV2, Jsonified } from "../sdk"
 import type { ApiDeployment, ApiGatewayApi, ApiIntegration, ApiRoute, ApiStage } from "./client"

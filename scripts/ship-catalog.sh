@@ -1,29 +1,27 @@
 #!/usr/bin/env bash
-# Point the app at the published catalog of the aws-emulator on PATH (the dev
-# shell's, from the aws-emulator flake input): download the manifest of the
-# GitHub release catalog-<release>, check its attestation was made by
-# publish-catalog.yml on main, and write it as src/engine/shipped-catalog.json.
-# The Nix build (nix/catalog.nix) and `just fetch-catalog` then fetch every file
-# it names by its SHA-256. publish-app.yml runs it before every release of the
-# app; a published catalog never changes, so the same release writes the same
-# manifest.
+# Point the app at the published catalog of the AWS Emulator release
+# src/engine/release.json names (moved by
+# scripts/just/dev-bump-emulator.sh, which runs this): download the manifest of
+# the GitHub release catalog-<release>, check its attestation was made by
+# publish-catalog.yml on main, and write its files' SHA-256s as
+# src/engine/shipped-catalog.json (the release is release.json's alone). The
+# Nix build (nix/catalog.nix), `just dev-catalog-install` and
+# package-desktop.sh then fetch every file it names by its SHA-256. A published
+# catalog never changes, so the same release writes the same manifest.
 #
 # It needs gh (GH_TOKEN, or gh's login) and fails when the release has no
-# published catalog yet: publish-catalog.yml publishes one daily for every
-# release aws-emulator-nix packages. Usage: ship-catalog.sh [repository], this
-# one's ($GITHUB_REPOSITORY, or AndrewFarber/aws-emulator-ui) by default.
+# published catalog: publish-catalog.yml publishes the newest LTS release's
+# nightly, and dev-bump-emulator.sh moves only to a release that has one.
+# Usage: ship-catalog.sh [repository], this one's ($GITHUB_REPOSITORY, or
+# AndrewFarber/aws-emulator-ui) by default.
 set -euo pipefail
 
 repo="${1:-${GITHUB_REPOSITORY:-AndrewFarber/aws-emulator-ui}}"
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-if ! command -v aws-emulator >/dev/null; then
-  echo "ship-catalog: no aws-emulator on PATH; run it in the dev shell" >&2
-  exit 1
-fi
-release="$(aws-emulator --version | awk '/^Version:/ {print $2}')"
+release="$(jq -r .release "$root/src/engine/release.json")"
 if [[ ! "$release" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-  echo "ship-catalog: aws-emulator --version names no release ($release)" >&2
+  echo "ship-catalog: src/engine/release.json names no release ($release)" >&2
   exit 1
 fi
 tag="catalog-$release"
@@ -51,6 +49,6 @@ if [ "$manifest_release" != "$release" ]; then
   exit 1
 fi
 
-# Only the fields the build reads, in a stable order, for readable diffs.
-jq --indent 2 '{release, files}' "$work/manifest.json" >"$root/src/engine/shipped-catalog.json"
+# Only the files' SHA-256s: the release is release.json's. Stable order, readable diffs.
+jq --indent 2 '{files}' "$work/manifest.json" >"$root/src/engine/shipped-catalog.json"
 echo "ship-catalog: the app ships the catalog of AWS Emulator $release"

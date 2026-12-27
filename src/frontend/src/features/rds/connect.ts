@@ -1,7 +1,7 @@
 // A DB instance's connection details as a person pastes them: the URI with
 // its password filled in, an environment block for the engine's own client
 // and for DATABASE_URL, and the password read from an RDS-managed secret.
-// Plain functions, no React, so `just test-web` tests them under plain Node.
+// Plain functions, no React, so `just test-frontend` tests them under plain Node.
 
 import type { DbInstance } from "../../api/rds/client.ts"
 import { dbConnectionUri } from "../../api/rds/map.ts"

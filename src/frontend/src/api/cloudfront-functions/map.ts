@@ -1,6 +1,6 @@
 // CloudFront Functions and KeyValueStore: their outputs, as they cross in a call,
 // in the shapes the console works with. Plain functions, no React, so
-// `just test-web` tests them under plain Node.
+// `just test-frontend` tests them under plain Node.
 
 import type { CloudFront, CloudFrontKeyValueStore, Jsonified } from "../sdk"
 import type {

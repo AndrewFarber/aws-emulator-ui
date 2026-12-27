@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests scripts/app-release.sh: the tag of the app's GitHub release, from the
-# app's version and the shipped catalog's release, and its refusals. Runs it on
+# app's version and the release in release.json, and its refusals. Runs it on
 # throwaway checkouts holding only those files. `just test-ci` runs it.
 set -euo pipefail
 
@@ -11,7 +11,7 @@ trap 'rm -rf "$work"' EXIT
 failures=0
 
 # Makes a checkout at $work/<name> with the given version and, when a release
-# is given, a shipped-catalog.json naming it.
+# is given, a release.json naming it.
 checkout() {
   local root="$work/$1"
   local version="$2"
@@ -19,8 +19,8 @@ checkout() {
   jq -n --arg version "$version" '{name: "aws-emulator-ui", version: $version}' \
     >"$root/src/desktop/package.json"
   if [ $# -eq 3 ]; then
-    jq -n --arg release "$3" '{release: $release, files: {}}' \
-      >"$root/src/engine/shipped-catalog.json"
+    jq -n --arg release "$3" '{release: $release, sha256: {}}' \
+      >"$root/src/engine/release.json"
   fi
 }
 

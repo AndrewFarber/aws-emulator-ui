@@ -67,7 +67,9 @@ export async function readConnection(dir: string, port: number): Promise<Connect
   if (!keys.aws_access_key_id || !keys.aws_secret_access_key) {
     throw new EngineError("unavailable", `emulator not running: no keys in ${dir}`)
   }
-  const ca = await readFile(profile.ca_bundle || join(dir, "ca.pem"), "utf8")
+  // The run folder's own copy, never the config's ca_bundle: a container's
+  // config names the path inside the container (rule 17).
+  const ca = await readFile(join(dir, "ca.pem"), "utf8")
   if (!ca.includes("BEGIN CERTIFICATE")) {
     throw new EngineError("unavailable", `no certificates in the emulator's CA in ${dir}`)
   }

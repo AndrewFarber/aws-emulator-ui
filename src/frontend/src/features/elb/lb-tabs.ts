@@ -1,6 +1,6 @@
 // A load balancer's page has tabs; the tab shown is in the URL (?tab=tester),
 // so a reload or a link keeps it. Plain functions, no React, so `just
-// test-web` tests them under plain Node.
+// test-frontend` tests them under plain Node.
 
 /** A load balancer page's tabs, in the order they show; Listeners and rules is the default. */
 export const lbTabs = [

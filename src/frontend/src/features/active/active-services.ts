@@ -1,6 +1,6 @@
 // The Active services page's rows: each active service (ontology rule 14) with
 // its name and where it opens, under its category. Plain functions, no React,
-// so `just test-web` tests them under plain Node.
+// so `just test-frontend` tests them under plain Node.
 
 import type { ActiveService, Category, ServiceSummary } from "@/api/types"
 

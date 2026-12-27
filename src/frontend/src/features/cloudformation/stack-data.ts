@@ -1,7 +1,7 @@
 // A stack's events and resources as the stack page reads them: the CDK's
 // construct path of each stack resource, a filter over them, and the first
 // failure of the latest operation, the likely cause of a rollback. Plain
-// functions, no React, so `just test-web` tests them under plain Node.
+// functions, no React, so `just test-frontend` tests them under plain Node.
 
 import type { StackEvent, StackResource } from "../../api/cloudformation/client.ts"
 

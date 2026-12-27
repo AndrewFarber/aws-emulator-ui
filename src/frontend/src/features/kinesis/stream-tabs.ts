@@ -1,5 +1,5 @@
 // A stream's page has tabs; the tab shown is in the URL (?tab=shards), so a
-// reload or a link keeps it. Plain functions, no React, so `just test-web`
+// reload or a link keeps it. Plain functions, no React, so `just test-frontend`
 // tests them under plain Node.
 
 /** A stream page's tabs, in the order they show; Data viewer is the default. */

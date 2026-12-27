@@ -1,5 +1,5 @@
 // VPC: EC2's outputs, as they cross in a call, in the shapes its console works
-// with. Plain functions, no React, so `just test-web` tests them under plain Node.
+// with. Plain functions, no React, so `just test-frontend` tests them under plain Node.
 
 import type { EC2, Jsonified } from "../sdk"
 import type {

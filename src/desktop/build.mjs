@@ -52,7 +52,7 @@ for (const name of dependencyClosure(toolkit, "../engine/node_modules")) {
 }
 
 // Loaded at runtime, one service at a time, so not bundled. src/engine/catalogs
-// links into /nix/store (`just fetch-catalog`, or the Nix build), whose folders
+// links into /nix/store (`just dev-catalog-install`, or the Nix build), whose folders
 // are read-only: each file is copied into folders made here, so the next build
 // can remove them.
 rmSync("dist/catalogs", { recursive: true, force: true })
@@ -62,6 +62,13 @@ for (const release of readdirSync("../engine/catalogs")) {
     copyFileSync(join("../engine/catalogs", release, name), join("dist/catalogs", release, name))
   }
 }
+
+// The image a container instance runs, which the engine builds with Docker on
+// first use: its Dockerfile and entrypoint (executable), and the release it runs,
+// src/engine/release.json, beside them.
+rmSync("dist/container", { recursive: true, force: true })
+cpSync("../engine/container", "dist/container", { recursive: true })
+copyFileSync("../engine/release.json", "dist/container/release.json")
 
 // The window's icon (the taskbar's, and the window switcher's), which createWindow reads.
 cpSync("assets/window-icon.png", "dist/window-icon.png")

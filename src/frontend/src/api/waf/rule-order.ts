@@ -1,6 +1,6 @@
 // A web ACL's rules as the rules table switches and orders them: a rule's
 // action (or a group rule's override) changed in place, and a rule moved with
-// every priority renumbered. Plain functions, no React, so `just test-web`
+// every priority renumbered. Plain functions, no React, so `just test-frontend`
 // tests them under plain Node.
 
 /** A rule as WAF returns it. */

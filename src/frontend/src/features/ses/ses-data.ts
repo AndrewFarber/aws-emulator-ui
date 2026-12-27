@@ -1,6 +1,6 @@
 // SES's test sends and templates as the console handles them: the mailbox
 // simulator's addresses, address lists, template data, and the parts of a
-// rendered message. Plain functions, no React, so `just test-web` tests them
+// rendered message. Plain functions, no React, so `just test-frontend` tests them
 // under plain Node.
 
 /** SES's mailbox simulator: addresses that act out a delivery's outcomes. */

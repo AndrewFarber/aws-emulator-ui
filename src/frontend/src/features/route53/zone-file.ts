@@ -1,6 +1,6 @@
 // A hosted zone's records as people read, paste and copy them: BIND lines,
 // what an alias points at, how a record routes, and the records filter.
-// Plain functions, no React, so `just test-web` tests them under plain Node.
+// Plain functions, no React, so `just test-frontend` tests them under plain Node.
 
 import type { RecordInput, RecordType, ResourceRecord } from "../../api/route53/client.ts"
 import { decodeDnsName, recordTypes } from "../../api/route53/map.ts"

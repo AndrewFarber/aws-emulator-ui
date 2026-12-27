@@ -1,177 +1,214 @@
 name: build
 
+# Nightly, builds the app's packages from main and launches each one:
+#
+#   plan        what to build (scripts/app-build-plan.sh): nothing when main's
+#               version was built at its head already; main as it is when its
+#               version was never built; otherwise a patch bump
+#               (scripts/bump-app-version.sh)
+#   check       check.yml, every job, at main's head
+#   commit      the bump, pushed to main: every package is built from it
+#   packages    build-packages.yml, from that commit: each package on a
+#               runner of its own platform and architecture, without Nix
+#               (scripts/package-desktop.sh), then launched
+#               (scripts/test-launch.sh): the .debs (amd64, arm64), the .dmgs
+#               (arm64, x64) and the Windows installers (x64, arm64). Run it
+#               by hand on a branch to try a packaging change first
+#   record      once all six were built and launched: an attestation for each,
+#               build-info (version, release, tag, commit), and the tag
+#               app-<version>-emulator-<release> at the commit
+#
+# publish-app.yml publishes the newest run's packages that has build-info.
+# publish-catalog.yml runs an hour before. check.yml, which it runs first,
+# includes test-nix-run (the flake's package, which isn't released).
+
 on:
-  push:
-    branches: [main]
-  pull_request:
-  # Every job, once a night, when main moved since the last nightly run passed.
   schedule:
     - cron: "0 3 * * *"
   workflow_dispatch:
-  # Called by update-lock.yml so a candidate flake.lock is checked, built and
-  # run end to end before it is committed (pushes made with GITHUB_TOKEN don't
-  # trigger workflows).
-  workflow_call:
-    inputs:
-      lock:
-        description: Replacement flake.lock contents
-        type: string
-        default: ""
 
 permissions:
   contents: read
 
-# A newer push to a pull request cancels its older run. Pushes to main each
-# finish, since each tests only what its own commits changed. (Called from
-# update-lock.yml, github.workflow is update-lock, so that run has a group of
-# its own.)
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+# One at a time, and never beside update-lock.yml: both push to main.
+concurrency: update
 
-# x86_64-linux only, to keep CI minutes down: aarch64-linux is not built in CI.
 jobs:
-  # Which jobs below run (scripts/ci-jobs.sh): check on every change, the
-  # others only when a file they test changed, and every job nightly, by hand
-  # and for update-lock.yml.
-  changes:
+  plan:
+    # Only main's runs build what publish-app.yml publishes.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      action: ${{ steps.plan.outputs.action }}
+      version: ${{ steps.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Decide what to build
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          plan="$(scripts/app-build-plan.sh "$GITHUB_SHA")"
+          echo "$plan"
+          echo "$plan" >>"$GITHUB_OUTPUT"
+
+  check:
+    needs: plan
+    if: needs.plan.outputs.action != 'none'
+    uses: ./.github/workflows/check.yml
+    # What check.yml's jobs ask for: a called workflow gets no more than this.
     permissions:
       contents: read
-      actions: read # the nightly run looks up the last nightly run that passed
+
+  commit:
+    needs: [plan, check]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # the push to main
     outputs:
-      check: ${{ steps.jobs.outputs.check }}
-      package: ${{ steps.jobs.outputs.package }}
-      e2e: ${{ steps.jobs.outputs.e2e }}
-      deb: ${{ steps.jobs.outputs.deb }}
+      # The commit every package is built from: main's head after the push.
+      commit: ${{ steps.push.outputs.commit }}
+      version: ${{ steps.release.outputs.version }}
+      release: ${{ steps.release.outputs.release }}
+      tag: ${{ steps.release.outputs.tag }}
     steps:
+      # Keeps the token: this job pushes to main. It uploads no artifacts.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          persist-credentials: false
-          fetch-depth: 0 # the base commit to compare with
-      - name: Decide which jobs run
-        id: jobs
+          ref: main # zizmor: ignore[artipacked]
+
+      # The plan and the check were for $GITHUB_SHA. If main has moved since,
+      # that head was never checked, so stop; the next run plans again.
+      - name: Check main hasn't moved
+        run: |
+          if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
+            echo "main moved since $GITHUB_SHA was planned" >&2
+            exit 1
+          fi
+
+      - name: Bump the version
+        if: needs.plan.outputs.action == 'bump'
         env:
-          EVENT: ${{ github.event_name }}
-          LOCK_GIVEN: ${{ inputs.lock != '' }}
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          scripts/bump-app-version.sh "$VERSION"
+          git add src/desktop/package.json src/desktop/package-lock.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "desktop: version $VERSION"
+
+      - name: Name the release
+        id: release
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          names="$(scripts/app-release.sh)"
+          echo "$names"
+          if [ "$(sed -n 's/^version=//p' <<<"$names")" != "$VERSION" ]; then
+            echo "the checkout's version isn't the plan's, $VERSION" >&2
+            exit 1
+          fi
+          echo "$names" >>"$GITHUB_OUTPUT"
+
+      # A push refused because main moved leaves nothing built. If a later job
+      # fails, main holds a version with no tag, which the next run builds.
+      - name: Push to main
+        id: push
+        run: |
+          if [ "$(git rev-parse HEAD)" = "$GITHUB_SHA" ]; then
+            echo "nothing to push"
+          else
+            git push origin HEAD:main
+          fi
+          echo "commit=$(git rev-parse HEAD)" >>"$GITHUB_OUTPUT"
+
+  # The six packages, each built from the commit and launched on a runner of
+  # its own platform and architecture. Their artifacts belong to this run.
+  packages:
+    needs: commit
+    uses: ./.github/workflows/build-packages.yml
+    with:
+      commit: ${{ needs.commit.outputs.commit }}
+    # What build-packages.yml's jobs ask for: a called workflow gets no more than this.
+    permissions:
+      contents: read
+
+  # Every package was built and launched: attest them, say what was built
+  # (build-info, which publish-app.yml reads), and tag the commit.
+  record:
+    needs: [commit, packages]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # the tag
+      id-token: write # Sigstore's certificate for this run
+      attestations: write # the attestations, also kept by GitHub
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.commit.outputs.commit }}
+          persist-credentials: false
+
+      - name: Download the packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: packages-*
+          path: ${{ runner.temp }}/packages
+          merge-multiple: true
+
+      # Each file a release names, and no other, or nothing is recorded.
+      - name: Check every package is here
+        run: scripts/app-packages.sh "$RUNNER_TEMP/packages"
+
+      - name: Attest the packages
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/packages/aws-emulator-ui_*
+
+      - name: Write build-info
+        env:
+          VERSION: ${{ needs.commit.outputs.version }}
+          RELEASE: ${{ needs.commit.outputs.release }}
+          TAG: ${{ needs.commit.outputs.tag }}
+          COMMIT: ${{ needs.commit.outputs.commit }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/build-info"
+          jq -n --arg version "$VERSION" --arg release "$RELEASE" --arg tag "$TAG" \
+            --arg commit "$COMMIT" '{version: $version, release: $release, tag: $tag, commit: $commit}' \
+            >"$RUNNER_TEMP/build-info/build-info.json"
+          cat "$RUNNER_TEMP/build-info/build-info.json"
+
+      - name: Upload build-info
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build-info
+          path: ${{ runner.temp }}/build-info/build-info.json
+          if-no-files-found: error
+          retention-days: 10
+
+      # The tag says this version was built (scripts/app-build-plan.sh), and
+      # publish-app.yml creates the GitHub release on it. A re-run finds it
+      # already at the commit.
+      - name: Tag the commit
+        env:
           GH_TOKEN: ${{ github.token }}
-        run: scripts/ci-jobs.sh
-
-  # Formatting, lints, type-checks, unit tests, flake evaluation and the npm
-  # dependency hashes.
-  check:
-    needs: changes
-    if: needs.changes.outputs.check == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/nix-setup
-        with:
-          lock: ${{ inputs.lock }}
-      - name: Check
-        run: nix develop -c just check
-
-  # Every package but the .deb (the deb job's), then the packaged desktop app
-  # driven end to end under a virtual display: instances, every custom
-  # console, the catalog, the generic consoles, Deploy, quitting, and killing
-  # Electron outright.
-  package:
-    needs: changes
-    if: needs.changes.outputs.package == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/nix-setup
-        with:
-          lock: ${{ inputs.lock }}
-      # "default" is aws-emulator-ui.
-      - name: Build packages
+          TAG: ${{ needs.commit.outputs.tag }}
+          COMMIT: ${{ needs.commit.outputs.commit }}
         run: |
-          nix eval --json .#packages.x86_64-linux --apply builtins.attrNames |
-            jq -r '.[] | select(. != "default" and . != "aws-emulator-ui-deb") | ".#packages.x86_64-linux.\(.)"' |
-            xargs nix build --quiet
-      - name: Desktop smoke test
-        run: nix develop -c just smoke-desktop-package
-      - name: Upload smoke screenshots
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: smoke-package
-          path: .aws-emulator-ui/smoke/
-          if-no-files-found: ignore
-          retention-days: 14
-
-  # Deploy the example CDK app into a fresh native emulator, verify and
-  # destroy it.
-  e2e:
-    needs: changes
-    if: needs.changes.outputs.e2e == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/nix-setup
-        with:
-          lock: ${{ inputs.lock }}
-      - name: End to end
-        run: nix develop -c just e2e strip
-      - name: Show e2e logs
-        if: failure()
-        run: |
-          shopt -s nullglob
-          for f in .aws-emulator-ui/test-strip/*.log; do
-            echo "::group::$f"
-            cat "$f"
-            echo "::endgroup::"
-          done
-      - name: Upload e2e logs
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: e2e-logs
-          path: .aws-emulator-ui/test-strip/*.log
-          if-no-files-found: ignore
-          retention-days: 14
-
-  # The .debs (the slowest build), the amd64 one installed the way someone
-  # without Nix installs it (its Depends from Ubuntu's archive, its postinst
-  # run), then the same smoke test against it: Electron's official binary on
-  # Ubuntu's libraries, under Ubuntu's AppArmor rules for user namespaces.
-  deb:
-    needs: changes
-    if: needs.changes.outputs.deb == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/nix-setup
-        with:
-          lock: ${{ inputs.lock }}
-      - name: Build the .debs
-        run: nix build --quiet .#aws-emulator-ui-deb -o .aws-emulator-ui/deb
-      - name: Install the .deb
-        run: |
-          sudo apt-get update --quiet
-          sudo apt-get install --yes --quiet ./.aws-emulator-ui/deb/aws-emulator-ui_*_amd64.deb
-      - name: Desktop smoke test (.deb)
-        run: nix develop -c just smoke-desktop-deb
-      - name: Upload smoke screenshots
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: smoke-deb
-          path: .aws-emulator-ui/smoke/
-          if-no-files-found: ignore
-          retention-days: 14
+          existing="$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" \
+            --jq ".[] | select(.ref == \"refs/tags/$TAG\") | .object.sha")"
+          if [ "$existing" = "$COMMIT" ]; then
+            echo "$TAG is at $COMMIT already"
+          elif [ -n "$existing" ]; then
+            echo "$TAG is at $existing, not $COMMIT" >&2
+            exit 1
+          else
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+              -f ref="refs/tags/$TAG" -f sha="$COMMIT" >/dev/null
+            echo "tagged $COMMIT as $TAG"
+          fi

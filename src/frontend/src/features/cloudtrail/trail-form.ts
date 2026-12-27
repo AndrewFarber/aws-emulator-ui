@@ -1,6 +1,6 @@
 // A trail's settings in the console's forms: tags typed as lines, a trail's
 // general settings and what UpdateTrail needs to change them, and its
-// CloudWatch Logs destination. Plain functions, no React, so `just test-web`
+// CloudWatch Logs destination. Plain functions, no React, so `just test-frontend`
 // tests them under plain Node.
 
 import type { TrailDetails } from "@/api/cloudtrail/client"

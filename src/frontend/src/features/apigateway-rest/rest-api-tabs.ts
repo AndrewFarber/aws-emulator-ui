@@ -1,5 +1,5 @@
 // A REST API's page has tabs; the tab shown is in the URL (?tab=stages), so a
-// reload or a link keeps it. Plain functions, no React, so `just test-web`
+// reload or a link keeps it. Plain functions, no React, so `just test-frontend`
 // tests them under plain Node.
 
 /** A REST API page's tabs, in the order they show; Resources is the default. */

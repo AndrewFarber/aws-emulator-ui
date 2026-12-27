@@ -1,6 +1,6 @@
 // The Queues page: which queues a filter keeps, whether their counts are
 // polled, and which queues are dead-letter queues. Plain functions, no React,
-// so `just test-web` tests them under plain Node.
+// so `just test-frontend` tests them under plain Node.
 
 import type { QueueSettings } from "@/api/sqs/client"
 

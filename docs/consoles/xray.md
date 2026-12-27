@@ -950,7 +950,7 @@ listed (`17-xray-sampling`). Opening the trace by ID keeps the step off the prob
 (ServiceIds, filter evaluation).
 
 Checks: none ran in this session (no node_modules, and the Nix dev shell can't download the
-emulator). To run on Andrew's machine: just verify, just smoke-desktop 9483 and its
+emulator). To run on Andrew's machine: just verify, just test-smoke 9483 and its
 screenshots, just check, and the probe in the Research section. The new and changed unit tests
 (`xray-map`, `xray-filters`, `xray-segments`, `xray-sampling`) did pass under plain
 `node --test` here, since they import only the repo's own files; nothing was type-checked or

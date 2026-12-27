@@ -1,6 +1,6 @@
 // ACM certificates as the console finds, cleans up and links them: the
 // filter, leftover requests, what "in use by" points at, and the hosted zones
-// validation still needs. Plain functions, no React, so `just test-web` tests
+// validation still needs. Plain functions, no React, so `just test-frontend` tests
 // them under plain Node.
 
 import type { HostedZone } from "../route53/client.ts"
