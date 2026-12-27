@@ -163,6 +163,31 @@ describe("process", { skip: shellFakes }, () => {
     await process.stop()
   })
 
+  test("a stop during the first health check ends stopped, not exited", async () => {
+    let checking: (() => void) | undefined
+    const checked = new Promise<void>((resolve) => {
+      checking = resolve
+    })
+    let answer: (() => void) | undefined
+    const process = new EmulatorProcess({
+      bin: fakeEmulator(),
+      port: await freePort(),
+      watchdog,
+      ready: () =>
+        new Promise<void>((resolve) => {
+          answer = resolve
+          checking?.()
+        }),
+    })
+    await process.start()
+    await checked
+    await process.stop()
+    // The check answers late: its answer mustn't make a stopped emulator running.
+    answer?.()
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    assert.deepEqual(process.status(), { state: "stopped" })
+  })
+
   test("a stop leaves no timer behind to keep Node running", async () => {
     const timers = () =>
       globalThis.process.getActiveResourcesInfo().filter((kind) => kind === "Timeout").length

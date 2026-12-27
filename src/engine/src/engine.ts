@@ -123,7 +123,9 @@ export class Engine {
 
   /**
    * When the app starts (its first hello), removes the containers an ended app
-   * left behind (rule 17), in the background: a hello doesn't wait for Docker.
+   * left behind (rule 17), in the background: a hello doesn't wait for the
+   * removal. (It does ask Docker whether it answers, for runsAs, but only
+   * briefly: dockerInfo's timeout is short.)
    */
   private removeOrphanContainersOnce(): void {
     if (this.orphansRemoved) {

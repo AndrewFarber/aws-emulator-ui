@@ -30,6 +30,7 @@ import {
 import { dockerEnv, findDocker } from "../src/instances/docker-binary.ts"
 import { Registry } from "../src/instances/registry.ts"
 import { checkHealth, readConnection } from "../src/instances/run-folder.ts"
+import type { RunsAs } from "../src/protocol.ts"
 import {
   fakeDocker,
   freePort,
@@ -108,6 +109,26 @@ describe("image", () => {
   test("the image makes its entrypoint executable, whatever the build context kept", () => {
     const dockerfile = readFileSync(join(imageDir, "Dockerfile"), "utf8")
     assert.match(dockerfile, /^RUN chmod 755 \/usr\/local\/bin\/entrypoint\.sh$/m)
+  })
+
+  // A Windows checkout (core.autocrlf) would otherwise give the entrypoint CRLF
+  // line endings, and `#!/bin/sh\r` can't run.
+  test("the entrypoint has LF line endings in every checkout, and in the image whatever the build context kept", () => {
+    const entrypoint = fileURLToPath(new URL("../container/entrypoint.sh", import.meta.url))
+    const attributes = execFileSync("git", ["check-attr", "eol", "--", entrypoint], {
+      encoding: "utf8",
+    })
+    assert.match(attributes, /: eol: lf$/m)
+    const dockerfile = readFileSync(join(imageDir, "Dockerfile"), "utf8")
+    assert.match(dockerfile, /sed -i 's\/\\r\$\/\/' \/usr\/local\/bin\/entrypoint\.sh/)
+  })
+
+  // Only BuildKit sets TARGETARCH; the legacy builder (Debian 12's docker.io,
+  // Docker without buildx) leaves it empty.
+  test("the image's architecture falls back to the build machine's when the builder sets none", () => {
+    const dockerfile = readFileSync(join(imageDir, "Dockerfile"), "utf8")
+    assert.match(dockerfile, /arch="\$\{TARGETARCH:-\$\(dpkg --print-architecture\)\}"/)
+    assert.ok(!/_\$\{TARGETARCH\}\.deb/.test(dockerfile), "the package is the architecture's")
   })
 })
 
@@ -317,6 +338,15 @@ describe("leftover containers", { skip: shellFakes }, () => {
     assert.deepEqual(await removeOrphans(docker.bin), ["aws-emulator-ui-9002"])
     assert.deepEqual(docker.containers(), ["aws-emulator-ui-9001"])
   })
+
+  test("a leftover that can't be removed doesn't stop the others' removal", async () => {
+    const docker = fakeDocker()
+    docker.leftover("aws-emulator-ui-9001", endedPid())
+    docker.removalInProgress("aws-emulator-ui-9001")
+    docker.leftover("aws-emulator-ui-9002", endedPid())
+    assert.deepEqual(await removeOrphans(docker.bin), ["aws-emulator-ui-9002"])
+    assert.deepEqual(docker.containers(), ["aws-emulator-ui-9001"])
+  })
 })
 
 describe("registry, with a fake docker", { skip: shellFakes }, () => {
@@ -382,6 +412,88 @@ describe("registry, with a fake docker", { skip: shellFakes }, () => {
     ])
     assert.equal(builds[0].at(-1), imageDir)
     await registry.shutdown()
+  })
+
+  test("two container instances starting at once share one build of the image", async () => {
+    const { registry, docker } = newRegistry({ buildMs: 1_000 })
+    const [first, second] = [await freePort(), await freePort()]
+    await Promise.all([
+      startContainer(registry, docker, first),
+      startContainer(registry, docker, second),
+    ])
+    const builds = docker.commands().filter((args) => args[0] === "build")
+    assert.equal(builds.length, 1)
+    await registry.shutdown()
+  })
+
+  test("a stop while two starts wait on one build cancels only its own start", async () => {
+    const { registry, docker } = newRegistry({ buildMs: 1_000 })
+    const [first, second] = [await freePort(), await freePort()]
+    const starting = registry.start(first, "container")
+    const kept = startContainer(registry, docker, second)
+    await waitUntil(() => docker.commands().some((args) => args[0] === "build"))
+    const stopped = await registry.stop(String(first))
+    await starting
+    assert.equal(stopped.process?.status().state, "stopped")
+    await kept
+    assert.ok(docker.built(), "the build went on for the other start")
+    assert.deepEqual(docker.containers(), [containerName(second)])
+    await registry.shutdown()
+  })
+
+  test("a start isn't failed by a leftover that can't be removed", async () => {
+    const { registry, docker } = newRegistry({ imagePresent: true })
+    docker.leftover("aws-emulator-ui-9001", endedPid())
+    docker.removalInProgress("aws-emulator-ui-9001")
+    const port = await freePort()
+    await startContainer(registry, docker, port)
+    assert.ok(docker.containers().includes(containerName(port)))
+    await registry.shutdown()
+  })
+
+  test("a way to run an instance other than a process or a container is invalid", async () => {
+    const { registry, docker } = newRegistry({ imagePresent: true })
+    await rejectsWithKind(() => registry.start(28200, "docker" as RunsAs), "invalid")
+    assert.ok(!docker.commands().some((args) => args[0] === "run"), "docker run wasn't called")
+    assert.deepEqual(registry.all(), [])
+  })
+
+  test("a Docker that doesn't answer in time isn't waited on", async () => {
+    const { registry } = newRegistry({ infoMs: 30_000 })
+    const begun = Date.now()
+    assert.ok(!(await registry.runsAs()).includes("container"))
+    const waited = Date.now() - begun
+    assert.ok(waited < 5_000, `waited ${waited} ms for docker info`)
+  })
+
+  test("a stop during the first health check ends stopped, not exited", async () => {
+    const { docker } = newRegistry({ imagePresent: true })
+    const port = await freePort()
+    let checking: (() => void) | undefined
+    const checked = new Promise<void>((resolve) => {
+      checking = resolve
+    })
+    let answer: (() => void) | undefined
+    const container = new EmulatorContainer({
+      docker: docker.bin,
+      imageDir,
+      port,
+      runDir: join(tempDir(), String(port)),
+      listener: { from: 28020, to: 28029 },
+      owner: process.pid,
+      ready: () =>
+        new Promise<void>((resolve) => {
+          answer = resolve
+          checking?.()
+        }),
+    })
+    await container.start()
+    await checked
+    await waitUntil(() => docker.containers().includes(containerName(port)))
+    const stopping = container.stop()
+    answer?.()
+    await stopping
+    assert.equal(container.status().state, "stopped")
   })
 
   test("an image Docker has already isn't built", async () => {

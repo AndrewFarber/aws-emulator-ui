@@ -103,10 +103,15 @@ echo "dev-bump-emulator: checking AWS Emulator $release's packages"
 amd64="$(checked_sha256 amd64 3e00)"
 arm64="$(checked_sha256 arm64 b700)"
 
+# ship-catalog.sh reads the release from release.json, so it's written first;
+# when shipping fails, the old one goes back, so both files stay at one release.
+cp "$pin" "$work/release.json.before"
 jq -n --arg release "$release" --arg amd64 "$amd64" --arg arm64 "$arm64" \
   '{release: $release, sha256: {amd64: $amd64, arm64: $arm64}}' >"$pin"
+if ! "$root/scripts/ship-catalog.sh"; then
+  cp "$work/release.json.before" "$pin"
+  die "could not ship $release's catalog; $pin names $current again"
+fi
 echo "dev-bump-emulator: $pin names AWS Emulator $release"
-
-"$root/scripts/ship-catalog.sh"
 echo "dev-bump-emulator: reload the dev shell (direnv reload), add categories for any new"
 echo "service (just test-unit names them), and open a pull request with both files"

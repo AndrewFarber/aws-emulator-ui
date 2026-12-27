@@ -4,7 +4,8 @@
 // standing in for the container), and appends every command it gets to
 // FAKE_DOCKER_STATE/commands, one JSON array per line.
 //
-//   info            the daemon's security options, or fails when FAKE_DOCKER_DOWN
+//   info            the daemon's security options after FAKE_DOCKER_INFO_MS, or
+//                   fails when FAKE_DOCKER_DOWN
 //   image inspect   succeeds when FAKE_DOCKER_IMAGE is "present"
 //   build           succeeds, and the image is present from then on
 //   ps / rm         list and remove the containers
@@ -45,6 +46,7 @@ function after(flag: string, from: string[] = args): string {
 const containers = join(state, "containers")
 
 if (args[0] === "info") {
+  await sleep(Number(process.env.FAKE_DOCKER_INFO_MS))
   if (process.env.FAKE_DOCKER_DOWN === "true") {
     console.error("Cannot connect to the Docker daemon")
     process.exit(1)

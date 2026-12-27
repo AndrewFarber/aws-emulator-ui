@@ -209,6 +209,10 @@ export class EmulatorProcess implements ManagedEmulator {
       try {
         await this.options.ready()
         await this.checkOwnsPort()
+        // A stop (or an exit) during the check wins: it isn't starting any more.
+        if (this.state.state !== "starting") {
+          return
+        }
         this.state = { ...this.state, state: "running" }
         this.logs.write("AWS Emulator UI: emulator is healthy\n")
         return

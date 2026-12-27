@@ -106,6 +106,8 @@ export interface FakeDockerOptions {
   buildMs?: number
   /** How long a `docker rm` takes, in milliseconds; a second one of the same container fails meanwhile. */
   rmMs?: number
+  /** How long `docker info` takes to answer, in milliseconds. */
+  infoMs?: number
 }
 
 /** A fake docker CLI (fake-docker.ts), and what it was asked and holds. */
@@ -119,6 +121,8 @@ export interface FakeDocker {
   leftover(name: string, owner: number): void
   /** Whether a build finished, so the image is there. */
   built(): boolean
+  /** Makes the container's removal one already in progress: a `docker rm` of it fails. */
+  removalInProgress(name: string): void
 }
 
 /** Writes a script that runs the fake docker CLI with the options. */
@@ -135,6 +139,7 @@ export function fakeDocker(options: FakeDockerOptions = {}): FakeDocker {
     `FAKE_DOCKER_OS_TYPE=${options.osType ?? "linux"}`,
     `FAKE_DOCKER_BUILD_MS=${options.buildMs ?? 0}`,
     `FAKE_DOCKER_RM_MS=${options.rmMs ?? 0}`,
+    `FAKE_DOCKER_INFO_MS=${options.infoMs ?? 0}`,
   ].join(" ")
   const bin = join(tempDir(), "docker")
   writeFileSync(bin, `#!/bin/sh\n${env} exec "${process.execPath}" "${fake}" "$@"\n`)
@@ -150,6 +155,7 @@ export function fakeDocker(options: FakeDockerOptions = {}): FakeDocker {
     leftover: (name, owner) =>
       writeFileSync(join(state, "containers", name), `${name}\t${owner}\t0`),
     built: () => existsSync(join(state, "built")),
+    removalInProgress: (name) => writeFileSync(join(state, `removing-${name}`), ""),
   }
 }
 

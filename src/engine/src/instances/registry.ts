@@ -214,6 +214,13 @@ export class Registry {
    */
   async start(port: number, runsAs: RunsAs = "process"): Promise<Instance> {
     checkPort(port)
+    // The renderer sends it: a value it doesn't know mustn't start a process.
+    if (runsAs !== "process" && runsAs !== "container") {
+      throw new EngineError(
+        "invalid",
+        `an instance runs as a process or a container, not ${runsAs}`,
+      )
+    }
     const id = String(port)
     const existing = this.instances.get(id)
     if (existing && (existing.ownership === "external" || existing.process?.active())) {

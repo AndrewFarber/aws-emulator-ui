@@ -36,6 +36,13 @@ const listenerSearch = { from: 28000, to: 32767 }
 /** How long a quick docker command may take. */
 const commandTimeoutMs = 10_000
 
+/**
+ * How long `docker info` may take. Every hello asks it (runsAs), so a daemon
+ * that's starting, or one DOCKER_HOST names that doesn't answer, mustn't hold
+ * the app up; one that answers does so well within this.
+ */
+const infoTimeoutMs = 3_000
+
 /** What the engine needs to know about the Docker daemon. */
 export interface DockerInfo {
   /** Rootless Docker runs containers as the person's own user already. */
@@ -88,7 +95,7 @@ export function dockerCommand(bin: string, args: string[], timeoutMs = commandTi
 export async function dockerInfo(bin: string): Promise<DockerInfo | undefined> {
   try {
     const format = "{{.OSType}}\t{{json .SecurityOptions}}"
-    const output = await dockerCommand(bin, ["info", "--format", format])
+    const output = await dockerCommand(bin, ["info", "--format", format], infoTimeoutMs)
     const [osType, options = ""] = output.trim().split("\t")
     return { rootless: options.includes("name=rootless"), osType }
   } catch {
@@ -122,11 +129,25 @@ export function imageOf(dir: string): string {
   return `${imageName}:${release}-${hash.digest("hex").slice(0, 12)}`
 }
 
+/** A build of one image, which every start waiting for it shares. */
+interface ImageBuild {
+  done: Promise<void>
+  /** The log of each start waiting for it: each gets the build's output. */
+  logs: Set<(text: string) => void>
+  /** Ends the build's docker client, once no start waits for it. */
+  cancel: AbortController
+}
+
+/** The builds running, by docker binary and image. */
+const imageBuilds = new Map<string, ImageBuild>()
+
 /**
  * Builds the folder's image (imageOf) unless Docker has it already; resolves with its
  * name. The build's output goes to log: it downloads the release's package
- * (about 300 MB), so the first start takes minutes. Aborting signal ends the
- * build's docker client, which cancels the build.
+ * (about 300 MB), so the first start takes minutes. Starts that want the image
+ * while it builds wait for that build rather than starting another. Aborting
+ * signal stops this start waiting; the last one to stop ends the build's
+ * docker client, which cancels the build.
  */
 export async function ensureImage(
   bin: string,
@@ -134,7 +155,6 @@ export async function ensureImage(
   log: (text: string) => void,
   signal?: AbortSignal,
 ): Promise<string> {
-  const { release, sha256 } = readContainerRelease(dir)
   const image = imageOf(dir)
   const present = await dockerCommand(bin, ["image", "inspect", image]).then(
     () => true,
@@ -143,7 +163,68 @@ export async function ensureImage(
   if (present) {
     return image
   }
-  log(`AWS Emulator UI: building ${image} (once; it downloads the release's package)\n`)
+  const key = `${bin}\0${image}`
+  let build = imageBuilds.get(key)
+  if (build) {
+    log(`AWS Emulator UI: waiting for the build of ${image} another start began\n`)
+  } else {
+    log(`AWS Emulator UI: building ${image} (once; it downloads the release's package)\n`)
+    build = startImageBuild(bin, dir, image)
+    imageBuilds.set(key, build)
+    const forget = () => imageBuilds.delete(key)
+    build.done.then(forget, forget)
+  }
+  await waitForImageBuild(build, log, signal)
+  return image
+}
+
+/** Waits for the build, its output going to log; aborting signal stops waiting. */
+function waitForImageBuild(
+  build: ImageBuild,
+  log: (text: string) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    const leave = () => {
+      build.logs.delete(log)
+      signal?.removeEventListener("abort", aborted)
+    }
+    const aborted = () => {
+      leave()
+      if (build.logs.size === 0) {
+        build.cancel.abort()
+      }
+      reject(new EngineError("unavailable", "the start was stopped while the image built"))
+    }
+    if (signal?.aborted) {
+      aborted()
+      return
+    }
+    build.logs.add(log)
+    signal?.addEventListener("abort", aborted, { once: true })
+    build.done.then(
+      () => {
+        leave()
+        resolve()
+      },
+      (error: unknown) => {
+        leave()
+        reject(error)
+      },
+    )
+  })
+}
+
+/** Starts `docker build` of the folder's image, its output going to every waiting start's log. */
+function startImageBuild(bin: string, dir: string, image: string): ImageBuild {
+  const { release, sha256 } = readContainerRelease(dir)
+  const logs = new Set<(text: string) => void>()
+  const cancel = new AbortController()
+  const write = (text: string) => {
+    for (const log of logs) {
+      log(text)
+    }
+  }
   const args = [
     "build",
     "--tag",
@@ -156,15 +237,15 @@ export async function ensureImage(
     `SHA256_ARM64=${sha256.arm64}`,
     dir,
   ]
-  await new Promise<void>((resolve, reject) => {
+  const done = new Promise<void>((resolve, reject) => {
     const build = spawn(bin, args, {
       stdio: ["ignore", "pipe", "pipe"],
       windowsHide: true,
       env: dockerEnv(bin),
-      signal,
+      signal: cancel.signal,
     })
-    build.stdout.setEncoding("utf8").on("data", log)
-    build.stderr.setEncoding("utf8").on("data", log)
+    build.stdout.setEncoding("utf8").on("data", write)
+    build.stderr.setEncoding("utf8").on("data", write)
     build.once("error", (error) => reject(new EngineError("unavailable", error.message)))
     build.once("exit", (code) => {
       if (code === 0) {
@@ -174,7 +255,7 @@ export async function ensureImage(
       }
     })
   })
-  return image
+  return { done, logs, cancel }
 }
 
 /** The container's name: one per port, as an instance is. */
@@ -309,7 +390,7 @@ function ports(range: PortRange): number[] {
 
 /**
  * Removes the containers an app labelled whose app no longer runs; resolves
- * with their names. The stdin pipe stops a container when its app ends, so
+ * with the names of those it removed. The stdin pipe stops a container when its app ends, so
  * this only catches what that missed.
  */
 export async function removeOrphans(
@@ -331,8 +412,15 @@ export async function removeOrphans(
     if (!name || running(Number(owner))) {
       continue
     }
-    await dockerCommand(bin, ["rm", "--force", name])
-    orphans.push(name)
+    // One that can't be removed (Docker is removing it already, or it's gone)
+    // doesn't stop the others' removal, nor the start that asked for it.
+    const removed = await dockerCommand(bin, ["rm", "--force", name]).then(
+      () => true,
+      () => false,
+    )
+    if (removed) {
+      orphans.push(name)
+    }
   }
   return orphans
 }
