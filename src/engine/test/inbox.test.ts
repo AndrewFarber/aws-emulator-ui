@@ -170,6 +170,36 @@ describe("a pool's triggers", () => {
       LambdaConfig: lambdaConfig,
     })
   })
+
+  test("leave out UnusedAccountValidityDays when the password policy holds its value", () => {
+    // DescribeUserPool returns both; an UpdateUserPool given both is refused
+    // ("Please use TemporaryPasswordValidityDays in PasswordPolicy instead").
+    const pool = {
+      Id: "us-east-1_abc",
+      Policies: { PasswordPolicy: { MinimumLength: 12, TemporaryPasswordValidityDays: 7 } },
+      AdminCreateUserConfig: { AllowAdminCreateUserOnly: true, UnusedAccountValidityDays: 7 },
+    }
+    const members = ["UserPoolId", "Policies", "AdminCreateUserConfig", "LambdaConfig"]
+    assert.deepEqual(poolUpdate(pool, members, {}), {
+      UserPoolId: "us-east-1_abc",
+      Policies: { PasswordPolicy: { MinimumLength: 12, TemporaryPasswordValidityDays: 7 } },
+      AdminCreateUserConfig: { AllowAdminCreateUserOnly: true },
+      LambdaConfig: {},
+    })
+    assert.equal(pool.AdminCreateUserConfig.UnusedAccountValidityDays, 7, "the pool read is kept")
+  })
+
+  test("keep UnusedAccountValidityDays when nothing else holds its value", () => {
+    const pool = {
+      Id: "us-east-1_abc",
+      AdminCreateUserConfig: { AllowAdminCreateUserOnly: true, UnusedAccountValidityDays: 7 },
+    }
+    const members = ["UserPoolId", "AdminCreateUserConfig", "LambdaConfig"]
+    assert.deepEqual(poolUpdate(pool, members, {}).AdminCreateUserConfig, {
+      AllowAdminCreateUserOnly: true,
+      UnusedAccountValidityDays: 7,
+    })
+  })
 })
 
 /** A call to a stand-in instance: "service.Operation" and its input. */

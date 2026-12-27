@@ -381,6 +381,10 @@ export function withoutCapture(config: LambdaConfig): LambdaConfig {
  * UpdateUserPool resets every setting it isn't given, so every member of its
  * input that DescribeUserPool returned is written back as it was read.
  * `updateMembers` are the members of the release's UpdateUserPool input shape.
+ * One exception: AdminCreateUserConfig's UnusedAccountValidityDays, which AWS
+ * replaced with the password policy's TemporaryPasswordValidityDays, is left
+ * out when the policy holds that: DescribeUserPool returns both, and an
+ * UpdateUserPool given both is refused (from 1.0.1407 on, as AWS does).
  */
 export function poolUpdate(
   pool: Record<string, unknown>,
@@ -395,7 +399,22 @@ export function poolUpdate(
   }
   input.UserPoolId = pool.Id
   input.LambdaConfig = lambdaConfig
+  if (hasTemporaryPasswordValidity(pool) && isRecord(input.AdminCreateUserConfig)) {
+    const { UnusedAccountValidityDays, ...config } = input.AdminCreateUserConfig
+    input.AdminCreateUserConfig = config
+  }
   return input
+}
+
+/** Whether the pool's password policy sets TemporaryPasswordValidityDays. */
+function hasTemporaryPasswordValidity(pool: Record<string, unknown>): boolean {
+  const policies = isRecord(pool.Policies) ? pool.Policies : {}
+  const passwordPolicy = isRecord(policies.PasswordPolicy) ? policies.PasswordPolicy : {}
+  return passwordPolicy.TemporaryPasswordValidityDays !== undefined
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
 }
 
 /**
