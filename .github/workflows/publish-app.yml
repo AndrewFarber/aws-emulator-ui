@@ -13,8 +13,7 @@ name: publish-app
 # (aws-emulator-ui_amd64.deb, aws-emulator-ui_macos_arm64.dmg,
 # aws-emulator-ui_windows_x64.exe), so releases/latest/download/ always serves
 # the newest. publish-catalog.yml creates catalog releases with --latest=false,
-# so they never take that marker. Anonymous downloads need a public
-# repository: while it is private, the pick finds nothing to do.
+# so they never take that marker.
 
 on:
   schedule:
@@ -52,12 +51,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          private="$(scripts/repo-private.sh)"
-          if [ "$private" = true ]; then
-            echo "the repository is private: nothing is published"
-            echo "action=none" >>"$GITHUB_OUTPUT"
-            exit 0
-          fi
           pick="$(scripts/app-publish-pick.sh)"
           echo "$pick"
           echo "$pick" >>"$GITHUB_OUTPUT"

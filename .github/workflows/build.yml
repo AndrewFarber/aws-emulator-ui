@@ -19,8 +19,7 @@ name: build
 #
 # publish-app.yml publishes the newest run's packages that has build-info.
 # publish-catalog.yml runs an hour before, and nix-build.yml (the flake's
-# package, which isn't released) an hour after. Attestations need a public
-# repository: while it is private, the plan job finds nothing to do.
+# package, which isn't released) an hour after.
 
 on:
   schedule:
@@ -52,12 +51,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          private="$(scripts/repo-private.sh)"
-          if [ "$private" = true ]; then
-            echo "the repository is private: nothing is built"
-            echo "action=none" >>"$GITHUB_OUTPUT"
-            exit 0
-          fi
           plan="$(scripts/app-build-plan.sh "$GITHUB_SHA")"
           echo "$plan"
           echo "$plan" >>"$GITHUB_OUTPUT"

@@ -14,9 +14,6 @@ name: publish-catalog
 # only when that attestation was signed for this workflow on main, so this file's
 # path and the branch are part of what it checks (catalogPublisher in
 # src/engine/src/catalog/download.ts, and scripts/ship-catalog.sh). Don't rename it.
-#
-# Attestations and anonymous downloads need a public repository: while it is
-# private, the plan job finds nothing to do.
 
 on:
   schedule:
@@ -45,12 +42,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          private="$(scripts/repo-private.sh)"
-          if [ "$private" = true ]; then
-            echo "the repository is private: nothing is published"
-            echo "releases=[]" >>"$GITHUB_OUTPUT"
-            exit 0
-          fi
           releases="$(scripts/catalog-releases.sh)"
           echo "to publish: $releases"
           echo "releases=$releases" >>"$GITHUB_OUTPUT"

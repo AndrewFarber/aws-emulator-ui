@@ -242,7 +242,7 @@ ontology first.
     test changed: `scripts/ci-jobs.sh` decides, and `scripts/ci-jobs.test.sh` (`just test-ci`)
     tests it. The flake, `nix/`, the emulator release, the shipped catalog, the justfile or
     `check.yml` itself run every job, as do a manual run and a call (update-lock's, build's)
-  - `build.yml`, nightly at 03:00 (main only, nothing while the repo is private):
+  - `build.yml`, nightly at 03:00 (main only):
     `scripts/app-build-plan.sh` decides from the tags: main's version is built as it is when
     it has no tag `app-<version>-emulator-<release>`, nothing happens when its tag is at main's
     head, and otherwise the patch number is bumped (`scripts/bump-app-version.sh`). It runs
@@ -257,7 +257,7 @@ ontology first.
   - `nix-build.yml`, nightly at 04:00 (an hour after `build.yml`, so it builds the version
     `build.yml` pushed): `just nix-build`, the flake's package built and launched, from main.
     Nothing is released from it, so it holds up nothing
-  - `publish-app.yml`, weekly (Tuesday 05:00, main only, nothing while the repo is private),
+  - `publish-app.yml`, weekly (Tuesday 05:00, main only),
     rebuilds nothing: `scripts/app-publish-pick.sh` finds the newest `build.yml` run of the
     last 7 days with `build-info`, and unless its tag is published it creates the GitHub
     release on that tag, marked Latest, with its six packages and `SHA256SUMS`, named without
@@ -265,11 +265,10 @@ ontology first.
     `aws-emulator-ui_windows_x64.exe`), so `releases/latest/download/` serves the newest
     (`scripts/app-release.sh` names the tag: `src/desktop/package.json`'s version and the
     shipped catalog's release; `scripts/app-release-notes.sh` writes its notes).
-    `scripts/repo-private.sh` tells it, like `build.yml` and `publish-catalog.yml`, whether the
-    repo is private; both publish workflows delete a failed upload's draft first
+    Both publish workflows delete a failed upload's draft first
     (`scripts/delete-draft-releases.sh`). `just test-ci` tests the scripts (a stand-in `gh`)
 
-  `publish-catalog.yml` (daily at 02:00, main only, nothing while the repo is private)
+  `publish-catalog.yml` (daily at 02:00, main only)
   publishes a catalog, once, for the pinned release and every newer LTS release in AWS's
   `versions.json` that has none yet (`scripts/catalog-releases.sh`; a draft left by a failed
   upload doesn't count, and a published one is never redone, so an extractor change reaches

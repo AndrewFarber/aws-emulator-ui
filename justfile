@@ -311,7 +311,6 @@ test-ci:
     scripts/app-publish-pick.test.sh
     scripts/app-packages.test.sh
     scripts/app-release-notes.test.sh
-    scripts/repo-private.test.sh
     scripts/delete-draft-releases.test.sh
     scripts/emulator-release.test.sh
     node --test scripts/fetch-verified.test.mjs
