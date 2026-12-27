@@ -3,20 +3,12 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    # AWS Emulator, packaged from AWS's signed Linux builds. AWS Emulator UI doesn't
-    # ship it: people install it themselves. The dev shell, the tests and CI
-    # use this one; `nix flake update` moves it with nixpkgs.
-    aws-emulator = {
-      url = "github:AndrewFarber/aws-emulator-nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
   };
 
   outputs =
     {
       self,
       nixpkgs,
-      aws-emulator,
     }:
     let
       inherit (nixpkgs) lib;
@@ -56,8 +48,12 @@
         default = import ./nix/devshell.nix {
           inherit pkgs;
           inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) aws-cdk;
-          # AWS ships the emulator for Linux only (amd64, arm64).
-          aws-emulator = aws-emulator.packages.${pkgs.stdenv.hostPlatform.system}.aws-emulator or null;
+          # AWS Emulator, from AWS's signed Linux builds (amd64, arm64), at the
+          # release src/engine/container/release.json names. AWS Emulator UI
+          # doesn't ship it: people install it themselves. The dev shell, the
+          # tests and CI use this one. None on macOS.
+          aws-emulator =
+            if pkgs.stdenv.hostPlatform.isLinux then pkgs.callPackage ./nix/aws-emulator.nix { } else null;
         };
       });
     };

@@ -1,7 +1,8 @@
 # The image a container instance runs (ontology: a managed instance runs in a
 # container): Debian's official image, by digest, and AWS's .deb of one
 # release, checked by its SHA-256. The engine builds it on first use with the
-# release and hashes from release.json, which match aws-emulator-nix's pins.
+# release and hashes from release.json, the one file naming the release AWS
+# Emulator UI supports (scripts/emulator-release.sh moves it).
 FROM docker.io/library/debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 
 ARG TARGETARCH

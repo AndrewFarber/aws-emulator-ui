@@ -11,10 +11,10 @@
 # passed a lock), BASE, GH_TOKEN, GITHUB_REPOSITORY, GITHUB_SHA, GITHUB_OUTPUT.
 set -euo pipefail
 
-# Files that change what every job runs: the flake (nixpkgs, Electron, the
-# emulator), the shipped catalog (every package holds it), the recipes, and
-# CI itself.
-every_job='^(flake\.(nix|lock)$|nix/|src/engine/shipped-catalog\.json$|justfile$|\.github/workflows/build\.yml$|\.github/actions/|scripts/ci-jobs\.sh$)'
+# Files that change what every job runs: the flake (nixpkgs, Electron), the
+# AWS Emulator release (the dev shell's emulator and the container image), the
+# shipped catalog (every package holds it), the recipes, and CI itself.
+every_job='^(flake\.(nix|lock)$|nix/|src/engine/container/release\.json$|src/engine/shipped-catalog\.json$|justfile$|\.github/workflows/build\.yml$|\.github/actions/|scripts/ci-jobs\.sh$)'
 # The app's code (engine, UI, desktop): build the packages and drive the Nix
 # package.
 package_job='^src/'

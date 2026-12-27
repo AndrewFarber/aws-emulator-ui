@@ -1,10 +1,8 @@
 name: update-lock
 
 # Weekly flake.lock bump: nixpkgs, so Node and the tools in the dev shell pick
-# up fixes, and the aws-emulator input, so the dev shell, the tests and CI run
-# its newest release. The app keeps shipping its catalog until publish-app.yml
-# points it at the new release's (scripts/ship-catalog.sh); until then, an
-# instance of the new release uses the shipped catalog, assumed.
+# up fixes. The flake has no other input: the AWS Emulator release moves only
+# with src/engine/container/release.json, by hand (`just emulator-release`).
 
 on:
   schedule:

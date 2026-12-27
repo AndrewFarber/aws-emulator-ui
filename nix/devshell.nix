@@ -31,6 +31,11 @@ pkgs.mkShell {
       pkgs.curl
       pkgs.git
 
+      # scripts/emulator-release.sh: AWS's signature on each .deb (gpgv) and
+      # its control fields (dpkg-deb)
+      pkgs.gnupg
+      pkgs.dpkg
+
       # Task runner, formatters and linters (see justfile)
       pkgs.just
       pkgs.nixfmt

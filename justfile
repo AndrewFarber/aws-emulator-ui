@@ -86,23 +86,34 @@ fetch-catalog:
     fi
     nix build --no-warn-dirty .#catalog --out-link {{ engine_pkg }}/catalogs
 
-# Point the app at the published catalog of the dev shell's AWS Emulator release
-# (the aws-emulator flake input's), after checking its attestation: rewrites
-# src/engine/shipped-catalog.json (see scripts/ship-catalog.sh; needs gh).
-# publish-app.yml runs it before every release of the app.
-[doc("Ship the published catalog of the dev shell's AWS Emulator release (needs gh)")]
+# Move to another AWS Emulator release (the newest LTS one, or the one given):
+# checks AWS's signature on its packages, writes src/engine/container/release.json
+# and ships its published catalog (see scripts/emulator-release.sh; needs gh).
+# Open a pull request with both; reload the dev shell for its aws-emulator.
+[doc("Move to the newest (or given) AWS Emulator release, with its catalog (needs gh)")]
+[group('engine')]
+emulator-release *release:
+    scripts/emulator-release.sh "$@"
+    just fetch-catalog
+
+# Point the app at the published catalog of the release
+# src/engine/container/release.json names, after checking its attestation:
+# rewrites src/engine/shipped-catalog.json (see scripts/ship-catalog.sh; needs
+# gh). `just emulator-release` runs it.
+[doc("Ship the published catalog of the pinned AWS Emulator release (needs gh)")]
 [group('engine')]
 ship-catalog:
     scripts/ship-catalog.sh
     just fetch-catalog
 
-# Extract the dev shell's AWS Emulator release's catalog from its own source
-# into .aws-emulator-ui/extracted, to try an extractor change (needs network;
-# see scripts/catalog.sh). Only publish-catalog.yml publishes catalogs.
-[doc("Extract the dev shell's AWS Emulator release's catalog, to try the extractor")]
+# Extract the pinned AWS Emulator release's catalog (or the given one's) from
+# its own source into .aws-emulator-ui/extracted, to try an extractor change
+# (needs network; see scripts/catalog.sh). Only publish-catalog.yml publishes
+# catalogs.
+[doc("Extract the pinned AWS Emulator release's catalog, to try the extractor")]
 [group('engine')]
-catalog:
-    scripts/catalog.sh
+catalog *release:
+    scripts/catalog.sh .aws-emulator-ui/extracted "$@"
 
 # Engine tests (node:test, plain Node); pass extra flags, e.g. `just test-engine --test-name-pattern strip`
 [group('engine')]
@@ -348,7 +359,7 @@ test-ci:
     scripts/ci-jobs.test.sh
     scripts/app-release.test.sh
     scripts/app-release-plan.test.sh
-    scripts/container-release.test.sh
+    scripts/emulator-release.test.sh
     node --test scripts/fetch-verified.test.mjs
 
 # --- TOML and justfile ----------------------------------------------------
