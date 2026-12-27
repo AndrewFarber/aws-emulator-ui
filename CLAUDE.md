@@ -264,7 +264,10 @@ ontology first.
     the version (`aws-emulator-ui_amd64.deb`, `aws-emulator-ui_macos_arm64.dmg`,
     `aws-emulator-ui_windows_x64.exe`), so `releases/latest/download/` serves the newest
     (`scripts/app-release.sh` names the tag: `src/desktop/package.json`'s version and the
-    shipped catalog's release). `just test-ci` tests the scripts (a stand-in `gh`)
+    shipped catalog's release; `scripts/app-release-notes.sh` writes its notes).
+    `scripts/repo-private.sh` tells it, like `build.yml` and `publish-catalog.yml`, whether the
+    repo is private; both publish workflows delete a failed upload's draft first
+    (`scripts/delete-draft-releases.sh`). `just test-ci` tests the scripts (a stand-in `gh`)
 
   `publish-catalog.yml` (daily at 02:00, main only, nothing while the repo is private)
   publishes a catalog, once, for the pinned release and every newer LTS release in AWS's

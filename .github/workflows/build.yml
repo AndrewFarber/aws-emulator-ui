@@ -52,7 +52,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = "true" ]; then
+          private="$(scripts/repo-private.sh)"
+          if [ "$private" = true ]; then
             echo "the repository is private: nothing is built"
             echo "action=none" >>"$GITHUB_OUTPUT"
             exit 0

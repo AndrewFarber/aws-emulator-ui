@@ -52,7 +52,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = "true" ]; then
+          private="$(scripts/repo-private.sh)"
+          if [ "$private" = true ]; then
             echo "the repository is private: nothing is published"
             echo "action=none" >>"$GITHUB_OUTPUT"
             exit 0
@@ -101,36 +102,8 @@ jobs:
         run: |
           publish="$RUNNER_TEMP/publish"
           # A draft left by an earlier run whose uploads failed partway goes first.
-          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
-            --jq ".[] | select(.draft and .tag_name == \"$TAG\") | .id" |
-            while read -r id; do
-              gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
-            done
-          download="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG"
-          cat >"$publish/notes.md" <<EOF
-          AWS Emulator UI $VERSION, shipping the catalog of AWS Emulator $RELEASE.
-
-          ## Linux: Debian and Ubuntu (amd64, arm64)
-
-          It starts the \`aws-emulator\` on your PATH, any release, or runs AWS Emulator $RELEASE in Docker.
-
-          \`\`\`sh
-          curl -LO $download/aws-emulator-ui_amd64.deb
-          gh attestation verify aws-emulator-ui_amd64.deb -R $GITHUB_REPOSITORY  # optional
-          sudo apt install ./aws-emulator-ui_amd64.deb
-          \`\`\`
-
-          ## macOS and Windows (preview)
-
-          AWS ships no \`aws-emulator\` for macOS or Windows, so the app runs AWS Emulator $RELEASE in Docker: install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and start it. The first instance builds the image, which downloads about 300 MB.
-
-          - macOS: \`aws-emulator-ui_macos_arm64.dmg\` (Apple silicon) or \`aws-emulator-ui_macos_x64.dmg\` (Intel). Drag the app to Applications.
-          - Windows: \`aws-emulator-ui_windows_x64.exe\`, or \`aws-emulator-ui_windows_arm64.exe\` on Arm. It installs for you alone, with no admin rights, and adds a Start menu entry.
-
-          These builds aren't signed yet. On macOS, the first time, open it from **System Settings → Privacy & Security → Open Anyway** (or run \`xattr -dr com.apple.quarantine "/Applications/AWS Emulator UI.app"\`). On Windows, choose **More info → Run anyway** when SmartScreen stops the installer. Instances in Docker haven't been tried on a real Mac or Windows machine yet: please report what you find.
-
-          SHA256SUMS lists each file's SHA-256; \`gh attestation verify <file> -R $GITHUB_REPOSITORY\` checks any of them. Built from $COMMIT.
-          EOF
+          scripts/delete-draft-releases.sh "$TAG"
+          scripts/app-release-notes.sh "$VERSION" "$RELEASE" "$TAG" "$COMMIT" >"$publish/notes.md"
           gh release create "$TAG" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$COMMIT" \
