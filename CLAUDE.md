@@ -232,7 +232,7 @@ ontology first.
 - `test/cdk-deployment/`: `run.sh` synthesizes the sample (its guards: Docker unreachable, the
   port free), then `cdk-deployment.ts` checks, strips, deploys, verifies and deletes it through
   the engine
-- `.github/workflows/`, three of them for the app (each job running the `just` recipe of its
+- `.github/workflows/`, four of them for the app (each job running the `just` recipe of its
   name where it has one):
   - `check.yml`, on every pull request and push (x86_64-linux, in the dev shell, each job set
     up through `.github/actions/nix-setup`): `lint`, `unit-test`, `smoke-test` (the app built
@@ -246,14 +246,16 @@ ontology first.
     `scripts/app-build-plan.sh` decides from the tags: main's version is built as it is when
     it has no tag `app-<version>-emulator-<release>`, nothing happens when its tag is at main's
     head, and otherwise the patch number is bumped (`scripts/bump-app-version.sh`). It runs
-    `check.yml` (every job), pushes the bump to main, then from that commit: `nix-build` (`just
-    nix-build`: the flake's package built and launched; it doesn't hold up a release), and
-    `linux-build` (`ubuntu-latest`, `ubuntu-24.04-arm`; the `.deb` installed with `apt`),
-    `macos-build` (`macos-15`, `macos-15-intel`) and `windows-build` (`windows-latest`,
-    `windows-11-arm`), each building its runner's package without Nix (`package-desktop.sh`)
+    `check.yml` (every job), pushes the bump to main, then from that commit: `linux-build`
+    (`ubuntu-latest`, `ubuntu-24.04-arm`; the `.deb` installed with `apt`), `macos-build`
+    (`macos-15`, `macos-15-intel`) and `windows-build` (`windows-latest`, `windows-11-arm`),
+    each building its runner's package without Nix (`package-desktop.sh`)
     and launching it (`launch-test.sh`). Only when all six launched, `record` attests them,
     uploads `build-info` (version, release, tag, commit; kept 10 days, like the packages) and
     pushes the tag at the commit. It shares update-lock's concurrency group: both push to main
+  - `nix-build.yml`, nightly at 04:00 (an hour after `build.yml`, so it builds the version
+    `build.yml` pushed): `just nix-build`, the flake's package built and launched, from main.
+    Nothing is released from it, so it holds up nothing
   - `publish-app.yml`, weekly (Tuesday 05:00, main only, nothing while the repo is private),
     rebuilds nothing: `scripts/app-publish-pick.sh` finds the newest `build.yml` run of the
     last 7 days with `build-info`, and unless its tag is published it creates the GitHub
@@ -322,7 +324,7 @@ just smoke-test         # the app built from source, driven under Xvfb (ports 94
 just cdk-deployment-test           # the example CDK app, MODE=strip (needs free port 9297; minutes)
 just cdk-deployment-test emulator  # keep custom resources; EXPECTED TO FAIL until the emulator catches up
 just launch-test        # the app built from source opens, as the packages' launch test checks it
-just nix-build          # the flake's package (what `nix run` builds), built and launched; build.yml nightly
+just nix-build          # the flake's package (what `nix run` builds), built and launched; nix-build.yml nightly
 just linux-build        # the .deb, installed with apt and launched (Debian or Ubuntu only)
 just build-desktop      # build the UI and the app with its engine, without running it
 just desktop            # build the UI and the app with its engine, then run it (real ~/.aws/emulator)
@@ -365,8 +367,8 @@ When reporting, list which checks ran and their results. Never claim a check you
 - **npm dependencies in Nix** come from each `package-lock.json` alone (nixpkgs' `importNpmLock`
   in `nix/aws-emulator-ui.nix`): every package is fetched from its `resolved` URL and checked
   against its `integrity` hash, so a lockfile change needs no edit there. `just nix-build`
-  fetches them all; the nightly `build.yml` runs it, so a lockfile Nix can't fetch shows there,
-  not on the pull request.
+  fetches them all; the nightly `nix-build.yml` runs it, so a lockfile Nix can't fetch shows
+  there, not on the pull request.
 - **Nix sees only files Git knows about.** A new file the flake uses (anything under `src/`,
   `nix/`) fails `just nix-build`'s `nix flake check` as "does not exist" until it's added
   (`git add`, or `git add -N` to stage nothing).

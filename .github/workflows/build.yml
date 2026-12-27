@@ -8,7 +8,6 @@ name: build
 #               (scripts/bump-app-version.sh)
 #   check       check.yml, every job, at main's head
 #   commit      the bump, pushed to main: every package is built from it
-#   nix-build   the flake's package, as `nix run` builds it (`just nix-build`)
 #   linux-build, macos-build, windows-build
 #               each package on a runner of its own platform and
 #               architecture, without Nix (scripts/package-desktop.sh), then
@@ -18,11 +17,10 @@ name: build
 #               build-info (version, release, tag, commit), and the tag
 #               app-<version>-emulator-<release> at the commit
 #
-# publish-app.yml publishes the newest run's packages that has build-info, so
-# a failed nix-build (the flake's route, which builds from main, not from
-# releases) doesn't hold up a release. publish-catalog.yml runs an hour
-# before. Attestations need a public repository: while it is private, the
-# plan job finds nothing to do.
+# publish-app.yml publishes the newest run's packages that has build-info.
+# publish-catalog.yml runs an hour before, and nix-build.yml (the flake's
+# package, which isn't released) an hour after. Attestations need a public
+# repository: while it is private, the plan job finds nothing to do.
 
 on:
   schedule:
@@ -133,30 +131,6 @@ jobs:
             git push origin HEAD:main
           fi
           echo "commit=$(git rev-parse HEAD)" >>"$GITHUB_OUTPUT"
-
-  # The flake's package, from the pushed commit: what `nix run` and `nix
-  # profile install` build from main. It isn't released, so record doesn't
-  # wait for it.
-  nix-build:
-    needs: commit
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.commit.outputs.commit }}
-          persist-credentials: false
-      - uses: ./.github/actions/nix-setup
-      - name: Nix build
-        run: nix develop -c just nix-build
-      - name: Upload the launch screenshot
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: launch-nix
-          path: .aws-emulator-ui/launch/
-          if-no-files-found: ignore
-          retention-days: 14
 
   # The .deb of each architecture, built on its own runner, installed the way
   # someone without Nix installs it (its Depends from Ubuntu's archive, its

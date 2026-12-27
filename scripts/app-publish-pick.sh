@@ -9,9 +9,8 @@
 #   version=, release=, tag=, commit=   from its build-info artifact
 #
 # A run made packages when its build-info artifact exists: build.yml's record
-# job uploads it only once every package was built and launched, so a run
-# whose nix-build alone failed still counts. A tag is published when a GitHub
-# release (not a draft) has it.
+# job uploads it only once every package was built and launched. A tag is
+# published when a GitHub release (not a draft) has it.
 #
 # It reads the GitHub API through gh, so it needs GH_TOKEN (or gh's login).
 # `just test-ci` tests it (app-publish-pick.test.sh, with a stand-in gh).

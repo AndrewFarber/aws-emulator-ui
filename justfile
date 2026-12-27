@@ -231,10 +231,10 @@ lint-nix:
     {{ files }} '*.nix' | xargs -0 -r deadnix --fail
 
 # The flake's package, as `nix run github:AndrewFarber/aws-emulator-ui` builds it
-# (build.yml's nix-build job): evaluate the flake, fetch every npm dependency by its
+# (nix-build.yml, nightly): evaluate the flake, fetch every npm dependency by its
 # lockfile's integrity hash (importNpmLock), build the package and the CDK CLI, then
 # open the package and check it starts (src/desktop/test/smoke-launch.mjs)
-[doc("Build the flake's package and check it starts (build.yml's nix-build)")]
+[doc("Build the flake's package and check it starts (nix-build.yml, nightly)")]
 [group('nix')]
 nix-build: desktop-deps
     #!/usr/bin/env bash
