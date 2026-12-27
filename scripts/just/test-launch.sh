@@ -2,7 +2,7 @@
 # `just test-launch`: the launch test (src/desktop/test/smoke-launch.mjs) on the
 # app built from source, as macOS and Windows see it: no aws-emulator on the
 # app's PATH and no Docker answering, so it must say what to install. The
-# recipe builds the app first. (scripts/test-launch.sh is build.yml's: the same
+# recipe builds the app first. (scripts/test-launch.sh is build-packages.yml's: the same
 # test on a package.)
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."

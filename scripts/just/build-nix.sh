@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# `just build-nix` (build-nix.yml, nightly): the flake's package, as
+# `just build-nix` (check.yml's build-nix job): the flake's package, as
 # `nix run github:AndrewFarber/aws-emulator-ui` builds it. Evaluates the flake,
 # fetches every npm dependency by its lockfile's integrity hash (importNpmLock),
 # builds the package and the CDK CLI, then opens the package and checks it

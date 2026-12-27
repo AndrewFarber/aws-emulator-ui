@@ -173,7 +173,7 @@ Everything comes from the Nix dev shell (`direnv allow`, or `nix develop`); reci
 
 ```sh
 just verify           # lints and unit tests, while working
-just check            # what CI checks on every change: lints, unit tests, smoke and CDK deployment tests
+just check            # what CI checks on every change: lints, unit tests, smoke and CDK deployment tests, the Nix build
 just run              # build and run the desktop app from the working tree
 just run-vite         # the same, with hot reload for the UI
 just test-smoke       # drive the desktop app end to end under a virtual display

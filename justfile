@@ -52,9 +52,11 @@ run-vite: npm-install-frontend npm-install-desktop npm-install-engine dev-catalo
 [group('main')]
 verify: lint test-unit
 
-# What check.yml runs on every change: lints, unit tests, the smoke test and the CDK deployment test
+# What check.yml runs on every change: lints, unit tests, the smoke and CDK deployment tests,
+# and the flake's package built and launched
+[doc("What check.yml runs on every change: lints, unit tests, the smoke and CDK deployment tests, build-nix")]
 [group('main')]
-check: lint test-unit test-smoke test-cdk-deployment
+check: lint test-unit test-smoke test-cdk-deployment build-nix
 
 # --- Format ---------------------------------------------------------------
 
@@ -296,36 +298,16 @@ dev-catalog-install:
     scripts/just/dev-catalog-install.sh
 
 # --- Build ----------------------------------------------------------------
-# The packages: the flake's (build-nix.yml), and each platform's without Nix.
-# build.yml builds each of those on a runner of its own platform and
-# architecture with the scripts these recipes call (its runners have no just);
-# the recipes are for trying one on such a machine. Each builds this machine's
-# architecture into .aws-emulator-ui/packages.
+# The flake's package. The packages people download (.deb, .dmg, installer)
+# have no recipe: each needs a machine of its own platform, so
+# build-packages.yml builds and launches them, nightly from build.yml or by
+# hand on a branch.
 
 # The flake's package, as `nix run github:AndrewFarber/aws-emulator-ui` builds it
-# (build-nix.yml, nightly): evaluate the flake, fetch every npm dependency by its
+# (check.yml's build-nix job): evaluate the flake, fetch every npm dependency by its
 # lockfile's integrity hash (importNpmLock), build the package and the CDK CLI, then
 # open the package and check it starts (src/desktop/test/smoke-launch.mjs)
-[doc("Build the flake's package and check it starts (build-nix.yml, nightly)")]
+[doc("Build the flake's package and check it starts (check.yml's build-nix)")]
 [group('build')]
 build-nix: npm-install-desktop
     scripts/just/build-nix.sh
-
-# The .deb, then installed with apt and launched (Debian or Ubuntu; build.yml's build-deb)
-[group('build')]
-build-deb:
-    scripts/package-desktop.sh linux .aws-emulator-ui/packages
-    sudo apt-get install --yes ./.aws-emulator-ui/packages/aws-emulator-ui_*.deb
-    scripts/test-launch.sh linux
-
-# The .dmg, and its app launched (macOS; build.yml's build-macos)
-[group('build')]
-build-macos:
-    scripts/package-desktop.sh darwin .aws-emulator-ui/packages
-    scripts/test-launch.sh darwin
-
-# The installer, and its app launched (Windows, in Git Bash; build.yml's build-windows)
-[group('build')]
-build-windows:
-    scripts/package-desktop.sh win32 .aws-emulator-ui/packages
-    scripts/test-launch.sh win32

@@ -236,24 +236,28 @@ ontology first.
   - `check.yml`, on every pull request and push (x86_64-linux, in the dev shell, each job set
     up through `.github/actions/nix-setup`): `lint`, `test-unit`, `test-smoke` (the app built
     from source under Xvfb, after the engine's real-Docker test, which builds the container
-    image, with `SMOKE_CONTAINER=1`) and `test-cdk-deployment`; on failure each uploads its
-    screenshots or logs. Every job runs every time: the slowest, `test-smoke`, sets how long a
-    run takes
+    image, with `SMOKE_CONTAINER=1`), `test-cdk-deployment` and `build-nix` (`just build-nix`:
+    the flake's package, what `nix run` builds, built and launched; the only job that builds
+    through Nix rather than in the dev shell); on failure each uploads its screenshots or
+    logs. Every job runs every time: the slowest sets how long a run takes. `build.yml` and
+    `update-lock.yml` call it too, so a Nix build that fails holds up the nightly packages and
+    a `flake.lock` move
   - `build.yml`, nightly at 03:00 (main only):
     `scripts/app-build-plan.sh` decides from the tags: main's version is built as it is when
     it has no tag `app-<version>-emulator-<release>`, nothing happens when its tag is at main's
     head, and otherwise the patch number is bumped (`scripts/bump-app-version.sh`). It runs
-    `check.yml` (every job), pushes the bump to main, then from that commit: `build-deb`
-    (`ubuntu-latest`, `ubuntu-24.04-arm`; the `.deb` installed with `apt`), `build-macos`
-    (`macos-15`, `macos-15-intel`) and `build-windows` (`windows-latest`, `windows-11-arm`),
-    each building its runner's package without Nix (`package-desktop.sh`) and launching it
-    (`test-launch.sh`). Only when all six launched, `record` checks they are all there
+    `check.yml` (every job), pushes the bump to main, then calls `build-packages.yml` with that
+    commit. Only when all six launched, `record` checks they are all there
     (`scripts/app-packages.sh`, which `publish-app.yml` runs too), attests them, uploads
     `build-info` (version, release, tag, commit; kept 10 days, like the packages) and pushes
     the tag at the commit. It shares update-lock's concurrency group: both push to main
-  - `build-nix.yml`, nightly at 04:00 (an hour after `build.yml`, so it builds the version
-    `build.yml` pushed): `just build-nix`, the flake's package built and launched, from main.
-    Nothing is released from it, so it holds up nothing
+  - `build-packages.yml`, called by `build.yml`, or run by hand on a branch (it builds the
+    branch's head and pushes, tags and publishes nothing; the only way to try a packaging
+    change before it merges): `build-deb` (`ubuntu-latest`, `ubuntu-24.04-arm`; the `.deb`
+    installed with `apt`), `build-macos` (`macos-15`, `macos-15-intel`) and `build-windows`
+    (`windows-latest`, `windows-11-arm`), each building its runner's package without Nix
+    (`package-desktop.sh`) and launching it (`test-launch.sh`). No `just` recipe builds
+    these: each needs a machine of its own platform
   - `publish-app.yml`, weekly (Tuesday 05:00, main only),
     rebuilds nothing: `scripts/app-publish-pick.sh` finds the newest `build.yml` run of the
     last 7 days with `build-info`, and unless its tag is published it creates the GitHub
@@ -318,7 +322,7 @@ Use `just` recipes rather than calling tools directly; they hold the right flags
 
 ```sh
 just verify             # fast, while working: lint (formatting, linters, type-checks) and test-unit
-just check              # what check.yml runs: lint, test-unit, test-smoke, test-cdk-deployment
+just check              # what check.yml runs: lint, test-unit, test-smoke, test-cdk-deployment, build-nix
 just lint               # formatting, linters (incl. workflows, pyright) and type-checks
 just test-unit          # the engine's, the UI's, the desktop app's and CI's scripts' tests
 just fmt                # format everything (TypeScript, Nix, Python, shell, TOML, justfile)
@@ -329,8 +333,7 @@ just test-smoke         # the app built from source, driven under Xvfb (ports 94
 just test-cdk-deployment           # the example CDK app, MODE=strip (needs free port 9297; minutes)
 just test-cdk-deployment emulator  # keep custom resources; EXPECTED TO FAIL until the emulator catches up
 just test-launch        # the app built from source opens, as the packages' launch test checks it
-just build-nix          # the flake's package (what `nix run` builds), built and launched; build-nix.yml nightly
-just build-deb          # the .deb, installed with apt and launched (Debian or Ubuntu only)
+just build-nix          # the flake's package (what `nix run` builds), built and launched (check.yml)
 just dev-bundle-app     # build the UI and the app with its engine, without running it
 just run                # build the UI and the app with its engine, then run it (real ~/.aws/emulator)
 just dev-add-ui tabs    # add shadcn components with the pinned CLI
@@ -357,7 +360,7 @@ By hand, depending on the change:
 | Anything, before calling work done or committing                    | `just check` |
 | Strip, check or deploy, the deploy worker, emulator process handling | `just test-cdk-deployment` |
 | npm dependencies, anything in `nix/`                                | `just build-nix` |
-| Packaging (`package-desktop.sh`, `forge.config.mjs`, `deb/`)         | `just build-deb` on Debian or Ubuntu (not NixOS), or a by-hand `build.yml` run |
+| Packaging (`package-desktop.sh`, `forge.config.mjs`, `deb/`)         | `build-packages.yml` run by hand on your branch (`gh workflow run build-packages.yml --ref <branch>`) |
 | The UI or the desktop app                                           | `just test-smoke` (`src/desktop/test/smoke.mjs`; see its header) on a spare port, never 9297, and look at its screenshots |
 | IPC rules, instance ownership, file handling                        | Their specific tests (`src/desktop/test/guards.test.ts`, `src/engine/test/instances.test.ts`, `cdk.test.ts`, `protocol.test.ts`) and the desktop smoke test, and name them in your summary |
 | A new domain term or rule                                           | Ask first; then update `docs/ontology.md` |
@@ -370,8 +373,8 @@ When reporting, list which checks ran and their results. Never claim a check you
 - **npm dependencies in Nix** come from each `package-lock.json` alone (nixpkgs' `importNpmLock`
   in `nix/aws-emulator-ui.nix`): every package is fetched from its `resolved` URL and checked
   against its `integrity` hash, so a lockfile change needs no edit there. `just build-nix`
-  fetches them all; the nightly `build-nix.yml` runs it, so a lockfile Nix can't fetch shows
-  there, not on the pull request.
+  fetches them all, and `check.yml` runs it, so a lockfile Nix can't fetch fails the pull
+  request that changes it.
 - **Nix sees only files Git knows about.** A new file the flake uses (anything under `src/`,
   `nix/`) fails `just build-nix`'s `nix flake check` as "does not exist" until it's added
   (`git add`, or `git add -N` to stage nothing).

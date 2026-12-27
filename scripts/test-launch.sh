@@ -5,7 +5,7 @@
 # and Windows the app it left in src/desktop/out/. The app opens, draws the UI
 # and the engine answers; when no Docker running Linux containers answers
 # here, it must say what to install, since no aws-emulator is on its PATH.
-# build.yml runs it after package-desktop.sh (in Git Bash on Windows); it
+# build-packages.yml runs it after package-desktop.sh (in Git Bash on Windows); it
 # needs src/desktop's npm packages, which package-desktop.sh installs.
 # Usage: test-launch.sh <linux|darwin|win32> [screenshots folder]
 set -euo pipefail
