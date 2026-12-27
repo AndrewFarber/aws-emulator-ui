@@ -168,7 +168,7 @@ step for the pages.
 **Verify**, and report each check with its result; never claim one that didn't run:
 
 - `just verify` (formatting, lints, type-checks, engine and UI unit tests)
-- `just smoke-desktop 9483` (a spare port; it uses that port and the next), then look at the
+- `just smoke-test 9483` (a spare port; it uses that port and the next), then look at the
   screenshots in `.aws-emulator-ui/smoke/`, the new console's especially, in light and dark if the step
   shows both
 - `just build`, since the engine's npm dependencies changed

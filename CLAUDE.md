@@ -79,9 +79,14 @@ ontology first.
     path inside it
   - `container/`: the image a container instance runs, which the engine builds on first use
     (it downloads the release's package): Debian's official image by digest and AWS's `.deb`,
-    checked by SHA-256 from `release.json` (the shipped catalog's release, a test checks;
-    aws-emulator-nix's hashes), with an entrypoint that stops the emulator when stdin closes.
-    `build.mjs` copies it into `dist/container`
+    checked by SHA-256 from `release.json`, with an entrypoint that stops the emulator when
+    stdin closes. `build.mjs` copies it into `dist/container`. `release.json` is the one file
+    naming the AWS Emulator release AWS Emulator UI supports (the shipped catalog's release, a
+    test checks): the dev shell's `aws-emulator` (`nix/aws-emulator.nix`) reads it too, and
+    `just emulator-release` (`scripts/emulator-release.sh`) moves it: AWS's newest LTS release
+    (or the one given), each `.deb` kept only when its signature verifies against AWS's key
+    (`keys/aws-emulator.asc`), then ships that release's published catalog, so both move in one
+    pull request
   - `src/calls/`: the generic call (`caller.ts`); a service's Smithy model turned into the SDK's
     schemas, protocol, signing name and errors (`sdk-service.ts`); one client per service and
     instance built from them (`clients.ts`); JSON to SDK values from the release's shapes
@@ -188,7 +193,7 @@ ontology first.
   main process's security checks as plain functions (`test/guards.test.ts` runs them under plain
   Node); `test/smoke.mjs` drives the built app with playwright-core, and `test/smoke-launch.mjs`
   only opens one and checks it starts (and says what to install when nothing can start an
-  instance: `just smoke-launch`), for the macOS and Windows packages. `forge.config.mjs` is
+  instance: `just launch-test`), for the packages. `forge.config.mjs` is
   Electron Forge's, for the packages without Nix: it packages `package.json`, `dist/` and
   `renderer/` around Electron's official binary (no asar). For the `.deb`, with `deb/postinst`
   and `deb/postrm`, which set `chrome-sandbox` setuid and add (or remove) an AppArmor profile
@@ -196,9 +201,9 @@ ontology first.
   `src/squirrel.ts`, imported first by `main.ts`, answers its install events by adding or
   removing the Start menu shortcut and quitting); for macOS, only the app, named "AWS Emulator
   UI" there, which `scripts/package-desktop.sh` signs ad hoc and puts in a `.dmg` itself
-  (`scripts/make-dmg.sh`, macOS's `hdiutil`: `maker-dmg` needs native modules). macOS and
-  Windows packages are built on their own runners without Nix, each architecture on a runner of
-  its own (Node's `process.arch`): `package-desktop.sh` fetches the
+  (`scripts/make-dmg.sh`, macOS's `hdiutil`: `maker-dmg` needs native modules). Every package
+  (`.deb`, `.dmg`, installer) is built without Nix by `scripts/package-desktop.sh <linux|darwin|win32>`,
+  each architecture on a runner of its own (Node's `process.arch`): it fetches the
   shipped catalog (`scripts/fetch-catalog.mjs`) and Electron's zip (`scripts/fetch-electron.mjs`,
   by the SHA-256s in `electron-zips.json`), each checked by its SHA-256
   (`scripts/fetch-verified.mjs`), and copies `electron-winstaller`'s 7-Zip into place, which its
@@ -216,59 +221,59 @@ ontology first.
   build): `nix shell --inputs-from . nixpkgs#imagemagick -c magick assets/app-icon.png -filter
   Lanczos -resize <size>x<size> -strip -define png:exclude-chunks=date,time <the icon>`
 - `nix/`: `aws-emulator-ui` (Linux; nixpkgs' Electron around the UI and engine; it starts the
-  person's own `aws-emulator` from PATH and ships none), `aws-emulator-ui-deb` (`aws-emulator-ui-deb.nix`: the
-  same build packaged by Forge as amd64 and arm64 `.deb`s for people without Nix, from Electron's
-  official zips fetched by hash; it fails if any file in a `.deb` names `/nix/store`), `aws-cdk` (npm; e2e synthesizes with
-  it), and the dev shell, whose `aws-emulator` is the flake input `aws-emulator`
-  (`github:AndrewFarber/aws-emulator-nix`, AWS's signed Linux builds)
-- `examples/python-cdk/`: sample stack covering every common custom-resource kind; the e2e target
-- `test/e2e/`: `run.sh` synthesizes the sample (its guards: Docker unreachable, the port free),
-  then `e2e.ts` checks, strips, deploys, verifies and deletes it through the engine
-- `.github/workflows/`: CI (`build.yml`, x86_64-linux, in parallel jobs: `check` (`just
-  check`), `package` (`nix build`, the engine's real-Docker test, which builds the container
-  image, then the desktop smoke test against the Nix package with `SMOKE_CONTAINER=1`), `e2e`,
-  `deb` (the `.deb`s, the amd64 one installed with `apt`, then the smoke test against it), and
-  `platforms` (on `macos-15` and `windows-latest`, without Nix: `package-desktop.sh
-  --app-only`, the runner's own architecture's app without its `.dmg` or installer, the
-  engine's tests, whose shell-script fakes skip on Windows (`shellFakes`), then
-  `scripts/launch-test.sh`; neither runner can run the emulator's Linux container);
-  on failure each uploads its smoke screenshots or e2e logs. A pull request or push runs `check`,
-  and the others only when a file they test changed: `scripts/ci-jobs.sh` decides, from the
-  changed paths, and `scripts/ci-jobs.test.sh` (`just test-ci`) tests it. The flake, `nix/`,
-  the justfile or CI itself run every job, as do a manual run, update-lock's call, and the
-  nightly run, when main moved since the last nightly run passed. Each job sets up through
-  `.github/actions/nix-setup`)
-  and update bots (`update-lock.yml` moves `flake.lock` only). `publish-catalog.yml` (daily, main
-  only, nothing while the repo is private) publishes a catalog, once, for every release
-  aws-emulator-nix has ever packaged that has none yet (`scripts/catalog-releases.sh` reads its
-  `sources.json` history; a draft left by a failed upload doesn't count, and a published one is
-  never redone, so an extractor change reaches only new releases):
-  `scripts/publish-catalog.sh` builds that commit's `aws-emulator`, extracts with
-  `scripts/catalog.sh <out>` and writes `manifest.json`, then the job attests
-  the manifest (`actions/attest-build-provenance`), deletes any draft of the tag, and creates the
-  GitHub release. A service `categories.ts` doesn't name is listed under Other (ontology rule 11). The app checks the workflow's path and branch: don't rename it. `publish-app.yml` (weekly,
-  Tuesday after update-lock and the nightly run, main only, nothing while the repo is private)
-  publishes a new version of the app: its `.deb`s, `.dmg`s (arm64, x64) and Windows installers
-  (x64, arm64), unsigned, as the GitHub release
-  `app-<version>-emulator-<release>` (`scripts/app-release.sh`: `src/desktop/package.json`'s
-  version and the shipped catalog's release). Only when a nightly or by-hand `build.yml` run
-  passed at main's head; then `scripts/app-release-plan.sh` publishes main's version if it has
-  no release (a draft doesn't count), or, if main moved since that release, bumps the patch
-  number (`scripts/bump-app-version.sh`: `package.json` and `package-lock.json`). First it points
-  the app at the published catalog of the flake's release (`scripts/ship-catalog.sh`: `gh
-  attestation verify` for `publish-catalog.yml` on main), so the shipped catalog moves only
-  there, and with it the container image's `release.json` (`scripts/container-release.sh`, from
-  aws-emulator-nix's `sources.json`; `just test-ci` tests it), and commits them with the bump. It runs the engine's tests, builds the Nix package and the
-  `.deb`s, installs the amd64 one and runs the smoke test, then pushes to main. Then its
-  `platforms` jobs build the macOS and Windows packages from the pushed commit and launch them,
-  each on its own platform and architecture (`macos-15`, `macos-15-intel`, `windows-latest`,
-  `windows-11-arm`)
-  (`package-desktop.sh`, `launch-test.sh`), and its `release` job attests every package and
-  creates the release marked Latest with the files named without the version
-  (`aws-emulator-ui_amd64.deb`, `aws-emulator-ui_macos_arm64.dmg`,
-  `aws-emulator-ui_windows_x64.exe`), so `releases/latest/download/` serves the newest; catalog
-  releases stay `--latest=false`. `just test-ci` tests the scripts (`app-release*.test.sh`, a
-  stand-in `gh`). It shares update-lock's concurrency group: both push to main;
+  person's own `aws-emulator` from PATH and ships none; what `nix run` builds), `aws-cdk` (npm;
+  the CDK deployment test synthesizes with it), `aws-emulator.nix` (the dev shell's
+  `aws-emulator`: AWS's signed `.deb` at the release `src/engine/container/release.json`
+  names, repackaged, telemetry off by default, with an install check that starts it), and the
+  dev shell. Nix is for local development and the checks only: no package anyone downloads is
+  built with it
+- `examples/python-cdk/`: sample stack covering every common custom-resource kind; the CDK
+  deployment test's target
+- `test/cdk-deployment/`: `run.sh` synthesizes the sample (its guards: Docker unreachable, the
+  port free), then `cdk-deployment.ts` checks, strips, deploys, verifies and deletes it through
+  the engine
+- `.github/workflows/`, three of them for the app (each job running the `just` recipe of its
+  name where it has one):
+  - `check.yml`, on every pull request and push (x86_64-linux, in the dev shell, each job set
+    up through `.github/actions/nix-setup`): `lint`, `unit-test`, `smoke-test` (the app built
+    from source under Xvfb, after the engine's real-Docker test, which builds the container
+    image, with `SMOKE_CONTAINER=1`) and `cdk-deployment-test`; on failure each uploads its
+    screenshots or logs. `lint` and `unit-test` always run, the others only when a file they
+    test changed: `scripts/ci-jobs.sh` decides, and `scripts/ci-jobs.test.sh` (`just test-ci`)
+    tests it. The flake, `nix/`, the emulator release, the shipped catalog, the justfile or
+    `check.yml` itself run every job, as do a manual run and a call (update-lock's, build's)
+  - `build.yml`, nightly at 03:00 (main only, nothing while the repo is private):
+    `scripts/app-build-plan.sh` decides from the tags: main's version is built as it is when
+    it has no tag `app-<version>-emulator-<release>`, nothing happens when its tag is at main's
+    head, and otherwise the patch number is bumped (`scripts/bump-app-version.sh`). It runs
+    `check.yml` (every job), pushes the bump to main, then from that commit: `nix-build` (`just
+    nix-build`: the flake's package built and launched; it doesn't hold up a release), and
+    `linux-build` (`ubuntu-latest`, `ubuntu-24.04-arm`; the `.deb` installed with `apt`),
+    `macos-build` (`macos-15`, `macos-15-intel`) and `windows-build` (`windows-latest`,
+    `windows-11-arm`), each building its runner's package without Nix (`package-desktop.sh`)
+    and launching it (`launch-test.sh`). Only when all six launched, `record` attests them,
+    uploads `build-info` (version, release, tag, commit; kept 10 days, like the packages) and
+    pushes the tag at the commit. It shares update-lock's concurrency group: both push to main
+  - `publish-app.yml`, weekly (Tuesday 05:00, main only, nothing while the repo is private),
+    rebuilds nothing: `scripts/app-publish-pick.sh` finds the newest `build.yml` run of the
+    last 7 days with `build-info`, and unless its tag is published it creates the GitHub
+    release on that tag, marked Latest, with its six packages and `SHA256SUMS`, named without
+    the version (`aws-emulator-ui_amd64.deb`, `aws-emulator-ui_macos_arm64.dmg`,
+    `aws-emulator-ui_windows_x64.exe`), so `releases/latest/download/` serves the newest
+    (`scripts/app-release.sh` names the tag: `src/desktop/package.json`'s version and the
+    shipped catalog's release). `just test-ci` tests the scripts (a stand-in `gh`)
+
+  `publish-catalog.yml` (daily at 02:00, main only, nothing while the repo is private)
+  publishes a catalog, once, for the pinned release and every newer LTS release in AWS's
+  `versions.json` that has none yet (`scripts/catalog-releases.sh`; a draft left by a failed
+  upload doesn't count, and a published one is never redone, so an extractor change reaches
+  only new releases): `scripts/publish-catalog.sh <release>` extracts it from AWS's source at
+  the release's tag (`scripts/catalog.sh`, no binary needed) and writes `manifest.json`, then
+  the job attests the manifest (`actions/attest-build-provenance`), deletes any draft of the
+  tag, and creates the GitHub release with `--latest=false`. A service `categories.ts` doesn't
+  name is listed under Other (ontology rule 11). The app checks the workflow's path and
+  branch: don't rename it. Update bots: `update-lock.yml` moves `flake.lock` (nixpkgs, its only
+  input) through `check.yml`;
   `.github/dependabot.yml` bumps the npm packages, the example's `uv.lock` and
   the actions weekly, after a 14-day cooldown (never Electron; UI SDK together with `shadcn`)
 - `.config/`: ruff, typos, Biome and zizmor configs (not at repo root; `just` passes them).
@@ -304,26 +309,28 @@ ontology first.
 Use `just` recipes rather than calling tools directly; they hold the right flags and config paths.
 
 ```sh
-just verify             # fast: fmt-check, lint (incl. workflows, pyright), type-checks, unit tests
-just check              # what CI runs: verify, nix flake check, and fetching every npm dependency
+just verify             # fast, while working: lint (formatting, linters, type-checks) and unit-test
+just check              # what check.yml runs: lint, unit-test, smoke-test, cdk-deployment-test
+just lint               # formatting, linters (incl. workflows, pyright) and type-checks
+just unit-test          # the engine's, the UI's, the desktop app's and CI's scripts' tests
 just fmt                # format everything (TypeScript, Nix, Python, shell, TOML, justfile)
 just test-engine        # the engine's tests; e.g. `just test-engine --test-name-pattern strip`
 just test-web           # the UI's unit tests (plain functions, no React)
 just test-desktop       # the main process's security checks, without Electron
-just e2e                # end to end, MODE=strip (needs free port 9297; takes minutes)
-just e2e emulator       # keep custom resources; EXPECTED TO FAIL until the emulator catches up
-just build              # nix build .#aws-emulator-ui .#aws-emulator-ui-deb .#aws-cdk
-just build-deb          # the .debs (amd64, arm64) into .aws-emulator-ui/deb
+just smoke-test         # the app built from source, driven under Xvfb (ports 9481 and 9482)
+just cdk-deployment-test           # the example CDK app, MODE=strip (needs free port 9297; minutes)
+just cdk-deployment-test emulator  # keep custom resources; EXPECTED TO FAIL until the emulator catches up
+just launch-test        # the app built from source opens, as the packages' launch test checks it
+just nix-build          # the flake's package (what `nix run` builds), built and launched; build.yml nightly
+just linux-build        # the .deb, installed with apt and launched (Debian or Ubuntu only)
 just build-desktop      # build the UI and the app with its engine, without running it
 just desktop            # build the UI and the app with its engine, then run it (real ~/.aws/emulator)
 just ui-add tabs        # add shadcn components with the pinned CLI
 just fetch-catalog      # link the shipped catalog's files at src/engine/catalogs (tests and builds do it)
-just ship-catalog       # ship the published catalog of the dev shell's emulator release (needs gh)
-just catalog            # extract the dev shell's release's catalog into .aws-emulator-ui/extracted
+just emulator-release   # move to AWS's newest LTS release (or `just emulator-release 1.0.1404`), with its catalog
+just ship-catalog       # ship the published catalog of the pinned emulator release (needs gh)
+just catalog            # extract the pinned release's catalog into .aws-emulator-ui/extracted
 just dev-desktop        # the desktop app on Vite's dev server, with hot reload for the UI
-just smoke-desktop      # drive the built app end to end under Xvfb (ports 9481 and 9482)
-just smoke-desktop-package   # the same against the Nix package, as CI runs it
-just smoke-desktop-deb       # the same against the installed .deb (not on NixOS), as CI runs it
 ```
 
 ## Verification
@@ -342,9 +349,10 @@ By hand, depending on the change:
 | Change                                                              | Run |
 | ------------------------------------------------------------------- | --- |
 | Anything, before calling work done or committing                    | `just check` |
-| Strip, check or deploy, the deploy worker, emulator process handling | `just e2e` |
-| npm dependencies, anything in `nix/`                                | `just build` |
-| The UI or the desktop app                                           | The desktop smoke test (`src/desktop/test/smoke.mjs`; see its header) on a spare port, never 9297, and look at its screenshots |
+| Strip, check or deploy, the deploy worker, emulator process handling | `just cdk-deployment-test` |
+| npm dependencies, anything in `nix/`                                | `just nix-build` |
+| Packaging (`package-desktop.sh`, `forge.config.mjs`, `deb/`)         | `just linux-build` on Debian or Ubuntu (not NixOS), or a by-hand `build.yml` run |
+| The UI or the desktop app                                           | `just smoke-test` (`src/desktop/test/smoke.mjs`; see its header) on a spare port, never 9297, and look at its screenshots |
 | IPC rules, instance ownership, file handling                        | Their specific tests (`src/desktop/test/guards.test.ts`, `src/engine/test/instances.test.ts`, `cdk.test.ts`, `protocol.test.ts`) and the desktop smoke test, and name them in your summary |
 | A new domain term or rule                                           | Ask first; then update `docs/ontology.md` |
 
@@ -355,18 +363,18 @@ When reporting, list which checks ran and their results. Never claim a check you
 
 - **npm dependencies in Nix** come from each `package-lock.json` alone (nixpkgs' `importNpmLock`
   in `nix/aws-emulator-ui.nix`): every package is fetched from its `resolved` URL and checked
-  against its `integrity` hash, so a lockfile change needs no edit there. `just check` fetches
-  them all (`npm-deps-check`).
+  against its `integrity` hash, so a lockfile change needs no edit there. `just nix-build`
+  fetches them all; the nightly `build.yml` runs it, so a lockfile Nix can't fetch shows there,
+  not on the pull request.
 - **Nix sees only files Git knows about.** A new file the flake uses (anything under `src/`,
-  `nix/`) fails `just check`'s `nix flake check` as "does not exist" until it's added
+  `nix/`) fails `just nix-build`'s `nix flake check` as "does not exist" until it's added
   (`git add`, or `git add -N` to stage nothing).
 - **Electron is pinned twice, and both must match**: `src/desktop/package.json` pins the version
   nixpkgs ships (its types and the smoke test target it), and `nix/aws-emulator-ui.nix` refuses to
   build when they differ. When `flake.lock` moves nixpkgs' `electron`, bump the npm pin with it,
-  and the official zips' hashes in `nix/aws-emulator-ui-deb.nix` (its comment says how): the `.deb`
-  fetches the npm pin's version. So do the macOS and Windows packages, by the hex SHA-256s in
-  `src/desktop/electron-zips.json`, from the same `SHASUMS256.txt` (a test refuses pins for
-  another version).
+  and the official zips' hex SHA-256s in `src/desktop/electron-zips.json` (Linux, macOS and
+  Windows, from the release's `SHASUMS256.txt`): every package fetches the npm pin's version (a
+  test refuses pins for another version).
 - **UI SDK is beta** and pinned exactly (`0.1.0-beta.24`, with `shadcn` 4.24.1). Bump them together,
   re-run `just ui-add` for changed components, and read `node_modules/@ui-sdk/react/docs/` (the docs
   for the installed version) rather than the website.
@@ -412,17 +420,16 @@ When reporting, list which checks ran and their results. Never claim a check you
   exist (error code `UpdateNeedsConfirmation`). The toolkit reads files next to its code, so it
   isn't bundled.
 - **AWS Emulator releases**: people install `aws-emulator` themselves, any release. AWS Emulator UI
-  supports the release the `aws-emulator` flake input (aws-emulator-nix, the newest LTS release)
-  pins, on the platforms it packages (x86_64-linux, aarch64-linux), and ships that release's
-  catalog only; an instance of another release uses it, assumed, and the Catalog page offers to
-  download its own release's catalog, if `publish-catalog.yml` published one (ontology rules 4, 13).
-  `nix flake update aws-emulator` moves it (the weekly `update-lock.yml` bot does), and the next
-  `publish-app.yml` run ships that release's published catalog (`just ship-catalog` by hand, in
-  a fresh dev shell); until then the app ships the old one, and an instance of the new release
-  uses it, assumed. A new release's services need categories before it ships (a test). A direnv
-  shell from before the move still has the old binary: reload it. Check the smoke
-  test against the new release: 1.0.1296 changed which S3 operations are stubs, and where API
-  Gateway serves APIs.
+  supports the release `src/engine/container/release.json` names, on the platforms AWS ships
+  (x86_64-linux, aarch64-linux; elsewhere in a container), and ships that release's catalog only;
+  an instance of another release uses it, assumed, and the Catalog page offers to download its
+  own release's catalog, if `publish-catalog.yml` published one (ontology rules 4, 13). Only a
+  pull request moves it: `just emulator-release` (needs `gh`, and the new release's catalog
+  published: `publish-catalog.yml` publishes every new LTS release's daily, or run it by hand)
+  writes the release and its packages' SHA-256s and ships its catalog together; no bot does. A
+  new release's services need categories before it ships (`just unit-test` names them). Reload
+  the dev shell (`direnv reload`) for the new binary. Check the smoke test against the new
+  release: 1.0.1296 changed which S3 operations are stubs, and where API Gateway serves APIs.
 - **Coverage comes from the release's source** (`src/engine/extract`), per service folder: a
   handler is a top-level `src/ops/*.rs` whose header names its operation (`//! @op Name`; files
   in subfolders such as `types/` are helpers); an operation whose handler is a scaffolded stub
@@ -442,7 +449,7 @@ When reporting, list which checks ran and their results. Never claim a check you
 - **Bumping the CDK CLI**: follow the comment at the top of `nix/aws-cdk.nix`. Bump it whenever
   `aws-cdk-lib` in `examples/python-cdk/uv.lock` moves: a CLI older than the library's
   cloud-assembly schema refuses to read `cdk.out`. nixpkgs' `aws-cdk-cli` lags, so we don't use it.
-- **e2e is Docker-free on purpose**: it sets `DOCKER_HOST` to a dead socket, and refuses to run if
+- **The CDK deployment test is Docker-free on purpose**: it sets `DOCKER_HOST` to a dead socket, and refuses to run if
   the port is taken so it never touches someone else's emulator state. Don't weaken either guard.
 - **`stripAssembly` deletes its destination** (`src/engine/src/cdk/strip.ts`). It only does so when
   the destination is empty or holds the `.aws-emulator-ui-stripped` marker, and never the source or a path

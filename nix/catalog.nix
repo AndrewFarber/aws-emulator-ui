@@ -1,6 +1,6 @@
 # The catalog the app ships: the published GitHub release catalog-<release>
 # that src/engine/shipped-catalog.json names, each file fetched from it and
-# checked against the SHA-256 the manifest gives it. publish-app.yml moves the
+# checked against the SHA-256 the manifest gives it. `just emulator-release` moves the
 # manifest (scripts/ship-catalog.sh), after checking the publish-catalog
 # workflow's attestation of it. The output holds one folder, <release>/, as the
 # engine reads catalogs; `just fetch-catalog` links it at src/engine/catalogs.

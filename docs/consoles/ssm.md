@@ -776,7 +776,7 @@ under `/smoke/` by typing it (`12-ssm-reset`).
 
 Checks: none ran in this session (no node_modules, and the Nix dev shell can't download the
 emulator), except the three SSM unit test files under plain `node --test`, which pass. To run
-on Andrew's machine: just verify, just smoke-desktop 9483 and its screenshots, just check, and
+on Andrew's machine: just verify, just smoke-test 9483 and its screenshots, just check, and
 the probe in the Research section. Formatting wasn't run either: `just fmt` may rewrap a few
 lines.
 

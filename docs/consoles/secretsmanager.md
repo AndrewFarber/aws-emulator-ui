@@ -967,7 +967,7 @@ default), Restore brings it back; on the list, a search that matches nothing and
 matches, pick it, Delete now.
 
 Checks: none ran in this session (no node_modules, and the Nix dev shell can't download the
-emulator). To run on Andrew's machine: just verify, just smoke-desktop 9483 and its screenshots,
+emulator). To run on Andrew's machine: just verify, just smoke-test 9483 and its screenshots,
 just check, and the probe in the Research section. The only thing run here was plain
 `node --test` on the UI's unit tests (which import nothing outside the repo): 445 passed, 0
 failed, the 35 Secrets Manager tests among them. Nothing was type-checked or formatted by Biome,

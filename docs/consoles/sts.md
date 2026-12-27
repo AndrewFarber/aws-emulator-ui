@@ -608,7 +608,7 @@ Built 2026-12-19, layout A.
   (the role's maximum and trust policy). Smoke: from smoke-role's page, Assume role, the trust
   line, the session listed, and the copied lines naming the instance's endpoint and CA.
 
-Checks: `just verify` passed; `just smoke-desktop 9483` passed, screenshot `22-sts.png` looked at.
+Checks: `just verify` passed; `just smoke-test 9483` passed, screenshot `22-sts.png` looked at.
 
 Left for the next iteration:
 
