@@ -15,11 +15,5 @@
     "noFallthroughCasesInSwitch": true,
     "erasableSyntaxOnly": true
   },
-  "include": [
-    "src",
-    "test",
-    "extract",
-    "../../test/cdk-deployment",
-    "../../.claude/skills/custom-console/scripts"
-  ]
+  "include": ["src", "test", "extract", "../../.claude/skills/custom-console/scripts"]
 }

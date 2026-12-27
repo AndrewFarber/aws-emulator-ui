@@ -154,7 +154,11 @@ ontology first.
   - `test/`: `node:test` tests; `fixtures/` has a fake emulator, a fake docker CLI and helpers,
     `testdata/` fixtures. Tests needing the real `aws-emulator` skip without it and run it in a
     temporary HOME. The real-Docker test in `containers.test.ts` runs only with
-    `AWS_EMULATOR_UI_TEST_DOCKER=1`: it builds the image the first time
+    `AWS_EMULATOR_UI_TEST_DOCKER=1`: it builds the image the first time. `cdk-deployment/` is
+    the CDK deployment test (`just test-cdk-deployment`, not a `node:test` file): `run.sh`
+    synthesizes its sample app, `python-cdk/` (a stack covering every common custom-resource
+    kind; its guards: Docker unreachable, the port free), then `cdk-deployment.ts` checks,
+    strips, deploys, verifies and deletes it through the engine
 - `src/frontend/`: the app's UI (the renderer): React + Vite + Tailwind + shadcn/ui on UI SDK
   (`@ui-sdk/react`, beta). It reaches the engine only through `window.awsEmulatorUi`
   - `src/api/`: `types.ts` re-exports the engine's protocol, `bridge.ts` is the contract with the
@@ -203,7 +207,7 @@ ontology first.
   `renderer/` around Electron's official binary (no asar). For the `.deb`, with `deb/postinst`
   and `deb/postrm`, which set `chrome-sandbox` setuid and add (or remove) an AppArmor profile
   allowing user namespaces; for Windows, Squirrel's installer (`@electron-forge/maker-squirrel`;
-  `src/squirrel.ts`, imported first by `main.ts`, answers its install events by adding or
+  `src/squirrel-startup.ts`, imported first by `main.ts`, with `src/squirrel.ts`, answers its install events by adding or
   removing the Start menu shortcut and quitting); for macOS, only the app, named "AWS Emulator
   UI" there, which `scripts/package-desktop.sh` signs ad hoc and puts in a `.dmg` itself
   (`scripts/make-dmg.sh`, macOS's `hdiutil`: `maker-dmg` needs native modules). Every package
@@ -233,11 +237,6 @@ ontology first.
   the release `src/engine/release.json` names, so moving the input never moves the release), and the
   dev shell. Nix is for local development and the checks only: no package anyone downloads is
   built with it
-- `examples/python-cdk/`: sample stack covering every common custom-resource kind; the CDK
-  deployment test's target
-- `test/cdk-deployment/`: `run.sh` synthesizes the sample (its guards: Docker unreachable, the
-  port free), then `cdk-deployment.ts` checks, strips, deploys, verifies and deletes it through
-  the engine
 - `.github/workflows/`, four of them for the app (each job running the `just` recipe of its
   name where it has one):
   - `check.yml`, on every pull request and push (x86_64-linux, in the dev shell, each job set
@@ -295,7 +294,7 @@ ontology first.
   one script per recipe, named after it (`just test-smoke` runs `scripts/just/test-smoke.sh`), so
   the justfile stays a list of one-line recipes; a short one stays inline
 - `.config/`: ruff, typos, Biome and zizmor configs (not at repo root; `just` passes them).
-  pyright's settings are in `examples/python-cdk/pyproject.toml`
+  pyright's settings are in the CDK deployment test's `python-cdk/pyproject.toml`
 - `.mcp.json`: shadcn MCP server, run from the pinned CLI in `src/frontend/node_modules`
 - `.claude/skills/ui-sdk`: symlink to the UI SDK skill in `node_modules`; `just
   npm-install-frontend` creates it (gitignored)
@@ -368,7 +367,7 @@ By hand, depending on the change:
 | npm dependencies, anything in `nix/`                                | `just test-nix-run` |
 | Packaging (`package-desktop.sh`, `forge.config.mjs`, `deb/`)         | `build-packages.yml` run by hand on your branch (`gh workflow run build-packages.yml --ref <branch>`) |
 | The UI or the desktop app                                           | `just test-smoke` (`src/desktop/test/smoke.mjs`; see its header) on a spare port, never 9297, and look at its screenshots |
-| IPC rules, instance ownership, file handling                        | Their specific tests (`src/desktop/test/guards.test.ts`, `src/engine/test/instances.test.ts`, `cdk.test.ts`, `protocol.test.ts`) and the desktop smoke test, and name them in your summary |
+| IPC rules, instance ownership, file handling                        | Their specific tests (`src/desktop/test/guards.test.ts`, `src/engine/test/instances.test.ts`, `containers.test.ts`, `cdk.test.ts`, `protocol.test.ts`) and the desktop smoke test, and name them in your summary |
 | A new domain term or rule                                           | Ask first; then update `docs/ontology.md` |
 
 Every new behavior gets a test that fails without it; every bug fix starts with a failing test.
@@ -465,7 +464,7 @@ When reporting, list which checks ran and their results. Never claim a check you
 - **The CDK CLI** comes from the flake input `aws-cdk-cli`
   ([aws-cdk-cli-nix](https://github.com/AndrewFarber/aws-cdk-cli-nix): AWS's npm bundle, updated
   daily there), which `update-lock.yml` moves weekly. It must be at least as new as
-  `aws-cdk-lib` in `examples/python-cdk/uv.lock`: a CLI older than the library's cloud-assembly
+  `aws-cdk-lib` in `src/engine/test/cdk-deployment/python-cdk/uv.lock`: a CLI older than the library's cloud-assembly
   schema refuses to read `cdk.out`. When a uv.lock bump outruns it, `nix flake update
   aws-cdk-cli`. nixpkgs' `aws-cdk-cli` lags, so we don't use it.
 - **The CDK deployment test is Docker-free on purpose**: it sets `DOCKER_HOST` to a dead socket, and refuses to run if

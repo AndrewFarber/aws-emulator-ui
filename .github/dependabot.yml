@@ -63,7 +63,7 @@ updates:
         patterns: ["*"]
 
   - package-ecosystem: uv
-    directory: /examples/python-cdk
+    directory: /src/engine/test/cdk-deployment/python-cdk
     schedule:
       interval: weekly
       day: monday

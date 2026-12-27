@@ -177,7 +177,7 @@ just check            # what CI checks on every change: lints, unit tests, smoke
 just run              # build and run the desktop app from the working tree
 just run-vite         # the same, with hot reload for the UI
 just test-smoke       # drive the desktop app end to end under a virtual display
-just test-cdk-deployment  # deploy, verify and delete examples/python-cdk on a fresh emulator
+just test-cdk-deployment  # deploy, verify and delete its sample CDK app on a fresh emulator
 just test-nix-run     # build the flake's package (what `nix run` builds) and check it starts
 just dev-bump-emulator    # move to the newest emulator release with a published catalog
 ```

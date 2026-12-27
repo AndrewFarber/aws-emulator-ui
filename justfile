@@ -19,9 +19,9 @@ frontend := "src/frontend"
 desktop := "src/desktop"
 engine_pkg := "src/engine"
 # TypeScript outside src/engine that runs against the engine, checked with it
-# (its tsconfig includes them too): the CDK deployment test and the custom-console skill's scripts.
-engine_extra := "../../test/cdk-deployment ../../.claude/skills/custom-console/scripts"
-python_example := "examples/python-cdk"
+# (its tsconfig includes them too): the custom-console skill's scripts.
+engine_extra := "../../.claude/skills/custom-console/scripts"
+python_example := "src/engine/test/cdk-deployment/python-cdk"
 config := justfile_directory() / ".config"
 # Relative on purpose: Biome 2.6 skips the css.parser settings given an absolute path.
 biome_config := "--config-path ../../.config/biome.json"
@@ -220,13 +220,13 @@ test-smoke port="9481": dev-bundle-app
     just test-engine --test-name-pattern "real Docker"
     scripts/just/test-smoke.sh "$1"
 
-# Deploy the example CDK app into a fresh emulator and verify it (test/cdk-deployment;
+# Deploy the example CDK app into a fresh emulator and verify it (src/engine/test/cdk-deployment;
 # check.yml's test-cdk-deployment job). mode: strip, or emulator (keeps custom
 # resources; expected to fail until the emulator catches up)
 [doc("Deploy the example CDK app into a fresh emulator and verify it (mode: strip | emulator)")]
 [group('test')]
 test-cdk-deployment mode="strip": npm-install-engine dev-catalog-install
-    MODE="$1" test/cdk-deployment/run.sh
+    MODE="$1" src/engine/test/cdk-deployment/run.sh
 
 # The flake's package, as `nix run github:AndrewFarber/aws-emulator-ui` builds it
 # (check.yml's test-nix-run job): evaluate the flake, fetch every npm dependency by its

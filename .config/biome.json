@@ -9,7 +9,9 @@
       "!**/dist",
       "!**/renderer",
       "!**/catalogs",
-      "!**/testdata"
+      "!**/testdata",
+      "!**/.venv",
+      "!**/cdk.out"
     ]
   },
   "formatter": {
