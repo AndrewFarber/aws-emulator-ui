@@ -2050,7 +2050,7 @@ await window.getByRole("button", { name: "Fill in the password" }).click()
 await window.getByRole("button", { name: "Hide the password" }).waitFor()
 await window.getByText(/^export PGPASSWORD='/m).waitFor()
 assert.doesNotMatch(
-  await window.getByRole("region", { name: "Connection URI" }).innerText(),
+  await window.getByRole("region", { name: "Connection URI" }).textContent(),
   /<password>/,
 )
 await shot("32-rds")
