@@ -27,11 +27,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798375815,
-        "narHash": "sha256-XB3B+aUMvwruGzBCs9dtkwcFChTraSs4taG7+axj8jU=",
+        "lastModified": 1798473041,
+        "narHash": "sha256-sa/Z6rt7hUR/uVIciFLDuJKjPRhFQyXTNvcIOsYi8Vc=",
         "owner": "AndrewFarber",
         "repo": "aws-emulator-nix",
-        "rev": "3b75bb2b225af364a6d4634cc182975e3fecd5c8",
+        "rev": "02dc469908471c3424a1c7411a7ff3a2bb68ba45",
         "type": "github"
       },
       "original": {
@@ -42,11 +42,11 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1797460341,
-        "narHash": "sha256-NxW4dvb9hbBje56jymYsBWiG0ychvcbDJknuLDnO7zE=",
+        "lastModified": 1798271609,
+        "narHash": "sha256-RyqXT19cGiIB62mtaHsO+FqelbvC+LbF0q211xQyCxY=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "23bf3288d87fd6d46b0f2ef6e7050b770839f5d6",
+        "rev": "08188e72276848880a783b2a36619fe3766f3173",
         "type": "github"
       },
       "original": {
